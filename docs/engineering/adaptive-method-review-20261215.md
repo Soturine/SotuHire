@@ -21,3 +21,7 @@ Before material discovery, development, audit, correction or promotion inspect a
 - https://developers.openai.com/blog/eval-skills
 - https://www.nist.gov/itl/ai-risk-management-framework
 - https://csrc.nist.gov/Projects/ssdf
+
+## Worked approval and recommendation qualification (NOT_RUN)
+
+Reconcile with AGENTS/current contracts, evidence graph and approval/undo owners before adding a gate. Fixture: fictional applicant has verified degree A and unverified suggestion B; two valid summaries of A may pass, invented B cannot be presented as verified. Approve a preview bound to revision R1, then modify profile to R2; stale approval must not apply. Duplicate approval must not create duplicate logical state. Read persisted state and audit/undo receipts, not only UI success. Separate generated suggestions, human decisions and actual authorized action. Compare current native flow with minimal contract fix; semantic review uses independent rubric for factual fidelity, usefulness and bias with unseen fictional profiles; deterministic tests cover fingerprints, state and privacy. Record actual source, actor/revision, artifact, denial, recovery, costs and reviewer outcome. No automatic job applications, real accounts, personal data or release. [OpenAI skill evals](https://developers.openai.com/blog/eval-skills), [NIST SSDF](https://csrc.nist.gov/Projects/ssdf).
