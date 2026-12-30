@@ -1,5 +1,6 @@
 ---
 title: SotuHire
+tagline: see what you can already prove for every job
 other: .
 description: Compare every job with what you can already prove. It runs on your computer and changes nothing without your approval.
 lang: en

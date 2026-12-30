@@ -1,5 +1,6 @@
 ---
 title: SotuHire
+tagline: veja o que você já prova para cada vaga
 other: en/
 description: Compare cada vaga com o que você já prova. Roda no seu computador e só muda algo com a sua aprovação.
 hide: [navigation, toc, path]
