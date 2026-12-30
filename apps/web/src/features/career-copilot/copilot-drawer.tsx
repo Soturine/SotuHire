@@ -13,6 +13,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { v2Api } from "./api";
+import { IntentPlan } from "./intent-plan";
 import { useApiMode } from "@/lib/api/mode";
 import { ErrorState } from "@/components/states";
 import { entryFor } from "@/lib/navigation";
@@ -84,6 +85,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
           {state.isError ? (
             <ErrorState error={state.error} onRetry={() => state.refetch()} />
           ) : null}
+          <IntentPlan onNavigate={() => setOpen(false)} />
           <div className="rounded-xl border bg-surface-accent/60 p-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Eye className="h-4 w-4 text-accent-strong" />
@@ -104,6 +106,11 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
             <h3 className="mb-3 font-semibold">
               {pt ? "Sugestões no contexto" : "Contextual suggestions"}
             </h3>
+            {state.data?.recommendation_candidates.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {pt ? "Nada pede sua atenção agora." : "Nothing needs your attention now."}
+              </p>
+            )}
             <div className="space-y-3">
               {state.data?.recommendation_candidates.slice(0, 4).map((action) => (
                 <article

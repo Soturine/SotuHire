@@ -52,3 +52,15 @@ test("v2 mobile cockpit and Copilot have no page overflow", async ({ page }) => 
     expect(overflow).toBeLessThanOrEqual(2);
   }
 });
+
+test("the Copilot turns a goal into steps and opens the right screen", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Abrir Copilot contextual" }).click();
+  await page.getByLabel("O que você quer fazer agora?").fill("Preparar entrevista");
+  await page.getByRole("button", { name: "Montar plano" }).click();
+  const plan = page.getByTestId("copilot-plan");
+  await expect(plan).toContainText("Entendi: preparar entrevista");
+  await plan.getByRole("link", { name: /Reler a vaga/ }).click();
+  await expect(page).toHaveURL(/\/match$/);
+  await expect(plan).toHaveCount(0);
+});

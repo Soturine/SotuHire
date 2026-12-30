@@ -84,6 +84,20 @@ export interface ProposedAction {
   created_at: string;
 }
 
+export interface CopilotPlan {
+  plan_id: string;
+  intent: string;
+  title: string;
+  status: string;
+  /** What the local rules understood; ``recognized`` is false for the general review list. */
+  context_summary: { recognized: boolean; goals: string[]; topic: string };
+  steps: Array<{
+    step_id: string;
+    title: string;
+    payload: { action_type: string; why: string; route: string; evidence_refs: string[] };
+  }>;
+}
+
 interface Envelope<T> {
   ok: boolean;
   data: T;
@@ -205,6 +219,33 @@ const demoApprovals: ProposedAction[] = [
     created_at: "2026-08-10T12:00:00Z",
   },
 ];
+
+/** Sample answer: it says it is a sample instead of interpreting the text. */
+const demoPlan = (intent: string): CopilotPlan => ({
+  plan_id: "plan-demo",
+  intent,
+  title: "Plano de exemplo",
+  status: "active",
+  context_summary: { recognized: true, goals: ["interview"], topic: "exemplo fictício" },
+  steps: [
+    [
+      "INTERVIEW_PREP_DUE",
+      "Há entrevista agendada nos próximos sete dias.",
+      "Cria espaço para preparação baseada em evidências.",
+      "/interviews",
+    ],
+    [
+      "interview_job",
+      "Reler a vaga e as lacunas",
+      "As perguntas costumam mirar no que o currículo não mostra.",
+      "/match",
+    ],
+  ].map(([action_type, title, why, route], index) => ({
+    step_id: `demo-${index}`,
+    title,
+    payload: { action_type, why, route, evidence_refs: [] },
+  })),
+});
 
 export type SearchResult = {
   entity_type: string;
@@ -329,6 +370,14 @@ export const v2Api = (mode: ApiMode, baseUrl: string) => ({
       : request<ProposedAction>(baseUrl, "/approvals", {
           method: "POST",
           body: JSON.stringify(payload),
+        }),
+  /** Review steps for what the person wants to do; the API creates no proposal from it. */
+  plan: (intent: string) =>
+    mode === "demo"
+      ? Promise.resolve(demoPlan(intent))
+      : request<CopilotPlan>(baseUrl, "/copilot/plans", {
+          method: "POST",
+          body: JSON.stringify({ intent }),
         }),
   /** Accent-insensitive, every word must appear: the same rule as the API (copilot_v2/search.py). */
   search: (query: string, signal?: AbortSignal) => {

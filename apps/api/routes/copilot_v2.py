@@ -299,40 +299,24 @@ def universal_search(
     """Search the person's local data, accent- and case-insensitive (see ``search.fold``).
 
     Covers evidence, portfolio, confirmed non-sensitive Profile facts and tracked applications.
-    SQLite ``LIKE`` is accent-sensitive, so records are read and matched here; the volumes are
-    those of one person's local data.
+    SQLite ``LIKE`` is accent-sensitive, so the text is matched here, over every record: a cut on
+    how many were read would hide the oldest ones without saying so.
     """
-    repository = _repository()
     profile = UniversalCareerProfileService().get_profile()
-    candidates: list[tuple[SearchHit, tuple[str, ...]]] = []
-    candidates.extend(
+    candidates: list[tuple[SearchHit, tuple[str, ...]]] = [
         (
             SearchHit(
-                "evidence",
-                node.node_id,
-                node.title,
-                node.node_type,
-                "/evidence",
-                str(node.review_status),
+                record.entity_type,
+                record.entity_id,
+                record.title,
+                record.kind,
+                f"/{record.entity_type}",
+                record.review_status,
             ),
-            (node.summary,),
+            (record.text,),
         )
-        for node in repository.list_nodes(limit=1_000)
-    )
-    candidates.extend(
-        (
-            SearchHit(
-                "portfolio",
-                item.portfolio_item_id,
-                item.title,
-                item.type,
-                "/portfolio",
-                str(item.review_status),
-            ),
-            (item.description,),
-        )
-        for item in repository.list_portfolio_items(limit=500)
-    )
+        for record in _repository().searchable()
+    ]
     candidates.extend(
         (
             SearchHit(
