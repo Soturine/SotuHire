@@ -32,7 +32,7 @@ export function SectionCard({
               <p className="mt-0.5 max-w-prose text-sm text-muted-foreground">{description}</p>
             )}
           </div>
-          {actions && <div className="shrink-0">{actions}</div>}
+          {actions && <div className="max-w-full shrink-0">{actions}</div>}
         </header>
       )}
       <div className={cn((title || actions) && "mt-4", padded && "pb-1")}>{children}</div>

@@ -80,7 +80,7 @@ export function ProfessionalAssetsPanel() {
       const result = await api.professionalAssetUpdate(asset.asset_id, draft);
       cache(result.asset);
       setEditing(null);
-      notify(tx("Ativo atualizado."));
+      notify(tx("Texto atualizado."));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
@@ -133,11 +133,9 @@ export function ProfessionalAssetsPanel() {
     <section className="rounded-2xl border bg-card p-5" data-testid="professional-assets">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="mt-1 text-display text-lg">{tx("Biblioteca reutilizável")}</h2>
+          <h2 className="mt-1 text-display text-lg">{tx("Textos guardados")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {tx(
-              "Rascunhos e textos confirmados preservam origem, escopo de evidência e estado de revisão.",
-            )}
+            {tx("Mensagens, cartas e resumos que você já preparou, prontos para adaptar.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -162,7 +160,7 @@ export function ProfessionalAssetsPanel() {
             className="h-9 rounded-md border bg-card px-2 text-xs"
             aria-label={tx("Filtrar por status")}
           >
-            <option value="active">{tx("Ativos")}</option>
+            <option value="active">{tx("Em uso")}</option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -179,7 +177,7 @@ export function ProfessionalAssetsPanel() {
       )}
 
       {query.isLoading ? (
-        <LoadingState className="py-8" label={tx("Carregando ativos locais…")} />
+        <LoadingState className="py-8" label={tx("Abrindo os textos…")} />
       ) : query.isError ? (
         <div className="mt-4">
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
@@ -187,8 +185,10 @@ export function ProfessionalAssetsPanel() {
       ) : items.length === 0 ? (
         <div className="mt-4">
           <EmptyState
-            title={tx("Nenhum ativo neste filtro")}
-            description={tx("Gere um kit no Application Lab ou altere os filtros da biblioteca.")}
+            title={tx("Nenhum texto aqui")}
+            description={tx(
+              "Os textos que você cria em Preparar candidatura ficam aqui para reaproveitar.",
+            )}
           />
         </div>
       ) : (
@@ -197,7 +197,7 @@ export function ProfessionalAssetsPanel() {
             const isEditing = editing === asset.asset_id;
             const isBusy = busy === asset.asset_id;
             return (
-              <article key={asset.asset_id} className="rounded-xl border p-4">
+              <article key={asset.asset_id} className="min-w-0 rounded-xl border p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-muted-foreground">
@@ -227,7 +227,7 @@ export function ProfessionalAssetsPanel() {
                         setDraft((current) => ({ ...current, title: event.target.value }))
                       }
                       className="h-9 w-full rounded-md border bg-card px-3 text-sm"
-                      aria-label={tx("Título do ativo")}
+                      aria-label={tx("Título do texto")}
                     />
                     <textarea
                       value={draft.content}
@@ -235,17 +235,13 @@ export function ProfessionalAssetsPanel() {
                         setDraft((current) => ({ ...current, content: event.target.value }))
                       }
                       className="min-h-32 w-full rounded-md border bg-card p-3 text-sm leading-6"
-                      aria-label={tx("Conteúdo do ativo")}
+                      aria-label={tx("Conteúdo do texto")}
                     />
                   </div>
                 ) : (
                   <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{asset.content}</p>
                 )}
 
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {tx`${asset.source_refs.length + asset.evidence_ids.length} referência(s) · escopo`}{" "}
-                  <code>{asset.evidence_scope_id || tx("não definido")}</code>
-                </p>
                 {asset.stale_reason && (
                   <p className="mt-2 text-xs text-warning-strong">{asset.stale_reason}</p>
                 )}

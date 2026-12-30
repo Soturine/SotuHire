@@ -228,27 +228,14 @@ export const en: Readonly<Record<string, string>> = {
   Confirmado: "Confirmed",
   Arquivado: "Archived",
   "DEMO: {0} Nenhum dado real foi alterado.": "DEMO: {0} No real data was changed.",
-  "Ativo atualizado.": "Text updated.",
   "Status alterado para {0}.": "Status changed to {0}.",
   "{0} · cópia": "{0} · copy",
   "Cópia independente criada como rascunho.": "Independent copy created as a draft.",
-  "Biblioteca reutilizável": "Reusable library",
-  "Rascunhos e textos confirmados preservam origem, escopo de evidência e estado de revisão.":
-    "Drafts and confirmed texts keep their source, evidence scope and review state.",
   "Filtrar por tipo": "Filter by type",
   "Todos os tipos": "All types",
   "Filtrar por status": "Filter by status",
-  Ativos: "Active",
   "a biblioteca abaixo usa somente conteúdo fictício.":
     "the library below uses only fictional content.",
-  "Carregando ativos locais…": "Loading local texts…",
-  "Nenhum ativo neste filtro": "Nothing under this filter",
-  "Gere um kit no Application Lab ou altere os filtros da biblioteca.":
-    "Create a kit in the Application Lab or change the library filters.",
-  "Título do ativo": "Text title",
-  "Conteúdo do ativo": "Text content",
-  "{0} referência(s) · escopo": "{0} reference(s) · scope",
-  "não definido": "not set",
   Salvar: "Save",
   Duplicar: "Duplicate",
   Confirmar: "Confirm",
@@ -3026,4 +3013,14 @@ export const en: Readonly<Record<string, string>> = {
   "Fora do currículo exportado": "Left out of the exported resume",
   "Meu currículo": "My resume",
   confirmada: "confirmed",
+  "Texto atualizado.": "Text updated.",
+  "Textos guardados": "Saved texts",
+  "Abrindo os textos…": "Opening the texts…",
+  "Nenhum texto aqui": "No text here",
+  "Os textos que você cria em Preparar candidatura ficam aqui para reaproveitar.":
+    "The texts you create in Prepare an application stay here for you to reuse.",
+  "Título do texto": "Title of the text",
+  "Conteúdo do texto": "Content of the text",
+  "Mensagens, cartas e resumos que você já preparou, prontos para adaptar.":
+    "Messages, letters and summaries you already prepared, ready to adapt.",
 };
