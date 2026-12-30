@@ -233,7 +233,8 @@ Execução local sobre a versão 2.2.0. O resultado do CI fica na página do PR 
   custo linear: vinte mil caracteres repetidos são lidos em segundos, com teste para sete caracteres;
 - a verificação do pacote da extensão importava o app e falhava sem as bibliotecas instaladas;
 - a verificação dos modos da extensão abria o painel em inglês no Linux, porque lá o navegador lê o idioma de
-  uma variável do sistema. Era só a verificação; o painel estava certo.
+  uma variável do sistema, e lia o painel no instante em que ele se fechava. Era só a verificação; o
+  painel estava certo.
 
 **Risco que fica.** A aderência é feita por regras; frases fora do comum podem ser lidas errado, e por isso
 cada resposta mostra a linha em que se apoia. O endereço único em `127.0.0.1` troca a sessão de quem usava
