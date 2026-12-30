@@ -6,7 +6,7 @@ from collections.abc import Iterable
 
 from modules.core.deduplication import duplicate_groups
 from modules.core.entity_identity import profile_item_identity
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import unique_texts
 from modules.evidence import EvidenceReviewStatus
 from modules.profile.extraction import extract_profile_items_local
 from modules.profile.models import (
@@ -145,7 +145,7 @@ class UniversalCareerProfileService:
                     confidence="high" if len({item.source for item in items}) > 1 else "medium",
                     proposed_title=items[0].title,
                     proposed_description=items[0].description,
-                    sources=_unique(item.source for item in items),
+                    sources=unique_texts(item.source for item in items),
                 )
             )
         return suggestions
@@ -170,17 +170,6 @@ def _source_summaries(profile: UniversalCareerProfile) -> list[ProfileSourceSumm
             )
         )
     return sorted(summaries, key=lambda item: item.source)
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    unique: list[str] = []
-    for value in values:
-        cleaned = str(value).strip()
-        if cleaned and normalize_text(cleaned) not in {
-            normalize_text(existing) for existing in unique
-        }:
-            unique.append(cleaned)
-    return unique
 
 
 def _profile_item_identity(item: ProfileItem) -> str:

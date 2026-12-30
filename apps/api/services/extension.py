@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from fastapi import HTTPException
 from modules.context import CareerContextEngine, CareerContextPurpose, context_brief
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 from modules.local_api import CaptureActionRequest, LocalCompanionService
 from modules.local_api.compatibility import (
     API_VERSION,
@@ -537,11 +537,11 @@ def _profile_candidates_from_project(
             source=source,
             confidence="high" if report.overall_score >= 75 else "medium",
             organization=report.owner or None,
-            skills=_unique([*report.stack, *report.technical_keywords])[:20],
+            skills=unique_texts([*report.stack, *report.technical_keywords])[:20],
             tags=["project_analysis", report.grade],
         )
     ]
-    for skill in _unique([*report.stack, *report.technical_keywords])[:10]:
+    for skill in unique_texts([*report.stack, *report.technical_keywords])[:10]:
         candidates.append(
             _candidate(
                 project_id,
@@ -580,8 +580,8 @@ def _candidate(
         title=title[:240],
         description=description[:5_000],
         organization=organization,
-        tags=_unique(tags),
-        skills=_unique(skills),
+        tags=unique_texts(tags),
+        skills=unique_texts(skills),
         evidence=evidence[:5_000] or title[:240],
         source=source,
         source_ref=source_ref,
@@ -708,7 +708,7 @@ def _skills_from_text(text: str) -> list[str]:
         "power bi": "Power BI",
         "autocad": "AutoCAD",
     }
-    return _unique(label for needle, label in known.items() if needle in normalized)
+    return unique_texts(label for needle, label in known.items() if needle in normalized)
 
 
 def _dedupe_profile_items(items: Iterable[ProfileItem]) -> list[ProfileItem]:
@@ -719,18 +719,6 @@ def _dedupe_profile_items(items: Iterable[ProfileItem]) -> list[ProfileItem]:
         if item.title and key not in seen:
             seen.add(key)
             result.append(item)
-    return result
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    result: list[str] = []
-    seen: set[str] = set()
-    for value in values:
-        cleaned = str(value or "").strip()
-        key = normalize_text(cleaned)
-        if cleaned and key and key not in seen:
-            seen.add(key)
-            result.append(cleaned)
     return result
 
 

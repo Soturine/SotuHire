@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 
 from modules.academic.lattes_models import LattesImportInput, LattesImportResult
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 from modules.profile.models import ProfileConfidence, ProfileItem
 
 _DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+\b", re.IGNORECASE)
@@ -559,7 +558,7 @@ def _tags_for_line(line: str, item_type: str) -> list[str]:
     }.items():
         if marker in normalized:
             tags.append(label)
-    return _unique(tags)
+    return unique_texts(tags)
 
 
 def _skills_for_line(line: str) -> list[str]:
@@ -579,7 +578,7 @@ def _skills_for_line(line: str) -> list[str]:
     }.items():
         if marker.strip() in normalized:
             skills.append(label)
-    return _unique(skills)
+    return unique_texts(skills)
 
 
 def _area_for_text(text: str) -> str | None:
@@ -687,15 +686,3 @@ def _overall_confidence(items: list[ProfileItem], sections: list[str]) -> Profil
     if len(items) >= 2:
         return "medium"
     return items[0].confidence
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    result: list[str] = []
-    seen: set[str] = set()
-    for value in values:
-        cleaned = str(value).strip()
-        key = normalize_text(cleaned)
-        if cleaned and key and key not in seen:
-            seen.add(key)
-            result.append(cleaned)
-    return result

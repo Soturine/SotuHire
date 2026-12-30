@@ -12,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.ats.ats_score import FORMAT_RISK_MARKERS
 from modules.core.text_utils import normalize_text, tokenize
 from modules.matching.models import MatchResultV2, RequirementMatch
 from modules.parsers.job_requirements import stated_requirements
@@ -24,7 +25,6 @@ from modules.parsers.resume_parser import (
 )
 
 REPORT_VERSION = "ats-report-1"
-FORMAT_RISK_MARKERS = {"│", "┃", "┌", "┐", "└", "┘"}
 CheckStatus = Literal["ok", "attention", "problem"]
 CheckCode = Literal[
     "contact",

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from modules.core.text_utils import extract_keywords, normalize_text
+from modules.core.text_utils import extract_keywords, normalize_text, unique_texts
 from modules.parsers.job_description_parser import SKILL_CATALOG
 from modules.schemas.resume_profile import ResumeProfileSchema
 
@@ -206,15 +206,7 @@ SKILL_CATEGORY_NAMES = {
 
 
 def _unique(items: list[str]) -> list[str]:
-    output: list[str] = []
-    seen: set[str] = set()
-    for item in items:
-        cleaned = item.strip(" \t-*•|")
-        key = normalize_text(cleaned)
-        if cleaned and key not in seen:
-            seen.add(key)
-            output.append(cleaned)
-    return output
+    return unique_texts(item.strip(" \t-*•|") for item in items)
 
 
 def _section_marker(line: str) -> tuple[str | None, str, str]:

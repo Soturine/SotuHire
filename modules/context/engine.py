@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 from modules.memory import CareerMemoryQuery, MemoryRetriever
 from modules.memory.schemas import CareerEvidence
 from modules.profile import ProfileContext, ProfileContextItem, ProfileContextOrchestrator
@@ -95,17 +95,17 @@ class CareerContextEngine:
         return CareerContext(
             purpose=resolved_purpose,
             profile_summary=_profile_summary(profile_context),
-            goals=_unique(profile_context.career_goals),
+            goals=unique_texts(profile_context.career_goals),
             domains=_domains(profile_context),
             seniority=_seniority(profile_context),
-            locations=_unique(profile_context.locations),
+            locations=unique_texts(profile_context.locations),
             work_models=_work_models(profile_context),
             contract_types=_contract_types(profile_context),
-            constraints=_unique(profile_context.constraints),
+            constraints=unique_texts(profile_context.constraints),
             evidence=evidence,
             evidence_scope=resolved_scope,
-            warnings=_unique(warnings),
-            privacy_notes=_unique(privacy_notes),
+            warnings=unique_texts(warnings),
+            privacy_notes=unique_texts(privacy_notes),
         )
 
     def _profile_context(
@@ -356,7 +356,7 @@ def _domains(context: ProfileContext) -> list[str]:
     values = []
     values.extend(_metadata_values(context, "domain"))
     values.extend(context.preferences)
-    return _unique(values)
+    return unique_texts(values)
 
 
 def _seniority(context: ProfileContext) -> list[str]:
@@ -459,15 +459,3 @@ def _is_sensitive(*parts: str) -> bool:
         "session",
     }
     return any(marker in text for marker in markers)
-
-
-def _unique(items: Iterable[str]) -> list[str]:
-    result: list[str] = []
-    seen: set[str] = set()
-    for item in items:
-        cleaned = str(item).strip()
-        key = normalize_text(cleaned)
-        if cleaned and key and key not in seen:
-            seen.add(key)
-            result.append(cleaned)
-    return result

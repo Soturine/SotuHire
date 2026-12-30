@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 from modules.profile.models import ProfileImportDraft, ProfileItem
 
 _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -180,7 +180,7 @@ def _detect_career_moments(normalized: str) -> list[str]:
     }.items():
         if needle in normalized:
             moments.append(label)
-    return _unique(moments)
+    return unique_texts(moments)
 
 
 def _title_for_item(item_type: str, normalized: str, fallback: str) -> str:
@@ -270,7 +270,7 @@ def _tags_for_text(normalized: str) -> list[str]:
     }.items():
         if needle in normalized:
             tags.append(label)
-    return _unique(tags)
+    return unique_texts(tags)
 
 
 def _skills_for_text(normalized: str) -> list[str]:
@@ -288,7 +288,7 @@ def _skills_for_text(normalized: str) -> list[str]:
     }.items():
         if needle in normalized:
             skills.append(label)
-    return _unique(skills)
+    return unique_texts(skills)
 
 
 def _sentences(text: str) -> list[str]:
@@ -311,15 +311,4 @@ def _dedupe_items(items: list[ProfileItem]) -> list[ProfileItem]:
         if key not in seen:
             seen.add(key)
             unique.append(item)
-    return unique
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    unique: list[str] = []
-    for value in values:
-        cleaned = str(value).strip()
-        if cleaned and normalize_text(cleaned) not in {
-            normalize_text(existing) for existing in unique
-        }:
-            unique.append(cleaned)
     return unique

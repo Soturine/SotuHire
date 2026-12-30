@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterable
 
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+(?:[+#]+|\.[a-z0-9]+)?")
 STOPWORDS = {
@@ -196,14 +197,17 @@ def _names_a_grade(source: str, match: re.Match[str]) -> bool:
     return bool(re.match(r"\s*(?:,|/|e|ou)\s*[ABDE](?!\w)", source[match.end() :]))
 
 
-def keyword_coverage(reference_text: str | None, candidate_text: str | None) -> int:
-    """Return candidate coverage of reference keywords as a 0-100 score."""
-    reference = extract_keywords(reference_text)
-    if not reference:
-        return 0
-    candidate = set(extract_keywords(candidate_text, limit=200))
-    matches = sum(keyword in candidate for keyword in reference)
-    return round(matches / len(reference) * 100)
+def unique_texts(values: Iterable[object]) -> list[str]:
+    """Trimmed texts in their first order, one per normalized form; empty ones are left out."""
+    result: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        cleaned = str(value or "").strip()
+        key = normalize_text(cleaned)
+        if key and key not in seen:
+            seen.add(key)
+            result.append(cleaned)
+    return result
 
 
 def first_sentences(text: str | None, limit: int = 2) -> list[str]:
