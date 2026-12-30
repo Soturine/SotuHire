@@ -511,9 +511,10 @@ export const enServer: Readonly<Record<string, string>> = {
   "Como você aplicou {0}? Cite apenas exemplos confirmados.":
     "How have you applied {0}? Cite only confirmed examples.",
   "Quais são as prioridades atuais da equipe?": "What are the team's current priorities?",
-  "Edital/concurso capturado localmente para revisão.": "Exam notice captured locally for review.",
+  "Edital salvo para você revisar.": "Exam notice saved for you to review.",
   "Captura não encontrada após análise.": "Capture not found after the analysis.",
-  "Projeto analisado e salvo no SotuHire.": "Project analyzed and saved in SotuHire.",
+  "Projeto analisado. Nada foi salvo.": "Project analyzed. Nothing was saved.",
+  "Projeto salvo no SotuHire.": "Project saved to SotuHire.",
   "Perfil local ainda sem resumo seguro ativo.":
     "Local profile without an active safe summary yet.",
   "Origem de pairing não autorizada.": "Pairing origin not authorized.",
@@ -1028,9 +1029,11 @@ export const enServer: Readonly<Record<string, string>> = {
     "{0} academic item(s) added to the Universal Professional Profile.",
   "Gemini indisponível. Usando análise local.": "Gemini unavailable. Using the local analysis.",
   "“{0}” aparece {1} vezes.": "“{0}” appears {1} times.",
-  "Vaga capturada localmente.": "Job captured locally.",
-  "Vaga analisada localmente.": "Job analyzed locally.",
-  "Vaga enviada ao tracker.": "Job sent to the tracker.",
+  "Vaga salva no SotuHire.": "Job saved to SotuHire.",
+  "Vaga comparada com o seu Perfil.": "Job compared with your Profile.",
+  "Vaga salva. Preencha o seu Perfil no SotuHire para comparar.":
+    "Job saved. Fill in your Profile in SotuHire to compare it.",
+  "Vaga no Tracker.": "Job in the Tracker.",
   "Navegador autenticado conectado e pronto.": "Signed-in browser connected and ready.",
   "Buscar vagas corporativas brasileiras por cargo e senioridade.":
     "Search Brazilian corporate jobs by role and seniority.",

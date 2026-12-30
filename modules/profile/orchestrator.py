@@ -149,12 +149,15 @@ def _context_from_universal_profile(
                 "postdoc",
                 "language_course",
                 "free_course",
+                "course",
             },
         ),
         experiences=_items_of_type(
             items,
             {
+                "experience",
                 "professional_experience",
+                "volunteer",
                 "internship",
                 "trainee",
                 "volunteer_work",
@@ -186,11 +189,17 @@ def _context_from_universal_profile(
         ),
         certifications_and_registries=_items_of_type(
             items,
-            {"certification", "professional_registry", "license", "standard_or_norm"},
+            {
+                "certification",
+                "certificate",
+                "professional_registry",
+                "license",
+                "standard_or_norm",
+            },
         ),
         skills=_items_of_type(
             items,
-            {"technical_skill", "practical_skill", "soft_skill", "tool", "method"},
+            {"skill", "technical_skill", "practical_skill", "soft_skill", "tool", "method"},
         ),
         languages=_items_of_type(items, {"language", "language_course"}),
         locations=[*profile.preferred_locations, *[item.title for item in location_items]],

@@ -19,7 +19,7 @@ from modules.context import (
     CareerContextEngine,
     CareerContextPurpose,
     context_brief,
-    format_context_for_prompt,
+    context_to_memory_evidence,
 )
 from modules.core.opportunity_identity import (
     opportunity_identity_hash,
@@ -57,6 +57,7 @@ from modules.local_api.security import (
     sanitize_text,
 )
 from modules.memory import CareerMemory
+from modules.memory.memory_filters import proves_the_person
 from modules.opportunities import OpportunityStore
 from modules.parsers.job_description_parser import parse_job_description
 from modules.portfolio import (
@@ -378,7 +379,7 @@ class LocalCompanionService:
             tags=["browser_assisted_capture", clean.domain],
         )
         return CompanionResponse(
-            message="Vaga capturada localmente.",
+            message="Vaga salva no SotuHire.",
             capture_id=record.id,
             snapshot_id=snapshot.snapshot_id,
             artifact_status="stale" if previous_artifacts_stale else "current",
@@ -450,7 +451,7 @@ class LocalCompanionService:
             )
         )
         return CompanionResponse(
-            message="Edital/concurso capturado localmente para revisão.",
+            message="Edital salvo para você revisar.",
             capture_id=record.id,
             snapshot_id=snapshot.snapshot_id,
         )
@@ -461,16 +462,28 @@ class LocalCompanionService:
         career_context = CareerContextEngine().build(
             CareerContextPurpose.EXTENSION,
             query=record.capture.description or record.capture.visible_text,
-            max_evidence=8,
+            max_evidence=40,
         )
-        safe_profile_text = format_context_for_prompt(
-            career_context,
-            include_sensitive=False,
-            confirmed_only=True,
+        # Facts only: a goal or a restriction names technologies without proving them.
+        confirmed_facts = "\n".join(
+            f"- {item.title}: {item.excerpt}"
+            for item in context_to_memory_evidence(career_context, max_items=40)
+            if item.confirmed_by_user
         )
-        resume_text = context.resume_text or safe_profile_text
+        resume_text = context.resume_text or confirmed_facts
         job_text = record.capture.description or record.capture.visible_text
-        evidence = self.memory.retriever.retrieve(job_text, top_k=6)
+        evidence = [
+            item
+            for item in self.memory.retriever.retrieve(job_text, top_k=6)
+            if proves_the_person(item)
+        ]
+        if not resume_text.strip() and not evidence:
+            # Nothing about the person yet: a score would only describe the vacancy.
+            return CompanionResponse(
+                message="Vaga salva. Preencha o seu Perfil no SotuHire para comparar.",
+                capture_id=record.id,
+                snapshot_id=record.snapshot_id,
+            )
         result = analyze_structured(
             resume_text,
             job_text,
@@ -529,7 +542,7 @@ class LocalCompanionService:
             )
         )
         return CompanionResponse(
-            message="Vaga analisada localmente.",
+            message="Vaga comparada com o seu Perfil.",
             capture_id=record.id,
             match_score=result.analysis.match_score,
             ats_score=result.analysis.ats_score,
@@ -577,10 +590,10 @@ class LocalCompanionService:
             record.model_copy(update={"status": "tracked", "tracker_id": tracked.id})
         )
         return CompanionResponse(
-            message="Vaga enviada ao tracker.",
+            message="Vaga no Tracker.",
             capture_id=record.id,
-            match_score=analysis.match_score,
-            ats_score=analysis.ats_score,
+            match_score=analysis_response.match_score,
+            ats_score=analysis_response.ats_score,
             recommendation=analysis.recommendation,
             provider=str(summary.get("provider", "local")),
             tracker_id=tracked.id,
@@ -623,24 +636,36 @@ class LocalCompanionService:
             tracker_id=tracker_ids[-1],
         )
 
+    def preview_project(self, payload: ProjectAnalysisPayload) -> ProjectCompanionResponse:
+        """Analyze a public page without keeping anything: looking is not saving."""
+        return ProjectCompanionResponse(
+            message="Projeto analisado. Nada foi salvo.",
+            report=self._project_report(payload),
+            saved_to_memory=False,
+        )
+
     def analyze_project_capture(
         self, payload: ProjectAnalysisPayload, *, save_to_memory: bool = True
     ) -> ProjectCompanionResponse:
         """Analyze and optionally persist a public GitHub/project/portfolio capture."""
+        report = self._project_report(payload)
+        self.project_store.save(ProjectAnalysisRecord(payload=payload, report=report))
+        if save_to_memory:
+            self.memory.remember_project_analysis(report)
+        return ProjectCompanionResponse(
+            message="Projeto salvo no SotuHire.",
+            report=report,
+            saved_to_memory=save_to_memory,
+        )
+
+    def _project_report(self, payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
         report = self._analyze_project_or_repository(payload)
         extension_report = payload.analysis_result.get("extension_ai_report")
         if isinstance(extension_report, dict):
             report = _merge_extension_ai_report(report, extension_report)
         elif payload.analysis_result.get("use_ai") is True:
             report = enhance_project_report(payload, report)
-        self.project_store.save(ProjectAnalysisRecord(payload=payload, report=report))
-        if save_to_memory:
-            self.memory.remember_project_analysis(report)
-        return ProjectCompanionResponse(
-            message="Projeto analisado e salvo no SotuHire.",
-            report=report,
-            saved_to_memory=save_to_memory,
-        )
+        return report
 
     def analyze_repository(
         self, request: CompanionRepositoryRequest
@@ -727,6 +752,7 @@ AUTHENTICATED_ROUTES: dict[str, _Route] = {
     "/capture/portfolio": _PROJECT_ROUTE,
     "/capture/project": _PROJECT_ROUTE,
     "/capture/repo-analysis": _PROJECT_ROUTE,
+    "/capture/project-preview": _Route("POST", "preview_project", ProjectAnalysisPayload),
     "/capture/commit-analysis": _PROJECT_ROUTE,
     "/github/repo/analyze": _Route("POST", "analyze_repository", CompanionRepositoryRequest),
     "/ai/feedback": _Route("POST", "save_ai_feedback", CompanionFeedbackRequest),

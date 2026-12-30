@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from modules.core.text_utils import normalize_text
 from modules.memory import CareerEvidence
+from modules.memory.memory_filters import proves_the_person
 from modules.memory.schemas import MemoryKind
 from modules.profile import ProfileContext, ProfileContextItem
 
@@ -93,29 +94,34 @@ def context_to_memory_evidence(
     include_sensitive: bool = False,
     max_items: int = 12,
 ) -> list[CareerEvidence]:
-    """Convert context evidence to the memory evidence format used by analysis flows."""
+    """Convert what proves the person to the evidence format used by analysis flows.
+
+    Restrictions ("não quero trabalhar com X") and remembered vacancies are context, not proof.
+    """
     converted: list[CareerEvidence] = []
     scoped = (
         context.evidence_scope.select(context.evidence)
         if context.evidence_scope is not None
         else context.evidence
     )
-    for item in _visible_evidence(scoped, include_sensitive=include_sensitive)[:max_items]:
-        converted.append(
-            CareerEvidence(
-                memory_id=str(item.metadata.get("memory_id") or f"context-{uuid4().hex}"),
-                title=item.title,
-                source=item.source or "career_context",
-                source_ref=item.source_ref,
-                kind=_memory_kind(item.kind),
-                excerpt=item.content or item.title,
-                relevance_score=max(0.01, item.score),
-                confidence=item.confidence,
-                confirmed_by_user=item.confirmed_by_user,
-                selection_reason=f"Career Context Engine: {context.purpose.value}",
-            )
+    for item in _visible_evidence(scoped, include_sensitive=include_sensitive):
+        if item.kind == "constraint":
+            continue
+        evidence = CareerEvidence(
+            memory_id=str(item.metadata.get("memory_id") or f"context-{uuid4().hex}"),
+            title=item.title,
+            source=item.source or "career_context",
+            source_ref=item.source_ref,
+            kind=_memory_kind(item.kind),
+            excerpt=item.content or item.title,
+            relevance_score=max(0.01, item.score),
+            confidence=item.confidence,
+            confirmed_by_user=item.confirmed_by_user,
+            selection_reason=f"Career Context Engine: {context.purpose.value}",
         )
-    return converted
+        if proves_the_person(evidence):
+            converted.append(evidence)
+    return converted[:max_items]
 
 
 def context_brief(context: CareerContext, *, max_evidence: int = 3) -> str:

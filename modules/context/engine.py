@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 
 from modules.core.text_utils import normalize_text, unique_texts
@@ -438,24 +439,12 @@ def _profile_score(item: ProfileContextItem) -> float:
     return round(min(1.0, base), 2)
 
 
+# Whole words: "rg" inside "energia", "cargo" and "organização" hid ordinary experience.
+_SENSITIVE = re.compile(
+    r"\b(?:cpf|rg|cnpj|telefones?|phones?|enderecos?|address(?:es)?|salarios?|salary|salaries"
+    r"|doencas?|diagnosticos?|deficiencias?|pcd|tokens?|cookies?|sessions?)\b"
+)
+
+
 def _is_sensitive(*parts: str) -> bool:
-    text = normalize_text(" ".join(parts))
-    markers = {
-        "cpf",
-        "rg",
-        "cnpj",
-        "telefone",
-        "phone",
-        "endereco",
-        "address",
-        "salario",
-        "salary",
-        "doenca",
-        "diagnostico",
-        "deficiencia",
-        "pcd",
-        "token",
-        "cookie",
-        "session",
-    }
-    return any(marker in text for marker in markers)
+    return bool(_SENSITIVE.search(normalize_text(" ".join(parts))))
