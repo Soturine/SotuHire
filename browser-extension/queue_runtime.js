@@ -6,12 +6,18 @@
     "gclid",
     "mc_cid",
     "mc_eid",
-    "ref",
     "ref_",
+    "referrer",
     "tracking",
     "tracking_id",
     "trackingid",
   ]);
+  // "?ref=newsletter" says where the visit came from; "?ref=48213" is the vacancy itself.
+  const AMBIGUOUS_PARAMETERS = new Set(["ref", "source"]);
+  const isTracking = (key, value) =>
+    AMBIGUOUS_PARAMETERS.has(key)
+      ? !/\d{2}|^\d+$/.test(value)
+      : key.startsWith("utm_") || TRACKING_PARAMETERS.has(key);
   const SECRET_FIELD =
     /(api.?key|authorization|access.?token|refresh.?token|token|cookie|secret|password|passphrase|private.?key|credential)/i;
   const SECRET_VALUE_PATTERNS = [
@@ -24,16 +30,13 @@
     try {
       const parsed = new URL(value);
       for (const key of [...parsed.searchParams.keys()]) {
-        const normalizedKey = key.toLowerCase();
-        if (
-          normalizedKey.startsWith("utm_") ||
-          TRACKING_PARAMETERS.has(normalizedKey)
-        ) {
+        if (isTracking(key.toLowerCase(), parsed.searchParams.get(key) || "")) {
           parsed.searchParams.delete(key);
         }
       }
       parsed.searchParams.sort();
-      parsed.hash = "";
+      // "#/job/12" is the address of the vacancy in many career sites; an anchor is not.
+      if (!/^#[/!]/.test(parsed.hash)) parsed.hash = "";
       return parsed.toString().replace(/\/$/, "");
     } catch (_error) {
       return String(value || "");
@@ -53,8 +56,10 @@
   const identityFor = (path, body) => {
     const reference =
       body?.url || body?.capture?.url || body?.source_url || body?.capture_id || "";
+    // Several vacancies of one list may share its address: the name keeps them apart.
+    const name = [body?.job_title, body?.company].filter(Boolean).join("|").toLowerCase();
     const identity = reference
-      ? normalizeUrl(reference)
+      ? [normalizeUrl(reference), name].filter(Boolean).join("|")
       : `payload:${stableHash(body || {})}`;
     return `${path}|${identity}`;
   };

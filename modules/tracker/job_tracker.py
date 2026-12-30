@@ -57,6 +57,7 @@ class JobTracker:
         seniority: str = "",
         tailor: ResumeTailorOutput | None = None,
         notes: str = "",
+        origin_note: str = "",
         privacy_acknowledged: bool = False,
         source_url: str = "",
         collection_method: CollectionMethod = "manual_url",
@@ -70,7 +71,10 @@ class JobTracker:
         existing_job_snapshot_id: str = "",
         existing_resume_snapshot_id: str = "",
     ) -> StoredAnalysis:
-        """Store a reviewed analysis without raw resume or vacancy text."""
+        """Store a reviewed analysis without raw resume or vacancy text.
+
+        ``notes`` are the person's words; ``origin_note`` is ours, and only opens an empty card.
+        """
         existing = self.find_same(job_title, company, source_url)
         if existing is not None:
             # saved again without a comparison: the one it had stays
@@ -100,7 +104,7 @@ class JobTracker:
                     or existing.requirements,
                     "analysis": analysis,
                     "tailor": tailor or existing.tailor,
-                    "notes": notes or existing.notes,
+                    "notes": _with_note(existing.notes, notes) or origin_note,
                     "privacy_acknowledged": privacy_acknowledged or existing.privacy_acknowledged,
                     "status": status,
                     "stage_history": _with_stage(
@@ -121,6 +125,7 @@ class JobTracker:
                 trace=trace,
                 existing_job_snapshot_id=existing_job_snapshot_id,
                 existing_resume_snapshot_id=existing_resume_snapshot_id,
+                read=existing,
             )
             self._remember(
                 self.memory.remember_analysis,
@@ -146,7 +151,7 @@ class JobTracker:
             status=JobStatus.GOOD_FIT if analysis.should_apply() else JobStatus.ANALYZED,
             analysis=analysis,
             tailor=tailor,
-            notes=notes,
+            notes=notes or origin_note,
             privacy_acknowledged=privacy_acknowledged,
             source_url=source_url,
             source_urls=_merge_sources([], source_url),
@@ -260,7 +265,7 @@ class JobTracker:
                     ),
                 },
             )
-            saved = self._persist_reliable_state(saved)
+            saved = self._persist_reliable_state(saved, read=existing)
             if saved.status != existing.status:
                 self._remember_stage(saved)
             return saved
@@ -364,6 +369,7 @@ class JobTracker:
         trace: dict[str, Any] | None = None,
         existing_job_snapshot_id: str = "",
         existing_resume_snapshot_id: str = "",
+        read: StoredAnalysis | None = None,
     ) -> StoredAnalysis:
         """Link the mutable tracker card to immutable evidence snapshots."""
         snapshots = SnapshotStore(self.database_path)
@@ -471,15 +477,22 @@ class JobTracker:
                 "stage_history": stage_history,
             }
         )
-        self._persist_application(linked)
-        return linked
+        return self._persist_application(linked, read)
 
-    def _persist_application(self, record: StoredAnalysis) -> None:
-        saved = self.applications.update(
-            record.id, lambda current: _application_from_stored(record, current)
-        )
+    def _persist_application(
+        self, record: StoredAnalysis, read: StoredAnalysis | None
+    ) -> StoredAnalysis:
+        """Write the card; ``read`` is how it was when this change was prepared."""
+
+        def apply(current: ApplicationRecord) -> ApplicationRecord:
+            now = _stored_from_application(current)
+            merged = _keep_newer_edits(record, read, now) if read and now else record
+            return _application_from_stored(merged, current)
+
+        saved = self.applications.update(record.id, apply)
         if saved is None:
-            self.applications.save(_application_from_stored(record))
+            saved = self.applications.save(_application_from_stored(record))
+        return _stored_from_application(saved) or record
 
     def find_same(
         self,
@@ -510,6 +523,25 @@ class JobTracker:
 def _require_privacy(record: StoredAnalysis) -> None:
     if not record.privacy_acknowledged:
         raise ValueError("Confirme o aviso de privacidade antes de salvar.")
+
+
+def _with_note(existing: str, note: str) -> str:
+    """Add what the person wrote now to what they had written; never replace it."""
+    if not note or note in existing:
+        return existing
+    return f"{existing.rstrip()}\n{note}" if existing.strip() else note
+
+
+def _keep_newer_edits(
+    change: StoredAnalysis, read: StoredAnalysis, now: StoredAnalysis
+) -> StoredAnalysis:
+    """Apply only what ``change`` altered since ``read``; edits saved meanwhile win."""
+    edited = {
+        name: getattr(now, name)
+        for name in StoredAnalysis.model_fields
+        if name != "updated_at" and getattr(now, name) != getattr(read, name)
+    }
+    return change.model_copy(update=edited)
 
 
 def _with_stage(

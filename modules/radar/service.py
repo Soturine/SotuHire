@@ -468,7 +468,7 @@ class JobRadarService:
             source_url=result.url,
             collection_method=_collection_method_for_radar(result.source_type),
             requirements=parsed.required_skills,
-            notes=(
+            origin_note=(
                 f"Fonte: Radar ({result.source_name}). "
                 f"Score Radar: {result.radar_score}. Wishlist: {result.wishlist_id}."
             ),

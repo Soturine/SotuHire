@@ -282,10 +282,11 @@ class LocalCompanionService:
             clean.company,
             clean.url,
         )
+        records = self.capture_store.list()
         current = next(
             (
                 record
-                for record in self.capture_store.list()
+                for record in records
                 if same_opportunity(
                     left_title=record.capture.job_title or record.capture.page_title,
                     left_company=record.capture.company,
@@ -299,6 +300,11 @@ class LocalCompanionService:
         )
         if current is not None:
             capture_id = current.id
+        elif any(record.id == capture_id for record in records):
+            # Several vacancies read from one list page share its address.
+            capture_id = opportunity_identity_hash(
+                f"{clean.job_title or clean.page_title} {clean.url}", clean.company
+            )
         text = clean.description or clean.visible_text
         snapshot = self.snapshots.create_job(
             JobSnapshot(

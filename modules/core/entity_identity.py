@@ -14,9 +14,7 @@ TRACKING_QUERY_KEYS = {
     "gclid",
     "mc_cid",
     "mc_eid",
-    "ref",
     "referrer",
-    "source",
     "tracking",
     "trk",
     "utm_campaign",
@@ -25,12 +23,18 @@ TRACKING_QUERY_KEYS = {
     "utm_source",
     "utm_term",
 }
+# "?ref=newsletter" says where the visit came from; "?ref=48213" is the record itself.
+AMBIGUOUS_QUERY_KEYS = {"ref", "source"}
 DOI_PATTERN = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)", re.I)
 ORCID_PATTERN = re.compile(r"(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", re.I)
 
 
 def normalize_entity_url(url: str) -> str:
-    """Remove fragments/tracking while retaining query keys that identify an entity."""
+    """Remove fragments/tracking while retaining what identifies an entity.
+
+    A fragment that is a route (``#/job/12``, ``#!/job/12``) is the address of the page in many
+    career sites, so it stays; an anchor inside a page does not.
+    """
     cleaned = str(url or "").strip()
     if not cleaned:
         return ""
@@ -39,11 +43,18 @@ def normalize_entity_url(url: str) -> str:
         sorted(
             (key, value)
             for key, value in parse_qsl(parts.query, keep_blank_values=True)
-            if key.casefold() not in TRACKING_QUERY_KEYS and not key.casefold().startswith("utm_")
+            if not _is_tracking(key.casefold(), value)
         )
     )
     path = parts.path.rstrip("/") or "/"
-    return urlunsplit((parts.scheme.casefold(), parts.netloc.casefold(), path, query, ""))
+    route = parts.fragment.rstrip("/") if parts.fragment.startswith(("/", "!")) else ""
+    return urlunsplit((parts.scheme.casefold(), parts.netloc.casefold(), path, query, route))
+
+
+def _is_tracking(key: str, value: str) -> bool:
+    if key in AMBIGUOUS_QUERY_KEYS:
+        return not re.search(r"\d{2}|^\d+$", value)
+    return key in TRACKING_QUERY_KEYS or key.startswith("utm_")
 
 
 def normalize_doi(value: str) -> str:
