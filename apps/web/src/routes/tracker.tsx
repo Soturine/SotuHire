@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { addCreatedJob } from "@/features/tracker/jobs-cache";
+import { keepSaved } from "@/lib/api/keep";
 import { useApi } from "@/lib/api/hooks";
 import type { TrackerJob, TrackerJobsResult, TrackerStatus } from "@/lib/api/types";
 import { useApiMode } from "@/lib/api/mode";
@@ -83,7 +84,7 @@ function TrackerPage() {
       return { previous };
     },
     onSuccess: (data) => {
-      qc.setQueryData<TrackerJobsResult>(jobsKey, (current) => ({
+      void keepSaved<TrackerJobsResult>(qc, jobsKey, (current) => ({
         context_summary: current?.context_summary ?? "",
         job_contexts: current?.job_contexts ?? {},
         jobs: (current?.jobs ?? []).map((job) => (job.id === data.job.id ? data.job : job)),

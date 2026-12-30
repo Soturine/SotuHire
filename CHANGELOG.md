@@ -4,6 +4,13 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 ## Unreleased
 
+### Corrigido
+
+- Uma leitura em segundo plano, feita ao abrir a página ou ao voltar para a aba do navegador, podia chegar
+  depois de uma decisão salva e mostrar o estado antigo. Nos dados de exemplo, isso apagava as decisões da
+  tela; com dados reais, a decisão estava gravada e só a tela ficava para trás. Vale para Preparar
+  candidatura, Estúdio, Tracker, Professional Assets e Configurações.
+
 ## [2.2.0] - 2026-12-30
 
 O SotuHire abre com um comando, fala português e inglês em todas as telas, tem identidade nova e só

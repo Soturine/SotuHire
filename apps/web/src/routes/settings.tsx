@@ -20,6 +20,7 @@ import { PageTabs } from "@/components/page-tabs";
 import { SectionCard } from "@/components/section-card";
 import { LoadingState } from "@/components/states";
 import { useApiStatus } from "@/components/api-mode-badge";
+import { keepSaved } from "@/lib/api/keep";
 import { useApi } from "@/lib/api/hooks";
 import { DEFAULT_API_URL, useApiMode } from "@/lib/api/mode";
 import { APP_VERSION } from "@/lib/labels";
@@ -691,7 +692,7 @@ function AiProvidersCard() {
     onSuccess: (data) => {
       setApiKey("");
       setStatus(statusFromSettings(data));
-      queryClient.setQueryData(aiQueryKey, data);
+      void keepSaved(queryClient, aiQueryKey, data);
       toast.success(tx("Configuração salva no backend local."));
     },
     onError: (error) => {
@@ -731,7 +732,7 @@ function AiProvidersCard() {
     onSuccess: (data) => {
       setApiKey("");
       setStatus(statusFromSettings(data));
-      queryClient.setQueryData(aiQueryKey, data);
+      void keepSaved(queryClient, aiQueryKey, data);
       toast.success(tx("Chave removida do backend local."));
     },
     onError: (error) => {
@@ -746,7 +747,7 @@ function AiProvidersCard() {
         ? api.aiModelsRefresh(provider)
         : api.aiModels(provider),
     onSuccess: (data) => {
-      queryClient.setQueryData(["ai-models", mode, baseUrl, provider], data);
+      void keepSaved(queryClient, ["ai-models", mode, baseUrl, provider], data);
       toast.success(tx("Catálogo de modelos atualizado ou fallback mantido."));
     },
     onError: (error) =>

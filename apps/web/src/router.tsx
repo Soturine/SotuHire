@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { staleTime } from "./lib/api/keep";
 import { shouldRetryQuery } from "./lib/api/retry";
 
 export const getRouter = () => {
@@ -8,6 +9,7 @@ export const getRouter = () => {
     defaultOptions: {
       queries: {
         retry: shouldRetryQuery,
+        staleTime,
       },
     },
   });
