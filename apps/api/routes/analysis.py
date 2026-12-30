@@ -16,6 +16,8 @@ from apps.api.schemas.analysis import (
     MatchAnalyzeResponse,
     ResumeExtractRequest,
     ResumeExtractResponse,
+    ResumeFileReadRequest,
+    ResumeFileReadResponse,
     ResumeTailorRequest,
     ResumeTailorResponse,
 )
@@ -26,6 +28,7 @@ from apps.api.services.analysis import (
     analyze_match,
     extract_job,
     extract_resume,
+    read_resume_file,
     tailor_resume,
 )
 
@@ -58,6 +61,13 @@ def ats_analyze(payload: AtsAnalyzeRequest) -> ApiEnvelope[AtsAnalyzeResponse]:
     """Review ATS keywords."""
     data, warnings = analyze_ats(payload)
     return ok(data, warnings=warnings, request_id=payload.request_id)
+
+
+@router.post("/resume/read-file", response_model=ApiEnvelope[ResumeFileReadResponse])
+def resume_read_file(payload: ResumeFileReadRequest) -> ApiEnvelope[ResumeFileReadResponse]:
+    """Show a resume file as text, with what could not be read; nothing is stored."""
+    data, warnings = read_resume_file(payload)
+    return ok(data, warnings=warnings)
 
 
 @router.post("/resume/tailor", response_model=ApiEnvelope[ResumeTailorResponse])

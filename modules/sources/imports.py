@@ -21,7 +21,7 @@ from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.schemas.job_posting import JobPostingSchema
 from modules.scraping.client import ScrapingClient
 from modules.scraping.html_utils import parse_public_html
-from modules.storage.local_store import LocalStore
+from modules.storage.json_recovery import atomic_write_json, load_json, serialized_write
 from modules.tracker.job_tracker import JobTracker
 
 SourceOrigin = Literal[
@@ -245,20 +245,16 @@ class SourceImportStore:
         self.path = Path(path) if path is not None else base / "sources" / "imports.json"
 
     def load(self) -> SourceImportState:
-        """Read persisted state."""
-        if not self.path.exists():
-            return SourceImportState()
-        try:
-            return SourceImportState.model_validate_json(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return SourceImportState()
+        """Read persisted state or fail explicitly after quarantine."""
+        return load_json(
+            self.path,
+            validator=SourceImportState.model_validate,
+            default_factory=SourceImportState,
+        )
 
     def save(self, state: SourceImportState) -> SourceImportState:
         """Write state atomically."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(state.model_dump_json(indent=2), encoding="utf-8")
-        temporary.replace(self.path)
+        atomic_write_json(self.path, state.model_dump(mode="json"))
         return state
 
 
@@ -273,7 +269,7 @@ class SourceImportService:
         scraping_client: ScrapingClient | None = None,
     ) -> None:
         self.store = store or SourceImportStore()
-        self.tracker = tracker or JobTracker(LocalStore())
+        self.tracker = tracker or JobTracker()
         self.scraping_client = scraping_client or ScrapingClient(
             timeout_seconds=6, max_bytes=500_000
         )
@@ -332,7 +328,7 @@ class SourceImportService:
             page = parse_public_html(fetched.text, fetched.url)
             text = page.text.strip()
             if not text:
-                raise ValueError("A pagina publica nao trouxe texto legivel.")
+                raise ValueError("A página pública não trouxe texto legível.")
             item = self._item_from_text(
                 text,
                 origin="manual_url",
@@ -387,7 +383,7 @@ class SourceImportService:
             warnings.append("IA em lote usa enriquecimento local nesta versão.")
         reader = csv.DictReader(StringIO(csv_text))
         if not reader.fieldnames:
-            raise ValueError("CSV sem cabecalho.")
+            raise ValueError("CSV sem cabeçalho.")
         items: list[CaptureRecord] = []
         errors = 0
         for row_index, row in enumerate(reader, start=2):
@@ -544,6 +540,7 @@ class SourceImportService:
         """Return all local capture records."""
         return self.list_imports()[0]
 
+    @serialized_write
     def patch_capture(
         self,
         capture_id: str,
@@ -567,8 +564,9 @@ class SourceImportService:
                 state.captures[index] = updated
                 self.store.save(state)
                 return OpportunityInboxItem.model_validate(updated.model_dump())
-        raise KeyError("Captura nao encontrada.")
+        raise KeyError("Captura não encontrada.")
 
+    @serialized_write
     def merge_duplicate(
         self,
         capture_id: str,
@@ -580,7 +578,7 @@ class SourceImportService:
         state = self.store.load()
         existing = next((item for item in state.captures if item.id == duplicate_of), None)
         if existing is None:
-            raise KeyError("Captura existente nao encontrada.")
+            raise KeyError("Captura existente não encontrada.")
 
         for index, item in enumerate(state.captures):
             if item.id == capture_id:
@@ -593,7 +591,7 @@ class SourceImportService:
                     "existing_source": existing.source_name,
                 }
                 merge_note = (
-                    notes or f"Mesclada com {existing.title or duplicate_of}; historico preservado."
+                    notes or f"Mesclada com {existing.title or duplicate_of}; histórico preservado."
                 )
                 updated = item.model_copy(
                     update={
@@ -615,7 +613,7 @@ class SourceImportService:
                 )
                 self.store.save(state)
                 return OpportunityInboxItem.model_validate(updated.model_dump())
-        raise KeyError("Captura nao encontrada.")
+        raise KeyError("Captura não encontrada.")
 
     def import_capture_to_job(
         self, capture_id: str
@@ -650,7 +648,8 @@ class SourceImportService:
             source_url=item.job_url or item.source_url,
             collection_method=_collection_method(item.origin),
             requirements=parsed.required_skills,
-            notes=item.notes or f"Fonte: {source_label(item.origin)}",
+            notes=item.notes,
+            origin_note=f"Fonte: {source_label(item.origin)}",
             privacy_acknowledged=True,
             modality=item.work_model,
             seniority=item.seniority,
@@ -662,6 +661,7 @@ class SourceImportService:
         )
         return updated, saved.id
 
+    @serialized_write
     def dedupe(self) -> list[DuplicateCandidate]:
         """Recalculate duplicate candidates and persist duplicate markers."""
         state = self.store.load()
@@ -778,6 +778,7 @@ class SourceImportService:
             "by_origin": by_origin,
         }
 
+    @serialized_write
     def _save_batch(
         self,
         origin: SourceOrigin,
@@ -851,7 +852,7 @@ class SourceImportService:
         ai_context: SourceImportAiContext | None = None,
     ) -> CaptureRecord:
         parsed = parse_job_description(text or title_hint)
-        title = title_hint or parsed.title or "Vaga sem titulo"
+        title = title_hint or parsed.title or "Vaga sem título"
         company = company_hint or parsed.company or ""
         normalized = normalize_text(text)
         enrichment = ai_context or SourceImportAiContext()
@@ -884,7 +885,7 @@ class SourceImportService:
         for item in self.store.load().captures:
             if item.id == capture_id:
                 return item
-        raise KeyError("Captura nao encontrada.")
+        raise KeyError("Captura não encontrada.")
 
 
 def source_label(origin: str) -> str:
@@ -1024,8 +1025,8 @@ def _title_similarity(left: str, right: str) -> float:
 
 def _manual_url_warning(error: str) -> str:
     return (
-        "A pagina nao pode ser lida automaticamente. Se ela exigir login, bloquear acesso "
-        "ou nao permitir leitura publica simples, faca login manualmente no navegador autorizado "
+        "A página não pode ser lida automaticamente. Se ela exigir login, bloquear acesso "
+        "ou não permitir leitura pública simples, faça login manualmente no navegador autorizado "
         "ou cole o texto da vaga manualmente. Detalhe local: "
         f"{error}"
     )
@@ -1124,14 +1125,14 @@ def _default_source_directory() -> list[JobSourceDirectory]:
             name="Feeds RSS públicos",
             kind="public_feed",
             status="available",
-            observation="RSS/Atom publico com refresh manual pelo Radar, sem salvar no tracker sem acao.",
+            observation="RSS/Atom público com refresh manual pelo Radar, sem salvar no tracker sem ação.",
         ),
         JobSourceDirectory(
             id="official-apis",
             name="APIs oficiais",
             kind="official_api",
             status="planned",
-            observation="Somente APIs documentadas, com chave do usuario quando aplicavel.",
+            observation="Somente APIs documentadas, com chave do usuário quando aplicável.",
         ),
         JobSourceDirectory(
             id="recurring-csv-json",

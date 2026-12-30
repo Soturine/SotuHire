@@ -6,7 +6,6 @@ from apps.api.config import ApiSettings
 from apps.api.main import create_app
 from apps.api.services.tracker import TrackerService, get_tracker_service
 from fastapi.testclient import TestClient
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 RESUME_TEXT = """Pessoa Ficticia
@@ -49,7 +48,7 @@ def api_client() -> TestClient:
 
 
 def api_client_with_tracker(tmp_path: Path) -> TestClient:
-    service = TrackerService(JobTracker(LocalStore(tmp_path / "history.json")))
+    service = TrackerService(JobTracker(tmp_path))
     app = create_app(api_test_settings())
     app.dependency_overrides[get_tracker_service] = lambda: service
     return authenticated_test_client(app)

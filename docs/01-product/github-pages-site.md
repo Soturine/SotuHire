@@ -1,59 +1,26 @@
-# GitHub Pages vs App Local
+# Site público e aplicativo
 
-## Resumo
+O [site público](https://soturine.github.io/SotuHire/) apresenta o SotuHire e guarda a documentação.
+Ele é estático: não lê currículos, não chama IA e não conversa com o aplicativo no seu computador. O
+exemplo da página inicial usa uma vaga fictícia e nada é gravado.
 
-O GitHub Pages do SotuHire é um site estático para documentação, visão de produto, roadmap e demos
-visuais. Ele não executa Python, Streamlit, Gemini, Local Companion API, extensão ou qualquer
-backend.
+O aplicativo roda no seu computador com `python start.py`.
 
-## O que roda no GitHub Pages
+## Como o site é feito
 
-- documentação MkDocs;
-- páginas de produto;
-- roadmap;
-- prompt playbooks;
-- explicações do Match Engine 2.0;
-- demos estáticas fictícias;
-- links para instalação, releases e repositório.
+| Parte | Onde |
+| --- | --- |
+| Páginas iniciais em português e inglês | `docs/index.md`, `docs/en/` |
+| Tema, idioma por página e estilos | `overrides/`, `docs/stylesheets/` |
+| Guia da extensão | gerado de `browser-extension/README.md` por `docs/hooks/extension_guide.py` |
+| Imagens e vídeos | `scripts/capture_readme_media.py`, `scripts/capture_extension_screenshots.py` |
+| Publicação | `.github/workflows/docs.yml`, a cada mudança em `main` |
 
-## O que não roda no GitHub Pages
-
-- app Streamlit;
-- análise de currículo e vaga em tempo real;
-- Local Companion API;
-- integração com extensão;
-- Gemini;
-- escrita em memória local;
-- tracker local;
-- leitura de arquivos do computador.
-
-## Como usar o app real
-
-Rode localmente:
+Fontes e scripts saem do próprio site. A documentação técnica é escrita em português; em inglês há a
+apresentação, os primeiros passos e a extensão.
 
 ```bash
-pip install -e ".[legacy-ui]"
-streamlit run app.py
-```
-
-O modo local-first é parte do design do produto. Currículos, histórico e memória ficam no
-computador da pessoa usuária por padrão.
-
-## Como usar o site público
-
-Use o site para:
-
-- entender o produto;
-- navegar pela documentação;
-- mostrar o projeto como portfolio;
-- consultar regras de negócio;
-- revisar prompts;
-- acessar demos fictícias e releases.
-
-## Regra de comunicação
-
-Nunca apresentar o GitHub Pages como app online completo. A mensagem correta é:
-
-```txt
-GitHub Pages é a vitrine/documentação estática. O app completo roda localmente.
+pip install -e ".[docs]"
+mkdocs serve
+mkdocs build --strict
 ```

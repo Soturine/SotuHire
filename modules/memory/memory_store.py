@@ -8,6 +8,7 @@ from pathlib import Path
 from modules.core.entity_identity import memory_item_identity, merge_source_refs
 from modules.memory.evidence_ranker import rank_evidence
 from modules.memory.schemas import CareerMemoryItem, CareerMemoryQuery, MemoryExport, utc_now
+from modules.storage.json_recovery import atomic_write_jsonl, load_jsonl, serialized_write
 
 
 class MemoryStore:
@@ -17,6 +18,7 @@ class MemoryStore:
         base = Path(os.getenv("SOTUHIRE_DATA_DIR", "data"))
         self.path = Path(path) if path is not None else base / "memory" / "career-memory.jsonl"
 
+    @serialized_write
     def add_memory_item(self, item: CareerMemoryItem) -> CareerMemoryItem:
         """Insert or replace an item with the same id."""
         items = self.list_memory_items()
@@ -37,7 +39,7 @@ class MemoryStore:
                             [item.source_id or ""],
                         ),
                         "deduplication_reason": (
-                            "Mesma origem ou evidencia normalizada; registro atualizado."
+                            "Mesma origem ou evidência normalizada; registro atualizado."
                             if duplicate
                             else item.deduplication_reason
                         ),
@@ -50,6 +52,7 @@ class MemoryStore:
         self._write(items)
         return saved
 
+    @serialized_write
     def update_memory_item(self, item_id: str, **changes: object) -> CareerMemoryItem:
         """Update one existing memory item."""
         current = self.get_memory_item(item_id)
@@ -58,6 +61,7 @@ class MemoryStore:
         updated = current.model_copy(update={**changes, "updated_at": utc_now()})
         return self.add_memory_item(CareerMemoryItem.model_validate(updated))
 
+    @serialized_write
     def delete_memory_item(self, item_id: str) -> bool:
         """Delete one item and return whether it existed."""
         items = self.list_memory_items()
@@ -69,15 +73,7 @@ class MemoryStore:
 
     def list_memory_items(self, *, kind: str = "") -> list[CareerMemoryItem]:
         """Return newest memory items, optionally filtered by kind."""
-        if not self.path.exists():
-            return []
-        items: list[CareerMemoryItem] = []
-        try:
-            for line in self.path.read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    items.append(CareerMemoryItem.model_validate_json(line))
-        except (OSError, ValueError):
-            return []
+        items = load_jsonl(self.path, validator=CareerMemoryItem.model_validate)
         filtered = [item for item in items if not kind or item.kind == kind]
         return sorted(filtered, key=lambda item: item.updated_at, reverse=True)
 
@@ -128,6 +124,7 @@ class MemoryStore:
         source = Path(path)
         return self.import_text(source.read_text(encoding="utf-8"), suffix=source.suffix)
 
+    @serialized_write
     def import_text(self, text: str, *, suffix: str = ".json") -> int:
         """Import a JSON or JSONL string and return inserted item count."""
         if suffix.lower() == ".jsonl":
@@ -143,13 +140,7 @@ class MemoryStore:
         return len(items)
 
     def _write(self, items: list[CareerMemoryItem]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(f"{self.path.suffix}.tmp")
-        temporary.write_text(
-            "\n".join(item.model_dump_json() for item in items) + ("\n" if items else ""),
-            encoding="utf-8",
-        )
-        temporary.replace(self.path)
+        atomic_write_jsonl(self.path, [item.model_dump(mode="json") for item in items])
 
 
 def _memory_identity(item: CareerMemoryItem) -> str:

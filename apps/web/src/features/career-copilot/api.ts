@@ -2,6 +2,8 @@ import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { ApiHttpError } from "@/lib/api/client";
 import type { ApiMode } from "@/lib/api/mode";
 import { normalize } from "@/lib/search";
+import { sampleEvidence, samplePortfolio } from "./sample-evidence";
+import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 export interface NextBestAction {
   action_id: string;
@@ -17,6 +19,8 @@ export interface NextBestAction {
 
 export interface CareerState {
   profile_summary: string;
+  confirmed_facts: number;
+  facts_to_review: number;
   career_goals: string[];
   current_focus: string[];
   confirmed_strengths: string[];
@@ -67,6 +71,11 @@ export interface PortfolioItem {
   visibility: string;
 }
 
+export type PortfolioItemDraft = Pick<
+  PortfolioItem,
+  "title" | "type" | "description" | "role" | "links" | "skills" | "evidence_refs" | "visibility"
+>;
+
 export interface ProposedAction {
   proposal_id: string;
   action_type: string;
@@ -84,20 +93,67 @@ export interface ProposedAction {
   created_at: string;
 }
 
+export interface CopilotPlan {
+  plan_id: string;
+  intent: string;
+  title: string;
+  status: string;
+  /** What the local rules understood; ``recognized`` is false for the general review list. */
+  context_summary: { recognized: boolean; goals: string[]; topic: string };
+  steps: Array<{
+    step_id: string;
+    title: string;
+    payload: { action_type: string; why: string; route: string; evidence_refs: string[] };
+  }>;
+}
+
 interface Envelope<T> {
   ok: boolean;
   data: T;
   error?: { message?: string };
 }
 
-const demoState: CareerState = {
-  profile_summary: "12 evidências confirmadas e 3 para revisar.",
-  career_goals: ["Engenharia de dados com impacto público"],
+/** Titles of the sample facts in one review state, so the numbers follow a review made in demo. */
+const named = (status: EvidenceNode["review_status"], types?: string[]) =>
+  sampleEvidence
+    .filter((item) => item.review_status === status && (!types || types.includes(item.node_type)))
+    .map((item) => item.title);
+
+function reviewSample(nodeId: string, review_status: EvidenceNode["review_status"]): EvidenceNode {
+  const index = sampleEvidence.findIndex((item) => item.node_id === nodeId);
+  const updated = { ...sampleEvidence[index]!, review_status };
+  sampleEvidence[index] = updated;
+  return updated;
+}
+
+function addSample(item: PortfolioItemDraft): PortfolioItem {
+  const added = {
+    ...item,
+    portfolio_item_id: `portfolio-demo-${samplePortfolio.length + 1}`,
+    tools: [],
+    review_status: "candidate",
+  };
+  samplePortfolio.unshift(added);
+  return added;
+}
+
+function changeSample(id: string, change: PortfolioItemDraft | null): PortfolioItem {
+  const index = samplePortfolio.findIndex((item) => item.portfolio_item_id === id);
+  const next = { ...samplePortfolio[index]!, ...change };
+  samplePortfolio.splice(index, 1, ...(change ? [next] : []));
+  return next;
+}
+
+const demoState = (): CareerState => ({
+  profile_summary: "",
+  confirmed_facts: named("confirmed").length,
+  facts_to_review: named("candidate").length,
+  career_goals: [tx("Engenharia de dados com impacto público")],
   current_focus: ["INTERVIEW_PREP_DUE", "PROFILE_REVIEW_REQUIRED"],
-  confirmed_strengths: ["Python", "Pesquisa aplicada", "Comunicação técnica"],
-  evidence_gaps: ["Resultado do Projeto Aurora", "Publicação em revisão", "Mentoria voluntária"],
-  portfolio_gaps: ["Transformar o Projeto Aurora em case study"],
-  academic_strengths: ["Iniciação científica", "Análise de dados"],
+  confirmed_strengths: named("confirmed", ["skill", "certification"]),
+  evidence_gaps: named("candidate"),
+  portfolio_gaps: [tx("Transformar o Projeto Aurora em case study")],
+  academic_strengths: [tx("Iniciação científica"), tx("Análise de dados")],
   active_applications: 4,
   upcoming_interviews: 1,
   pending_followups: 2,
@@ -112,9 +168,9 @@ const demoState: CareerState = {
       type: "INTERVIEW_PREP_DUE",
       priority: 90,
       urgency: "high",
-      reason: "Há entrevista agendada nos próximos sete dias.",
-      evidence_refs: ["project-demo"],
-      impact: "Cria espaço para preparação baseada em evidências.",
+      reason: tx("Há entrevista agendada nos próximos sete dias."),
+      evidence_refs: ["aurora"],
+      impact: tx("Cria espaço para preparação baseada em evidências."),
       estimated_effort: "30–60 min",
       blocking: true,
     },
@@ -123,9 +179,9 @@ const demoState: CareerState = {
       type: "PROFILE_REVIEW_REQUIRED",
       priority: 82,
       urgency: "high",
-      reason: "3 evidências aguardam confirmação.",
-      evidence_refs: ["evidence-demo"],
-      impact: "Melhora a cobertura sem transformar inferência em fato.",
+      reason: tx`${named("candidate").length} evidência(s) aguardam confirmação.`,
+      evidence_refs: ["congresso"],
+      impact: tx("Melhora a cobertura sem transformar inferência em fato."),
       estimated_effort: "10–20 min",
       blocking: false,
     },
@@ -133,78 +189,53 @@ const demoState: CareerState = {
   confidence: { data_coverage: 0.8, rule_confidence: 1, provider_confidence: null },
   dependency_hash: "demo-fictitious",
   generated_at: "2026-08-10T12:00:00Z",
-};
-
-const demoEvidence: EvidenceNode[] = [
-  {
-    node_id: "project-demo",
-    node_type: "project",
-    title: "Projeto Aurora",
-    summary: "Pipeline fictício de dados públicos.",
-    source_refs: ["manual:demo"],
-    review_status: "confirmed",
-    confidence: 1,
-    sensitive: false,
-    updated_at: "2026-08-10T12:00:00Z",
-  },
-  {
-    node_id: "skill-demo",
-    node_type: "skill",
-    title: "Python",
-    summary: "Associada ao Projeto Aurora.",
-    source_refs: ["portfolio:demo"],
-    review_status: "confirmed",
-    confidence: 1,
-    sensitive: false,
-    updated_at: "2026-08-10T12:00:00Z",
-  },
-  {
-    node_id: "evidence-demo",
-    node_type: "publication",
-    title: "Resumo para congresso",
-    summary: "Extração candidata; requer confirmação.",
-    source_refs: ["document:demo"],
-    review_status: "candidate",
-    confidence: 0.72,
-    sensitive: false,
-    updated_at: "2026-08-10T12:00:00Z",
-  },
-];
-
-const demoPortfolio: PortfolioItem[] = [
-  {
-    portfolio_item_id: "portfolio-demo",
-    title: "Projeto Aurora",
-    type: "data",
-    description: "Case fictício de integração de dados com proveniência.",
-    role: "Engenharia de dados",
-    links: ["https://example.org/demo"],
-    skills: ["Python", "SQL"],
-    tools: ["FastAPI"],
-    evidence_refs: ["project-demo"],
-    review_status: "confirmed",
-    visibility: "private",
-  },
-];
+});
 
 const demoApprovals: ProposedAction[] = [
   {
     proposal_id: "proposal-demo",
     action_type: "create_task",
-    title: "Preparar entrevista técnica",
-    description: "Cria uma tarefa local somente após aprovação.",
-    reason: "Entrevista fictícia em três dias.",
-    evidence_refs: ["project-demo"],
+    title: tx("Preparar entrevista técnica"),
+    description: tx("Cria uma tarefa local somente após aprovação."),
+    reason: tx("Entrevista fictícia em três dias."),
+    evidence_refs: ["aurora"],
     affected_entities: ["career_tasks"],
     before_snapshot: {},
-    after_preview: { title: "Preparar entrevista técnica", priority: "high" },
+    after_preview: { title: tx("Preparar entrevista técnica"), priority: "high" },
     risk: "low",
     reversible: true,
-    undo_strategy: "Remover a tarefa criada",
+    undo_strategy: tx("Remover a tarefa criada"),
     status: "proposed",
     created_at: "2026-08-10T12:00:00Z",
   },
 ];
+
+/** Sample answer: it says it is a sample instead of interpreting the text. */
+const demoPlan = (intent: string): CopilotPlan => ({
+  plan_id: "plan-demo",
+  intent,
+  title: tx("Plano de exemplo"),
+  status: "active",
+  context_summary: { recognized: true, goals: ["interview"], topic: tx("exemplo fictício") },
+  steps: [
+    [
+      "INTERVIEW_PREP_DUE",
+      tx("Há entrevista agendada nos próximos sete dias."),
+      tx("Cria espaço para preparação baseada em evidências."),
+      "/interviews",
+    ],
+    [
+      "interview_job",
+      tx("Reler a vaga e as lacunas"),
+      tx("As perguntas costumam mirar no que o currículo não mostra."),
+      "/match",
+    ],
+  ].map(([action_type, title, why, route], index) => ({
+    step_id: `demo-${index}`,
+    title,
+    payload: { action_type, why, route, evidence_refs: [] },
+  })),
+});
 
 export type SearchResult = {
   entity_type: string;
@@ -242,7 +273,7 @@ function demoCreateProposal(payload: {
     after_preview: payload.input,
     risk: "low",
     reversible: true,
-    undo_strategy: "Remover a tarefa criada",
+    undo_strategy: tx("Remover a tarefa criada"),
     status: "proposed",
     created_at: new Date().toISOString(),
   };
@@ -260,11 +291,11 @@ async function demoTransition(proposalId: string, action: ApprovalAction) {
   const item = [...demoCreated, ...demoApprovals].find(
     (candidate) => candidate.proposal_id === proposalId,
   );
-  if (!item) throw new Error("Proposta não encontrada.");
+  if (!item) throw new Error(tx("Proposta não encontrada."));
   const current = demoDecisions.get(proposalId) ?? item.status;
   const rule = DEMO_TRANSITIONS[action];
   if (!rule.from.includes(current) || (action === "undo" && !item.reversible))
-    throw new Error(`Transição inválida: ${current} → ${rule.to}.`);
+    throw new Error(tx`Transição inválida: ${current} → ${rule.to}.`);
   demoDecisions.set(proposalId, rule.to);
   return { ...item, status: rule.to };
 }
@@ -276,31 +307,55 @@ async function request<T>(baseUrl: string, path: string, init?: RequestInit): Pr
     { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } },
     { apiVersion: "v2" },
   );
-  const envelope = (await response.json().catch(() => ({ ok: false }))) as Envelope<T>;
+  const envelope = translateAnswer(
+    (await response.json().catch(() => ({ ok: false }))) as Envelope<T>,
+  );
   if (!response.ok) {
     // Keep the status: callers and the retry policy tell "not found" from "server down".
     throw new ApiHttpError(response.status, envelope.error?.message || `HTTP ${response.status}`);
   }
-  if (!envelope.ok) throw new Error(envelope.error?.message || "Resposta inválida da API.");
+  if (!envelope.ok) throw new Error(envelope.error?.message || tx("Resposta inválida da API."));
   return envelope.data;
 }
 
 export const v2Api = (mode: ApiMode, baseUrl: string) => ({
   careerState: () =>
-    mode === "demo" ? Promise.resolve(demoState) : request<CareerState>(baseUrl, "/career-state"),
+    mode === "demo" ? Promise.resolve(demoState()) : request<CareerState>(baseUrl, "/career-state"),
   evidence: () =>
-    mode === "demo" ? Promise.resolve(demoEvidence) : request<EvidenceNode[]>(baseUrl, "/evidence"),
+    mode === "demo"
+      ? Promise.resolve([...sampleEvidence])
+      : request<EvidenceNode[]>(baseUrl, "/evidence"),
   reviewEvidence: (nodeId: string, review_status: EvidenceNode["review_status"]) =>
     mode === "demo"
-      ? Promise.resolve({ ...demoEvidence.find((item) => item.node_id === nodeId)!, review_status })
+      ? Promise.resolve(reviewSample(nodeId, review_status))
       : request<EvidenceNode>(baseUrl, `/evidence/${encodeURIComponent(nodeId)}/review`, {
           method: "PATCH",
           body: JSON.stringify({ review_status }),
         }),
   portfolio: () =>
     mode === "demo"
-      ? Promise.resolve(demoPortfolio)
+      ? Promise.resolve([...samplePortfolio])
       : request<PortfolioItem[]>(baseUrl, "/portfolio"),
+  addPortfolioItem: (item: PortfolioItemDraft) =>
+    mode === "demo"
+      ? Promise.resolve(addSample(item))
+      : request<PortfolioItem>(baseUrl, "/portfolio", {
+          method: "POST",
+          body: JSON.stringify(item),
+        }),
+  updatePortfolioItem: (id: string, item: PortfolioItemDraft) =>
+    mode === "demo"
+      ? Promise.resolve(changeSample(id, item))
+      : request<PortfolioItem>(baseUrl, `/portfolio/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify(item),
+        }),
+  removePortfolioItem: (id: string) =>
+    mode === "demo"
+      ? Promise.resolve(changeSample(id, null))
+      : request<{ deleted: boolean }>(baseUrl, `/portfolio/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        }),
   approvals: () =>
     mode === "demo"
       ? Promise.resolve(
@@ -330,6 +385,14 @@ export const v2Api = (mode: ApiMode, baseUrl: string) => ({
           method: "POST",
           body: JSON.stringify(payload),
         }),
+  /** Review steps for what the person wants to do; the API creates no proposal from it. */
+  plan: (intent: string) =>
+    mode === "demo"
+      ? Promise.resolve(demoPlan(intent))
+      : request<CopilotPlan>(baseUrl, "/copilot/plans", {
+          method: "POST",
+          body: JSON.stringify({ intent }),
+        }),
   /** Accent-insensitive, every word must appear: the same rule as the API (copilot_v2/search.py). */
   search: (query: string, signal?: AbortSignal) => {
     if (mode !== "demo")
@@ -338,7 +401,7 @@ export const v2Api = (mode: ApiMode, baseUrl: string) => ({
       });
     const words = normalize(query).split(/\s+/).filter(Boolean);
     return Promise.resolve(
-      [...demoEvidence, ...demoPortfolio]
+      [...sampleEvidence, ...samplePortfolio]
         .filter((item) => words.every((word) => normalize(item.title).includes(word)))
         .map((item): SearchResult => ({
           entity_type: "node_id" in item ? "evidence" : "portfolio",

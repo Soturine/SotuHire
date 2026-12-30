@@ -14,21 +14,16 @@ from modules.application_lab.models import (
     ResumeSection,
 )
 from modules.application_lab.service import ApplicationLabService
-from modules.context.models import CareerContext, CareerContextPurpose
+from modules.context import CareerContextEngine
+from modules.profile import ProfileItem, UniversalCareerProfileService
 from modules.storage.snapshots import JobSnapshot
 from tests.api_test_helpers import api_test_settings, authenticated_test_client
-
-
-class EmptyContextEngine:
-    def build(self, purpose, **kwargs) -> CareerContext:
-        del kwargs
-        return CareerContext(purpose=CareerContextPurpose(purpose))
 
 
 def _client(tmp_path) -> tuple[TestClient, ApplicationLabApiService]:
     domain = ApplicationLabService(
         tmp_path / "sotuhire.db",
-        context_engine=EmptyContextEngine(),  # type: ignore[arg-type]
+        context_engine=CareerContextEngine(),
     )
     service = ApplicationLabApiService(domain)
     app = create_app(api_test_settings())
@@ -76,7 +71,11 @@ def _job(service: ApplicationLabApiService) -> JobSnapshot:
     )
 
 
-def test_application_lab_and_resume_studio_api_journey(tmp_path) -> None:
+def test_application_lab_and_resume_studio_api_journey(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    UniversalCareerProfileService().add_item(
+        ProfileItem(type="certification", title="ISO 17025"), confirmed_by_user=True
+    )
     client, service = _client(tmp_path)
     master = _master()
     job = _job(service)
@@ -101,7 +100,6 @@ def test_application_lab_and_resume_studio_api_journey(tmp_path) -> None:
             "master_resume_id": master.master_resume_id,
             "job_id": job.opportunity_id,
             "job_snapshot_id": job.snapshot_id,
-            "selected_context_refs": ["fixture://experience-api"],
             "request_id": "req-session",
         },
     )
@@ -178,7 +176,8 @@ def test_application_lab_and_resume_studio_api_journey(tmp_path) -> None:
     assert pdf_export.json()["data"]["payload"]["content_base64"].startswith("JVBER")
     assert docx_export.json()["data"]["export"]["status"] == "ready"
     assert docx_export.json()["data"]["payload"]["page_size"] == "Letter"
-    assert client.get("/api/v1/resume-studio/templates").json()["data"]["items"]
+    offered = client.get("/api/v1/resume-studio/templates").json()["data"]["items"]
+    assert [item["template_id"] for item in offered] == ["classic", "compact"]
 
 
 def test_api_invalidates_dependent_steps_and_uses_error_envelope(tmp_path) -> None:

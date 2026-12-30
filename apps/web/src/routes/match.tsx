@@ -15,15 +15,17 @@ import { AppShell } from "@/components/app-shell";
 import { ActionableInsights } from "@/components/actionable-insights";
 import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
 import { SectionCard } from "@/components/section-card";
-import { ScoreRing } from "@/components/score-ring";
+import { ProofLegend, ProofStrip } from "@/components/proof-strip";
+import { ScoreMeter } from "@/components/score-meter";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import type { MatchAnalysis, MatchAnalyzeResult, MatchRequirement } from "@/lib/api/types";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/mocks/samples";
 import { toast } from "@/lib/notify";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/match")({
-  head: () => ({ meta: [{ title: "Análise de Compatibilidade — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Análise de Compatibilidade — SotuHire") }] }),
   component: MatchPage,
 });
 
@@ -47,15 +49,17 @@ function MatchPage() {
 
   return (
     <AppShell
-      title="Análise de Compatibilidade"
-      description="Compare currículo e vaga com base em requisitos, evidências, ATS, aderência e riscos."
+      title={tx("Análise de Compatibilidade")}
+      description={tx(
+        "Compare currículo e vaga com base em requisitos, evidências, ATS, aderência e riscos.",
+      )}
       actions={
         <>
           <button
             onClick={runDemo}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
-            <PlayCircle className="h-3.5 w-3.5" /> Rodar demo
+            <PlayCircle className="h-3.5 w-3.5" /> {tx("Rodar demo")}
           </button>
           <button
             onClick={() => {
@@ -65,56 +69,56 @@ function MatchPage() {
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Limpar
+            <RotateCcw className="h-3.5 w-3.5" /> {tx("Limpar")}
           </button>
         </>
       }
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          title="Currículo"
-          description="Texto bruto para análise"
+          title={tx("Currículo")}
+          description={tx("Texto bruto para análise")}
           actions={
             <button
               onClick={() => setResume(SAMPLE_RESUME)}
-              className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+              className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
-              Usar exemplo
+              {tx("Usar exemplo")}
             </button>
           }
         >
           <textarea
             value={resume}
             onChange={(e) => setResume(e.target.value)}
-            placeholder="Cole seu currículo…"
-            className="h-44 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Cole seu currículo…")}
+            className="h-44 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
         </SectionCard>
         <SectionCard
-          title="Vaga"
-          description="Descrição completa"
+          title={tx("Vaga")}
+          description={tx("Descrição completa")}
           actions={
             <button
               onClick={() => setJob(SAMPLE_JOB)}
-              className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+              className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
-              Usar exemplo
+              {tx("Usar exemplo")}
             </button>
           }
         >
           <textarea
             value={job}
             onChange={(e) => setJob(e.target.value)}
-            placeholder="Cole a descrição da vaga…"
-            className="h-44 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Cole a descrição da vaga…")}
+            className="h-44 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
         </SectionCard>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          Dica: clique em <strong>Rodar demo</strong> para ver o resultado completo sem digitar
-          nada.
+          {tx("Dica: clique em")} <strong>{tx("Rodar demo")}</strong>{" "}
+          {tx("para ver o resultado completo sem digitar nada.")}
         </p>
         <button
           onClick={() => mut.mutate()}
@@ -122,13 +126,13 @@ function MatchPage() {
           className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" />
-          {mut.isPending ? "Analisando…" : "Analisar compatibilidade"}
+          {mut.isPending ? tx("Analisando…") : tx("Analisar compatibilidade")}
         </button>
       </div>
 
       <div className="mt-8">
         {mut.isPending ? (
-          <LoadingState label="Calculando pontuação de compatibilidade…" />
+          <LoadingState label={tx("Calculando pontuação de compatibilidade…")} />
         ) : mut.isError ? (
           <ErrorState error={mut.error} onRetry={() => mut.mutate()} />
         ) : a ? (
@@ -137,9 +141,15 @@ function MatchPage() {
           <SectionCard>
             <div className="grid gap-4 sm:grid-cols-3">
               {[
-                { t: "Pontuação de compatibilidade", d: "Score 0–100 com confiança e evidência." },
-                { t: "Alinhamento ATS", d: "Keywords presentes, ausentes e adicionáveis." },
-                { t: "Gaps explícitos", d: "Onde aplicar com cuidado ou priorizar estudo." },
+                {
+                  t: tx("Pontuação de compatibilidade"),
+                  d: tx("Score 0–100 com confiança e evidência."),
+                },
+                { t: tx("Alinhamento ATS"), d: tx("Keywords presentes, ausentes e adicionáveis.") },
+                {
+                  t: tx("Gaps explícitos"),
+                  d: tx("Onde aplicar com cuidado ou priorizar estudo."),
+                },
               ].map((p) => (
                 <div key={p.t} className="rounded-lg border border-border bg-muted/30 p-4">
                   <div className="text-sm font-semibold">{p.t}</div>
@@ -148,7 +158,7 @@ function MatchPage() {
               ))}
             </div>
             <p className="mt-4 text-center text-sm text-muted-foreground">
-              Preencha currículo e vaga ou rode uma demo para ver a análise completa.
+              {tx("Preencha currículo e vaga ou rode uma demo para ver a análise completa.")}
             </p>
           </SectionCard>
         )}
@@ -162,8 +172,8 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
     <div className="space-y-6">
       {/* Score grid */}
       <SectionCard
-        title="Pontuações"
-        description="Visão consolidada da análise"
+        title={tx("Pontuações")}
+        description={tx("Visão consolidada da análise")}
         actions={
           meta ? (
             <ProviderBadge
@@ -175,36 +185,30 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
           ) : undefined
         }
       >
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          <ScoreRing
-            value={a.match_score}
-            label="Pontuação de compatibilidade"
-            tone="primary"
-            sub="COMPAT."
-          />
-          <ScoreRing
-            value={Math.round(a.confidence_score * 100)}
-            label="Confiança"
-            tone="accent"
-            sub="CONF."
-          />
-          <ScoreRing value={a.ats_score} label="Alinhamento ATS" tone="accent" sub="ATS" />
-          <ScoreRing
-            value={a.opportunity_fit_score}
-            label="Aderência à vaga"
-            tone="accent"
-            sub="ADER."
-          />
-          <ScoreRing value={a.risk_score} label="Risco" tone="warning" sub="RISCO" />
+        <ProofStrip
+          size="lg"
+          label={tx("Requisitos da vaga")}
+          proven={a.matched_requirements.length}
+          pending={a.partial_requirements.length}
+          missing={a.missing_requirements.length}
+        />
+        <ProofLegend className="mt-3" />
+        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+          <ScoreMeter value={a.match_score} label={tx("Pontuação de compatibilidade")} />
+          <ScoreMeter value={a.opportunity_fit_score} label={tx("Aderência à vaga")} />
+          <ScoreMeter value={a.ats_score} label={tx("Alinhamento ATS")} />
+          <ScoreMeter value={a.confidence_score * 100} label={tx("Confiança")} />
+          <ScoreMeter value={a.risk_score} label={tx("Risco")} tone="warning" />
         </div>
         {a.recommendation && (
           <div className="mt-5 flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/10 p-4">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
             <div className="text-sm">
-              <div className="font-medium">Recomendação: {translate(a.recommendation)}</div>
+              <div className="font-medium">{tx`Recomendação: ${translate(a.recommendation)}`}</div>
               <div className="text-xs text-muted-foreground">
-                Decisão baseada em evidências do currículo + vaga. Aplicar com calma e ajustes
-                seguros.
+                {tx(
+                  "Decisão baseada em evidências do currículo + vaga. Aplicar com calma e ajustes seguros.",
+                )}
               </div>
             </div>
           </div>
@@ -222,20 +226,20 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
 
       <div className="grid gap-6 lg:grid-cols-3">
         <RequirementsList
-          title="Requisitos atendidos"
+          title={tx("Requisitos atendidos")}
           icon={<CheckCircle2 className="h-4 w-4 text-success-strong" />}
           items={a.matched_requirements}
           tone="success"
           showEvidence
         />
         <RequirementsList
-          title="Requisitos parciais"
+          title={tx("Requisitos parciais")}
           icon={<MinusCircle className="h-4 w-4 text-warning-strong" />}
           items={a.partial_requirements}
           tone="warning"
         />
         <RequirementsList
-          title="Requisitos ausentes"
+          title={tx("Requisitos ausentes")}
           icon={<XCircle className="h-4 w-4 text-destructive-strong" />}
           items={a.missing_requirements}
           tone="destructive"
@@ -243,7 +247,7 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
       </div>
 
       {a.critical_gaps.length > 0 && (
-        <SectionCard title="Gaps críticos">
+        <SectionCard title={tx("Gaps críticos")}>
           <ul className="space-y-2">
             {a.critical_gaps.map((g) => (
               <li
@@ -262,10 +266,12 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
       )}
 
       <ActionableInsights
-        title="Assistente de ação para compatibilidade"
+        title={tx("Assistente de ação para compatibilidade")}
         why={[
-          "A recomendação combina requisitos atendidos, lacunas, confiança, risco e evidências citadas.",
-          "Score final e regras permanecem no backend/core; a UI apenas organiza o resultado.",
+          tx(
+            "A recomendação combina requisitos atendidos, lacunas, confiança, risco e evidências citadas.",
+          ),
+          tx("Score final e regras permanecem no backend/core; a UI apenas organiza o resultado."),
         ]}
         evidence={a.matched_requirements.flatMap((item) => item.evidence ?? []).slice(0, 6)}
         strengths={[
@@ -278,28 +284,31 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
         ]}
         improveFirst={[
           a.partial_requirements[0]?.name
-            ? `Fechar evidência de ${a.partial_requirements[0].name}, se for verdade.`
-            : "Validar se os requisitos atendidos aparecem claramente no currículo.",
+            ? tx`Fechar evidência de ${a.partial_requirements[0].name}, se for verdade.`
+            : tx("Validar se os requisitos atendidos aparecem claramente no currículo."),
           a.missing_requirements[0]?.name
-            ? `Tratar ${a.missing_requirements[0].name} como lacuna real até existir evidência.`
-            : "Usar a Análise ATS para revisar keywords seguras.",
+            ? tx`Tratar ${a.missing_requirements[0].name} como lacuna real até existir evidência.`
+            : tx("Usar a Análise ATS para revisar keywords seguras."),
         ]}
         suggestions={a.safe_actions}
         risks={a.critical_gaps.map((item) => item.reason || item.name)}
         nextActions={[
-          "Revisar evidências reais antes de editar o currículo.",
-          "Rodar Análise ATS para separar keywords seguras das sem evidência.",
-          "Salvar a oportunidade no tracker se a aderência fizer sentido.",
+          tx("Revisar evidências reais antes de editar o currículo."),
+          tx("Rodar Análise ATS para separar keywords seguras das sem evidência."),
+          tx("Salvar a oportunidade no tracker se a aderência fizer sentido."),
         ]}
         doNotAdd={a.missing_requirements.slice(0, 4).map((item) => item.name)}
         actions={[
-          { label: "Enviar para ajustes", to: "/tailor", icon: "send" },
-          { label: "Salvar em candidatura", to: "/tracker", icon: "save" },
+          { label: tx("Enviar para ajustes"), to: "/tailor", icon: "send" },
+          { label: tx("Salvar em candidatura"), to: "/tracker", icon: "save" },
         ]}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard title="Ações seguras" description="Sem inventar experiência ou credencial">
+        <SectionCard
+          title={tx("Ações seguras")}
+          description={tx("Sem inventar experiência ou credencial")}
+        >
           <ul className="space-y-2 text-sm">
             {a.safe_actions.map((s, i) => (
               <li key={i} className="flex gap-2 rounded-md border border-border bg-muted/40 p-3">
@@ -310,7 +319,7 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
           </ul>
         </SectionCard>
 
-        <SectionCard title="Competências transferíveis">
+        <SectionCard title={tx("Competências transferíveis")}>
           {a.transferable_skills && a.transferable_skills.length > 0 ? (
             <ul className="space-y-2 text-sm">
               {a.transferable_skills.map((s, i) => (
@@ -324,7 +333,7 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
             </ul>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Nenhuma competência transferível identificada.
+              {tx("Nenhuma competência transferível identificada.")}
             </p>
           )}
         </SectionCard>
@@ -361,7 +370,7 @@ function RequirementsList({
       }
     >
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nada por aqui.</p>
+        <p className="text-sm text-muted-foreground">{tx("Nada por aqui.")}</p>
       ) : (
         <ul className="space-y-2">
           {items.map((r) => (
@@ -369,7 +378,7 @@ function RequirementsList({
               <div className="flex items-center justify-between">
                 <span className="font-medium">{r.name}</span>
                 {r.category && (
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {r.category.replace("_", " ")}
                   </span>
                 )}
@@ -392,10 +401,10 @@ function RequirementsList({
 
 function translate(r: string) {
   const map: Record<string, string> = {
-    apply: "Aplicar",
-    apply_with_adjustments: "Aplicar com ajustes",
-    needs_more_evidence: "Precisa mais evidência",
-    do_not_apply: "Não aplicar",
+    apply: tx("Aplicar"),
+    apply_with_adjustments: tx("Aplicar com ajustes"),
+    needs_more_evidence: tx("Precisa mais evidência"),
+    do_not_apply: tx("Não aplicar"),
   };
   return map[r] ?? r;
 }

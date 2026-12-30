@@ -1,0 +1,5 @@
+{#- A page may state its own language (front matter "lang: en"); the theme's words follow it. -#}
+{% set language = page.meta.lang if page and page.meta and page.meta.lang else config.theme.language %}
+{% import "partials/languages/" ~ language ~ ".html" as lang %}
+{% import "partials/languages/en.html" as fallback %}
+{% macro t(key) %}{{ lang.t(key) or fallback.t(key) or key }}{% endmacro %}

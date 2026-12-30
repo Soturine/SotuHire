@@ -7,9 +7,10 @@ import { SectionCard } from "@/components/section-card";
 import { usePreferences } from "@/lib/preferences";
 import { ROUTES } from "@/lib/route-metadata";
 import { search } from "@/lib/search";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/help")({
-  head: () => ({ meta: [{ title: "Ajuda — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Ajuda — SotuHire") }] }),
   component: HelpPage,
 });
 

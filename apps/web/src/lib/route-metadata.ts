@@ -63,6 +63,12 @@ export const ROUTES: RouteMetadata[] = [
     description: "route.job.description",
   },
   {
+    path: "/compare",
+    label: "route.compare.label",
+    title: "route.compare.title",
+    description: "route.compare.description",
+  },
+  {
     path: "/public-exams",
     label: "route.publicExams.label",
     title: "route.publicExams.title",

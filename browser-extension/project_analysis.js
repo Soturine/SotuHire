@@ -22,14 +22,14 @@ globalThis.SotuHireProjectAnalyzer = (() => {
     const overall = average(repositoryScore, portfolioScore, recruiterScore, evidenceScore);
     const grade = overall >= 85 ? "A" : overall >= 70 ? "B" : overall >= 55 ? "C" : overall >= 40 ? "D" : "F";
     const strengths = [
-      ...(readmeScore >= 65 ? ["README oferece contexto util."] : []),
-      ...(architectureScore >= 65 ? ["Estrutura do projeto e organizada."] : []),
-      ...(commitScore >= 65 ? ["Commits comunicam mudancas com clareza."] : [])
+      ...(readmeScore >= 65 ? ["README oferece contexto útil."] : []),
+      ...(architectureScore >= 65 ? ["A estrutura do projeto é organizada."] : []),
+      ...(commitScore >= 65 ? ["Commits comunicam mudanças com clareza."] : [])
     ];
     const weaknesses = [
-      ...(readmeScore < 65 ? ["README precisa explicar melhor instalacao e uso."] : []),
-      ...(architectureScore < 60 ? ["Poucos sinais arquiteturais visiveis."] : []),
-      ...(commitScore < 60 ? ["Mensagens de commit podem ser mais especificas."] : [])
+      ...(readmeScore < 65 ? ["README precisa explicar melhor instalação e uso."] : []),
+      ...(architectureScore < 60 ? ["Poucos sinais de arquitetura visíveis."] : []),
+      ...(commitScore < 60 ? ["Mensagens de commit podem ser mais específicas."] : [])
     ];
     const recommendations = weaknesses
       .slice(0, 5)
@@ -48,14 +48,14 @@ globalThis.SotuHireProjectAnalyzer = (() => {
       technical_depth_score: technicalDepth,
       ats_job_evidence_score: evidenceScore,
       stack,
-      summary: `${payload.title || payload.repo || "Projeto"} recebeu nota ${overall}/100 (${grade}).`,
+      summary: `${payload.title || payload.repo || "Projeto"} recebeu nota ${overall}/100.`,
       strengths,
       weaknesses,
       risks: weaknesses.slice(0, 4),
       priority_recommendations: recommendations,
       technical_keywords: stack,
       resume_highlights: stack.length
-        ? [`Projeto ${payload.title || payload.repo || "publico"} demonstra ${stack.slice(0, 6).join(", ")}.`]
+        ? [`Projeto ${payload.title || payload.repo || "público"} demonstra ${stack.slice(0, 6).join(", ")}.`]
         : [],
       files_sampled: files,
       commit_analysis: {
@@ -69,5 +69,52 @@ globalThis.SotuHireProjectAnalyzer = (() => {
     };
   };
 
-  return { analyze };
+  /* Who made a report and what it stands on, in the words both the popup and the panel show. */
+  const notes = (report) => {
+    const { fill } = globalThis.SotuHireI18n;
+    const provider = String(report.provider_used || "local");
+    const read = report.read;
+    return [
+      report.fallback_used
+        ? fill("Feita por regras no navegador, sem IA. {0}", [report.fallback_reason || ""])
+        : provider === "local-browser"
+          ? "Feita por regras no navegador, sem IA."
+          : provider.startsWith("local")
+            ? "Feita pelas regras do SotuHire, sem IA."
+            : fill("Feita por {0}, modelo {1}.", [provider, report.model_used || "-"]),
+      read &&
+        fill("Li {0} caracteres de README, {1} arquivos e {2} commits.", [
+          read.readme_characters,
+          read.files,
+          read.commits,
+        ]),
+      read?.github_error &&
+        fill("A API do GitHub não ajudou ({0}): li só o que está na tela.", [read.github_error]),
+    ].filter(Boolean);
+  };
+
+  // First words of GitHub's own pages, where a person's name would be: "/settings/tokens" is not a
+  // repository called "tokens".
+  const NOT_A_PERSON = new Set(
+    (
+      "about account apps codespaces collections contact customer-stories dashboard discussions " +
+      "enterprise events explore features issues login logout marketplace new notifications " +
+      "organizations orgs pricing pulls readme search security sessions settings signup site " +
+      "sponsors stars team topics trending users watching"
+    ).split(" "),
+  );
+  // Issues and discussions are where many communities post vacancies: those read as a job.
+  const githubKind = (url) => {
+    try {
+      const { hostname, pathname } = new URL(url);
+      const [owner, repository, section] = pathname.split("/").filter(Boolean);
+      if (hostname !== "github.com" || !owner || NOT_A_PERSON.has(owner.toLowerCase())) return "";
+      if (!repository) return "profile";
+      return !section || ["tree", "blob", "commits"].includes(section) ? "repository" : "";
+    } catch (_error) {
+      return "";
+    }
+  };
+
+  return { analyze, notes, githubKind };
 })();

@@ -2,18 +2,19 @@
 
 ## Objetivo
 
-A v0.4 adiciona histórico local pequeno e transparente, sem banco externo e sem salvar o texto bruto do currículo.
+Guardar as candidaturas da pessoa no computador dela, sem banco externo e sem salvar o texto bruto do currículo.
 
 ## Componentes
 
 ```text
 modules/storage/
 ├── models.py
-└── local_store.py
+└── applications.py
 
 modules/tracker/
 ├── status.py
 ├── job_tracker.py
+├── legacy_cards.py
 └── dashboard.py
 ```
 
@@ -39,7 +40,16 @@ Não mantém:
 
 ## Persistência
 
-O `LocalStore` grava JSON em `data/sotuhire-history.json`. A pasta `data/` é ignorada pelo Git. Escrita usa arquivo temporário e substituição para reduzir risco de arquivo parcial.
+As candidaturas moram na tabela `applications` do SQLite (`data/sotuhire.db`). A pasta `data/` é ignorada pelo Git.
+
+As primeiras versões usavam um arquivo JSON, `data/sotuhire-history.json`. Se ele existir, os cartões entram no SQLite no
+primeiro uso do Tracker (`modules/tracker/legacy_cards.py`):
+
+- um backup completo é criado antes, em `data/backups/`; restaurá-lo desfaz a importação;
+- tudo entra numa transação: uma falha no meio não importa nada;
+- cartões que já estão no SQLite são mais novos e ficam como estão;
+- o arquivo original não é alterado nem apagado, e não é importado duas vezes;
+- um arquivo danificado é informado, nunca mostrado como "nenhuma candidatura".
 
 ## Tracker
 

@@ -334,6 +334,21 @@ class SnapshotStore:
             ).fetchone()
         return _job_from_row(row) if row is not None else None
 
+    def list_jobs(self, *, limit: int = 50) -> list[JobSnapshot]:
+        """The latest snapshot of each vacancy, newest first."""
+        ensure_database(self.database_path)
+        with connect_database(self.database_path) as connection:
+            rows = connection.execute(
+                """SELECT * FROM (
+                    SELECT *, ROW_NUMBER() OVER (
+                        PARTITION BY COALESCE(NULLIF(opportunity_id, ''), snapshot_id)
+                        ORDER BY captured_at DESC, snapshot_id
+                    ) AS position FROM job_snapshots
+                ) WHERE position = 1 ORDER BY captured_at DESC, snapshot_id LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        return [_job_from_row(row) for row in rows]
+
     def get_resume(self, snapshot_id: str) -> ResumeSnapshot | None:
         ensure_database(self.database_path)
         with connect_database(self.database_path) as connection:

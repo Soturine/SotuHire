@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -53,6 +53,15 @@ def _json(value: Any) -> str:
 
 def _loads(value: str) -> Any:
     return json.loads(value)
+
+
+class SearchableRecord(NamedTuple):
+    entity_type: str
+    entity_id: str
+    title: str
+    kind: str
+    text: str
+    review_status: str
 
 
 class CopilotRepository:
@@ -131,6 +140,21 @@ class CopilotRepository:
         with connect_database(self.database_path) as connection:
             rows = connection.execute(sql, values).fetchall()
         return [self._node(row) for row in rows]
+
+    def searchable(self) -> list[SearchableRecord]:
+        """Every evidence node and portfólio item, reduced to what a search compares."""
+        self._ensure()
+        with connect_database(self.database_path) as connection:
+            rows = connection.execute(
+                """SELECT 'evidence', node_id, title, node_type, summary, review_status, updated_at
+                FROM evidence_nodes
+                UNION ALL
+                SELECT 'portfolio', portfolio_item_id, title, item_type, description, review_status,
+                    updated_at
+                FROM portfolio_items
+                ORDER BY 1, 7 DESC"""
+            ).fetchall()
+        return [SearchableRecord(*(str(value or "") for value in tuple(row)[:6])) for row in rows]
 
     def review_node(self, node_id: str, status: ReviewStatus) -> EvidenceNode:
         node = self.get_node(node_id)
@@ -228,6 +252,23 @@ class CopilotRepository:
                 ),
             )
         return item
+
+    def get_portfolio_item(self, item_id: str) -> PortfolioItem | None:
+        self._ensure()
+        with connect_database(self.database_path) as connection:
+            row = connection.execute(
+                "SELECT * FROM portfolio_items WHERE portfolio_item_id=?", (item_id,)
+            ).fetchone()
+        return self._portfolio(row) if row else None
+
+    def delete_portfolio_item(self, item_id: str) -> bool:
+        self._ensure()
+        with connect_database(self.database_path) as connection:
+            return bool(
+                connection.execute(
+                    "DELETE FROM portfolio_items WHERE portfolio_item_id=?", (item_id,)
+                ).rowcount
+            )
 
     def list_portfolio_items(self, *, limit: int = 200) -> list[PortfolioItem]:
         self._ensure()

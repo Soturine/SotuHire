@@ -20,6 +20,8 @@ import type {
   ApplicationKitItem,
   ApplicationLabAnalyzeResult,
   ApplicationLabDetail,
+  ApplicationLabJobsResult,
+  JobComparison,
   ApplicationLabSessionsResult,
   ApplicationSuggestion,
   AtsReview,
@@ -102,6 +104,7 @@ import type {
   ResumeExtractResult,
   ResumeExportFormat,
   ResumeExportResult,
+  ResumeFileReading,
   ResumeIngestionResult,
   MasterResume,
   ProfileUpdatesResult,
@@ -121,6 +124,7 @@ import type {
   SourceImportsResult,
   SourceStats,
   TrackerFunnel,
+  NewTrackerJob,
   TrackerJob,
   TrackerJobsResult,
   TrackerMetrics,
@@ -130,6 +134,7 @@ import type {
 import {
   mockAiSettings,
   mockAts,
+  mockReadability,
   mockFunnel,
   mockGithub,
   mockHealth,
@@ -156,6 +161,8 @@ import {
   mockKit,
   mockLabAnalyze,
   mockLabDetail,
+  mockComparedJobs,
+  mockLabJobs,
   mockLabSession,
   mockMasterResume,
   mockPlan,
@@ -163,9 +170,11 @@ import {
   mockTemplates,
   mockVariant,
 } from "@/mocks/application-lab";
+import { SAMPLE_RESUME } from "@/mocks/samples";
 import type { ApiMode } from "./mode";
 import { getActiveDemoPersona } from "@/mocks/personas";
 import { pairedApiFetch } from "@/features/local-security/api-pairing";
+import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 /** An HTTP error from the local API; ``status`` lets screens tell "not created yet" from failures. */
 export class ApiHttpError extends Error {
@@ -207,22 +216,24 @@ async function call<T>(
     },
   });
 
-  if (!res.ok) {
-    let detail = "";
-    try {
-      const j = (await res.json()) as ApiEnvelope<unknown>;
-      detail = j.error?.message ?? "";
-    } catch {
-      /* API may return an empty body for transport-level failures. */
-    }
-    throw new ApiHttpError(res.status, detail || `Erro HTTP ${res.status} ao chamar ${path}`);
-  }
+  if (!res.ok) throw await refusal(res, path);
 
-  const json = (await res.json()) as ApiEnvelope<unknown>;
+  const json = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
   if (!json.ok || json.data === undefined) {
-    throw new Error(json.error?.message ?? "Resposta invalida da API.");
+    throw new Error(json.error?.message ?? tx("Resposta inválida da API."));
   }
   return normalize(withEnvelopeMetadata(json.data, json));
+}
+
+async function refusal(res: Response, path: string): Promise<ApiHttpError> {
+  let detail = "";
+  try {
+    const j = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
+    detail = j.error?.message ?? "";
+  } catch {
+    /* API may return an empty body for transport-level failures. */
+  }
+  return new ApiHttpError(res.status, detail || tx`Erro HTTP ${res.status} ao chamar ${path}`);
 }
 
 function withEnvelopeMetadata(value: unknown, envelope: ApiEnvelope<unknown>): unknown {
@@ -280,8 +291,13 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeDataRestore,
       ),
 
-    dataArchiveDownloadUrl: (archiveName: string) =>
-      `${baseUrl.replace(/\/+$/, "")}/data/backups/${encodeURIComponent(archiveName)}`,
+    /* Fetched, not opened in a tab: a plain visit carries no origin, and the API refuses it. */
+    dataArchive: async (archiveName: string): Promise<Blob> => {
+      const path = `/data/backups/${encodeURIComponent(archiveName)}`;
+      const res = await pairedApiFetch(baseUrl, path);
+      if (!res.ok) throw await refusal(res, path);
+      return res.blob();
+    },
 
     profile: () =>
       call<ProfileResult>(
@@ -311,7 +327,10 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         // An import draft item carries item_id, confirmed_by_user and timestamps, which the API
         // contract forbids: "Adicionar ao perfil" answered 422 in API mode (contract test).
         { method: "POST", body: JSON.stringify(profileItemBody(payload)) },
-        { item: normalizeProfileItem({ ...payload, confirmed_by_user: true }), message: "Demo" },
+        {
+          item: normalizeProfileItem({ ...payload, confirmed_by_user: true }),
+          message: tx("Demo"),
+        },
         normalizeProfileItemResult,
       ),
 
@@ -376,7 +395,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           saved: items.map((item) => normalizeProfileItem({ ...item, confirmed_by_user: true })),
           skipped_duplicates: [],
-          message: "Modo Demo: itens acadêmicos adicionados ao Perfil.",
+          message: tx("Modo Demo: itens acadêmicos adicionados ao Perfil."),
         },
         normalizeLattesConfirmResult,
       ),
@@ -415,7 +434,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify({ notice }) },
         {
           notice: normalizeExamNotice({ ...notice, notice_id: noticeId, status: "confirmed" }),
-          message: "Modo Demo: edital revisado salvo localmente. Nenhuma inscrição foi feita.",
+          message: tx("Modo Demo: edital revisado salvo localmente. Nenhuma inscrição foi feita."),
         },
         normalizePublicExamConfirmResult,
       ),
@@ -446,7 +465,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         baseUrl,
         "/profile/deduplicate",
         { method: "POST" },
-        { suggestions: [], message: "Sem duplicidades no modo demo." },
+        { suggestions: [], message: tx("Sem duplicidades no modo demo.") },
         normalizeProfileDeduplicateResult,
       ),
 
@@ -555,7 +574,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           models: [],
           capabilities: ["explicit_endpoint_only"],
           checked_at: new Date().toISOString(),
-          message: "Modo demo não consulta servidores locais.",
+          message: tx("Modo demo não consulta servidores locais."),
         },
       ),
 
@@ -623,6 +642,26 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeAts,
       ),
 
+    /** Reads a file for review; the API stores nothing. */
+    resumeReadFile: (fileName: string, contentBase64: string) =>
+      call<ResumeFileReading>(
+        mode,
+        baseUrl,
+        "/resume/read-file",
+        {
+          method: "POST",
+          body: JSON.stringify({ file_name: fileName, content_base64: contentBase64 }),
+        },
+        {
+          file_name: fileName,
+          document_type: demoDocumentType(fileName),
+          status: "accepted",
+          pages: [{ number: 1, text: SAMPLE_RESUME }],
+          section_titles: [],
+          readability: mockReadability,
+        },
+      ),
+
     resumeTailor: (payload: {
       target_role: string;
       target_company?: string;
@@ -676,7 +715,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeTrackerJobs,
       ),
 
-    trackerCreate: (payload: Partial<TrackerJob>) =>
+    trackerCreate: (payload: NewTrackerJob) =>
       call<{ job: TrackerJob }>(
         mode,
         baseUrl,
@@ -691,7 +730,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           job: rememberDemoJob(mode, {
             id: `job_${Math.random().toString(36).slice(2, 8)}`,
-            title: payload.title ?? "Nova vaga",
+            title: payload.title ?? tx("Nova vaga"),
             company: payload.company ?? "-",
             source: payload.source,
             status: payload.status ?? "found",
@@ -754,6 +793,25 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeTrackerSources,
       ),
 
+    applicationLabJobs: (selected = "") =>
+      call<ApplicationLabJobsResult>(
+        mode,
+        baseUrl,
+        `/application-lab/jobs?selected=${encodeURIComponent(selected)}`,
+        undefined,
+        { items: mockLabJobs },
+      ),
+    compareJobs: (jobSnapshotIds: string[]) =>
+      call<JobComparison>(
+        mode,
+        baseUrl,
+        "/application-lab/jobs/compare",
+        { method: "POST", body: JSON.stringify({ job_snapshot_ids: jobSnapshotIds }) },
+        {
+          resume_title: mockMasterResume.title,
+          jobs: mockComparedJobs.filter((job) => jobSnapshotIds.includes(job.job_snapshot_id)),
+        },
+      ),
     applicationLabSessions: (limit = 25, offset = 0) =>
       call<ApplicationLabSessionsResult>(
         mode,
@@ -762,6 +820,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         undefined,
         {
           items: [mockLabSession],
+          jobs: mockLabJobs,
           pagination: { limit, offset, total: 1, has_more: false },
         },
       ),
@@ -974,22 +1033,24 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             {
               item_id: "profile-demo-language",
               item_type: "language",
-              title: "Inglês intermediário (DEMO)",
+              title: tx("Inglês intermediário (DEMO)"),
               subtitle: "",
-              section_title: "Idiomas",
+              section_title: tx("Idiomas"),
             },
           ],
           changed: [
             {
               item_id: "profile-demo-project",
               item_type: "project",
-              title: "Projeto de extensão (DEMO)",
-              section_title: "Projetos",
+              title: tx("Projeto de extensão (DEMO)"),
+              section_title: tx("Projetos"),
               changes: [
                 {
                   field: "content",
-                  in_master: "Projeto acadêmico de extensão.",
-                  in_profile: "Projeto de extensão com 120 pessoas atendidas (exemplo fictício).",
+                  in_master: tx("Projeto acadêmico de extensão."),
+                  in_profile: tx(
+                    "Projeto de extensão com 120 pessoas atendidas (exemplo fictício).",
+                  ),
                 },
               ],
             },
@@ -1047,25 +1108,25 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             media_type: demoDocumentMediaType(fileName),
             byte_size: Math.floor((contentBase64.length * 3) / 4),
             status: "needs_review",
-            text_blocks: ["Conteúdo fictício para demonstrar a revisão da importação."],
-            pages: [{ number: 1, text: "Conteúdo fictício do modo DEMO." }],
+            text_blocks: [tx("Conteúdo fictício para demonstrar a revisão da importação.")],
+            pages: [{ number: 1, text: tx("Conteúdo fictício do modo DEMO.") }],
             sections: [],
             structured_data: {},
             source_hash: "demo-source-hash",
-            warnings: ["DEMO: o arquivo não foi enviado nem persistido."],
+            warnings: [tx("DEMO: o arquivo não foi enviado nem persistido.")],
             provenance: [
               {
                 source: "local_upload",
                 source_ref: `fixture://document/${fileName}`,
-                extraction_method:
-                  demoDocumentType(fileName) === "pdf" ? "pypdf_text" : "local_parser",
+                extraction_method: demoDocumentType(fileName) === "pdf" ? "pdfium" : "local_parser",
                 location: { file_name: fileName, page: 1 },
               },
             ],
+            readability: mockReadability,
           },
           master_resume_draft: {
             ...mockMasterResume,
-            title: `Rascunho DEMO · ${fileName}`,
+            title: tx`Rascunho DEMO · ${fileName}`,
             source_type: demoResumeSourceType(fileName),
             source_refs: ["fixture://resume-import/demo"],
           },
@@ -1145,7 +1206,9 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             file_name:
               format === "json_resume" ? "curriculo-demo.resume.json" : `curriculo-demo.${format}`,
             content_hash: `demo-content-hash-${format}`,
-            warnings: ["DEMO: artefato fictício; nenhum documento real foi lido ou persistido."],
+            warnings: [
+              tx("DEMO: artefato fictício; nenhum documento real foi lido ou persistido."),
+            ],
             created_at: new Date().toISOString(),
           },
           payload:
@@ -1157,7 +1220,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
                   },
                   work: [
                     {
-                      name: "Projeto de qualidade",
+                      name: tx("Projeto de qualidade"),
                       summary: mockMasterResume.sections[0]?.entries[0]?.content,
                     },
                   ],
@@ -1295,7 +1358,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           available: false,
           endpoint: browser_cdp_url,
           browser: "Demo",
-          message: "Modo Demo: nenhum navegador real foi aberto.",
+          message: tx("Modo Demo: nenhum navegador real foi aberto."),
         },
         normalizeAuthenticatedBrowserStatus,
       ),
@@ -1309,8 +1372,8 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           available: true,
           endpoint: payload.browser_cdp_url,
-          browser: "Chromium Demo",
-          message: "Modo Demo: navegador autenticado simulado.",
+          browser: tx("Chromium Demo"),
+          message: tx("Modo Demo: navegador autenticado simulado."),
         },
         normalizeAuthenticatedBrowserStatus,
       ),
@@ -1336,14 +1399,14 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           failures: [],
           opportunities: [
             {
-              title: "Backend Developer Python",
-              company: "Empresa Demo",
+              title: tx("Backend Developer Python"),
+              company: tx("Empresa Demo"),
               source_url: payload.url,
               confidence: 0.86,
             },
             {
-              title: "Data Analyst Junior",
-              company: "Startup Demo",
+              title: tx("Data Analyst Júnior"),
+              company: tx("Startup Demo"),
               source_url: payload.url,
               confidence: 0.79,
             },
@@ -1363,13 +1426,13 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           companion_url: "http://127.0.0.1:8765",
           capture_count: 3,
           last_capture_at: new Date().toISOString(),
-          message: "Modo Demo: capturas ficticias da extensao local.",
+          message: tx("Modo Demo: capturas fictícias da extensão local."),
           profile_available: true,
-          profile_summary: "Resumo seguro demo do Perfil Universal.",
+          profile_summary: tx("Resumo seguro demo do Perfil Universal."),
           enabled_flows: ["job", "public_exam", "github", "profile_evidence"],
           ai_provider_status: "local",
-          extension_version: "0.10.1",
-          companion_version: "2.1.0",
+          extension_version: "0.11.0",
+          companion_version: "2.2.0",
           api_version: "v1",
           compatible: true,
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
@@ -1377,7 +1440,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeExtensionStatus,
       ),
 
-    extensionHandshake: (extension_version = "0.10.1") =>
+    extensionHandshake: (extension_version = "0.11.0") =>
       call<ExtensionHandshake>(
         mode,
         baseUrl,
@@ -1385,14 +1448,14 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify({ extension_version }) },
         {
           extension_version,
-          companion_version: "2.1.0",
+          companion_version: "2.2.0",
           api_version: "v1",
-          app_version: "2.1.0",
+          app_version: "2.2.0",
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
           compatible: true,
           warnings: [],
           min_supported_extension_version: "0.9.1",
-          max_tested_extension_version: "0.10.1",
+          max_tested_extension_version: "0.11.0",
           min_supported_companion_version: "1.9.5",
         },
         normalizeExtensionHandshake,
@@ -1408,31 +1471,32 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           captures: [
             {
               id: "demo-capture-1",
-              title: "Backend Python Demo",
-              company: "Empresa Demo",
+              title: tx("Backend Python Demo"),
+              company: tx("Empresa Demo"),
               url: "https://example.invalid/jobs/backend",
               domain: "example.invalid",
               kind: "job",
-              source: "Extensao local demo",
+              source: tx("Extensão local demo"),
               status: "captured",
               profile_candidate_count: 2,
-              context_signal: "Vaga pode atualizar objetivos, preferencias ou gaps revisaveis.",
+              context_signal: tx("Vaga pode atualizar objetivos, preferências ou gaps revisáveis."),
               snapshot_id: "job-snapshot-demo",
               captured_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
             },
             {
               id: "demo-capture-public-exam",
-              title: "Edital 01/2026 - Analista Administrativo",
+              title: tx("Edital 01/2026 - Analista Administrativo"),
               company: "",
               url: "https://example.invalid/editais/edital-01-2026",
               domain: "example.invalid",
               kind: "public_exam",
-              source: "Extensao local demo",
+              source: tx("Extensão local demo"),
               status: "captured",
               profile_candidate_count: 0,
-              context_signal:
-                "Edital/concurso capturado para importacao revisavel; nao altera o Perfil automaticamente.",
+              context_signal: tx(
+                "Edital/concurso capturado para importação revisável; não altera o Perfil automaticamente.",
+              ),
               captured_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
             },
@@ -1443,10 +1507,10 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
               url: "https://github.com/example/fictitious-api-lab",
               domain: "github.com",
               kind: "github_repo",
-              source: "Extensao local demo",
+              source: tx("Extensão local demo"),
               status: "analyzed",
               profile_candidate_count: 2,
-              context_signal: "Projeto pode gerar evidencias revisaveis para o Perfil.",
+              context_signal: tx("Projeto pode gerar evidências revisáveis para o Perfil."),
               captured_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
             },
@@ -1462,8 +1526,8 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         "/extension/context",
         undefined,
         {
-          context_summary: "Demo: objetivos, capturas e projetos locais a revisar.",
-          message: "Modo Demo: contexto da extensao pronto.",
+          context_summary: tx("Demo: objetivos, capturas e projetos locais a revisar."),
+          message: tx("Modo Demo: contexto da extensão pronto."),
         },
         normalizeExtensionContext,
       ),
@@ -1493,7 +1557,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             (item) => candidate_ids.length === 0 || candidate_ids.includes(item.item_id),
           ),
           skipped: [],
-          message: "Modo Demo: itens selecionados adicionados ao Perfil.",
+          message: tx("Modo Demo: itens selecionados adicionados ao Perfil."),
         },
         normalizeExtensionAddToProfile,
       ),
@@ -1523,7 +1587,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             (item) => candidate_ids.length === 0 || candidate_ids.includes(item.item_id),
           ),
           skipped: [],
-          message: "Modo Demo: projeto adicionado ao Perfil.",
+          message: tx("Modo Demo: projeto adicionado ao Perfil."),
         },
         normalizeExtensionAddToProfile,
       ),
@@ -1534,7 +1598,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         baseUrl,
         "/extension/import/job",
         { method: "POST", body: JSON.stringify({ capture_id }) },
-        { capture_id, job: { ...mockJob }, message: "Modo Demo: captura enviada para Vaga." },
+        { capture_id, job: { ...mockJob }, message: tx("Modo Demo: captura enviada para Vaga.") },
         normalizeExtensionImportJob,
       ),
 
@@ -1547,7 +1611,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           capture_id,
           tracker_id: `job_${Math.random().toString(36).slice(2, 8)}`,
-          message: "Modo Demo: captura salva em Candidaturas.",
+          message: tx("Modo Demo: captura salva em Candidaturas."),
           provider: "local",
         },
         normalizeExtensionImportTracker,
@@ -1562,7 +1626,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           capture_id,
           report: { ...mockGithub },
-          message: "Modo Demo: captura enviada para Analise de GitHub.",
+          message: tx("Modo Demo: captura enviada para Análise de GitHub."),
         },
         normalizeExtensionImportGithub,
       ),
@@ -1575,8 +1639,8 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify({ capture_id, use_ai }) },
         {
           capture_id,
-          draft: mockPublicExamImport({ text: "Cargo: Analista Administrativo", use_ai }),
-          message: "Modo Demo: captura enviada para Editais/Concursos.",
+          draft: mockPublicExamImport({ text: tx("Cargo: Analista Administrativo"), use_ai }),
+          message: tx("Modo Demo: captura enviada para Editais/Concursos."),
         },
         normalizeExtensionImportPublicExam,
       ),
@@ -1592,17 +1656,17 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             ...(mockSourceImports().items[2]
               ? {
                   id: "demo-capture-1",
-                  title: "Backend Python Demo",
-                  company: "Empresa Demo",
+                  title: tx("Backend Python Demo"),
+                  company: tx("Empresa Demo"),
                   url: "https://example.invalid/jobs/backend",
                   domain: "example.invalid",
                   kind: "job",
-                  source: "Extensao local demo",
+                  source: tx("Extensão local demo"),
                   status,
                 }
               : {}),
           } as ExtensionCapturePatchResult["capture"],
-          message: "Modo Demo: captura atualizada.",
+          message: tx("Modo Demo: captura atualizada."),
         },
         normalizeExtensionPatchCapture,
       ),
@@ -1648,11 +1712,13 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify(payload) },
         mockSourceImport(
           {
-            text: "Cargo: Backend Python Demo\nEmpresa: Empresa Demo\nRequisitos: Python e APIs.",
+            text: tx(
+              "Cargo: Backend Python Demo\nEmpresa: Empresa Demo\nRequisitos: Python e APIs.",
+            ),
             url: payload.url,
-            title: "Backend Python Demo",
-            company: "Empresa Demo",
-            source_name: payload.source_name || "Link manual demo",
+            title: tx("Backend Python Demo"),
+            company: tx("Empresa Demo"),
+            source_name: payload.source_name || tx("Link manual demo"),
             notes: payload.notes,
           },
           "manual_url",
@@ -1666,7 +1732,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         baseUrl,
         "/sources/imports/csv",
         { method: "POST", body: JSON.stringify(payload) },
-        mockBatchImport("csv_import", payload.source_name || "CSV Manual"),
+        mockBatchImport("csv_import", payload.source_name || tx("CSV Manual")),
         normalizeSourceImport,
       ),
 
@@ -1681,7 +1747,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         baseUrl,
         "/sources/imports/json",
         { method: "POST", body: JSON.stringify(payload) },
-        mockBatchImport("json_import", payload.source_name || "JSON Manual"),
+        mockBatchImport("json_import", payload.source_name || tx("JSON Manual")),
         normalizeSourceImport,
       ),
 
@@ -1702,7 +1768,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             notes: payload.notes,
             duplicate_of: payload.duplicate_of,
           },
-          message: "Modo Demo: item atualizado.",
+          message: tx("Modo Demo: item atualizado."),
         },
         normalizeSourceCaptureResult,
       ),
@@ -1719,9 +1785,9 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
               mockSourceImports().items[1]!),
             status: "archived",
             duplicate_of: payload.duplicate_of,
-            notes: payload.notes || "Modo Demo: duplicata mesclada com histórico preservado.",
+            notes: payload.notes || tx("Modo Demo: duplicata mesclada com histórico preservado."),
           },
-          message: "Modo Demo: duplicata mesclada com histórico preservado.",
+          message: tx("Modo Demo: duplicata mesclada com histórico preservado."),
         },
         normalizeSourceCaptureResult,
       ),
@@ -1735,7 +1801,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           capture: mockSourceImports().items[0]!,
           job: { ...mockJob },
-          message: "Modo Demo: item importado para Vaga.",
+          message: tx("Modo Demo: item importado para Vaga."),
         },
         normalizeSourceCaptureImportJob,
       ),
@@ -1749,7 +1815,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           capture: { ...mockSourceImports().items[0]!, status: "saved_to_tracker" },
           tracker_id: `job_${Math.random().toString(36).slice(2, 8)}`,
-          message: "Modo Demo: item salvo em Candidaturas.",
+          message: tx("Modo Demo: item salvo em Candidaturas."),
         },
         normalizeSourceCaptureSaveTracker,
       ),
@@ -1766,7 +1832,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
               item_id: "source-demo-duplicate",
               duplicate_of: "source-demo-text",
               decision: "possible_duplicate",
-              reason: "URL normalizada igual.",
+              reason: tx("URL normalizada igual."),
               confidence: 0.92,
             },
           ],
@@ -1829,7 +1895,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify(payload) },
         {
           wishlist: { ...mockRadarWishlists().wishlists[0]!, ...payload },
-          message: "Modo Demo: wishlist criada.",
+          message: tx("Modo Demo: wishlist criada."),
         },
         normalizeRadarWishlistResult,
       ),
@@ -1866,7 +1932,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify(payload) },
         {
           source: { ...mockRadarSources().sources[0]!, ...payload },
-          message: "Modo Demo: fonte criada.",
+          message: tx("Modo Demo: fonte criada."),
         },
         normalizeRadarSourceResult,
       ),
@@ -1915,7 +1981,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify(payload) },
         {
           schedule: { ...mockRadarSchedules().schedules[0]!, ...payload },
-          message: "Modo Demo: agendamento criado.",
+          message: tx("Modo Demo: agendamento criado."),
         },
         normalizeRadarScheduleResult,
       ),
@@ -1928,7 +1994,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "PATCH", body: JSON.stringify(payload) },
         {
           schedule: { ...mockRadarSchedules().schedules[0]!, schedule_id: id, ...payload },
-          message: "Modo Demo: agendamento atualizado.",
+          message: tx("Modo Demo: agendamento atualizado."),
         },
         normalizeRadarScheduleResult,
       ),
@@ -1941,7 +2007,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "DELETE" },
         {
           schedule: { ...mockRadarSchedules().schedules[0]!, schedule_id: id, enabled: false },
-          message: "Modo Demo: agendamento pausado.",
+          message: tx("Modo Demo: agendamento pausado."),
         },
         normalizeRadarScheduleResult,
       ),
@@ -2018,7 +2084,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
               mockRadarResults().results[0]!),
             radar_status: (payload.status as RadarResult["radar_status"]) || "ignored",
           },
-          message: "Modo Demo: resultado atualizado.",
+          message: tx("Modo Demo: resultado atualizado."),
         },
         normalizeRadarResultEnvelope,
       ),
@@ -2033,11 +2099,11 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           result: { ...mockRadarResults().results[0]!, radar_status: "saved_to_inbox" },
           inbox_item: {
             ...mockSourceImports().items[0]!,
-            source_name: "Radar - Feed publico",
+            source_name: tx("Radar - Feed público"),
             origin: "public_feed",
             metadata: { source_flow: "job_radar", radar_result_id: id },
           },
-          message: "Modo Demo: resultado salvo na Caixa de Entrada.",
+          message: tx("Modo Demo: resultado salvo na Caixa de Entrada."),
         },
         normalizeRadarSaveInbox,
       ),
@@ -2051,7 +2117,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         {
           result: { ...mockRadarResults().results[0]!, radar_status: "saved_to_tracker" },
           tracker_id: `job_${Math.random().toString(36).slice(2, 8)}`,
-          message: "Modo Demo: resultado salvo em Candidaturas.",
+          message: tx("Modo Demo: resultado salvo em Candidaturas."),
         },
         normalizeRadarSaveTracker,
       ),
@@ -2078,7 +2144,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
               mockRadarAlerts().alerts[0]!),
             status: (payload.status as RadarAlert["status"]) || "read",
           },
-          message: "Modo Demo: alerta atualizado.",
+          message: tx("Modo Demo: alerta atualizado."),
         },
         normalizeRadarAlertResult,
       ),
@@ -2116,7 +2182,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
             read_at: payload.read ? new Date().toISOString() : null,
             dismissed_at: payload.dismissed ? new Date().toISOString() : null,
           },
-          message: "Modo Demo: notificacao atualizada.",
+          message: tx("Modo Demo: notificação atualizada."),
         },
         normalizeNotificationResult,
       ),
@@ -2127,7 +2193,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         baseUrl,
         "/notifications/mark-all-read",
         { method: "POST" },
-        { count: 1, message: "Modo Demo: notificacoes lidas." },
+        { count: 1, message: tx("Modo Demo: notificações lidas.") },
         normalizeNotificationBulk,
       ),
 
@@ -2137,7 +2203,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         baseUrl,
         "/notifications/read",
         { method: "DELETE" },
-        { count: 1, message: "Modo Demo: notificacoes removidas." },
+        { count: 1, message: tx("Modo Demo: notificações removidas.") },
         normalizeNotificationBulk,
       ),
   };
@@ -2149,100 +2215,102 @@ function mockSourceImports(): SourceImportsResult {
     items: [
       {
         id: "source-demo-text",
-        title: "Analista de Dados Demo",
-        company: "Empresa Exemplo",
+        title: tx("Analista de Dados Demo"),
+        company: tx("Empresa Exemplo"),
         source_type: "manual_text",
-        source_name: "Texto manual",
+        source_name: tx("Texto manual"),
         source_url: "https://example.com/jobs/123",
         origin: "manual_text",
         captured_at: now,
         imported_at: now,
         status: "new",
-        raw_text: "Cargo: Analista de Dados\nEmpresa: Empresa Exemplo\nRequisitos: Python e SQL.",
+        raw_text: tx(
+          "Cargo: Analista de Dados\nEmpresa: Empresa Exemplo\nRequisitos: Python e SQL.",
+        ),
         job_url: "https://example.com/jobs/123",
-        location: "Remoto",
+        location: tx("Remoto"),
         work_model: "remote",
         seniority: "junior",
         domain: "example.com",
         tags: ["Python", "SQL", "dashboards"],
         source_confidence: 0.82,
-        notes: "vaga ficticia",
+        notes: tx("vaga fictícia"),
         metadata: {
           analysis_mode: "local",
-          summary: "Vaga fictícia para demonstração de importação.",
+          summary: tx("Vaga fictícia para demonstração de importação."),
           priority: "media",
         },
       },
       {
         id: "source-demo-duplicate",
-        title: "Analista de Dados",
-        company: "Empresa Exemplo",
+        title: tx("Analista de Dados"),
+        company: tx("Empresa Exemplo"),
         source_type: "csv_import",
-        source_name: "CSV Manual",
+        source_name: tx("CSV Manual"),
         source_url: "https://example.com/jobs/123?utm=demo",
         origin: "csv_import",
         captured_at: now,
         imported_at: now,
         status: "duplicate",
-        raw_text: "Python, SQL e dashboards.",
+        raw_text: tx("Python, SQL e dashboards."),
         job_url: "https://example.com/jobs/123?utm=demo",
-        location: "Remoto",
+        location: tx("Remoto"),
         domain: "example.com",
         tags: ["Python", "SQL"],
         source_confidence: 0.72,
         duplicate_of: "source-demo-text",
-        notes: "possivel duplicata ficticia",
+        notes: tx("possível duplicata fictícia"),
         metadata: {
           analysis_mode: "local",
-          duplicate_explanation: "URL normalizada igual ao item de texto manual.",
+          duplicate_explanation: tx("URL normalizada igual ao item de texto manual."),
           priority: "media",
         },
       },
       {
         id: "source-demo-extension",
-        title: "Backend Python Demo",
-        company: "Empresa Demo",
+        title: tx("Backend Python Demo"),
+        company: tx("Empresa Demo"),
         source_type: "extension_capture",
-        source_name: "Extensao Local",
+        source_name: tx("Extensão Local"),
         source_url: "https://example.invalid/jobs/backend",
         origin: "extension_capture",
         captured_at: now,
         imported_at: now,
         status: "saved_to_tracker",
-        raw_text: "Cargo: Backend Python\nRequisitos: FastAPI e testes.",
+        raw_text: tx("Cargo: Backend Python\nRequisitos: FastAPI e testes."),
         job_url: "https://example.invalid/jobs/backend",
-        location: "Hibrido",
+        location: tx("Híbrido"),
         domain: "example.invalid",
         tags: ["Python", "FastAPI", "testes"],
         source_confidence: 0.8,
-        notes: "captura ficticia",
+        notes: tx("captura fictícia"),
         metadata: {
           analysis_mode: "local",
-          summary: "Captura fictícia da extensão local.",
+          summary: tx("Captura fictícia da extensão local."),
           priority: "media",
         },
       },
       {
         id: "source-demo-radar",
-        title: "Desenvolvedor Backend Python",
-        company: "Empresa Radar Demo",
+        title: tx("Desenvolvedor Backend Python"),
+        company: tx("Empresa Radar Demo"),
         source_type: "public_feed",
-        source_name: "Radar - Feed publico",
+        source_name: tx("Radar - Feed público"),
         source_url: "https://example.com/jobs/radar-1",
         origin: "public_feed",
         captured_at: now,
         imported_at: now,
         status: "new",
-        raw_text: "Cargo: Desenvolvedor Backend Python\nRequisitos: Python, FastAPI e SQL.",
+        raw_text: tx("Cargo: Desenvolvedor Backend Python\nRequisitos: Python, FastAPI e SQL."),
         job_url: "https://example.com/jobs/radar-1",
-        location: "Remoto",
+        location: tx("Remoto"),
         work_model: "remote",
         domain: "example.com",
         tags: ["Python", "FastAPI", "Radar"],
         source_confidence: 0.82,
         match_score: 82,
         ats_score: 76,
-        notes: "resultado ficticio do Radar",
+        notes: tx("resultado fictício do Radar"),
         metadata: {
           source_flow: "job_radar",
           radar_score: 82,
@@ -2286,10 +2354,10 @@ function mockSourceImport(
   const now = new Date().toISOString();
   const item = {
     id: `source_${Math.random().toString(36).slice(2, 8)}`,
-    title: payload.title || "Vaga importada demo",
-    company: payload.company || "Empresa Exemplo",
+    title: payload.title || tx("Vaga importada demo"),
+    company: payload.company || tx("Empresa Exemplo"),
     source_type: origin,
-    source_name: payload.source_name || "Importacao demo",
+    source_name: payload.source_name || tx("Importação demo"),
     source_url: payload.url || "",
     origin,
     captured_at: now,
@@ -2297,14 +2365,14 @@ function mockSourceImport(
     status: "new" as const,
     raw_text: payload.text || "",
     job_url: payload.url || "",
-    location: "Remoto",
+    location: tx("Remoto"),
     work_model: "remote",
     tags: ["Python", "SQL"],
     source_confidence: 0.76,
     notes: payload.notes || "",
     metadata: {
       analysis_mode: "local",
-      summary: "Importação fictícia do modo Demo.",
+      summary: tx("Importação fictícia do modo Demo."),
       priority: "media",
     },
   };
@@ -2323,7 +2391,7 @@ function mockSourceImport(
       item_ids: [item.id],
     },
     items: [item],
-    message: "Modo Demo: importacao concluida.",
+    message: tx("Modo Demo: importação concluída."),
   };
 }
 
@@ -2333,19 +2401,19 @@ function mockBatchImport(
 ): SourceImportResult {
   const first = mockSourceImport(
     {
-      title: origin === "csv_import" ? "Analista de Dados" : "Desenvolvedor Backend",
-      company: origin === "csv_import" ? "Empresa Exemplo" : "Tech Exemplo",
+      title: origin === "csv_import" ? tx("Analista de Dados") : tx("Desenvolvedor Backend"),
+      company: origin === "csv_import" ? tx("Empresa Exemplo") : tx("Tech Exemplo"),
       url:
         origin === "csv_import" ? "https://example.com/jobs/123" : "https://example.com/jobs/456",
       source_name: sourceName,
-      text: "Python, SQL, APIs e testes.",
+      text: tx("Python, SQL, APIs e testes."),
     },
     origin,
   );
   return {
     ...first,
     batch: { ...first.batch, total: 2, imported: 2, duplicates: 1 },
-    message: "Modo Demo: importacao concluida: 2 itens, 1 duplicado.",
+    message: tx("Modo Demo: importação concluída: 2 itens, 1 duplicado."),
   };
 }
 
@@ -2353,42 +2421,42 @@ function mockSourceDirectory(query: string): SourceDirectoryResult {
   const sources: SourceDirectoryResult["sources"] = [
     {
       id: "open-career-pages",
-      name: "Páginas de carreira abertas",
+      name: tx("Páginas de carreira abertas"),
       kind: "public_career_page",
       status: "planned",
-      observation: "Leitura pública simples futura, sempre com revisão manual.",
+      observation: tx("Leitura pública simples futura, sempre com revisão manual."),
       requires_manual_review: true,
     },
     {
       id: "public-rss-feeds",
-      name: "Feeds RSS públicos",
+      name: tx("Feeds RSS públicos"),
       kind: "public_feed",
       status: "available",
-      observation: "RSS/Atom publico disponivel no Radar de Vagas com refresh manual.",
+      observation: tx("RSS/Atom público disponível no Radar de Vagas com refresh manual."),
       requires_manual_review: true,
     },
     {
       id: "official-apis",
-      name: "APIs oficiais",
+      name: tx("APIs oficiais"),
       kind: "official_api",
       status: "future",
-      observation: "Somente APIs documentadas, com chave do usuário quando aplicável.",
+      observation: tx("Somente APIs documentadas, com chave do usuário quando aplicável."),
       requires_manual_review: true,
     },
     {
       id: "recurring-csv-json",
-      name: "CSV/JSON recorrente",
+      name: tx("CSV/JSON recorrente"),
       kind: "recurring_csv_json",
       status: "available",
-      observation: "Importação manual recorrente com preview e confirmação.",
+      observation: tx("Importação manual, com conferência antes de entrar."),
       requires_manual_review: true,
     },
     {
       id: "manual-links",
-      name: "Links manuais",
+      name: tx("Links manuais"),
       kind: "manual_link",
       status: "available",
-      observation: "Links adicionados pelo usuário e revisados na Caixa de Entrada.",
+      observation: tx("Links adicionados pelo usuário e revisados na Caixa de Entrada."),
       requires_manual_review: true,
     },
   ];
@@ -2404,7 +2472,7 @@ function mockSourceDirectory(query: string): SourceDirectoryResult {
       : sources,
     query,
     warnings: [
-      "Modo Demo: diretório seguro, sem login automático, bypass de CAPTCHA ou auto-apply.",
+      tx("Modo Demo: diretório seguro, sem login automático, bypass de CAPTCHA ou auto-apply."),
     ],
   };
 }
@@ -2453,43 +2521,45 @@ function mockWishlistDraft(freeText: string): WishlistDraftResult {
   const isArt = /design|arte|ilustra|portfólio|portfolio/.test(normalized);
   const isResearch = /pesquisa|lattes|laborat|congresso/.test(normalized);
   const domain = isHealth
-    ? "Saúde"
+    ? tx("Saúde")
     : isLaw
-      ? "Direito"
+      ? tx("Direito")
       : isArt
-        ? "Artes e Design"
+        ? tx("Artes e Design")
         : isResearch
-          ? "Pesquisa e Laboratório"
-          : "Engenharia e Operações";
+          ? tx("Pesquisa e Laboratório")
+          : tx("Engenharia e Operações");
   const title = isHealth
-    ? "Enfermeiro"
+    ? tx("Enfermeiro")
     : isLaw
-      ? "Advogado Júnior"
+      ? tx("Advogado Júnior")
       : isArt
         ? "Designer"
         : isResearch
-          ? "Assistente de Pesquisa"
-          : "Estágio em Engenharia";
+          ? tx("Assistente de Pesquisa")
+          : tx("Estágio em Engenharia");
   const skills = isHealth
-    ? ["COREN", "triagem", "prontuário"]
+    ? ["COREN", "triagem", tx("prontuário")]
     : isLaw
-      ? ["OAB", "petições", "pesquisa jurídica"]
+      ? ["OAB", tx("petições"), tx("pesquisa jurídica")]
       : isArt
-        ? ["portfólio", "identidade visual", "ilustração"]
+        ? [tx("portfólio"), tx("identidade visual"), tx("ilustração")]
         : isResearch
-          ? ["Lattes", "metodologia", "relatório"]
-          : ["Excel", "relatórios técnicos", "qualidade"];
+          ? ["Lattes", "metodologia", tx("relatório")]
+          : ["Excel", tx("relatórios técnicos"), "qualidade"];
   return {
     wishlist: {
-      name: `Wishlist sugerida - ${domain}`,
+      name: tx`Wishlist sugerida - ${domain}`,
       target_titles: [title],
       target_domains: [domain],
       target_seniority:
-        normalized.includes("estágio") || normalized.includes("estagio") ? ["estágio"] : ["júnior"],
+        normalized.includes("estágio") || normalized.includes("estagio")
+          ? [tx("estágio")]
+          : [tx("júnior")],
       required_skills: skills,
-      desired_skills: ["comunicação", "organização"],
+      desired_skills: [tx("comunicação"), tx("organização")],
       excluded_terms: normalized.includes("pj") ? ["PJ"] : [],
-      locations: normalized.includes("remoto") ? ["Remoto", "Brasil"] : ["Brasil"],
+      locations: normalized.includes("remoto") ? [tx("Remoto"), "Brasil"] : ["Brasil"],
       remote_preferences: normalized.includes("remoto") ? ["remoto"] : [],
       work_model: normalized.includes("remoto") ? "remoto" : "",
       employment_type: normalized.includes("clt") ? "CLT" : "",
@@ -2503,18 +2573,20 @@ function mockWishlistDraft(freeText: string): WishlistDraftResult {
       min_ats_score: 60,
       notify_on_new_matches: true,
       is_active: true,
-      notes: "Modo Demo: rascunho fictício. Revise antes de salvar.",
+      notes: tx("Modo Demo: rascunho fictício. Revise antes de salvar."),
     },
     confidence: 0.74,
     detected_domains: [domain],
     detected_career_moments:
-      normalized.includes("estágio") || normalized.includes("estagio") ? ["estágio"] : ["júnior"],
-    assumptions: ["Usei apenas sinais do texto digitado."],
+      normalized.includes("estágio") || normalized.includes("estagio")
+        ? [tx("estágio")]
+        : [tx("júnior")],
+    assumptions: [tx("Usei apenas sinais do texto digitado.")],
     questions_to_confirm: [
-      "Quais cargos você realmente aceita?",
-      "Há termos que devem ser excluídos?",
+      tx("Quais cargos você realmente aceita?"),
+      tx("Há termos que devem ser excluídos?"),
     ],
-    warnings: ["A wishlist não foi salva automaticamente."],
+    warnings: [tx("A wishlist não foi salva automaticamente.")],
     needs_user_review: true,
     provider_used: "local",
     analysis_mode: "local",
@@ -2548,7 +2620,7 @@ function mockRadarWishlists(): RadarWishlistsResult {
         min_match_score: 70,
         min_ats_score: 40,
         notify_on_new_matches: true,
-        notes: `${persona.context} Modo Demo: revise antes de salvar.`,
+        notes: tx`${persona.context} Modo Demo: revise antes de salvar.`,
         created_at: now,
         updated_at: now,
         is_active: true,
@@ -2562,7 +2634,7 @@ function mockRadarSources(): RadarSourcesResult {
     sources: [
       {
         id: "radar-source-feed-demo",
-        name: "Feed publico ficticio",
+        name: tx("Feed público fictício"),
         source_type: "public_feed",
         url: "https://example.com/jobs.xml",
         status: "available",
@@ -2573,13 +2645,13 @@ function mockRadarSources(): RadarSourcesResult {
         timeout_seconds: 6,
         rate_limit_seconds: 1,
         last_checked_at: now,
-        notes: "RSS publico ficticio para modo Demo.",
+        notes: tx("RSS público fictício para modo Demo."),
         created_at: now,
         updated_at: now,
       },
       {
         id: "radar-source-api-demo",
-        name: "API oficial planejada",
+        name: tx("API oficial planejada"),
         source_type: "official_api",
         url: "https://api.example.com/jobs",
         docs_url: "https://example.com/docs",
@@ -2590,13 +2662,13 @@ function mockRadarSources(): RadarSourcesResult {
         max_results: 20,
         timeout_seconds: 6,
         rate_limit_seconds: 1,
-        notes: "Estrutura preparada; conector real depende de API documentada.",
+        notes: tx("Estrutura preparada; conector real depende de API documentada."),
         created_at: now,
         updated_at: now,
       },
       {
         id: "radar-source-assisted-demo",
-        name: "Captura assistida revisavel",
+        name: tx("Captura assistida revisável"),
         source_type: "authenticated_assisted_capture",
         url: "https://example.invalid/authenticated/job",
         status: "available",
@@ -2606,7 +2678,7 @@ function mockRadarSources(): RadarSourcesResult {
         max_results: 1,
         timeout_seconds: 6,
         rate_limit_seconds: 1,
-        notes: "Agendamento cria lembrete local; captura depende de acao e revisao do usuario.",
+        notes: tx("Agendamento cria lembrete local; captura depende de ação e revisão do usuário."),
         created_at: now,
         updated_at: now,
       },
@@ -2614,21 +2686,21 @@ function mockRadarSources(): RadarSourcesResult {
     adapters: [
       {
         source_type: "public_feed",
-        adapter_name: "RSS/Atom publico",
+        adapter_name: tx("RSS/Atom público"),
         supported: true,
-        notes: "Refresh manual e revisao humana.",
+        notes: tx("Refresh manual e revisão humana."),
       },
       {
         source_type: "official_api",
-        adapter_name: "API oficial planejada",
+        adapter_name: tx("API oficial planejada"),
         supported: false,
-        notes: "Requer contrato oficial documentado.",
+        notes: tx("Requer contrato oficial documentado."),
       },
       {
         source_type: "authenticated_assisted_capture",
-        adapter_name: "Captura assistida autenticada",
+        adapter_name: tx("Captura assistida autenticada"),
         supported: true,
-        notes: "Agendavel como lembrete revisavel; sem cookies, tokens ou sessao.",
+        notes: tx("Agendável como lembrete revisável; sem cookies, tokens ou sessão."),
       },
     ],
   };
@@ -2642,16 +2714,16 @@ function mockRadarResults(): RadarResultsResult {
         id: "radar-result-demo-1",
         run_id: "radar-run-demo",
         source_id: "radar-source-feed-demo",
-        source_name: "Feed publico ficticio",
+        source_name: tx("Feed público fictício"),
         source_type: "public_feed",
         wishlist_id: "radar-wishlist-demo",
-        title: "Desenvolvedor Backend Python",
-        company: "Empresa Exemplo",
+        title: tx("Desenvolvedor Backend Python"),
+        company: tx("Empresa Exemplo"),
         url: "https://example.com/jobs/radar-1",
-        location: "Remoto",
+        location: tx("Remoto"),
         work_model: "remote",
         employment_type: "CLT",
-        description: "Vaga ficticia com Python, FastAPI, SQL e testes.",
+        description: tx("Vaga fictícia com Python, FastAPI, SQL e testes."),
         captured_at: now,
         dedupe_key: "url:https://example.com/jobs/radar-1",
         match_score: 84,
@@ -2662,12 +2734,12 @@ function mockRadarResults(): RadarResultsResult {
         already_in_inbox: false,
         already_in_tracker: false,
         warnings: [],
-        reasons: ["Cargo desejado encontrado.", "Habilidades obrigatorias encontradas."],
-        evidence: ["Fonte cita Python, FastAPI e SQL.", "Modelo remoto aceito."],
-        gaps: ["Validar se Docker e Pytest sao exigidos."],
+        reasons: [tx("Cargo desejado encontrado."), tx("Habilidades obrigatórias encontradas.")],
+        evidence: [tx("Fonte cita Python, FastAPI e SQL."), tx("Modelo remoto aceito.")],
+        gaps: [tx("Validar se Docker e Pytest são exigidos.")],
         next_actions: [
-          "Salvar na Caixa de Entrada.",
-          "Rodar compatibilidade com curriculo antes de aplicar.",
+          tx("Salvar na Caixa de Entrada."),
+          tx("Rodar compatibilidade com currículo antes de aplicar."),
         ],
         analysis_mode: "local",
         provider_used: "local",
@@ -2677,14 +2749,14 @@ function mockRadarResults(): RadarResultsResult {
         id: "radar-result-demo-2",
         run_id: "radar-run-demo",
         source_id: "radar-source-feed-demo",
-        source_name: "Feed publico ficticio",
+        source_name: tx("Feed público fictício"),
         source_type: "public_feed",
         wishlist_id: "radar-wishlist-demo",
-        title: "Analista de Dados",
-        company: "Empresa Exemplo",
+        title: tx("Analista de Dados"),
+        company: tx("Empresa Exemplo"),
         url: "https://example.com/jobs/radar-2",
-        location: "Hibrido",
-        description: "Vaga ficticia com SQL e dashboards.",
+        location: tx("Híbrido"),
+        description: tx("Vaga fictícia com SQL e dashboards."),
         captured_at: now,
         dedupe_key: "url:https://example.com/jobs/radar-2",
         match_score: 58,
@@ -2694,11 +2766,11 @@ function mockRadarResults(): RadarResultsResult {
         radar_status: "new",
         already_in_inbox: false,
         already_in_tracker: false,
-        warnings: ["Sinais abaixo do minimo da wishlist."],
-        reasons: ["Tem SQL, mas cargo diferente."],
-        evidence: ["Fonte cita SQL e dashboards."],
-        gaps: ["Nao cita FastAPI.", "Modelo hibrido precisa revisao."],
-        next_actions: ["Revisar manualmente antes de salvar."],
+        warnings: [tx("Sinais abaixo do mínimo da wishlist.")],
+        reasons: [tx("Tem SQL, mas cargo diferente.")],
+        evidence: [tx("Fonte cita SQL e dashboards.")],
+        gaps: [tx("Não cita FastAPI."), tx("Modelo híbrido precisa revisão.")],
+        next_actions: [tx("Revisar manualmente antes de salvar.")],
         analysis_mode: "local",
         provider_used: "local",
         metadata: { tags: ["SQL"], source_flow: "job_radar" },
@@ -2719,7 +2791,7 @@ function mockRadarRun(payload: {
           ...result,
           analysis_mode: "ai" as const,
           provider_used: "gemini",
-          next_actions: [...result.next_actions, "Revisar explicacao da IA antes de agir."],
+          next_actions: [...result.next_actions, tx("Revisar explicação da IA antes de agir.")],
         }
       : result,
   );
@@ -2744,7 +2816,7 @@ function mockRadarRun(payload: {
     },
     results,
     alerts,
-    message: "Modo Demo: Radar concluido com vagas ficticias.",
+    message: tx("Modo Demo: Radar concluído com vagas fictícias."),
   };
 }
 
@@ -2758,7 +2830,7 @@ function mockRadarSchedules(): RadarSchedulesResult {
     schedules: [
       {
         schedule_id: "schedule-demo",
-        name: "Radar diario - Backend remoto",
+        name: tx("Radar diário - Backend remoto"),
         enabled: true,
         wishlist_id: "radar-wishlist-demo",
         source_ids: ["radar-source-feed-demo"],
@@ -2804,7 +2876,7 @@ function mockRadarScheduledRun(scheduleId: string): RadarScheduledRunResult {
       metadata: { review_required: true, auto_apply: false },
     },
     notifications: mockNotifications().notifications,
-    message: "Modo Demo: agendamento executado.",
+    message: tx("Modo Demo: agendamento executado."),
   };
 }
 
@@ -2827,7 +2899,7 @@ function mockNotifications(): NotificationsResult {
       {
         notification_id: "notification-demo-1",
         type: "radar_schedule",
-        title: `${persona.label}: item para revisão`,
+        title: tx`${persona.label}: item para revisão`,
         message: persona.notification,
         severity: "success",
         source: "radar",
@@ -2850,12 +2922,12 @@ function mockRadarAlerts(): RadarAlertsResult {
         run_id: "radar-run-demo",
         result_id: "radar-result-demo-1",
         wishlist_id: "radar-wishlist-demo",
-        title: "Nova vaga com 82% de aderencia",
-        message: "Desenvolvedor Backend Python em Empresa Exemplo",
+        title: tx("Nova vaga com 82% de aderência"),
+        message: tx("Desenvolvedor Backend Python em Empresa Exemplo"),
         score: 82,
         status: "unread",
         created_at: now,
-        metadata: { source_name: "Feed publico ficticio" },
+        metadata: { source_name: tx("Feed público fictício") },
       },
     ],
   };
@@ -2902,7 +2974,7 @@ function mockProfileResult(): ProfileResult {
         domain: persona.domains[0] || null,
         institution: null,
         organization: null,
-        status: "confirmado na demo",
+        status: tx("confirmado na demo"),
         start_date: null,
         end_date: null,
         tags: ["demo", evidence.type],
@@ -2927,7 +2999,7 @@ function mockProfileResult(): ProfileResult {
       created_at: now,
       updated_at: now,
     },
-    message: `Modo Demo: ${persona.label}.`,
+    message: tx`Modo Demo: ${persona.label}.`,
   };
 }
 
@@ -2981,8 +3053,8 @@ function mockExtensionProfileCandidates(captureId: string): ExtensionProfileCand
           item_id: `${captureId}-project`,
           type: "project",
           title: "fictitious-api-lab",
-          description: "Projeto capturado pela extensao para revisao.",
-          evidence: "README cita FastAPI, testes e organizacao de API.",
+          description: tx("Projeto capturado pela extensão para revisão."),
+          evidence: tx("README cita FastAPI, testes e organização de API."),
           source: "github_capture",
           source_ref: captureId,
           confidence: "medium",
@@ -2993,9 +3065,9 @@ function mockExtensionProfileCandidates(captureId: string): ExtensionProfileCand
         normalizeProfileItem({
           item_id: `${captureId}-skill-fastapi`,
           type: "technical_skill",
-          title: "FastAPI",
-          description: "Skill detectada no projeto capturado; confirmar antes de salvar.",
-          evidence: "README cita FastAPI.",
+          title: tx("FastAPI"),
+          description: tx("Skill detectada no projeto capturado; confirmar antes de salvar."),
+          evidence: tx("README cita FastAPI."),
           source: "github_capture",
           source_ref: captureId,
           confidence: "medium",
@@ -3007,9 +3079,9 @@ function mockExtensionProfileCandidates(captureId: string): ExtensionProfileCand
         normalizeProfileItem({
           item_id: `${captureId}-target-role`,
           type: "target_role",
-          title: "Backend Python Demo",
-          description: "Vaga capturada para revisar objetivo profissional.",
-          evidence: "Vaga ficticia pede Python e FastAPI.",
+          title: tx("Backend Python Demo"),
+          description: tx("Vaga capturada para revisar objetivo profissional."),
+          evidence: tx("Vaga fictícia pede Python e FastAPI."),
           source: "extension_capture",
           source_ref: captureId,
           confidence: "medium",
@@ -3019,9 +3091,9 @@ function mockExtensionProfileCandidates(captureId: string): ExtensionProfileCand
         normalizeProfileItem({
           item_id: `${captureId}-keyword-python`,
           type: "keyword_to_review",
-          title: "Python",
-          description: "Requisito da vaga; usar como gap/interesse, nao habilidade confirmada.",
-          evidence: "Vaga ficticia pede Python.",
+          title: tx("Python"),
+          description: tx("Requisito da vaga; usar como gap/interesse, não habilidade confirmada."),
+          evidence: tx("Vaga fictícia pede Python."),
           source: "extension_capture",
           source_ref: captureId,
           confidence: "low",
@@ -3032,9 +3104,9 @@ function mockExtensionProfileCandidates(captureId: string): ExtensionProfileCand
   return {
     capture_id: captureId,
     candidates,
-    context_summary: "Demo: captura relacionada ao Perfil Universal.",
-    warnings: ["Revise antes de salvar no Perfil."],
-    message: "Modo Demo: candidatos gerados localmente.",
+    context_summary: tx("Demo: captura relacionada ao Perfil Universal."),
+    warnings: [tx("Revise antes de salvar no Perfil.")],
+    message: tx("Modo Demo: candidatos gerados localmente."),
   };
 }
 
@@ -3046,7 +3118,7 @@ function mockSavedProfile(payload: Partial<ProfileResult["profile"]>): ProfileRe
       ...payload,
       updated_at: new Date().toISOString(),
     }),
-    message: "Perfil atualizado no modo Demo.",
+    message: tx("Perfil atualizado no modo Demo."),
   };
 }
 
@@ -3054,19 +3126,23 @@ function mockProfileImport(text: string, sourceType: string, useAi: boolean): Pr
   const now = new Date().toISOString();
   const lower = text.toLowerCase();
   const domain = lower.includes("coren")
-    ? "Saude"
+    ? tx("Saúde")
     : lower.includes("oab")
-      ? "Direito"
+      ? tx("Direito")
       : lower.includes("portfolio")
-        ? "Artes e Design"
-        : "Geral";
+        ? tx("Artes e Design")
+        : tx("Geral");
   return {
     items: [
       normalizeProfileItem({
         item_id: "profile-import-demo",
         type:
           lower.includes("coren") || lower.includes("oab") ? "professional_registry" : "project",
-        title: lower.includes("coren") ? "COREN" : lower.includes("oab") ? "OAB" : "Item importado",
+        title: lower.includes("coren")
+          ? "COREN"
+          : lower.includes("oab")
+            ? "OAB"
+            : tx("Item importado"),
         description: text.slice(0, 220),
         area: domain,
         domain,
@@ -3082,10 +3158,10 @@ function mockProfileImport(text: string, sourceType: string, useAi: boolean): Pr
     career_moments: lower.includes("estagio") ? ["estagio"] : [],
     warnings: [
       useAi
-        ? "Modo Demo: IA simulada; revise antes de adicionar."
-        : "Modo Demo: extração local simulada.",
+        ? tx("Modo Demo: IA simulada; revise antes de adicionar.")
+        : tx("Modo Demo: extração local simulada."),
     ],
-    questions_to_confirm: ["Esse item deve entrar como fato confirmado no perfil?"],
+    questions_to_confirm: [tx("Esse item deve entrar como fato confirmado no perfil?")],
     provider_used: useAi ? "gemini-demo" : "local",
     requested_provider: useAi ? "gemini" : "local",
     analysis_mode: useAi ? "ai" : "local",
@@ -3101,7 +3177,7 @@ function mockLattesImport(payload: {
   use_ai: boolean;
 }): LattesImportResult {
   const now = new Date().toISOString();
-  const text = payload.text || "Currículo Lattes fictício";
+  const text = payload.text || tx("Currículo Lattes fictício");
   const normalized = text.toLowerCase();
   const publication = /artigo|doi|anais|publica/.test(normalized);
   const project = /pesquisa|pibic|projeto|laborat/.test(normalized);
@@ -3111,17 +3187,17 @@ function mockLattesImport(payload: {
       item_id: "lattes-demo-education",
       type: normalized.includes("mestrado") ? "master_degree" : "higher_education",
       title: normalized.includes("mestrado")
-        ? "Mestrado informado no Lattes"
-        : "Formação acadêmica informada",
+        ? tx("Mestrado informado no Lattes")
+        : tx("Formação acadêmica informada"),
       description: text.slice(0, 220),
-      area: "Acadêmico",
-      domain: "Pesquisa acadêmica",
+      area: tx("Acadêmico"),
+      domain: tx("Pesquisa acadêmica"),
       source: "curriculum_lattes",
       source_ref: payload.lattes_id || payload.source_url || payload.orcid,
       evidence: text.slice(0, 220),
       confidence: "medium",
       confirmed_by_user: false,
-      tags: ["Lattes", "formação"],
+      tags: ["Lattes", tx("formação")],
       created_at: now,
       updated_at: now,
     }),
@@ -3130,16 +3206,16 @@ function mockLattesImport(payload: {
           normalizeProfileItem({
             item_id: "lattes-demo-publication",
             type: "journal_article",
-            title: "Publicação acadêmica a revisar",
+            title: tx("Publicação acadêmica a revisar"),
             description: text.slice(0, 220),
-            area: "Acadêmico",
-            domain: "Produção científica",
+            area: tx("Acadêmico"),
+            domain: tx("Produção científica"),
             source: "curriculum_lattes",
             source_ref: payload.lattes_id || payload.source_url || payload.orcid,
             evidence: text.slice(0, 220),
             confidence: "medium",
             confirmed_by_user: false,
-            tags: ["publicação"],
+            tags: [tx("publicação")],
             created_at: now,
             updated_at: now,
           }),
@@ -3150,10 +3226,10 @@ function mockLattesImport(payload: {
           normalizeProfileItem({
             item_id: "lattes-demo-project",
             type: "research_project",
-            title: "Projeto de pesquisa a revisar",
+            title: tx("Projeto de pesquisa a revisar"),
             description: text.slice(0, 220),
-            area: "Acadêmico",
-            domain: "Pesquisa acadêmica",
+            area: tx("Acadêmico"),
+            domain: tx("Pesquisa acadêmica"),
             source: "curriculum_lattes",
             source_ref: payload.lattes_id || payload.source_url || payload.orcid,
             evidence: text.slice(0, 220),
@@ -3170,16 +3246,16 @@ function mockLattesImport(payload: {
           normalizeProfileItem({
             item_id: "lattes-demo-teaching",
             type: "teaching_experience",
-            title: "Experiência docente a revisar",
+            title: tx("Experiência docente a revisar"),
             description: text.slice(0, 220),
-            area: "Acadêmico",
-            domain: "Docência",
+            area: tx("Acadêmico"),
+            domain: tx("Docência"),
             source: "curriculum_lattes",
             source_ref: payload.lattes_id || payload.source_url || payload.orcid,
             evidence: text.slice(0, 220),
             confidence: "medium",
             confirmed_by_user: false,
-            tags: ["docência"],
+            tags: [tx("docência")],
             created_at: now,
             updated_at: now,
           }),
@@ -3188,14 +3264,14 @@ function mockLattesImport(payload: {
   ];
   return {
     items,
-    detected_sections: ["Formação acadêmica/titulação", "Produções bibliográficas"],
+    detected_sections: [tx("Formação acadêmica/titulação"), tx("Produções bibliográficas")],
     assumptions: [],
-    questions_to_confirm: ["Quais itens devem entrar como fatos confirmados no Perfil?"],
+    questions_to_confirm: [tx("Quais itens devem entrar como fatos confirmados no Perfil?")],
     warnings: [
       payload.use_ai
-        ? "Modo Demo: Gemini simulado; revise antes de adicionar."
-        : "Modo Demo: parser local de Lattes simulado.",
-      "Nada é salvo sem revisão.",
+        ? tx("Modo Demo: Gemini simulado; revise antes de adicionar.")
+        : tx("Modo Demo: parser local de Lattes simulado."),
+      tx("Nada é salvo sem revisão."),
     ],
     confidence: "medium",
     provider_used: payload.use_ai ? "gemini-demo" : "local",
@@ -3211,47 +3287,47 @@ function mockPublicExamNotice(): PublicExamImportResult["notice"] {
     normalizeExamRequirement({
       requirement_id: "exam-req-education",
       kind: "degree",
-      description: "Graduação concluída em Engenharia Civil.",
-      evidence_needed: "Diploma ou certificado de conclusão.",
+      description: tx("Graduação concluída em Engenharia Civil."),
+      evidence_needed: tx("Diploma ou certificado de conclusão."),
       match_status: "uncertain",
       confidence: "high",
     }),
     normalizeExamRequirement({
       requirement_id: "exam-req-registry",
       kind: "professional_registry",
-      description: "Registro ativo no CREA.",
-      evidence_needed: "Certidão ou carteira profissional ativa.",
+      description: tx("Registro ativo no CREA."),
+      evidence_needed: tx("Certidão ou carteira profissional ativa."),
       match_status: "missing",
       confidence: "high",
     }),
     normalizeExamRequirement({
       requirement_id: "exam-req-doc",
       kind: "document",
-      description: "Documento de identidade, CPF e comprovante de quitação eleitoral.",
-      evidence_needed: "Documentos conforme edital oficial.",
+      description: tx("Documento de identidade, CPF e comprovante de quitação eleitoral."),
+      evidence_needed: tx("Documentos conforme edital oficial."),
       match_status: "uncertain",
       confidence: "medium",
     }),
   ];
   const subjects = [
     normalizeExamSubject({
-      name: "Língua Portuguesa",
-      topics: ["interpretação de texto", "concordância", "pontuação"],
-      stage: "prova objetiva",
+      name: tx("Língua Portuguesa"),
+      topics: [tx("interpretação de texto"), tx("concordância"), tx("pontuação")],
+      stage: tx("prova objetiva"),
       priority: "medium",
-      source_excerpt: "Conteúdo programático: Língua Portuguesa.",
+      source_excerpt: tx("Conteúdo programático: Língua Portuguesa."),
     }),
     normalizeExamSubject({
-      name: "Conhecimentos Específicos",
+      name: tx("Conhecimentos Específicos"),
       topics: [
-        "licitações",
-        "obras públicas",
-        "fiscalização de contratos",
-        "segurança do trabalho",
+        tx("licitações"),
+        tx("obras públicas"),
+        tx("fiscalização de contratos"),
+        tx("segurança do trabalho"),
       ],
-      stage: "prova objetiva",
+      stage: tx("prova objetiva"),
       priority: "high",
-      source_excerpt: "Conhecimentos específicos para Engenharia Civil.",
+      source_excerpt: tx("Conhecimentos específicos para Engenharia Civil."),
     }),
   ];
   const timeline = normalizeExamTimeline({
@@ -3265,49 +3341,51 @@ function mockPublicExamNotice(): PublicExamImportResult["notice"] {
   const role = normalizeExamRole({
     role_id: "exam-role-engenheiro",
     notice_id: "exam-demo-prefeitura",
-    title: "Engenheiro Civil",
-    area: "Engenharia",
+    title: tx("Engenheiro Civil"),
+    area: tx("Engenharia"),
     level: "superior",
     education_level: "superior",
-    required_degree: "Graduação concluída em Engenharia Civil.",
+    required_degree: tx("Graduação concluída em Engenharia Civil."),
     required_registry: "CREA",
     salary: "R$ 6.200,00",
     workload: "40h semanais",
     vacancies: "2",
     contract_type: "public_exam",
-    employment_regime: "estatutário",
-    location: "São José dos Campos",
+    employment_regime: tx("estatutário"),
+    location: tx("São José dos Campos"),
     requirements,
     subjects,
-    stages: ["prova objetiva", "prova de títulos"],
+    stages: [tx("prova objetiva"), tx("prova de títulos")],
   });
   return normalizeExamNotice({
     notice_id: "exam-demo-prefeitura",
-    title: "Edital nº 01/2026 - Concurso Público Prefeitura Exemplo",
-    raw_text: "Edital fictício de demonstração para revisão manual.",
+    title: tx("Edital nº 01/2026 - Concurso Público Prefeitura Exemplo"),
+    raw_text: tx("Edital fictício de demonstração para revisão manual."),
     source_url: "https://example.invalid/edital-01-2026.pdf",
-    source_name: "Prefeitura Exemplo",
-    organization: "Prefeitura Municipal de Exemplo",
-    exam_board: "Instituto Exemplo",
+    source_name: tx("Prefeitura Exemplo"),
+    organization: tx("Prefeitura Municipal de Exemplo"),
+    exam_board: tx("Instituto Exemplo"),
     notice_number: "01/2026",
     publication_date: "10/07/2026",
     registration_fee: "R$ 120,00",
     status: "draft",
     opportunity_type: "public_exam",
-    locations: ["São José dos Campos"],
+    locations: [tx("São José dos Campos")],
     roles: [role],
     timeline,
     documents: [
-      "Documento de identidade",
+      tx("Documento de identidade"),
       "CPF",
-      "Diploma de graduação",
-      "Registro profissional no CREA",
+      tx("Diploma de graduação"),
+      tx("Registro profissional no CREA"),
     ],
     general_requirements: requirements,
     subjects,
     warnings: [
-      "O SotuHire ajuda a organizar e interpretar editais, mas o edital oficial sempre prevalece. Revise manualmente requisitos, datas, taxa, documentos, conteúdo programático e regras da banca.",
-      "Modo Demo: edital fictício para validação da interface.",
+      tx(
+        "O SotuHire ajuda a organizar e interpretar editais, mas o edital oficial sempre prevalece. Revise manualmente requisitos, datas, taxa, documentos, conteúdo programático e regras da banca.",
+      ),
+      tx("Modo Demo: edital fictício para validação da interface."),
     ],
     created_at: now,
     updated_at: now,
@@ -3324,7 +3402,7 @@ function mockPublicExamImport(payload: {
     ...mockPublicExamNotice(),
     raw_text: payload.text,
     source_url: payload.source_url || "https://example.invalid/edital-01-2026.pdf",
-    source_name: payload.source_name || "Fonte demo",
+    source_name: payload.source_name || tx("Fonte demo"),
   });
   return {
     notice,
@@ -3334,13 +3412,13 @@ function mockPublicExamImport(payload: {
     requirements: notice.general_requirements,
     warnings: notice.warnings,
     questions_to_confirm: [
-      "Os cargos, datas, taxa e requisitos batem com o edital oficial?",
-      "Qual cargo você quer comparar com o Perfil Profissional Universal?",
+      tx("Os cargos, datas, taxa e requisitos batem com o edital oficial?"),
+      tx("Qual cargo você quer comparar com o Perfil Profissional Universal?"),
     ],
     source_excerpts: [
-      "Cargo: Engenheiro Civil",
-      "Inscrições: 01/08/2026 a 20/08/2026",
-      "Conteúdo programático: Língua Portuguesa e Conhecimentos Específicos.",
+      tx("Cargo: Engenheiro Civil"),
+      tx("Inscrições: 01/08/2026 a 20/08/2026"),
+      tx("Conteúdo programático: Língua Portuguesa e Conhecimentos Específicos."),
     ],
     needs_user_review: true,
     provider_used: payload.use_ai ? "gemini-demo" : "local",
@@ -3356,20 +3434,20 @@ function mockPublicExamAnalyze(roleId = ""): PublicExamAnalyzeResult {
     normalizeExamRequirement({
       requirement_id: "exam-req-degree-match",
       kind: "degree",
-      description: "Graduação concluída em Engenharia Civil.",
-      evidence_needed: "Diploma ou certificado de conclusão.",
+      description: tx("Graduação concluída em Engenharia Civil."),
+      evidence_needed: tx("Diploma ou certificado de conclusão."),
       match_status: "matched",
       matched_profile_item_ids: ["profile-demo-degree"],
       confidence: "medium",
-      warnings: ["Modo Demo: evidência simulada; confirme no Perfil real."],
+      warnings: [tx("Modo Demo: evidência simulada; confirme no Perfil real.")],
     }),
   ];
   const missing = [
     normalizeExamRequirement({
       requirement_id: "exam-req-registry-missing",
       kind: "professional_registry",
-      description: "Registro ativo no CREA.",
-      evidence_needed: "Certidão ou carteira profissional ativa.",
+      description: tx("Registro ativo no CREA."),
+      evidence_needed: tx("Certidão ou carteira profissional ativa."),
       match_status: "missing",
       confidence: "high",
     }),
@@ -3378,8 +3456,8 @@ function mockPublicExamAnalyze(roleId = ""): PublicExamAnalyzeResult {
     normalizeExamRequirement({
       requirement_id: "exam-req-doc-uncertain",
       kind: "document",
-      description: "Documento de identidade, CPF e quitação eleitoral.",
-      evidence_needed: "Documentos conforme edital oficial.",
+      description: tx("Documento de identidade, CPF e quitação eleitoral."),
+      evidence_needed: tx("Documentos conforme edital oficial."),
       match_status: "uncertain",
       confidence: "medium",
     }),
@@ -3401,11 +3479,11 @@ function mockPublicExamAnalyze(roleId = ""): PublicExamAnalyzeResult {
       missing_requirements: missing,
       uncertain_requirements: uncertain,
       warnings: [
-        "Pontuação inicial: revise requisitos legais e edital oficial antes de decidir.",
-        "O SotuHire não presume registro profissional, graduação concluída ou inscrição feita.",
+        tx("Pontuação inicial: revise requisitos legais e edital oficial antes de decidir."),
+        tx("O SotuHire não presume registro profissional, graduação concluída ou inscrição feita."),
       ],
     },
-    context_summary: "Perfil demo com evidência acadêmica e formação técnica a confirmar.",
+    context_summary: tx("Perfil demo com evidência acadêmica e formação técnica a confirmar."),
     checklist: [...missing, ...uncertain, ...matched],
     warnings: notice.warnings,
   };
@@ -3422,21 +3500,23 @@ function mockPublicExamStudyPlan(weeklyHours: number): PublicExamStudyPlanResult
       weekly_hours: weeklyHours,
       subjects: role?.subjects ?? notice.subjects,
       priority_topics: [
-        "Conhecimentos Específicos: licitações",
-        "Conhecimentos Específicos: obras públicas",
-        "Língua Portuguesa: interpretação de texto",
+        tx("Conhecimentos Específicos: licitações"),
+        tx("Conhecimentos Específicos: obras públicas"),
+        tx("Língua Portuguesa: interpretação de texto"),
       ],
       schedule_blocks: [
-        `Semana: ${Math.max(1, Math.floor(weeklyHours / 2))}h para Conhecimentos Específicos + revisão.`,
-        `Semana: ${Math.max(1, Math.ceil(weeklyHours / 3))}h para Língua Portuguesa.`,
-        "Reserva: simulados, leitura do edital e revisão.",
+        tx`Semana: ${Math.max(1, Math.floor(weeklyHours / 2))}h para Conhecimentos Específicos + revisão.`,
+        tx`Semana: ${Math.max(1, Math.ceil(weeklyHours / 3))}h para Língua Portuguesa.`,
+        tx("Reserva: simulados, leitura do edital e revisão."),
       ],
       warnings: [
-        "Plano inicial: ajuste manualmente conforme edital oficial, banca e sua rotina.",
-        "O plano não promete aprovação e não substitui leitura do edital.",
+        tx("Plano inicial: ajuste manualmente conforme edital oficial, banca e sua rotina."),
+        tx("O plano não promete aprovação e não substitui leitura do edital."),
       ],
     },
-    warnings: ["Plano inicial: ajuste manualmente conforme edital oficial, banca e sua rotina."],
+    warnings: [
+      tx("Plano inicial: ajuste manualmente conforme edital oficial, banca e sua rotina."),
+    ],
   };
 }
 
@@ -3570,7 +3650,7 @@ function normalizeExamNotice(value: unknown): PublicExamImportResult["notice"] {
   const now = new Date().toISOString();
   return {
     notice_id: asString(raw.notice_id) || "exam-demo",
-    title: asString(raw.title) || "Edital importado para revisão",
+    title: asString(raw.title) || tx("Edital importado para revisão"),
     raw_text: asString(raw.raw_text),
     source_url: asString(raw.source_url),
     source_name: asString(raw.source_name),
@@ -3598,7 +3678,7 @@ function normalizeExamRole(value: unknown): PublicExamImportResult["roles"][numb
   return {
     role_id: asString(raw.role_id) || `role_${Math.random().toString(36).slice(2, 8)}`,
     notice_id: asString(raw.notice_id),
-    title: asString(raw.title) || "Cargo a revisar",
+    title: asString(raw.title) || tx("Cargo a revisar"),
     area: asString(raw.area),
     level: asString(raw.level),
     education_level: asString(raw.education_level),
@@ -3625,7 +3705,7 @@ function normalizeExamRequirement(value: unknown): PublicExamImportResult["requi
   return {
     requirement_id: asString(raw.requirement_id) || `req_${Math.random().toString(36).slice(2, 8)}`,
     kind: asString(raw.kind) || "other",
-    description: asString(raw.description) || "Requisito a revisar",
+    description: asString(raw.description) || tx("Requisito a revisar"),
     mandatory: asBoolean(raw.mandatory, true),
     evidence_needed: asString(raw.evidence_needed),
     matched_profile_item_ids: stringList(raw.matched_profile_item_ids),
@@ -3638,7 +3718,7 @@ function normalizeExamRequirement(value: unknown): PublicExamImportResult["requi
 function normalizeExamSubject(value: unknown): PublicExamImportResult["subjects"][number] {
   const raw = asRecord(value);
   return {
-    name: asString(raw.name) || "Conteúdo programático a revisar",
+    name: asString(raw.name) || tx("Conteúdo programático a revisar"),
     topics: stringList(raw.topics),
     weight: definedNumber(raw.weight) ?? null,
     questions: definedNumber(raw.questions) ?? null,
@@ -3751,7 +3831,7 @@ function normalizeProfileItem(value: unknown): ProfileItem {
   return {
     item_id: asString(raw.item_id) || `profile-item-${Math.random().toString(16).slice(2)}`,
     type: asString(raw.type) || "other",
-    title: asString(raw.title) || "Item de perfil",
+    title: asString(raw.title) || tx("Item de perfil"),
     description: asString(raw.description),
     area: asString(raw.area),
     domain: asString(raw.domain),
@@ -3767,6 +3847,7 @@ function normalizeProfileItem(value: unknown): ProfileItem {
     source_ref: asString(raw.source_ref),
     confidence: normalizeProfileConfidence(raw.confidence),
     confirmed_by_user: asBoolean(raw.confirmed_by_user, false),
+    review_status: (asString(raw.review_status) || undefined) as ProfileItem["review_status"],
     sensitive: asBoolean(raw.sensitive, false),
     created_at: asString(raw.created_at) || now,
     updated_at: asString(raw.updated_at) || now,
@@ -3782,7 +3863,7 @@ function normalizeHealth(value: unknown): Health {
   return {
     status: asString(raw.status) || "ok",
     service: asString(raw.service),
-    version: asString(raw.version) || "2.1.0",
+    version: asString(raw.version) || "2.2.0",
     local_first: asBoolean(raw.local_first, true),
     environment: asString(raw.environment),
     capabilities: stringList(raw.capabilities),
@@ -3876,8 +3957,8 @@ function mockDataRestore(payload: DataRestorePayload): DataRestoreResult {
     pre_restore_backup_name: applied ? "sotuhire-data-backup-before-restore-demo.zip" : "",
     warnings: [],
     message: applied
-      ? "Restauração de demonstração concluída."
-      : "Backup validado. Nenhum dado foi alterado.",
+      ? tx("Restauração de demonstração concluída.")
+      : tx("Backup validado. Nenhum dado foi alterado."),
   };
 }
 
@@ -3963,7 +4044,7 @@ function mockAiProviders(): AiProvidersResult {
     providers: [
       {
         id: "local",
-        label: "Local seguro",
+        label: tx("Local seguro"),
         status: "ready",
         requires_api_key: false,
         supports_model_catalog: false,
@@ -4070,7 +4151,7 @@ function mockAiModels(provider: AiProvider): AiModelsResult {
     models: [
       {
         id: "local",
-        label: "Análise local",
+        label: tx("Análise local"),
         status: "known",
         supports_structured_output: false,
         supports_json: true,
@@ -4090,8 +4171,8 @@ function mockAiSettingsTest(payload: AiSettingsTestPayload): AiSettingsTestResul
     configured,
     status: configured ? (provider === "local" ? "ready" : "configured") : "not_configured",
     message: configured
-      ? "Provider configurado com sucesso."
-      : "Nao foi possivel testar o provider. Verifique a chave e o modelo.",
+      ? tx("Provider configurado com sucesso.")
+      : tx("Não foi possível testar o provider. Verifique a chave e o modelo."),
   };
 }
 
@@ -4119,7 +4200,7 @@ function providerDisplayName(provider: "local" | "gemini" | "openai" | "anthropi
   if (provider === "gemini") return "Gemini";
   if (provider === "anthropic") return "Anthropic (Claude)";
   if (provider === "openai") return "OpenAI";
-  return "Local seguro";
+  return tx("Local seguro");
 }
 
 function normalizeAiProviders(value: unknown): AiProvidersResult {
@@ -4216,7 +4297,7 @@ function normalizeAuthenticatedBrowserCollect(value: unknown): AuthenticatedBrow
     updated_count: asNumber(raw.updated_count, 0),
     failures: stringList(raw.failures),
     opportunities: objectList(raw.opportunities).map((item) => ({
-      title: asString(item.title) || "Oportunidade coletada",
+      title: asString(item.title) || tx("Oportunidade coletada"),
       company: asString(item.company),
       source_url: asString(item.source_url),
       confidence: asNumber(item.confidence, 0),
@@ -4238,7 +4319,7 @@ function normalizeResumeProfile(value: unknown): ResumeProfile {
   const raw = asRecord(value);
   const experience = objectList(raw.experience).length
     ? objectList(raw.experience).map((item) => ({
-        role: asString(item.role) || "Experiencia",
+        role: asString(item.role) || tx("Experiência"),
         company: asString(item.company),
         period: asString(item.period),
         highlights: stringList(item.highlights),
@@ -4247,7 +4328,7 @@ function normalizeResumeProfile(value: unknown): ResumeProfile {
 
   return {
     id: asString(raw.id),
-    name: asString(raw.name) || "Perfil sem nome",
+    name: asString(raw.name) || tx("Perfil sem nome"),
     headline: asString(raw.headline) || firstSentence(asString(raw.summary)),
     email: asString(raw.email),
     location: asString(raw.location) || asString(raw.city),
@@ -4255,12 +4336,12 @@ function normalizeResumeProfile(value: unknown): ResumeProfile {
     summary: asString(raw.summary),
     skills: stringList(raw.skills),
     experience,
-    education: objectOrTextList(raw.education, "Formacao").map((item) => ({
+    education: objectOrTextList(raw.education, tx("Formação")).map((item) => ({
       name: asString(item.name),
       institution: asString(item.institution),
       status: asString(item.status),
     })),
-    projects: objectOrTextList(raw.projects, "Projeto").map((item) => ({
+    projects: objectOrTextList(raw.projects, tx("Projeto")).map((item) => ({
       name: asString(item.name),
       description: asString(item.description),
       links: stringList(item.links),
@@ -4282,7 +4363,7 @@ function normalizeJobPosting(value: unknown): JobPosting {
   const raw = asRecord(value);
   return {
     id: asString(raw.id),
-    title: asString(raw.title) || "Vaga sem titulo",
+    title: asString(raw.title) || tx("Vaga sem título"),
     company: asString(raw.company),
     source: asString(raw.source) || asString(raw.source_url),
     modality: asString(raw.modality),
@@ -4344,6 +4425,7 @@ function normalizeAts(value: unknown): AtsReview {
     missing_without_evidence: stringList(raw.missing_without_evidence),
     warnings: stringList(raw.warnings),
     ai_insights: stringList(raw.ai_insights),
+    report: raw.report as AtsReview["report"],
   };
 }
 
@@ -4506,7 +4588,7 @@ function normalizeExtensionCaptures(value: unknown): ExtensionCapturesResult {
   return {
     captures: objectList(raw.captures).map((item) => ({
       id: asString(item.id),
-      title: asString(item.title) || "Captura sem titulo",
+      title: asString(item.title) || tx("Captura sem título"),
       company: asString(item.company),
       url: asString(item.url),
       domain: asString(item.domain),
@@ -4760,7 +4842,7 @@ function normalizeWishlistDraft(value: unknown): WishlistDraftResult {
 function normalizeWishlistDraftPayload(value: unknown): WishlistDraftResult["wishlist"] {
   const raw = asRecord(value);
   return {
-    name: asString(raw.name) || "Wishlist sugerida",
+    name: asString(raw.name) || tx("Wishlist sugerida"),
     target_titles: stringList(raw.target_titles),
     target_domains: stringList(raw.target_domains),
     target_seniority: stringList(raw.target_seniority),
@@ -4840,7 +4922,7 @@ function normalizeRadarSource(value: unknown): RadarSource {
   const raw = asRecord(value);
   return {
     id: asString(raw.id),
-    name: asString(raw.name) || "Fonte",
+    name: asString(raw.name) || tx("Fonte"),
     source_type: normalizeRadarSourceType(raw.source_type),
     url: asString(raw.url),
     docs_url: asString(raw.docs_url),
@@ -4887,7 +4969,7 @@ function normalizeRadarSchedule(value: unknown): RadarSchedule {
   const raw = asRecord(value);
   return {
     schedule_id: asString(raw.schedule_id),
-    name: asString(raw.name) || "Radar agendado",
+    name: asString(raw.name) || tx("Radar agendado"),
     enabled: asBoolean(raw.enabled, true),
     wishlist_id: asString(raw.wishlist_id) || null,
     source_ids: stringList(raw.source_ids),
@@ -5016,7 +5098,7 @@ function normalizeRadarResult(value: unknown): RadarResult {
     source_type: normalizeRadarSourceType(raw.source_type),
     opportunity_type: normalizeOpportunityType(raw.opportunity_type),
     wishlist_id: asString(raw.wishlist_id),
-    title: asString(raw.title) || "Vaga sem titulo",
+    title: asString(raw.title) || tx("Vaga sem título"),
     company: asString(raw.company),
     url: asString(raw.url),
     location: asString(raw.location),
@@ -5116,7 +5198,7 @@ function normalizeLocalNotification(value: unknown): LocalNotification {
   return {
     notification_id: asString(raw.notification_id),
     type: asString(raw.type) || "radar_schedule",
-    title: asString(raw.title) || "Notificacao",
+    title: asString(raw.title) || tx("Notificação"),
     message: asString(raw.message),
     severity: normalizeNotificationSeverity(raw.severity),
     source: asString(raw.source) || "radar",
@@ -5231,7 +5313,7 @@ function normalizeInboxItem(value: unknown): SourceImportsResult["items"][number
   const raw = asRecord(value);
   return {
     id: asString(raw.id),
-    title: asString(raw.title) || "Vaga sem titulo",
+    title: asString(raw.title) || tx("Vaga sem título"),
     company: asString(raw.company),
     source_type: normalizeSourceOrigin(raw.source_type),
     source_name: asString(raw.source_name),
@@ -5344,14 +5426,23 @@ function normalizeTrackerJobEnvelope(value: unknown): { job: TrackerJob } {
 function normalizeTrackerJob(value: unknown): TrackerJob {
   const raw = asRecord(value);
   const analysis = asRecord(raw.analysis);
+  // A vacancy saved without a comparison has zeros where there is no result yet (the same rule as
+  // `was_compared` in modules/tracker/dashboard.py).
+  const compared =
+    [raw.match_score, raw.ats_score, analysis.match_score, analysis.ats_score].some(Boolean) ||
+    [
+      analysis.matched_requirements,
+      analysis.partial_requirements,
+      analysis.missing_requirements,
+    ].some((list) => stringList(list).length > 0);
   return {
     id: asString(raw.id),
-    title: asString(raw.title) || asString(raw.job_title) || "Vaga sem titulo",
+    title: asString(raw.title) || asString(raw.job_title) || tx("Vaga sem título"),
     company: asString(raw.company),
     source: asString(raw.source) || asString(raw.source_url) || stringList(raw.source_domains)[0],
     status: normalizeStatus(asString(raw.status)),
-    match_score: definedNumber(raw.match_score, analysis.match_score),
-    ats_score: definedNumber(raw.ats_score, analysis.ats_score),
+    match_score: compared ? definedNumber(raw.match_score, analysis.match_score) : undefined,
+    ats_score: compared ? definedNumber(raw.ats_score, analysis.ats_score) : undefined,
     created_at: asString(raw.created_at),
     updated_at: asString(raw.updated_at),
     notes: asString(raw.notes),
@@ -5382,7 +5473,7 @@ function normalizeTrackerMetrics(value: unknown): TrackerMetrics {
     total_applied: asNumber(raw.total_applied, asNumber(metrics.total_applied, 0)),
     by_status: numberRecord(raw.by_status),
     average_match_by_status: numberRecord(raw.average_match_by_status),
-    average_ats: definedNumber(raw.average_ats, metrics.average_ats),
+    average_ats: definedNumber(raw.average_ats),
     response_rate: asNumber(raw.response_rate, 0),
     interview_rate: asNumber(raw.interview_rate, 0),
     offer_rate: asNumber(raw.offer_rate, 0),
@@ -5441,7 +5532,7 @@ function normalizeTrackerSources(value: unknown): TrackerSources {
       saved: asNumber(item.saved, 0),
       applied: asNumber(item.applied, 0),
       interviews: asNumber(item.interviews, 0),
-      average_match: asNumber(item.average_match, 0),
+      average_match: definedNumber(item.average_match),
       top_requirements: stringList(item.top_requirements),
     })),
   };
@@ -5452,7 +5543,7 @@ function requirementList(value: unknown): MatchRequirement[] {
     if (typeof item === "string") return { name: item };
     const raw = asRecord(item);
     return {
-      name: asString(raw.name) || asString(raw.requirement) || "Requisito",
+      name: asString(raw.name) || asString(raw.requirement) || tx("Requisito"),
       category: asString(raw.category),
       evidence: stringList(raw.evidence),
       reason: asString(raw.reason),
@@ -5494,9 +5585,9 @@ function objectOrTextList(value: unknown, fallbackName: string): JsonRecord[] {
 }
 
 function experienceFromText(text: string): NonNullable<ResumeProfile["experience"]>[number] {
-  const [role = "Experiencia", rest = ""] = text.split(/\s+[—-]\s+/, 2);
+  const [role = tx("Experiência"), rest = ""] = text.split(/\s+[—-]\s+/, 2);
   return {
-    role: role.trim() || "Experiencia",
+    role: role.trim() || tx("Experiência"),
     company: rest.trim(),
     period: "",
     highlights: [text],
@@ -5624,7 +5715,7 @@ function mockProfessionalAssets(): ProfessionalAsset[] {
     {
       asset_id: "asset-demo-bio",
       asset_type: "professional_bio",
-      title: "Bio profissional fictícia",
+      title: tx("Bio profissional fictícia"),
       status: "review",
       content: mockMasterResume.summary,
       structured_content: {},
@@ -5646,9 +5737,9 @@ function mockProfessionalAssets(): ProfessionalAsset[] {
     {
       asset_id: "asset-demo-message",
       asset_type: "recruiter_message",
-      title: "Mensagem para recrutador · exemplo",
+      title: tx("Mensagem para recrutador · exemplo"),
       status: "stale",
-      content: "Olá! Este é um texto fictício, disponível apenas para demonstrar a revisão.",
+      content: tx("Olá! Este é um texto fictício, disponível apenas para demonstrar a revisão."),
       structured_content: {},
       profile_id: "profile-demo",
       target_opportunity_id: "opportunity-demo",
@@ -5663,7 +5754,7 @@ function mockProfessionalAssets(): ProfessionalAsset[] {
       created_at: timestamp,
       updated_at: timestamp,
       stale_at: timestamp,
-      stale_reason: "A vaga fictícia de origem foi atualizada.",
+      stale_reason: tx("A vaga fictícia de origem foi atualizada."),
     },
   ];
 }
@@ -5671,7 +5762,7 @@ function mockProfessionalAssets(): ProfessionalAsset[] {
 export type Api = ReturnType<typeof makeApi>;
 
 /** Body of POST /tracker/jobs with only the fields of TrackerJobCreateRequest. */
-export function trackerCreateBody(payload: Partial<TrackerJob>): Record<string, unknown> {
+export function trackerCreateBody(payload: NewTrackerJob): Record<string, unknown> {
   const body: Record<string, unknown> = {
     title: payload.title ?? "",
     company: payload.company ?? "",
@@ -5683,6 +5774,9 @@ export function trackerCreateBody(payload: Partial<TrackerJob>): Record<string, 
   if (payload.source) body.source_url = payload.source;
   if (payload.match_score !== undefined) body.match_score = payload.match_score;
   if (payload.ats_score !== undefined) body.ats_score = payload.ats_score;
+  if (payload.job_text) body.job_text = payload.job_text;
+  if (payload.modality) body.modality = payload.modality;
+  if (payload.seniority) body.seniority = payload.seniority;
   if (payload.source_capture_id) body.source_capture_id = payload.source_capture_id;
   return body;
 }

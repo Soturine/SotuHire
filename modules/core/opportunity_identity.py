@@ -6,7 +6,7 @@ import hashlib
 from urllib.parse import urlsplit
 
 from modules.core.entity_identity import normalize_entity_url
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, tokenize
 
 TITLE_STOPWORDS = {
     "a",
@@ -61,33 +61,35 @@ def same_opportunity(
     right_company: str = "",
     right_url: str = "",
 ) -> bool:
-    """Match the same vacancy across tracking URLs and different job portals."""
-    normalized_right_url = normalize_opportunity_url(right_url)
-    if normalized_right_url and any(
-        normalize_opportunity_url(url) == normalized_right_url for url in left_urls or []
-    ):
-        return True
+    """Match the same vacancy across tracking URLs and different job portals.
 
-    left_company_key = normalize_text(left_company)
-    right_company_key = normalize_text(right_company)
-    if not left_company_key or left_company_key != right_company_key:
+    Taking two vacancies for one loses the first; keeping two copies only costs a click. So two
+    addresses of one site are two vacancies, and one address with another employer or another
+    role is a list, not a vacancy.
+    """
+    right = _comparable_url(right_url)
+    lefts = [url for url in (_comparable_url(item) for item in left_urls or []) if url]
+    left_name = (_title_tokens(left_title), normalize_text(left_company))
+    right_name = (_title_tokens(right_title), normalize_text(right_company))
+    if right and right in lefts:
+        return not _clearly_different(left_name, right_name)
+    if right and any(url.partition("/")[0] == right.partition("/")[0] for url in lefts):
         return False
-
-    left_title_key = normalize_text(left_title)
-    right_title_key = normalize_text(right_title)
-    if left_title_key == right_title_key:
-        return True
-
-    left_tokens = _title_tokens(left_title_key)
-    right_tokens = _title_tokens(right_title_key)
-    overlap = left_tokens & right_tokens
-    union = left_tokens | right_tokens
-    return len(overlap) >= 2 and bool(union) and len(overlap) / len(union) >= 0.72
+    return bool(left_name[1]) and bool(left_name[0]) and left_name == right_name
 
 
-def _title_tokens(normalized_title: str) -> set[str]:
+def _clearly_different(left: tuple[set[str], str], right: tuple[set[str], str]) -> bool:
+    """Tell a list of vacancies from one vacancy whose text was completed ("Analista" → "… Jr")."""
+    pairs = [(left[0], right[0]), (set(left[1].split()), set(right[1].split()))]
+    return any(one and other and not (one <= other or other <= one) for one, other in pairs)
+
+
+def _comparable_url(url: str) -> str:
+    """The address without the scheme and ``www.``, which do not change the page."""
+    return normalize_opportunity_url(url).partition("://")[2].removeprefix("www.")
+
+
+def _title_tokens(title: str) -> set[str]:
     return {
-        TITLE_ALIASES.get(token, token)
-        for token in normalized_title.split()
-        if len(token) > 1 and token not in TITLE_STOPWORDS
+        TITLE_ALIASES.get(token, token) for token in tokenize(title) if token not in TITLE_STOPWORDS
     }

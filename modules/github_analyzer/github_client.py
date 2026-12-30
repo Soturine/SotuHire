@@ -57,6 +57,8 @@ class GitHubClient:
     def get_metadata(self, owner: str, repo: str) -> RepositoryMetadata:
         """Fetch public repository metadata and language bytes."""
         data = self._get_json(f"{GITHUB_API_URL}/repos/{owner}/{repo}")
+        if data.get("private"):  # reachable only with the person's own GITHUB_TOKEN
+            raise GitHubApiError("A análise lê só repositórios públicos.")
         languages = self._safe_get_json(f"{GITHUB_API_URL}/repos/{owner}/{repo}/languages")
         default_branch = str(data.get("default_branch") or "")
         branch_data = (

@@ -51,23 +51,23 @@ def validate_public_url(
     try:
         port = parsed.port
     except ValueError as exc:
-        raise UnsafePublicUrl("A URL publica possui uma porta invalida.") from exc
+        raise UnsafePublicUrl("A URL pública possui uma porta inválida.") from exc
     hostname = _canonical_hostname(parsed.hostname or "")
     if parsed.scheme.casefold() not in {"http", "https"} or not hostname:
-        raise UnsafePublicUrl("Informe uma URL publica HTTP ou HTTPS.")
+        raise UnsafePublicUrl("Informe uma URL pública HTTP ou HTTPS.")
     if parsed.username is not None or parsed.password is not None:
-        raise UnsafePublicUrl("URLs publicas nao podem conter credenciais.")
+        raise UnsafePublicUrl("URLs públicas não podem conter credenciais.")
     if port not in {None, 80, 443}:
-        raise UnsafePublicUrl("A coleta publica aceita somente as portas 80 e 443.")
+        raise UnsafePublicUrl("A coleta pública aceita somente as portas 80 e 443.")
     if port is not None and port != _default_port(parsed):
-        raise UnsafePublicUrl("A porta publica deve corresponder ao protocolo informado.")
+        raise UnsafePublicUrl("A porta pública deve corresponder ao protocolo informado.")
     if hostname == "localhost" or hostname.endswith(".localhost"):
-        raise UnsafePublicUrl("A coleta publica nao acessa enderecos locais.")
+        raise UnsafePublicUrl("A coleta pública não acessa endereços locais.")
     _require_global_address(hostname)
     if resolve:
         resolved = list((resolver or _resolve_addresses)(hostname, port or _default_port(parsed)))
         if not resolved:
-            raise UnsafePublicUrl("O host publico nao pode ser resolvido.")
+            raise UnsafePublicUrl("O host público não pode ser resolvido.")
         for address in resolved:
             _require_global_address(address)
     return parsed
@@ -80,7 +80,7 @@ def resolve_public_url(value: str, *, resolver: Resolver | None = None) -> Resol
     port = parsed.port or _default_port(parsed)
     addresses = tuple((resolver or _resolve_addresses)(hostname, port))
     if not addresses:
-        raise UnsafePublicUrl("O host publico nao pode ser resolvido.")
+        raise UnsafePublicUrl("O host público não pode ser resolvido.")
     canonical_addresses: list[str] = []
     for address in addresses:
         canonical = str(ipaddress.ip_address(address))
@@ -110,16 +110,16 @@ def request_public_url(
     """Fetch through an IP-pinned socket, re-resolving and revalidating every redirect."""
     request_method = method.upper()
     if request_method not in {"GET", "POST"}:
-        raise UnsafePublicUrl("Metodo HTTP publico nao permitido.")
+        raise UnsafePublicUrl("Método HTTP público não permitido.")
     if body is not None and len(body) > 2_000_000:
-        raise UnsafePublicUrl("Corpo da requisicao publica excede o limite seguro.")
+        raise UnsafePublicUrl("Corpo da requisição pública excede o limite seguro.")
     current = value
     previous_scheme = ""
     for redirect_count in range(max_redirects + 1):
         target = resolve_public_url(current, resolver=resolver)
         scheme = target.parsed.scheme.casefold()
         if previous_scheme == "https" and scheme != "https":
-            raise UnsafePublicUrl("Redirect HTTPS para HTTP nao e permitido.")
+            raise UnsafePublicUrl("Redirect HTTPS para HTTP não é permitido.")
         response = _request_pinned(
             target,
             headers or {},
@@ -131,13 +131,13 @@ def request_public_url(
         if response.status not in REDIRECT_STATUSES:
             return response
         if redirect_count == max_redirects:
-            raise UnsafePublicUrl("A URL publica excedeu o limite de redirects.")
+            raise UnsafePublicUrl("A URL pública excedeu o limite de redirects.")
         location = response.headers.get("Location", "").strip()
         if not location or "\r" in location or "\n" in location:
-            raise UnsafePublicUrl("Redirect publico invalido.")
+            raise UnsafePublicUrl("Redirecionamento público inválido.")
         previous_scheme = scheme
         current = urljoin(target.url, location)
-    raise UnsafePublicUrl("A URL publica excedeu o limite de redirects.")
+    raise UnsafePublicUrl("A URL pública excedeu o limite de redirects.")
 
 
 def _request_pinned(
@@ -233,7 +233,7 @@ def _resolve_addresses(hostname: str, port: int) -> list[str]:
     try:
         records = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
-        raise UnsafePublicUrl("O host publico nao pode ser resolvido.") from exc
+        raise UnsafePublicUrl("O host público não pode ser resolvido.") from exc
     return list(dict.fromkeys(str(record[4][0]) for record in records))
 
 
@@ -244,7 +244,7 @@ def _require_global_address(value: str) -> None:
         return
     mapped = address.ipv4_mapped if isinstance(address, ipaddress.IPv6Address) else None
     if not address.is_global or (mapped is not None and not mapped.is_global):
-        raise UnsafePublicUrl("A coleta publica nao acessa enderecos locais ou privados.")
+        raise UnsafePublicUrl("A coleta pública não acessa endereços locais ou privados.")
 
 
 def _canonical_hostname(value: str) -> str:
@@ -254,12 +254,12 @@ def _canonical_hostname(value: str) -> str:
     try:
         return hostname.encode("idna").decode("ascii")
     except UnicodeError as exc:
-        raise UnsafePublicUrl("O hostname publico e invalido.") from exc
+        raise UnsafePublicUrl("O hostname público e inválido.") from exc
 
 
 def _safe_header_value(value: str) -> str:
     if "\r" in value or "\n" in value:
-        raise UnsafePublicUrl("Header de coleta publica invalido.")
+        raise UnsafePublicUrl("Header de coleta pública inválido.")
     return value
 
 

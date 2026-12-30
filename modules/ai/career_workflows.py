@@ -120,7 +120,7 @@ def run_career_workflow_ai(
             return _result(task_id, output, "local", requested, trace.run_id, fallback=True)
 
     warning = (
-        "Provider externo nao autorizado; fallback local usado."
+        "Provider externo não autorizado; fallback local usado."
         if provider is not None and requested != "local"
         else "Fallback local: nenhum fato novo foi criado."
     )

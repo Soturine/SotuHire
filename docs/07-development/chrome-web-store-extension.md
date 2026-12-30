@@ -20,12 +20,12 @@ O script valida:
 - Manifest V3 e versão;
 - permissões e host permissions conhecidos;
 - ícones 16, 48 e 128;
-- arquivos executáveis, incluindo `queue_runtime.js`;
+- arquivos executáveis, incluindo `queue_runtime.js`, `i18n.js`, a fonte e `_locales/`;
 - ausência de `.env`, chave privada e padrões Gemini/OpenAI/GitHub;
 - exclusão de testes, documentação e materiais da listagem.
 
 O nome segue `dist/sotuhire-extension-v{manifest_version}.zip`. A versão atual do manifesto gera
-`dist/sotuhire-extension-v0.10.0.zip`.
+`dist/sotuhire-extension-v0.11.0.zip`.
 
 ## Arquivos da listagem
 
@@ -51,7 +51,6 @@ teste a cada mudança de permissão, provider, storage ou coleta.
 | `scripting` | executa o extrator assistivo na aba selecionada |
 | `storage` | preferências, lote e fila offline; nunca `chrome.storage.sync` para segredo |
 | `127.0.0.1:8765` | Local Companion |
-| `127.0.0.1:8787` | API local do SotuHire |
 | `github.com` e `api.github.com` | botão contextual e sinais públicos |
 | Gemini/OpenAI | catálogo e análise quando a pessoa escolhe provider próprio |
 
@@ -74,7 +73,7 @@ automatiza login, CAPTCHA, candidatura ou inscrição.
 
 ## Estados visuais para a listagem
 
-Gere as imagens determinísticas, sem rede nem chave:
+As imagens saem da extensão real, num Chromium, com dados fictícios e sem chave:
 
 ```bash
 python scripts/capture_extension_screenshots.py
@@ -82,19 +81,18 @@ python scripts/capture_extension_screenshots.py
 
 Revise no mínimo:
 
-- popup principal;
-- Companion conectada e offline;
-- captura de vaga, edital e GitHub;
-- fila offline;
-- configuração Gemini/OpenAI sem chave;
-- contexto seguro e diagnóstico de compatibilidade;
-- modal GitHub.
+- popup com a vaga lida, em claro e em escuro;
+- SotuHire fechado, aberto sem pareamento e conectado;
+- capturas esperando envio;
+- escolha de quem analisa, sem chave;
+- relatório do GitHub.
 
 Não publique imagem com dado pessoal, segredo, erro inesperado ou texto cortado.
 
 ## Verificação antes de publicar
 
 ```bash
+node --check browser-extension/i18n.js
 node --check browser-extension/queue_runtime.js
 node --check browser-extension/github_injected.js
 node --check browser-extension/project_analysis.js

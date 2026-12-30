@@ -33,6 +33,11 @@ esse token:
 4. o CSRF associado fica apenas na memória do frontend e acompanha operações mutáveis;
 5. expiração, origin diferente, CSRF ausente ou replay invalidam a operação.
 
+O código com que o `start.py` abre a primeira janela vale para um pareamento só: ele passa pela linha
+de comando do navegador, que outros programas do computador podem ler. Para autorizar outro
+navegador, feche e abra o SotuHire. O endereço é sempre `127.0.0.1`; quem chega por `localhost` é
+levado para lá, porque para o navegador são dois sites, com sessões separadas.
+
 Recarregar a página pode exigir novo pairing para recuperar o CSRF; reiniciar a API encerra as
 sessões em memória. Essa perda é intencional e não apaga dados do usuário.
 
@@ -51,10 +56,12 @@ content scripts.
 
 ## Limites e resposta a abuso
 
-- corpo geral da API: até 12 MiB; Companion: até 1 MiB;
-- lotes: até 100 itens por requisição;
+- corpo geral da API: até 14 MiB (um documento de 10 MiB em base64); Companion: até 1 MiB;
+- listas: até 1.000 itens em qualquer nível, como teto contra abuso; o limite que faz sentido para
+  cada tipo de envio (500 candidaturas, 200 arquivos) está no modelo da rota;
 - JSON: até 16 níveis, inspecionado iterativamente;
-- rate limit local: janela deslizante de 120 requisições por minuto por cliente e rota;
+- rate limit local: janela deslizante de 120 requisições por minuto por cliente e rota, contada à
+  parte para quem não tem sessão: outro programa batendo na porta não gasta a vez da pessoa;
 - timeout: 30 segundos;
 - JSON, multipart e octet-stream são aceitos pela API conforme o contrato de rota; Companion
   aceita JSON em POST;
@@ -64,7 +71,7 @@ Ordem de processamento na Companion (`LocalCompanionApp.handle`), que é a próp
 local (403) → tamanho do corpo em bytes (413) → caminhos públicos `/health`, `/pairing/start`,
 `/pairing/complete` (405 para método errado; origem conferida antes do pareamento) → credencial
 (401) → rota declarada (404) → método (405) → só então o corpo é decodificado e interpretado (400 se
-não for JSON UTF-8; 422 se não for objeto, se passar de 16 níveis ou de 100 itens num lote) →
+não for JSON UTF-8; 422 se não for objeto, se passar de 16 níveis ou de 1.000 itens numa lista) →
 validação do modelo (422) → handler. O servidor HTTP só confere `Content-Length`, `Content-Type` e
 lê os bytes; não interpreta JSON. `tests/test_local_api_route_boundary.py` percorre a tabela de rotas
 do app, inclusive por um socket real.

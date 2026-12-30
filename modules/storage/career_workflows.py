@@ -260,7 +260,7 @@ class CareerWorkflowRepository:
     ) -> None:
         allowed = _TABLE_COLUMNS[table]
         if id_column not in allowed or not set(extra).issubset(allowed):
-            raise ValueError("Contrato interno de persistencia invalido.")
+            raise ValueError("Contrato interno de persistência inválido.")
         columns = [id_column, *extra, "payload", "created_at", "updated_at"]
         serialized = value.model_dump(mode="json")
         parameters = [
@@ -292,7 +292,7 @@ class CareerWorkflowRepository:
         model: type[ModelT],
     ) -> ModelT | None:
         if id_column not in _TABLE_COLUMNS[table]:
-            raise ValueError("Contrato interno de leitura invalido.")
+            raise ValueError("Contrato interno de leitura inválido.")
         self._ensure()
         with connect_database(self.database_path) as connection:
             row = connection.execute(
@@ -315,7 +315,7 @@ class CareerWorkflowRepository:
         if where:
             column, value = where
             if column not in _TABLE_COLUMNS[table]:
-                raise ValueError("Contrato interno de filtro invalido.")
+                raise ValueError("Contrato interno de filtro inválido.")
             query += f" WHERE {column} = ?"
             parameters = (value,)
         query += " ORDER BY updated_at DESC LIMIT ?"

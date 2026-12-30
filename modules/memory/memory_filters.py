@@ -6,7 +6,7 @@ from collections import Counter
 from typing import TypeVar
 
 from modules.memory.feedback_calibration import NOT_USEFUL_TAG, USEFUL_TAG
-from modules.memory.schemas import CareerMemoryItem
+from modules.memory.schemas import CareerEvidence, CareerMemoryItem
 
 DEFAULT_LIMITS_BY_KIND = {
     "project": 2,
@@ -27,6 +27,34 @@ DEFAULT_LIMITS_BY_KIND = {
     "tracker_event": 1,
 }
 ScoreT = TypeVar("ScoreT")
+
+
+# What SotuHire remembers about vacancies, results and wishes. None of it says what the person can do.
+NOT_ABOUT_THE_PERSON = frozenset(
+    {"opportunity", "job_analysis", "tracker_event", "feedback", "preference"}
+)
+# Kept from any public page someone opened, which may be another person's work.
+NEEDS_CONFIRMATION = frozenset(
+    {
+        "github_profile",
+        "github_repo",
+        "portfolio",
+        "project_evidence",
+        "commit_analysis",
+        "readme_analysis",
+    }
+)
+
+
+def proves_the_person(item: CareerEvidence) -> bool:
+    """Whether a remembered item may count towards a score.
+
+    A saved vacancy used to come back as evidence and prove its own requirements: a cook's resume
+    scored ATS 100 for a Python job as soon as that job was in the Tracker.
+    """
+    if item.kind in NOT_ABOUT_THE_PERSON:
+        return False
+    return item.confirmed_by_user or item.kind not in NEEDS_CONFIRMATION
 
 
 def is_evidence_candidate(item: CareerMemoryItem) -> bool:

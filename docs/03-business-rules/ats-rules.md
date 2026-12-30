@@ -2,73 +2,40 @@
 
 ## O que é ATS neste projeto
 
-ATS significa Applicant Tracking System, ou sistema usado por empresas para organizar e filtrar candidaturas. O SotuHire não simula perfeitamente um ATS real, mas pode verificar sinais básicos de legibilidade e estrutura.
+ATS (Applicant Tracking System) é o sistema que empresas usam para organizar e filtrar candidaturas.
+Cada um lê e ordena de um jeito, e as regras de cada empresa não são públicas. O SotuHire não simula
+um ATS nem dá uma nota: responde três perguntas separadas, porque um arquivo pode ser lido inteiro,
+estar bem montado e mesmo assim não ter relação com a vaga.
 
-## Objetivo da análise ATS
+| Pergunta | Como é respondida | O que não significa |
+| --- | --- | --- |
+| **O arquivo foi lido?** | a tela mostra, ao lado do arquivo, o texto que o nosso leitor extraiu e em que ordem | outro sistema pode ler diferente |
+| **Está bem montado?** | nove verificações sobre o texto, cada uma com o que fazer (`modules/ats/report.py`) | não é nota; nome, foto, idade e pausas na carreira nunca são avaliados |
+| **Atende a vaga?** | cada requisito do anúncio, com o trecho do currículo que o sustenta | não é chance de contratação |
 
-A análise ATS do SotuHire deve responder:
+Sem vaga informada, a terceira pergunta não é respondida. Anúncio sem requisito reconhecível diz
+isso, em vez de mostrar cobertura zero.
 
-- o texto do currículo é extraível?
-- existem seções claras?
-- as palavras-chave da vaga aparecem?
-- há riscos de formatação?
-- o currículo parece fácil de ler por robôs?
+## Verificações de montagem
 
-## Sinais positivos
+Contato em texto, seções com título reconhecível, experiência ou projetos em seção própria, período
+nas experiências, frases com número, tamanho, parágrafos com mais de 80 palavras, palavra repetida em
+excesso e símbolos que outros leitores podem não entender. A sugestão sobre números diz para não
+estimar nem inventar. Repetir palavras da vaga é apontado como problema, não premiado.
 
-- texto extraível do PDF;
-- seções com nomes claros: Experiência, Formação, Projetos, Habilidades;
-- links em texto, não só ícones;
-- habilidades escritas por extenso;
-- datas legíveis;
-- ordem lógica;
-- ausência de excesso de imagens.
+## Aderência à vaga
 
-## Sinais negativos
+- Os termos vêm da seção de requisitos do anúncio. Só quando ela não existe o texto inteiro é usado,
+  e o relatório diz qual foi o caso.
+- Um termo só casa como palavra inteira: "Java" não é provado por "JavaScript".
+- "Não tenho experiência com SAP" não prova SAP.
+- O que está confirmado no Perfil e não aparece no currículo tem estado próprio ("está no seu Perfil,
+  mas o currículo não mostra") e conta como ausente do documento, porque é o documento que a empresa
+  recebe.
+- Obrigatórios e desejáveis são contados à parte, sempre com o total de quantos.
+- O texto da vaga e o que veio dela nunca provam nada sobre a pessoa.
 
-- texto extraído vazio;
-- currículo em imagem;
-- excesso de colunas;
-- tabelas complexas;
-- ícones sem texto;
-- informações importantes em imagem;
-- seções com nomes muito criativos e pouco reconhecíveis;
-- links escondidos em ícones;
-- palavras-chave importantes ausentes.
-
-## Score ATS inicial
-
-| Score | Interpretação |
-|---|---|
-| 80-100 | Boa legibilidade ATS |
-| 60-79 | Legível, mas pode melhorar |
-| 40-59 | Risco moderado |
-| 0-39 | Alto risco de leitura ruim |
-
-## Regras determinísticas simples
-
-Exemplo de sinais:
-
-```python
-SECTION_NAMES = [
-    "experiência",
-    "formação",
-    "educação",
-    "habilidades",
-    "competências",
-    "projetos",
-    "certificações",
-]
-```
-
-Possíveis validações:
-
-- currículo com menos de 500 caracteres extraídos recebe alerta;
-- ausência de seções conhecidas reduz score;
-- ausência de e-mail/link reduz score;
-- presença de palavras-chave da vaga aumenta score;
-- excesso de caracteres estranhos gera alerta.
-
+Medidas e casos: `tests/test_ats_report.py`, `tests/test_requirement_adherence.py`.
 
 ## ATS não é Currículo Lattes
 

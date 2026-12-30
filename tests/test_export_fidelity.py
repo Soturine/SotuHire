@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import io
-from typing import cast
+from typing import Literal, cast
 
 from docx import Document
 from modules.application_lab.export import prepare_resume_export
@@ -13,7 +13,7 @@ from pypdf import PdfReader
 def _resume() -> MasterResume:
     return MasterResume(
         master_resume_id="master-fidelity",
-        title="Curriculo Ficticio",
+        title="Currículo Fictício",
         target_role="Analista de Dados",
         summary="Resumo profissional com Python e qualidade.",
         sections=[
@@ -134,5 +134,27 @@ def test_professional_registration_has_its_own_json_resume_extension() -> None:
     pdf_text = "\n".join(page.extract_text() or "" for page in pdf.pages)
     document = Document(io.BytesIO(base64.b64decode(cast(str, docx_payload["content_base64"]))))
     docx_text = "\n".join(paragraph.text for paragraph in document.paragraphs)
-    assert "REGISTROS PROFISSIONAIS" in pdf_text
+    assert "Registros profissionais" in pdf_text
     assert "Registros profissionais" in docx_text
+
+
+def test_a_compact_template_fits_more_and_the_docx_uses_the_chosen_page() -> None:
+    """Four templates used to give the same file, and every DOCX came out in Letter."""
+    resume = _resume()
+    resume.sections[0].entries *= 100
+
+    def made(
+        export_format: Literal["pdf", "docx"], template_id: str, page: Literal["A4", "Letter"]
+    ):
+        ready, payload = prepare_resume_export(
+            resume, export_format=export_format, template_id=template_id, page_size=page
+        )
+        assert ready.file_name.startswith("Curriculo-Ficticio.")
+        return io.BytesIO(base64.b64decode(cast(str, payload["content_base64"])))
+
+    pages = {name: len(PdfReader(made("pdf", name, "A4")).pages) for name in ("classic", "compact")}
+    assert pages["compact"] < pages["classic"]
+    widths = [
+        Document(made("docx", "classic", page)).sections[0].page_width for page in ("A4", "Letter")
+    ]
+    assert [round((width or 0) / 12700) for width in widths] == [595, 612]

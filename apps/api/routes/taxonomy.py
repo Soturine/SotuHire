@@ -97,7 +97,7 @@ def review_mapping(
     repository = CareerIntelligenceRepository()
     mapping = repository.get_mapping(mapping_id)
     if mapping is None:
-        raise HTTPException(status_code=404, detail="Mapeamento nao encontrado.")
+        raise HTTPException(status_code=404, detail="Mapeamento não encontrado.")
     reviewed = mapping.model_copy(
         update={"review_status": payload.review_status, "reviewed_at": datetime.now(UTC)}
     )

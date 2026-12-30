@@ -5,6 +5,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
+from modules.local_api.compatibility import MAX_TESTED_EXTENSION_VERSION
 from scripts.build_sbom import build_sbom
 from scripts.package_extension import RUNTIME_FILES, package_extension
 from scripts.verify_extension_package import verify_package
@@ -16,7 +17,7 @@ def test_sbom_is_cyclonedx_and_deterministic() -> None:
 
     assert first == second
     assert first["bomFormat"] == "CycloneDX"
-    assert first["metadata"]["component"]["version"] == "2.1.0"
+    assert first["metadata"]["component"]["version"] == "2.2.0"
     assert {item["name"] for item in first["components"]} >= {
         "fastapi",
         "pypdf",
@@ -103,7 +104,7 @@ def test_extension_package_verifier_accepts_release_payload(tmp_path: Path) -> N
 
     manifest = verify_package(package)
 
-    assert manifest["version"] == "0.10.1"
+    assert manifest["version"] == MAX_TESTED_EXTENSION_VERSION
 
 
 def test_extension_package_verifier_rejects_extra_entry(tmp_path: Path) -> None:
@@ -116,3 +117,43 @@ def test_extension_package_verifier_rejects_extra_entry(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="Payload divergente"):
         verify_package(invalid)
+
+
+def test_checksums_are_ascii_with_unix_line_endings_on_every_platform(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+
+    from scripts import build_release_checksums
+
+    assets = [tmp_path / "b.zip", tmp_path / "a.json"]
+    for asset in assets:
+        asset.write_bytes(asset.name.encode())
+    output = tmp_path / "SHA256SUMS"
+    monkeypatch.setattr(
+        "sys.argv", ["checksums", *(str(asset) for asset in assets), "--output", str(output)]
+    )
+    assert build_release_checksums.main() == 0
+    expected = "".join(
+        f"{hashlib.sha256(name.encode()).hexdigest()}  {name}\n" for name in ("a.json", "b.zip")
+    )
+    assert output.read_bytes() == expected.encode("ascii")
+
+
+def test_vulnerable_pillow_module_stays_unreachable_while_its_advisory_is_excepted() -> None:
+    """CI ignores GHSA-rr9w-vmjp-9cg9 only because the app never loads PIL nor anyone ImageMath."""
+    import re
+
+    root = Path(__file__).resolve().parents[1]
+    sources = {
+        path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+        for folder in ("modules", "apps/api", "scripts")
+        for path in (root / folder).rglob("*.py")
+    }
+    in_app = [
+        name
+        for name, text in sources.items()
+        if not name.startswith("scripts/") and re.search(r"^\s*(?:from|import) PIL\b", text, re.M)
+    ]
+    assert in_app == []
+    assert [name for name, text in sources.items() if "ImageMath" in text] == []

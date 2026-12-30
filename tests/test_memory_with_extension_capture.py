@@ -7,7 +7,6 @@ from modules.local_api import (
 )
 from modules.memory import CareerMemory, MemoryStore
 from modules.opportunities import OpportunityStore
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 
@@ -17,7 +16,7 @@ def test_extension_capture_creates_one_stable_opportunity_memory(tmp_path):
         capture_store=CompanionCaptureStore(tmp_path / "captures.jsonl"),
         opportunity_store=OpportunityStore(tmp_path / "opportunities.json"),
         memory=memory,
-        tracker=JobTracker(LocalStore(tmp_path / "history.json")),
+        tracker=JobTracker(tmp_path),
         context_path=tmp_path / "context.json",
     )
     capture = BrowserCapturePayload(
@@ -41,7 +40,7 @@ def test_extension_capture_creates_one_stable_opportunity_memory(tmp_path):
 def test_extension_capture_can_be_analyzed_and_sent_to_tracker_memory(tmp_path):
     memory_path = tmp_path / "memory" / "career-memory.jsonl"
     memory = CareerMemory(MemoryStore(memory_path))
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     service = LocalCompanionService(
         capture_store=CompanionCaptureStore(tmp_path / "captures.jsonl"),
         opportunity_store=OpportunityStore(tmp_path / "opportunities.json"),
@@ -81,7 +80,7 @@ def test_extension_capture_deduplicates_same_job_across_portals(tmp_path):
         capture_store=CompanionCaptureStore(tmp_path / "captures.jsonl"),
         opportunity_store=OpportunityStore(tmp_path / "opportunities.json"),
         memory=memory,
-        tracker=JobTracker(LocalStore(tmp_path / "history.json")),
+        tracker=JobTracker(tmp_path),
         context_path=tmp_path / "context.json",
     )
 

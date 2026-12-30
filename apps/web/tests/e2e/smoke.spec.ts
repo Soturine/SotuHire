@@ -1,16 +1,16 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { expectToast, navTo } from "./nav";
 
 const coreScreens = [
-  { path: "/", heading: /SotuHire/i },
+  { path: "/", heading: /Candidate-se com o que você pode provar/ },
   { path: "/dashboard", heading: "Cockpit de carreira" },
-  { path: "/evidence", heading: "Caixa de evidências" },
+  { path: "/evidence", heading: "Evidências" },
   { path: "/portfolio", heading: "Portfólio" },
   { path: "/approvals", heading: "Aguardando sua aprovação" },
   { path: "/resume", heading: /Curr.culo/ },
   { path: "/application-lab", heading: /Preparar candidatura/ },
-  { path: "/resume-studio", heading: /Resume Studio/ },
+  { path: "/resume-studio", heading: /Est.dio de Curr.culo/ },
   { path: "/job", heading: "Vaga" },
   { path: "/match", heading: /Compatibilidade/ },
   { path: "/ats", heading: /ATS/ },
@@ -26,11 +26,14 @@ const coreScreens = [
   { path: "/privacy", heading: "Privacidade" },
 ];
 
-test("home, dashboard and guided flow render without legacy branding", async ({ page }) => {
+test("home and dashboard render without legacy branding", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: /SotuHire/i }).first()).toBeVisible();
-  await expect(page.getByTestId("guided-flow").first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Candidate-se com o que você pode provar." }),
+  ).toBeVisible();
+  // the posting on the landing page is invented, and says so
+  await expect(page.getByText("Vaga de exemplo").first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Career Compass");
   await expect(page.locator("body")).not.toContainText("Match Engine 2.0");
 
@@ -75,7 +78,6 @@ test("profile page imports fictitious text and keeps review before saving", asyn
   await page.goto("/profile");
 
   await expect(page.getByRole("heading", { name: "Perfil", exact: true })).toBeVisible();
-  await expect(page.getByText("Perfil Profissional Universal", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Identidade e objetivos" }).click();
   // nothing changed yet: saving is not offered
   await expect(page.getByTestId("profile-save")).toBeDisabled();
@@ -130,11 +132,13 @@ test("profile page extracts Lattes candidates and confirms selected items", asyn
 });
 
 test("analysis demo buttons show results", async ({ page }) => {
+  // Six full page loads: 12 s alone in Firefox, up to 30 s beside other workers.
+  test.setTimeout(90_000);
   const demos = [
     { path: "/resume", result: /Perfil extra.do|Pessoa Fict/ },
     { path: "/job", result: /Vaga estruturada|Desenvolvedor Backend/ },
     { path: "/match", result: /Requisitos atendidos|Assistente de a..o para compatibilidade/ },
-    { path: "/ats", result: /Pontua..o ATS|Assistente de a..o ATS/ },
+    { path: "/ats", result: /requisitos obrigatórios visíveis no currículo/ },
     { path: "/tailor", result: /Bullets seguros|Assistente de a..o para ajuste/ },
     { path: "/github", result: /fictitious-api-lab|Assistente de a..o para GitHub/ },
   ];
@@ -147,7 +151,7 @@ test("analysis demo buttons show results", async ({ page }) => {
       .click();
     await expect(page.locator("body")).toContainText(demo.result);
     await expect(
-      page.getByText(/Analise local|Analise com IA|Fallback local/i).first(),
+      page.getByText(/Análise local|Análise com IA|Fallback local/i).first(),
     ).toBeVisible();
   }
 });
@@ -156,9 +160,8 @@ test("settings AI flow uses backend status shape and never stores secrets in bro
   page,
 }) => {
   const fakeKey = "test-playwright-provider-secret";
-  await page.goto("/settings");
+  await page.goto("/settings#ia");
 
-  await expect(page.getByText("IA e Providers")).toBeVisible();
   await expect(page.getByTestId("ai-preset-local_safe")).toBeVisible();
   await expect(page.getByTestId("ai-preset-basic")).toBeVisible();
   await expect(page.getByTestId("ai-provider-openai")).toBeVisible();
@@ -190,7 +193,7 @@ test("Claude can be chosen as provider with Haiku 5.5 as the default model and a
   page,
 }) => {
   const fakeKey = "test-playwright-anthropic-secret";
-  await page.goto("/settings");
+  await page.goto("/settings#ia");
 
   await expect(page.getByTestId("ai-key-link-anthropic")).toHaveAttribute(
     "href",
@@ -254,7 +257,7 @@ test("sources page handles local extension offline and fake capture imports", as
   await navTo(page, /^Preferências$/);
   await page.getByRole("button", { name: "Demo" }).click();
   await navTo(page, /Fontes e Captura/i);
-  await expect(page.getByText(/Extens.o Local/).first()).toBeVisible();
+  await page.getByRole("tab", { name: /Extensão/ }).click();
   await expect(page.getByTestId("extension-capture-row").first()).toBeVisible();
   await page.getByTestId("import-capture-job").first().click();
   await expect(page.getByText(/Captura enviada|Modo Demo/i).first()).toBeVisible();
@@ -278,11 +281,11 @@ test("sources inbox imports fake text csv json and connects to tracker", async (
   await expect(page.getByTestId("demo-data-badge")).toContainText("Dados de demonstração");
   await expect(page.getByTestId("source-inbox-row").first()).toBeVisible();
   await page.getByTestId("source-import-text").click();
-  await expect(page.getByText(/importacao concluida|Modo Demo/i).first()).toBeVisible();
+  await expect(page.getByText(/importação concluida|Modo Demo/i).first()).toBeVisible();
   await page.getByTestId("source-import-csv").click();
   await expect(page.getByText(/CSV|duplicado/i).first()).toBeVisible();
   await page.getByTestId("source-import-json").click();
-  await expect(page.getByText(/JSON|importacao/i).first()).toBeVisible();
+  await expect(page.getByText(/JSON|importação/i).first()).toBeVisible();
   await page.getByTestId("source-run-dedupe").click();
   await expect(page.getByText(/possiveis duplicatas|duplicata/i).first()).toBeVisible();
   await page.getByTestId("source-import-to-job").first().click();
@@ -301,8 +304,10 @@ test("job radar creates wishlist/source, runs demo and saves results", async ({ 
   await page.goto("/radar");
 
   await expect(page.getByRole("heading", { name: "Radar de Vagas" })).toBeVisible();
-  await expect(page.getByTestId("radar-demo-badge")).toContainText("Dados de demonstração");
+  await expect(page.getByText("Dados de exemplo").first()).toBeVisible();
   await expect(page.getByTestId("radar-summary")).toBeVisible();
+  const tab = (name: RegExp) => page.getByRole("tab", { name }).click();
+  await tab(/O que você procura/);
   await expect(page.getByTestId("radar-wishlist-ai-text")).toBeVisible();
   await expect(page.getByTestId("radar-profile-context-badge")).toContainText(
     "Contexto do perfil aplicado",
@@ -322,17 +327,20 @@ test("job radar creates wishlist/source, runs demo and saves results", async ({ 
   await page.getByLabel("Nome").first().fill("Wishlist revisada E2E");
   await page.getByTestId("radar-create-wishlist").click();
   await expectToast(page, /wishlist criada/i);
+  await tab(/Fontes/);
   await page.getByTestId("radar-create-source").click();
   await expectToast(page, /fonte criada/i);
   await page.getByTestId("radar-run-now").first().click();
+  await tab(/Vagas encontradas/);
   await expect(page.getByTestId("radar-result-card").first()).toBeVisible();
-  await expectToast(page, /Nova vaga|Radar concluido/i);
+  await expectToast(page, /Nova vaga|Radar concluído/i);
   await page.getByTestId("radar-save-inbox").first().click();
   await expect(page.getByText(/Caixa de Entrada|salvo/i).first()).toBeVisible();
   await page.getByTestId("radar-save-tracker").first().click();
   await expect(page.getByText(/Candidaturas|salvo/i).first()).toBeVisible();
   await page.getByTestId("radar-mark-alert-read").first().click();
   await expectToast(page, /alerta atualizado/i);
+  await tab(/Agenda e avisos/);
   await expect(page.getByTestId("radar-schedules-panel")).toBeVisible();
   await page.getByTestId("radar-create-schedule").click();
   await expectToast(page, /agendamento criado/i);
@@ -342,7 +350,7 @@ test("job radar creates wishlist/source, runs demo and saves results", async ({ 
   await expectToast(page, /agendamento (atualizado|pausado)/i);
   await expect(page.getByTestId("notifications-panel")).toBeVisible();
   await page.getByTestId("notification-mark-read").first().click();
-  await expectToast(page, /notificacao atualizada/i);
+  await expectToast(page, /notificação atualizada/i);
   const storage = await page.evaluate(() => ({
     local: JSON.stringify(localStorage),
     session: JSON.stringify(sessionStorage),
@@ -398,19 +406,19 @@ test("sources supports browser CSV/JSON upload preview, duplicate merge, export 
   await page.goto("/sources");
 
   await page.getByTestId("source-upload-csv-input").setInputFiles({
-    name: "vagas-ficticias.csv",
+    name: "vagas-fictícias.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      'cargo,empresa,link,local,descricao,fonte,status,observacoes\nAnalista de Dados,Empresa Exemplo,https://example.com/jobs/123,Remoto,"Python e SQL",CSV Manual,nova,"vaga ficticia"',
+      'cargo,empresa,link,local,descricao,fonte,status,observacoes\nAnalista de Dados,Empresa Exemplo,https://example.com/jobs/123,Remoto,"Python e SQL",CSV Manual,nova,"vaga fictícia"',
     ),
   });
-  await expect(page.getByTestId("source-file-preview")).toContainText("Preview antes de confirmar");
+  await expect(page.getByTestId("source-file-preview")).toContainText("Confira antes de importar");
   await page.getByTestId("source-upload-confirm").click();
   await expect(page.getByTestId("source-file-preview")).toBeHidden();
   await expect(page.getByText(/CSV importado|Modo Demo/i).first()).toBeVisible();
 
   await page.getByTestId("source-upload-json-input").setInputFiles({
-    name: "vagas-ficticias.json",
+    name: "vagas-fictícias.json",
     mimeType: "application/json",
     buffer: Buffer.from(
       JSON.stringify([
@@ -446,6 +454,7 @@ test("sources supports browser CSV/JSON upload preview, duplicate merge, export 
   await page.getByTestId("source-export-selected").click();
   await expect(page.getByText(/Exportação concluída|Modo Demo/i).first()).toBeVisible();
 
+  await page.getByRole("tab", { name: "Tipos de fonte" }).click();
   await expect(page.getByTestId("source-directory-panel")).toBeVisible();
   await page.getByTestId("source-directory-search").fill("RSS");
   await expect(page.getByTestId("source-directory-panel")).toContainText("Feeds RSS públicos");
@@ -621,6 +630,7 @@ test("API Real radar empty state does not show demo radar results silently", asy
 });
 
 test("public UI does not contain common mojibake sequences", async ({ page }) => {
+  test.slow(); // opens every core screen in turn
   const mojibakePattern =
     /\u00c3[\u0080-\u00bf\u0160\u0161\u2018-\u201d\u2020-\u2022]|\u00c2|\u00e2\u20ac/;
 
@@ -648,7 +658,7 @@ test("kanban creates and moves a fake application", async ({ page }) => {
   await dialog.getByPlaceholder("Cargo").fill("Backend Python E2E");
   await dialog.getByPlaceholder("Empresa").fill("Empresa Ficticia E2E");
   await dialog.getByPlaceholder("Origem").fill("Manual E2E");
-  await dialog.getByPlaceholder("Notas").fill("Nota ficticia criada pelo smoke test.");
+  await dialog.getByPlaceholder("Notas").fill("Nota fictícia criada pelo smoke test.");
   await page.getByTestId("create-application-submit").click();
   await expect(page.getByTestId("create-application-dialog")).toBeHidden();
 
@@ -675,8 +685,25 @@ test("responsive layouts avoid page-level horizontal overflow", async ({ page },
     testInfo.project.name !== "chromium",
     "Responsive matrix is captured once in Chromium.",
   );
+  // each tab is a page of its own for layout purposes
+  const tabs = [
+    "/radar#busca",
+    "/radar#fontes",
+    "/radar#agenda",
+    "/sources#extensao",
+    "/sources#navegador",
+    "/sources#diretorio",
+    "/settings#ia",
+    "/settings#sobre",
+    "/evidence#confirmed",
+    "/compare",
+    "/career",
+    "/interviews",
+    "/help",
+    "/ai-quality",
+  ].map((path) => ({ path, heading: /./ }));
   const viewports = [
-    { width: 360, height: 800 },
+    { width: 320, height: 640 },
     { width: 390, height: 844 },
     { width: 768, height: 1024 },
     { width: 1024, height: 900 },
@@ -686,7 +713,7 @@ test("responsive layouts avoid page-level horizontal overflow", async ({ page },
 
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
-    for (const screen of coreScreens) {
+    for (const screen of [...coreScreens, ...tabs]) {
       await page.goto(screen.path);
       // Visibility is covered by the cross-browser route smoke above. This matrix isolates
       // document width and must not couple its assertion to print-preview media state.
@@ -694,7 +721,7 @@ test("responsive layouts avoid page-level horizontal overflow", async ({ page },
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
-      expect(overflow).toBeLessThanOrEqual(2);
+      expect.soft(overflow, `${screen.path} at ${viewport.width}px`).toBeLessThanOrEqual(2);
     }
   }
 });

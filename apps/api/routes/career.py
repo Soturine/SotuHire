@@ -81,7 +81,7 @@ def save_reminder(payload: Reminder) -> ApiEnvelope[Reminder]:
     try:
         return ok(CareerWorkflowRepository().save_reminder(payload))
     except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="Tarefa vinculada nao existe.") from exc
+        raise HTTPException(status_code=409, detail="Tarefa vinculada não existe.") from exc
 
 
 @router.get("/plans", response_model=ApiEnvelope[list[CareerPlan]])
@@ -128,7 +128,7 @@ def career_ai(
         "taxonomy_mapping_explanation",
     }
     if task_id not in allowed:
-        raise HTTPException(status_code=404, detail="Task de carreira nao registrada.")
+        raise HTTPException(status_code=404, detail="Task de carreira não registrada.")
     runtime = get_ai_runtime("career_advice")
     result = run_career_workflow_ai(
         cast(CareerWorkflowTask, task_id),

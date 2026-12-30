@@ -74,12 +74,10 @@
   --color-surface-muted: var(--surface-muted);
   --color-surface-accent: var(--surface-accent);
   --color-surface-interactive: var(--surface-interactive);
-  --color-hero-foreground: var(--hero-foreground);
-  --color-hero-muted: var(--hero-muted);
-  --color-hero-accent: var(--hero-accent);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-rule: var(--rule);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -97,10 +95,19 @@
 
   /* Self-hosted OFL fonts (src/main.tsx), so the app stays offline-capable. */
   --font-sans:
-    "IBM Plex Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display:
+    "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  /* What comes from the person's documents or from a posting, never what SotuHire says. */
+  --font-document:
     "Source Serif 4 Variable", "Source Serif 4 Fallback", Georgia, "Times New Roman", serif;
-  --font-mono: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --font-mono:
+    "Atkinson Hyperlegible Mono Variable", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+  /* Small sizes one step up: this is read by people in a hurry, on small screens. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -128,24 +135,22 @@
   --duration-2: 200ms;
   --duration-3: 320ms;
 
-  /* SotuHire (CP-UX01B): a deep navy rail beside a cool, layered workspace; petrol-teal for
-     confirmed evidence and brand moments; ochre highlighter for what waits for review; a
-     vermilion seal for what waits on the person. The serif is kept for page titles and the
-     hero statement only. */
-  --canvas: oklch(0.968 0.007 235);
+  /* The proof sheet: one white sheet on a mist desk. Petrol marks what is proven, ochre what waits
+     for confirmation, vermilion what waits for the person's decision. Nothing else is colored. */
+  --canvas: oklch(0.94 0.012 205);
   --paper: var(--canvas);
   --background: var(--canvas);
-  --foreground: oklch(0.2 0.03 258);
+  --foreground: oklch(0.24 0.045 258);
 
-  /* Surface hierarchy: canvas < surface-muted < surface < surface-raised (cards). */
-  --surface: oklch(0.985 0.004 235);
+  /* Surface hierarchy: desk (canvas) < sheet (surface-raised) < tinted fills on the sheet. */
+  --surface: oklch(0.975 0.006 205);
   --surface-raised: oklch(1 0 0);
-  --surface-muted: oklch(0.948 0.009 235);
-  --surface-accent: oklch(0.955 0.032 188);
+  --surface-muted: oklch(0.962 0.009 205);
+  --surface-accent: oklch(0.955 0.03 188);
   --surface-interactive: oklch(0.93 0.022 205);
 
   --card: var(--surface-raised);
-  --card-foreground: oklch(0.2 0.03 258);
+  --card-foreground: var(--foreground);
 
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.03 258);
@@ -185,7 +190,8 @@
   --warning-strong: oklch(0.46 0.12 70);
   --destructive-strong: oklch(0.46 0.19 27);
 
-  --border: oklch(0.9 0.011 240);
+  --border: oklch(0.885 0.012 215);
+  --rule: oklch(0.8 0.018 215);
   --input: oklch(0.86 0.014 240);
   --ring: oklch(0.5 0.11 190);
 
@@ -195,36 +201,20 @@
   --chart-4: oklch(0.6 0.17 35); /* seal */
   --chart-5: oklch(0.62 0.12 230); /* azure */
 
-  /* The navigation rail stays dark in both themes: it frames the workspace. */
-  --sidebar: oklch(0.205 0.042 260);
-  --sidebar-foreground: oklch(0.93 0.012 240);
-  --sidebar-muted: oklch(0.74 0.028 245);
-  --sidebar-primary: oklch(0.8 0.115 182);
-  --sidebar-primary-foreground: oklch(0.18 0.04 200);
-  --sidebar-accent: oklch(0.275 0.05 258);
-  --sidebar-accent-foreground: oklch(0.98 0.006 240);
-  --sidebar-border: oklch(0.31 0.04 258);
-  --sidebar-ring: oklch(0.8 0.115 182);
+  /* The rail lies on the desk, beside the sheet. */
+  --sidebar: var(--canvas);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-muted: oklch(0.44 0.03 250);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--accent-foreground);
+  --sidebar-accent: oklch(0.895 0.02 205);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(0.85 0.018 210);
+  --sidebar-ring: var(--ring);
 
-  /* Hero: navy into petrol with two soft lights. Text on it uses the hero-* tokens. */
-  --gradient-hero:
-    radial-gradient(110% 130% at 100% 0%, oklch(0.6 0.12 188 / 0.55), transparent 55%),
-    radial-gradient(70% 110% at 0% 100%, oklch(0.48 0.11 235 / 0.5), transparent 60%),
-    linear-gradient(135deg, oklch(0.23 0.05 260), oklch(0.29 0.06 228));
-  --hero-foreground: oklch(0.985 0.004 235);
-  --hero-muted: oklch(0.85 0.03 215);
-  --hero-accent: oklch(0.85 0.12 178);
-  --gradient-brand: linear-gradient(135deg, oklch(0.55 0.11 188), oklch(0.48 0.1 222));
-  --gradient-accent-soft: linear-gradient(
-    135deg,
-    oklch(0.955 0.035 188),
-    oklch(0.975 0.012 225) 70%
-  );
-  --gradient-ink: linear-gradient(135deg, oklch(0.24 0.05 260), oklch(0.31 0.06 240));
-  --shadow-soft: 0 1px 2px oklch(0.2 0.03 258 / 0.05), 0 2px 10px -4px oklch(0.2 0.03 258 / 0.07);
+  --shadow-soft: 0 0 #0000;
   --shadow-elevated:
-    0 2px 6px -1px oklch(0.2 0.03 258 / 0.07), 0 20px 44px -20px oklch(0.2 0.04 258 / 0.22);
-  --shadow-hero: 0 24px 60px -28px oklch(0.25 0.08 230 / 0.55);
+    0 2px 6px -1px oklch(0.24 0.04 258 / 0.1), 0 16px 40px -16px oklch(0.24 0.04 258 / 0.24);
 }
 
 .dark {
@@ -259,7 +249,8 @@
   --highlight-foreground: oklch(0.95 0.04 90);
   --seal: oklch(0.68 0.15 35);
   --seal-strong: oklch(0.82 0.11 40);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 11%);
+  --rule: oklch(1 0 0 / 22%);
   --input: oklch(1 0 0 / 16%);
   --ring: oklch(0.78 0.11 185);
   --accent-strong: oklch(0.84 0.1 185);
@@ -271,78 +262,86 @@
   --chart-3: oklch(0.8 0.12 80);
   --chart-4: oklch(0.7 0.14 35);
   --chart-5: oklch(0.72 0.1 230);
-  --gradient-hero:
-    radial-gradient(110% 130% at 100% 0%, oklch(0.55 0.11 188 / 0.45), transparent 55%),
-    radial-gradient(70% 110% at 0% 100%, oklch(0.42 0.1 235 / 0.45), transparent 60%),
-    linear-gradient(135deg, oklch(0.22 0.045 258), oklch(0.27 0.055 228));
-  --gradient-accent-soft: linear-gradient(135deg, oklch(0.25 0.045 200), oklch(0.215 0.03 240) 70%);
-  --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.35);
+  --shadow-soft: 0 0 #0000;
   --shadow-elevated: 0 1px 2px oklch(0 0 0 / 0.35), 0 18px 40px -20px oklch(0 0 0 / 0.65);
-  --shadow-hero: 0 24px 60px -28px oklch(0 0 0 / 0.8);
 }
 
 :root.dark {
-  /* Darker than the canvas, with its own edge, so the rail still reads as a separate plane. */
-  --sidebar: oklch(0.115 0.026 262);
-  --sidebar-foreground: oklch(0.92 0.01 240);
-  --sidebar-muted: oklch(0.72 0.025 245);
-  --sidebar-primary: oklch(0.8 0.115 182);
-  --sidebar-primary-foreground: oklch(0.16 0.03 190);
-  --sidebar-accent: oklch(0.215 0.04 255);
-  --sidebar-accent-foreground: oklch(0.98 0.006 240);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.8 0.115 182);
+  --sidebar-muted: oklch(0.74 0.022 240);
+  --sidebar-accent: oklch(0.245 0.03 250);
+  --sidebar-border: oklch(1 0 0 / 12%);
 }
 
-/* The rail is a dark island (class="dark" on it): shared components inside it pick up the dark
-   tokens, while --sidebar-* above follow the page theme only (they are not redefined by .dark). */
-
 @layer components {
-  /* The hero plane: navy into petrol. Use for one statement per screen, never for every card. */
-  .trajectory-surface {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background: var(--gradient-hero);
-    color: var(--hero-foreground);
-    box-shadow: var(--shadow-hero);
-  }
-  /* A faint trajectory line across the hero, echoing the brand mark. */
-  .trajectory-surface::after {
-    content: "";
-    position: absolute;
-    inset: auto -10% -30% 35%;
-    height: 140%;
-    z-index: -1;
-    pointer-events: none;
-    border-top: 1.5px solid oklch(1 0 0 / 0.1);
-    border-radius: 50%;
-    transform: rotate(-14deg);
-  }
-  /* Insight surface: soft petrol wash for evidence-backed highlights. */
-  .insight-surface {
-    background: var(--gradient-accent-soft);
-    border-color: color-mix(in oklab, var(--color-accent) 22%, var(--color-border));
-  }
-  .portfolio-cover {
+  .proof-strip {
     display: flex;
-    min-height: 9rem;
     align-items: flex-end;
-    padding: 1rem;
-    color: white;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    gap: 3px;
+    --mark: 1.75rem;
   }
-  .portfolio-cover-0 {
-    background: linear-gradient(145deg, oklch(0.34 0.08 244), oklch(0.62 0.12 183));
+  .proof-strip-sm {
+    --mark: 0.9rem;
+    gap: 2px;
   }
-  .portfolio-cover-1 {
-    background: linear-gradient(145deg, oklch(0.4 0.09 305), oklch(0.68 0.1 33));
+  .proof-strip-lg {
+    --mark: 3.5rem;
+    gap: 4px;
   }
-  .portfolio-cover-2 {
-    background: linear-gradient(145deg, oklch(0.35 0.07 151), oklch(0.68 0.11 88));
+  .proof-strip > span {
+    flex: 1 1 0;
+    max-width: calc(var(--mark) * 0.36);
+    min-width: 2px;
+    border-radius: 2px;
+    transform-origin: bottom;
+    animation: mark-in var(--duration-3) var(--ease-out) backwards;
+  }
+  .proof-strip-lg > span {
+    max-width: 2.25rem;
+  }
+  .proof-strip-sm > span {
+    min-width: 5px;
+  }
+  .proof-strip > [data-kind="proven"] {
+    height: var(--mark);
+    background: var(--color-accent);
+  }
+  .proof-strip > [data-kind="pending"] {
+    height: calc(var(--mark) * 0.62);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--color-warning) 0 2px,
+      color-mix(in oklab, var(--color-warning) 35%, transparent) 2px 4px
+    );
+    outline: 1px solid var(--color-warning);
+    outline-offset: -1px;
+  }
+  .proof-strip-sm > [data-kind="pending"] {
+    background: transparent;
+    outline-width: 2px;
+    outline-offset: -2px;
+  }
+  .proof-strip > [data-kind="missing"] {
+    height: 3px;
+    background: color-mix(in oklab, var(--color-foreground) 38%, transparent);
+  }
+  .bar-open {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--color-warning) 0 2px,
+      color-mix(in oklab, var(--color-warning) 22%, transparent) 2px 6px
+    );
+    outline: 1px solid var(--color-warning);
+    outline-offset: -1px;
+  }
+  @keyframes mark-in {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  /* A quiet tinted part of the sheet, for what is backed by evidence. */
+  .insight-surface {
+    background: var(--color-surface-accent);
+    border-color: color-mix(in oklab, var(--color-accent) 22%, var(--color-border));
   }
 }
 
@@ -358,7 +357,6 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
@@ -380,19 +378,23 @@
 }
 
 @utility text-display {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-optical-sizing: auto;
-  letter-spacing: -0.012em;
+  font-family: var(--font-sans);
+  font-weight: 680;
+  letter-spacing: -0.018em;
 }
 
-/* Section label of the dossier: monospace, tracked caps; never the only cue. */
+/* Words that are the person's or the posting's, quoted as they are written there. */
+@utility voice-document {
+  font-family: var(--font-document);
+  font-optical-sizing: auto;
+  font-size: 1.04em;
+  line-height: 1.5;
+}
+
+/* A small line that places a block; sentence case, never the only cue. */
 @utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-xs);
+  font-weight: 550;
 }
 
 /* Figures in metrics and tables: sans, tabular, tight. The serif stays for titles. */
@@ -402,10 +404,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
-}
-
-@utility bg-brand-gradient {
-  background-image: var(--gradient-brand);
 }
 
 @utility tabular {
@@ -420,9 +418,6 @@
     color-mix(in oklab, var(--color-highlight) 90%, transparent) 55%
   );
 }
-
-/* grid-bg and glass were removed in CP-UX05: no consumer left after the landing moved to the
-   hero plane. */
 
 @media (prefers-reduced-motion: reduce) {
   *,

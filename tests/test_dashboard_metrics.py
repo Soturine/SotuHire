@@ -1,5 +1,4 @@
 from modules.schemas.job_analysis import JobAnalysisSchema, Recommendation
-from modules.storage.local_store import LocalStore
 from modules.storage.models import StoredAnalysis
 from modules.tracker.dashboard import calculate_dashboard_metrics, filter_dashboard_records
 from modules.tracker.job_tracker import JobTracker
@@ -62,7 +61,7 @@ def test_dashboard_filters_recommendation_modality_seniority_and_risk():
 
 
 def test_saved_analysis_appears_in_history_and_changes_dashboard(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     before = calculate_dashboard_metrics(tracker.list_analyses())
 
     tracker.add_analysis(

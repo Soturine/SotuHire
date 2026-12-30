@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import time
@@ -12,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from fastapi import HTTPException
 from modules.ai import model_catalog
 from modules.ai import setup as ai_setup
 from modules.ai.providers import (
@@ -23,6 +25,7 @@ from modules.ai.providers import (
 )
 from modules.ai.providers.anthropic_provider import DEFAULT_ANTHROPIC_MODEL
 from modules.ai.providers.openai_provider import DEFAULT_OPENAI_MODEL
+from modules.storage.json_recovery import atomic_write_text, json_store_lock
 
 from apps.api.schemas.settings import (
     AiModelsRefreshRequest,
@@ -138,6 +141,13 @@ def get_ai_runtime(feature: AiFeature) -> AiRuntime:
     return AiSettingsStore.from_env().runtime(feature)
 
 
+def _installed(package: str) -> bool:
+    try:
+        return importlib.util.find_spec(package) is not None
+    except ImportError:  # the parent of a dotted name is missing
+        return False
+
+
 class AiSettingsStore:
     """File-backed local AI settings store.
 
@@ -218,7 +228,19 @@ class AiSettingsStore:
                 success=False,
                 configured=False,
                 status="not_configured",
-                message="Nao foi possivel testar o provider. Verifique a chave e o modelo.",
+                message="Não foi possível testar o provider. Verifique a chave e o modelo.",
+            )
+
+        package = {"gemini": "google.genai", "anthropic": "anthropic"}.get(provider)
+        if package and not _installed(package):
+            return AiSettingsTestResponse(
+                provider=provider,
+                model=model,
+                success=False,
+                configured=False,
+                status="error",
+                message="Falta instalar o pacote deste provedor. Feche o SotuHire e abra de novo "
+                "com python start.py.",
             )
 
         if provider == "gemini":
@@ -237,7 +259,7 @@ class AiSettingsStore:
             message=(
                 "Provider configurado com sucesso."
                 if success
-                else "Nao foi possivel testar o provider. Verifique a chave e o modelo."
+                else "Não foi possível testar o provider. Verifique a chave e o modelo."
             ),
         )
 
@@ -289,7 +311,7 @@ class AiSettingsStore:
 
         if not settings.use_ai or requested_provider == "local" or not allowed:
             if settings.use_ai and requested_provider != "local" and not allowed:
-                warnings.append(f"IA desativada para {feature}; usei analise local.")
+                warnings.append(f"IA desativada para {feature}; usei análise local.")
             return AiRuntime(
                 provider=MockProvider(),
                 provider_name="local",
@@ -307,7 +329,7 @@ class AiSettingsStore:
         api_key = self._read_secret_for_provider(secret_provider)
         if not api_key:
             warnings.append(
-                f"{provider_label(secret_provider)} sem chave no backend local; usei analise local."
+                f"{provider_label(secret_provider)} sem chave no backend local; usei análise local."
             )
             return AiRuntime(
                 provider=MockProvider(),
@@ -464,7 +486,18 @@ class AiSettingsStore:
         return ""
 
     def _write_secret(self, *, provider: str, api_key: str) -> None:
+        with json_store_lock(self.paths.secrets):
+            self._replace_secret(provider=provider, api_key=api_key)
+
+    def _replace_secret(self, *, provider: str, api_key: str) -> None:
         raw = self._read_json(self.paths.secrets)
+        if not raw and self.paths.secrets.exists() and self.paths.secrets.stat().st_size > 2:
+            # Saving one key over an unreadable file would erase the keys of the other providers.
+            raise HTTPException(
+                status_code=503,
+                detail="O arquivo local de chaves está ilegível e não foi alterado. Restaure-o ou "
+                f"apague {self.paths.secrets.name} e informe as chaves de novo.",
+            )
         providers = raw.get("providers", {})
         if not isinstance(providers, dict):
             providers = {}
@@ -476,9 +509,12 @@ class AiSettingsStore:
                 "updated_at": str(raw.get("updated_at", "")),
             }
         providers[_provider(provider)] = {"api_key": api_key, "updated_at": _utc_now()}
-        self._write_json(self.paths.secrets, {"providers": providers, "updated_at": _utc_now()})
-        with suppress(OSError):
-            os.chmod(self.paths.secrets, 0o600)
+        atomic_write_text(
+            self.paths.secrets,
+            json.dumps({"providers": providers, "updated_at": _utc_now()}, indent=2) + "\n",
+            backups=0,  # a removed key must not survive in a backup copy
+            private=True,
+        )
 
     def _delete_secret_file(self) -> None:
         with suppress(FileNotFoundError):
@@ -489,13 +525,13 @@ class AiSettingsStore:
             return {}
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):  # ValueError also covers text that is not UTF-8
             return {}
         return data if isinstance(data, dict) else {}
 
     def _write_json(self, path: Path, data: dict[str, Any]) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n", backups=0)
 
     def _models_cache_path(self) -> Path:
         return self.paths.settings.parent / "ai-models-cache.json"

@@ -19,10 +19,13 @@ from apps.api.schemas.application_lab import (
     ApplicationKitItemReviewRequest,
     ApplicationKitResponse,
     ApplicationLabAnalyzeResponse,
+    ApplicationLabJobsResponse,
     ApplicationLabSessionCreateRequest,
     ApplicationLabSessionDetail,
     ApplicationLabSessionPage,
     ApplicationLabSessionUpdateRequest,
+    JobComparisonRequest,
+    JobComparisonResponse,
     MasterResumeFromProfileRequest,
     MasterResumeResponse,
     MasterResumeUpsertRequest,
@@ -59,6 +62,22 @@ def create_session(
     payload: ApplicationLabSessionCreateRequest, service: LabDependency
 ) -> ApiEnvelope[ApplicationLabSessionDetail]:
     return ok(service.create_session(payload), request_id=payload.request_id)
+
+
+@application_lab_router.get("/jobs", response_model=ApiEnvelope[ApplicationLabJobsResponse])
+def list_jobs(
+    service: LabDependency, selected: str = Query(default="", max_length=120)
+) -> ApiEnvelope[ApplicationLabJobsResponse]:
+    """Saved vacancies a preparation can start from."""
+    return ok(service.list_jobs(selected=selected))
+
+
+@application_lab_router.post("/jobs/compare", response_model=ApiEnvelope[JobComparisonResponse])
+def compare_jobs(
+    payload: JobComparisonRequest, service: LabDependency
+) -> ApiEnvelope[JobComparisonResponse]:
+    """Put saved vacancies side by side against the Master Resume and the confirmed Profile."""
+    return ok(service.compare_jobs(payload.job_snapshot_ids))
 
 
 @application_lab_router.get("/sessions", response_model=ApiEnvelope[ApplicationLabSessionPage])

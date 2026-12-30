@@ -66,7 +66,7 @@ DOMAIN_RULES: tuple[DomainRule, ...] = (
         "cybersecurity",
         (
             "cybersecurity",
-            "seguranca da informacao",
+            "segurança da informacao",
             "soc",
             "siem",
             "hardening",

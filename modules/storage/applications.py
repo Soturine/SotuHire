@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -71,7 +72,7 @@ class ApplicationRepository:
     def save(self, record: ApplicationRecord) -> ApplicationRecord:
         ensure_database(self.database_path)
         with connect_database(self.database_path) as connection:
-            return _save_record(connection, record)
+            return save_in_transaction(connection, record)
 
     def get(self, application_id: str) -> ApplicationRecord | None:
         ensure_database(self.database_path)
@@ -80,6 +81,33 @@ class ApplicationRepository:
                 "SELECT * FROM applications WHERE id = ?", (application_id,)
             ).fetchone()
         return _from_row(row) if row is not None else None
+
+    def update(
+        self,
+        application_id: str,
+        change: Callable[[ApplicationRecord], ApplicationRecord],
+    ) -> ApplicationRecord | None:
+        """Apply ``change`` to the current row inside one write transaction.
+
+        The row is read after the write lock is taken, so a concurrent edit is always visible to
+        ``change`` and never overwritten by a stale copy. Returns ``None`` when the id is unknown.
+        """
+        ensure_database(self.database_path)
+        with connect_database(self.database_path) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT * FROM applications WHERE id = ?", (application_id,)
+            ).fetchone()
+            return None if row is None else save_in_transaction(connection, change(_from_row(row)))
+
+    def list_all(self) -> list[ApplicationRecord]:
+        """Return every record, newest first (metrics and exports must not be truncated)."""
+        ensure_database(self.database_path)
+        with connect_database(self.database_path) as connection:
+            rows = connection.execute(
+                "SELECT * FROM applications ORDER BY updated_at DESC"
+            ).fetchall()
+        return [_from_row(row) for row in rows]
 
     def list(self, *, limit: int = 500, offset: int = 0) -> list[ApplicationRecord]:
         ensure_database(self.database_path)
@@ -97,8 +125,13 @@ class ApplicationRepository:
         *,
         session_id: str,
         idempotency_key: str,
+        onto: Callable[[ApplicationRecord, ApplicationRecord], ApplicationRecord],
     ) -> ApplicationRecord:
-        """Atomically create a card, its initial outcome and Lab completion."""
+        """Atomically save a card, its initial outcome and Lab completion.
+
+        When the card already exists, ``onto(current, record)`` says what the preparation changes
+        in it; the row is read under the write lock, so an edit made meanwhile is kept.
+        """
         ensure_database(self.database_path)
         with connect_database(self.database_path) as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -110,26 +143,32 @@ class ApplicationRepository:
                 row = connection.execute(
                     "SELECT * FROM applications WHERE id = ?", (existing["result_ref"],)
                 ).fetchone()
-                if row is None:
-                    raise RuntimeError("Registro idempotente sem candidatura vinculada.")
-                return _from_row(row)
+                if row is not None:
+                    return _from_row(row)
+                # the person deleted the card and is saving again
 
-            saved = _save_record(connection, record)
-            connection.execute(
-                """INSERT INTO outcome_events
-                (event_id, application_id, event_type, occurred_at, source,
-                 resume_variant_id, match_score, ats_score, metadata, created_at)
-                VALUES (?, ?, 'application_created', ?, 'application_lab', ?, ?, ?, '{}', ?)""",
-                (
-                    uuid4().hex,
-                    saved.id,
-                    saved.updated_at.isoformat(),
-                    saved.resume_variant_id,
-                    _nested_score(saved.payload, "match_score"),
-                    _nested_score(saved.payload, "ats_score"),
-                    saved.updated_at.isoformat(),
-                ),
+            row = connection.execute(
+                "SELECT * FROM applications WHERE id = ?", (record.id,)
+            ).fetchone()
+            saved = save_in_transaction(
+                connection, record if row is None else onto(_from_row(row), record)
             )
+            if row is None:
+                connection.execute(
+                    """INSERT INTO outcome_events
+                    (event_id, application_id, event_type, occurred_at, source,
+                     resume_variant_id, match_score, ats_score, metadata, created_at)
+                    VALUES (?, ?, 'application_created', ?, 'application_lab', ?, ?, ?, '{}', ?)""",
+                    (
+                        uuid4().hex,
+                        saved.id,
+                        saved.updated_at.isoformat(),
+                        saved.resume_variant_id,
+                        _nested_score(saved.payload, "match_score"),
+                        _nested_score(saved.payload, "ats_score"),
+                        saved.updated_at.isoformat(),
+                    ),
+                )
             completed_at = saved.updated_at.isoformat()
             cursor = connection.execute(
                 """UPDATE application_lab_sessions
@@ -141,7 +180,7 @@ class ApplicationRepository:
             if cursor.rowcount != 1:
                 raise LookupError("Sessão do Application Lab não encontrada.")
             connection.execute(
-                """INSERT INTO idempotency_records
+                """INSERT OR REPLACE INTO idempotency_records
                 (operation_key, operation_type, result_ref, result_hash, created_at)
                 VALUES (?, 'application_lab_tracker_save', ?, ?, ?)""",
                 (
@@ -154,7 +193,9 @@ class ApplicationRepository:
         return saved
 
 
-def _save_record(connection: sqlite3.Connection, record: ApplicationRecord) -> ApplicationRecord:
+def save_in_transaction(
+    connection: sqlite3.Connection, record: ApplicationRecord
+) -> ApplicationRecord:
     requested_capture = record.source_capture_id or record.source_capture_external_reference
     capture_exists = bool(
         requested_capture

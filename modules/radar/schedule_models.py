@@ -52,14 +52,14 @@ class RadarSchedule(BaseModel):
             return None
         parts = value.split(":")
         if len(parts) != 2:
-            raise ValueError("Use HH:MM para horario silencioso.")
+            raise ValueError("Use HH:MM para horário silencioso.")
         hour, minute = parts
         if not (hour.isdigit() and minute.isdigit()):
-            raise ValueError("Use HH:MM para horario silencioso.")
+            raise ValueError("Use HH:MM para horário silencioso.")
         hour_int = int(hour)
         minute_int = int(minute)
         if not (0 <= hour_int <= 23 and 0 <= minute_int <= 59):
-            raise ValueError("Horario silencioso invalido.")
+            raise ValueError("Horário silencioso inválido.")
         return f"{hour_int:02d}:{minute_int:02d}"
 
 

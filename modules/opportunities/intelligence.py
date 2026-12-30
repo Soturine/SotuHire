@@ -12,6 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.core.entity_identity import normalize_entity_url
 from modules.core.text_utils import normalize_text
 
 SourceKind = Literal[
@@ -189,8 +190,11 @@ def canonical_opportunity_url(value: str) -> str:
     host = (parsed.hostname or "").casefold()
     port = parsed.port
     netloc = host if port in {None, 80, 443} else f"{host}:{port}"
-    path = parsed.path.rstrip("/") or "/"
-    return urlunsplit((parsed.scheme.casefold(), netloc, path, "", ""))
+    # "?id=12" and "#/job/12" are the vacancy itself in many sites, not decoration.
+    kept = urlsplit(normalize_entity_url(value))
+    return urlunsplit(
+        (parsed.scheme.casefold(), netloc, kept.path or "/", kept.query, kept.fragment)
+    )
 
 
 def _duplicate_reason(

@@ -104,7 +104,7 @@ class StarStory(BaseModel):
     @model_validator(mode="after")
     def ai_numbers_require_evidence(self) -> StarStory:
         if self.generated_by == "ai" and re.search(r"\d", self.result) and not self.evidence_refs:
-            raise ValueError("Resultados numericos estruturados por IA exigem evidencia.")
+            raise ValueError("Resultados numéricos estruturados por IA exigem evidência.")
         return self
 
 
@@ -138,7 +138,7 @@ class InterviewDraftAnswer(BaseModel):
     @model_validator(mode="after")
     def drafted_content_requires_evidence(self) -> InterviewDraftAnswer:
         if self.content.strip() and not (self.evidence_refs or self.source_profile_item_ids):
-            raise ValueError("Respostas de entrevista precisam citar evidencia revisavel.")
+            raise ValueError("Respostas de entrevista precisam citar evidência revisável.")
         return self
 
 

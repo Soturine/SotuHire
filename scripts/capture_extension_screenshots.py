@@ -1,267 +1,195 @@
-"""Capture deterministic Browser Companion popup states without personal data."""
+"""Photograph the packaged extension in a real Chromium, over fictitious pages and data.
+
+The popup is the browser's own (chrome.action.openPopup), the Companion is the real one on a
+throwaway data directory, and no provider key is ever typed.
+"""
 
 from __future__ import annotations
 
+import base64
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import BrowserContext, Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-POPUP = ROOT / "browser-extension" / "popup.html"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts import verify_extension_modes as real  # noqa: E402
+from scripts.package_extension import package_extension  # noqa: E402
+
 OUTPUT = ROOT / "docs" / "assets" / "screenshots" / "extension"
 
-CHROME_STUB = r"""
-(() => {
-  const values = {};
-  const capture = {
-    kind: "job",
-    page_title: "Analista de Dados — oportunidade fictícia",
-    url: "https://example.invalid/jobs/analista-dados",
-    domain: "example.invalid",
-    visible_text: "Vaga fictícia: Python, SQL, relatórios e comunicação.",
-    job_title: "Analista de Dados",
-    company: "Empresa Exemplo",
-    location: "Remoto",
-    description: "Python, SQL, relatórios e comunicação.",
-    extraction_strategy: "schema_org_jobposting",
-    structured_data: {
-      "@type": "JobPosting",
-      title: "Analista de Dados",
-      hiringOrganization: { name: "Empresa Exemplo" }
-    },
-    captured_at: "2026-07-11T12:00:00Z",
-    collection_method: "browser_assisted_capture"
-  };
-  const project = {
-    url: "https://github.com/example/fictitious-api-lab",
-    owner: "example",
-    repo: "fictitious-api-lab",
-    title: "fictitious-api-lab",
-    page_type: "github_repo",
-    visible_text: "API pública fictícia com testes.",
-    readme_text: "FastAPI, SQL e Pytest.",
-    files_sampled: ["README.md", "src/app.py", "tests/test_app.py"],
-    commit_messages: ["feat: add API", "test: cover endpoints"],
-    languages: ["Python"],
-    topics: ["fastapi"],
-    analysis_result: {},
-    provider_used: "local"
-  };
-  globalThis.chrome = {
-    storage: { local: {
-      get(keys, callback) {
-        const result = Object.fromEntries((keys || Object.keys(values)).map((key) => [key, values[key]]));
-        if (callback) callback(result);
-        return Promise.resolve(result);
-      },
-      set(payload) { Object.assign(values, payload); return Promise.resolve(); },
-      remove(keys) { for (const key of keys) delete values[key]; return Promise.resolve(); }
-    }, session: {
-      get: async () => ({}), set: async () => {}, remove: async () => {}
-    }},
-    runtime: {
-      getManifest: () => ({ version: "0.10.0" }),
-      sendMessage: async (message) => {
-        if (message.type === "SOTUHIRE_AI_STATUS") return {
-          ok: true,
-          provider: "sotuhire",
-          models: { sotuhire: "configurado-no-sotuhire" },
-          providers: {
-            gemini: { configured: false, persistent: false },
-            openai: { configured: false, persistent: false }
-          }
-        };
-        if (message.type === "SOTUHIRE_AI_LIST_MODELS") return {
-          ok: true,
-          models: message.provider === "gemini"
-            ? ["gemini-2.5-flash", "gemini-2.5-pro"]
-            : message.provider === "openai"
-              ? ["gpt-4.1-mini", "gpt-4.1"]
-              : [message.provider === "local" ? "local-browser" : "configurado-no-sotuhire"],
-          source: ["gemini", "openai"].includes(message.provider) ? "builtin" : "local",
-          refreshedAt: "",
-          warning: ["gemini", "openai"].includes(message.provider)
-            ? "Configure uma chave própria para consultar o catálogo oficial."
-            : ""
-        };
-        if (message.type === "SOTUHIRE_AI_ANALYZE") return {
-          ok: true,
-          project,
-          report: {
-            overall_score: 84, grade: "B", summary: "Projeto público bem estruturado, com testes e documentação verificáveis.",
-            stack: ["Python", "FastAPI", "Pytest"], provider_used: "local-browser", model_used: "local-browser",
-            fallback_used: false, documentation_score: 82, commit_quality_score: 78,
-            architecture_signal_score: 86, technical_depth_score: 81, recruiter_readiness_score: 84,
-            commit_analysis: { maintenance_signal_score: 80 }, strengths: ["Estrutura modular e testes públicos."],
-            weaknesses: ["Pode documentar melhor decisões arquiteturais."], inconsistencies: [],
-            priority_recommendations: ["Adicionar ADRs curtos para decisões centrais."],
-            resume_highlights: ["Desenvolveu API FastAPI com testes automatizados."],
-            prompt_id: "extension_github_portfolio_analysis_v2", prompt_version: "2.0.0",
-            run_id: "run-extension-fictitious-001", task_id: "github_repo_analysis"
-          }
-        };
-        return { ok: true };
-      }
-    },
-    tabs: {
-      query: async () => [{ id: 1 }],
-      create: async ({ url }) => { globalThis.__openedApplicationLab = url; return { id: 2, url }; },
-      sendMessage: async (_id, message) => {
-        if (message.type === "SOTUHIRE_PROJECT") return { project };
-        if (message.type === "SOTUHIRE_APPLICATIONS") return { applications: [capture] };
-        return { capture };
-      }
-    },
-    scripting: { executeScript: async () => [] }
-  };
-  globalThis.__companionOffline = false;
-  globalThis.fetch = async (url) => {
-    if (globalThis.__companionOffline) throw new Error("offline demo");
-    const path = String(url);
-    let payload = { ok: true, message: "Ação concluída no Companion local." };
-    if (path.endsWith("/health")) payload = { ok: true, message: "SotuHire Local Companion conectado." };
-    if (path.endsWith("/handshake")) payload = {
-      extension_version: "0.10.0",
-      companion_version: "2.0.0",
-      api_version: "v1",
-      app_version: "2.0.0",
-      capabilities: [
-        "capture.job", "capture.public_exam", "capture.github", "capture.snapshot",
-        "queue.retry", "queue.export_import", "jobposting.jsonld", "ai.own_key",
-        "application_lab.open"
-      ],
-      compatible: true,
-      warnings: [],
-      min_supported_extension_version: "0.9.1",
-      max_tested_extension_version: "0.10.0",
-      min_supported_companion_version: "1.9.5"
-    };
-    if (path.includes("context-summary")) payload = {
-      ok: true,
-      app_version: "2.0.0",
-      profile_available: true,
-      profile_summary: "Resumo seguro disponível no backend local.",
-      enabled_flows: ["job", "public_exam", "github", "profile_evidence"],
-      ai_provider_status: "local",
-      warnings: ["Nenhum dado sensível foi enviado."]
-    };
-    if (path.includes("public-exam")) payload = {
-      ok: true,
-      message: "Edital fictício capturado para revisão.",
-      snapshot_id: "public-exam-snapshot-demo"
-    };
-    if (path.includes("/capture/job")) payload = {
-      ok: true,
-      message: "Vaga fictícia capturada localmente com snapshot imutável.",
-      capture_id: "capture-fictitious-extension-198",
-      snapshot_id: "job-snapshot-demo"
-    };
-    return { ok: true, status: 200, json: async () => payload };
-  };
-  Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } });
-})();
+
+MEDIA = ROOT / "docs" / "assets" / "media"
+
+
+def main() -> int:
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with (
+        tempfile.TemporaryDirectory(
+            prefix="sotuhire-ext-shots-", ignore_cleanup_errors=True
+        ) as tmp,
+        sync_playwright() as playwright,
+    ):
+        work = Path(tmp)
+        unpacked = work / "unpacked"
+        with zipfile.ZipFile(package_extension(output=work / "extension.zip")) as bundle:
+            bundle.extractall(unpacked)
+        data = work / "data"
+        data.mkdir()
+        context = real.launch(playwright, work / "profile", unpacked, 9351, scale=2)
+        real.install_fixtures(context, real.Recorder(), {"value": False})
+        popup = real.Popup(playwright, context, 9351, OUTPUT)
+        real.worker_of(context)
+
+        def photograph(name: str, target: Page | None = None) -> None:
+            if target:
+                popup.open(target)
+                popup.page.wait_for_selector(
+                    "#page-sheet:not([data-state='reading'])", state="attached"
+                )
+            popup.page.wait_for_timeout(700)  # the strip has grown
+            popup.shot(name)
+
+        try:
+            job = context.new_page()
+            job.goto(real.JOB_URL)
+            photograph("popup-main", job)
+            popup.act("capture")
+            photograph("capture-offline")
+
+            plain = context.new_page()
+            plain.goto(real.PLAIN_JOB_URL)
+            popup.open(plain)
+            popup.tab("capture-panel")
+            photograph("capture-visible-text")
+            popup.act("capture")
+            popup.page.evaluate("document.getElementById('queue').open = true")
+            popup.page.evaluate("document.getElementById('queue').scrollIntoView()")
+            photograph("queue-offline")
+
+            popup.open(job)
+            popup.tab("ai-panel")
+            popup.page.select_option("#ai-provider", "gemini")
+            photograph("ai-provider-setup")
+            popup.page.select_option("#ai-provider", "local")
+
+            environment = real.service_env(data)
+            with real.service(
+                real.COMPANION, environment, ROOT, real.COMPANION_HEALTH, work / "companion.log"
+            ):
+                popup.open(job)
+                popup.page.wait_for_selector("#pair-now", state="visible")
+                photograph("pairing-offer")
+                popup.act("pair-companion")
+                photograph("status-connected")
+                for skill in ("Python", "pytest"):
+                    real.confirm_skill(environment, skill)
+                popup.act("analyze", timeout=40)
+                photograph("tracker-scores")
+
+            repository = context.new_page()
+            repository.goto(real.REPO_URL)
+            photograph("popup-project", repository)
+            popup.page.close()
+            repository.evaluate("(html) => (document.body.innerHTML = html)", REPOSITORY)
+            repository.get_by_test_id("sotuhire-github-button").click()
+            repository.get_by_role("button", name="Analisar este repositório").click()
+            repository.locator("#sotuhire-github-companion .score").wait_for(timeout=30_000)
+            repository.screenshot(path=str(OUTPUT / "github-analysis-modal.png"))
+            real.worker_of(context).evaluate(
+                "chrome.storage.local.set({uiPreferences: {locale: 'en-US', theme: 'dark'}})"
+            )
+            photograph("popup-dark-english", job)
+            popup.page.close()
+            film(context, work)
+        finally:
+            popup.close()
+            context.close()
+    return 0
+
+
+# The same photographs in the order a person meets them, with what is happening said in words.
+SCENES = [
+    ("popup-main", "Abra a extensão na página da vaga. Ela mostra o que leu e de onde veio."),
+    ("capture-offline", "SotuHire fechado? A vaga fica guardada no navegador."),
+    ("pairing-offer", "Abra o SotuHire no computador. Falta um clique para parear."),
+    ("status-connected", "Pareada. O que estava guardado é enviado na hora."),
+    ("tracker-scores", "Compare a vaga com o que você confirmou no seu Perfil."),
+]
+SCENE = """
+<style>
+  @font-face{font-family:A;src:url(data:font/woff2;base64,%s)}
+  *{box-sizing:border-box}body{margin:0;width:1200px;height:750px;background:#d6e6e8;color:#12213a;
+  font:18px/1.5 A;display:grid;grid-template-columns:1fr 430px;gap:56px;padding:56px 64px;align-items:center}
+  p{font-size:34px;line-height:1.3;margin:0;max-width:15em;text-wrap:balance}
+  img{width:430px;border-radius:12px;box-shadow:0 18px 50px #12213a40;max-height:638px}
+  i{display:block;height:4px;background:#008577;margin-bottom:28px;width:%d%%}
+</style><div><i></i><p>%s</p></div><img src="data:image/png;base64,%s">
 """
 
 
-def main() -> None:
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(
-            headless=True,
-            args=["--allow-file-access-from-files"],
-        )
-        page = browser.new_page(viewport={"width": 430, "height": 980}, device_scale_factor=1)
-        page.add_init_script(CHROME_STUB)
-        page.goto(POPUP.as_uri(), wait_until="load")
-        page.wait_for_timeout(400)
-        _shot(page, "popup-main.png")
-        _action(page, "health", "status-connected.png")
-        _action(page, "capture", "capture-job.png")
-        _action(page, "prepare-application", "prepare-application-lab.png")
-        _action(page, "capture-public-exam", "capture-public-exam.png")
-        _tab(page, "projects-panel")
-        _action(page, "project-standalone", "capture-github.png")
-        _tab(page, "capture-panel")
-        page.locator("details").first.evaluate("element => element.open = true")
-        _action(page, "collect-page", "applications-batch.png")
-        _tab(page, "ai-panel")
-        page.locator("#ai-provider").select_option("gemini")
-        page.wait_for_timeout(250)
-        page.locator("button[data-action='refresh-models']").click()
-        page.wait_for_timeout(250)
-        _shot(page, "ai-provider-setup.png")
-        _shot(page, "ai-provider-gemini.png")
-        page.locator("#ai-provider").select_option("openai")
-        page.wait_for_timeout(250)
-        page.locator("button[data-action='refresh-models']").click()
-        page.wait_for_timeout(250)
-        _shot(page, "ai-provider-openai.png")
-        page.locator("#ai-provider").select_option("sotuhire")
-        page.locator("#ai-panel details").evaluate("element => element.open = true")
-        _action(page, "context-summary", "safe-context.png")
-        page.locator("button[data-action='compatibility']:visible").click()
-        page.wait_for_timeout(250)
-        _shot(page, "compatibility-diagnostic.png")
-        _tab(page, "capture-panel")
-        page.evaluate("globalThis.__companionOffline = true")
-        _action(page, "capture", "companion-offline.png")
-        page.locator("#capture-panel details").evaluate("element => element.open = true")
-        page.locator("button[data-action='retry-pending']:visible").click()
-        page.wait_for_timeout(250)
-        _shot(page, "queue-offline.png")
-        _capture_github_modal(browser)
-        browser.close()
+def film(context: BrowserContext, work: Path) -> None:
+    """A short film of the flow, when ffmpeg is installed."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        print("ffmpeg not found: film not made")
+        return
+
+    def base64_of(path: Path) -> str:
+        return base64.b64encode(path.read_bytes()).decode()
+
+    font = base64_of(ROOT / "browser-extension/assets/fonts/atkinson-hyperlegible-next.woff2")
+    stage = context.new_page()
+    stage.set_viewport_size({"width": 1200, "height": 750})
+    listing = []
+    for number, (name, words) in enumerate(SCENES, 1):
+        done = round(100 * number / len(SCENES))
+        stage.set_content(SCENE % (font, done, words, base64_of(OUTPUT / f"{name}.png")))
+        stage.evaluate("document.fonts.ready")
+        frame = work / f"scene-{number}.png"
+        stage.screenshot(path=str(frame), scale="css")
+        listing += [f"file '{frame.as_posix()}'", "duration 4"]
+    listing.append(listing[-2])  # concat ignores the last duration without a repeat
+    (work / "scenes.txt").write_text("\n".join(listing), encoding="utf-8")
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    source = [ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0"]
+    source += ["-i", str(work / "scenes.txt")]
+    palette = "fps=2,scale=1000:-1:flags=lanczos,split[a][b];[a]palettegen=96[p];[b][p]paletteuse=dither=none"
+    for options in (
+        ["-vf", palette, str(MEDIA / "extension-flow.gif")],
+        ["-r", "10", "-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-pix_fmt", "yuv420p"]
+        + [str(MEDIA / "extension-flow.webm")],
+    ):
+        subprocess.run([*source, *options], check=True)
 
 
-def _action(page: Page, action: str, filename: str) -> None:
-    page.locator(f"button[data-action='{action}']:visible").first.click()
-    page.wait_for_timeout(250)
-    _shot(page, filename)
-
-
-def _shot(page: Page, filename: str) -> None:
-    page.screenshot(path=str(OUTPUT / filename), full_page=True)
-
-
-def _tab(page: Page, panel: str) -> None:
-    page.locator(f"button[data-tab='{panel}']").click()
-    page.wait_for_timeout(150)
-
-
-def _capture_github_modal(browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
-    page.add_init_script(CHROME_STUB)
-    page.route(
-        "https://github.com/**",
-        lambda route: route.fulfill(
-            content_type="text/html",
-            body="""
-            <style>
-              body{margin:0;background:#0d1117;color:#e6edf3;font:14px system-ui}
-              header{height:64px;background:#010409;border-bottom:1px solid #30363d}
-              main{max-width:1180px;margin:auto;padding:32px}.file-navigation{display:flex;justify-content:flex-end}
-              .repo{border:1px solid #30363d;border-radius:10px;padding:22px;margin-top:20px;background:#161b22}
-              .markdown-body{margin-top:25px;padding:24px;border-top:1px solid #30363d;line-height:1.6}
-            </style>
-            <header></header><main><h1>example / fictitious-api-lab</h1><div class="file-navigation"></div>
-            <div class="repo"><a title="src/app.py" href="/example/fictitious-api-lab/blob/main/src/app.py">src/app.py</a>
-            <a title="tests/test_app.py" href="/example/fictitious-api-lab/blob/main/tests/test_app.py">tests/test_app.py</a>
-            <a href="/example/fictitious-api-lab/commit/123" data-testid="commit-row-item">feat: add API validation</a>
-            <article id="readme" class="markdown-body"><h2>Fictitious API Lab</h2><p>FastAPI pública fictícia com testes Pytest, documentação e CI.</p></article></div></main>
-            """,
-        ),
-    )
-    page.goto("https://github.com/example/fictitious-api-lab", wait_until="load")
-    page.add_script_tag(path=str(ROOT / "browser-extension" / "project_analysis.js"))
-    page.add_script_tag(path=str(ROOT / "browser-extension" / "github_injected.js"))
-    page.locator("[data-testid='sotuhire-github-button']").click()
-    page.locator("button[data-action='analyze']").click()
-    page.locator(".report .hero").wait_for(timeout=5_000)
-    page.screenshot(path=str(OUTPUT / "github-analysis-modal.png"), full_page=False)
-    page.locator(".feedback").scroll_into_view_if_needed()
-    page.screenshot(path=str(OUTPUT / "github-analysis-feedback.png"), full_page=False)
-    page.close()
+# A repository page with GitHub's proportions, so the panel is seen beside something real-sized.
+REPOSITORY = """
+<style>
+  body{margin:0;background:#fff;color:#1f2328;font:14px/1.5 system-ui}
+  header{height:64px;background:#f6f8fa;border-bottom:1px solid #d1d9e0}
+  main{max-width:720px;padding:28px 32px}h1{font-size:20px;font-weight:600}
+  .files,article{border:1px solid #d1d9e0;border-radius:6px;margin-top:20px}
+  .files a{display:block;padding:9px 16px;border-top:1px solid #d1d9e0;color:#1f2328;text-decoration:none}
+  .files a:first-child{border:0}article{padding:20px 28px}
+</style>
+<header></header><main><h1>projeto-ficticio</h1>
+<div class="files">
+  <a title="app/main.py" href="#">app/main.py</a><a title="tests/test_api.py" href="#">tests/test_api.py</a>
+  <a title="docs/adr/001.md" href="#">docs/adr/001.md</a><a title="pyproject.toml" href="#">pyproject.toml</a>
+</div>
+<article id="readme"><h2>Projeto fictício</h2>
+<p>API de exemplo em Python com FastAPI, testes automatizados com pytest e integração contínua.</p>
+</article></main>
+"""
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

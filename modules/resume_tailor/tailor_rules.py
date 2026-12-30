@@ -56,7 +56,7 @@ def build_safe_tailor_output(
     unsupported = [keyword for keyword in job_keywords if keyword not in safe_keywords]
     available_sections = ["Resumo", "Experiencia", "Projetos", "Skills", "Educacao"]
     warnings = [
-        f"Keyword pedida pela vaga sem evidencia suficiente: {keyword}"
+        f"Keyword pedida pela vaga sem evidência suficiente: {keyword}"
         for keyword in unsupported[:10]
     ]
     if match_analysis:
@@ -77,13 +77,13 @@ def build_safe_tailor_output(
                 original_text=original_summary,
                 tailored_text=original_summary,
                 reason_for_change=(
-                    "Preservar apenas evidencias fornecidas; revisar a ordem e o destaque manualmente."
+                    "Preservar apenas evidências fornecidas; revisar a ordem e o destaque manualmente."
                 ),
-                evidence_source="curriculo ou evidencia fornecida pelo usuario",
+                evidence_source="currículo ou evidência fornecida pelo usuário",
             )
         )
     else:
-        warnings.append("Nenhuma evidencia fornecida para criar sugestoes de curriculo.")
+        warnings.append("Nenhuma evidência fornecida para criar sugestões de currículo.")
 
     return ResumeTailorOutput(
         target_role=target_role,
@@ -110,14 +110,14 @@ def _improve_bullet(text: str) -> str:
 def _match_warnings(match_analysis: JobAnalysisSchema) -> list[str]:
     warnings = []
     warnings.extend(
-        f"Gap critico do Match Engine 2.0: {gap}" for gap in match_analysis.critical_gaps[:5]
+        f"Gap crítico do Match Engine 2.0: {gap}" for gap in match_analysis.critical_gaps[:5]
     )
     warnings.extend(
-        f"Adicionar somente se for verdadeiro e houver evidencia: {keyword}"
+        f"Adicionar somente se for verdadeiro e houver evidência: {keyword}"
         for keyword in match_analysis.ats_missing_but_safe_to_add[:8]
     )
     warnings.extend(
-        f"Nao declarar sem evidencia: {keyword}"
+        f"Não declarar sem evidência: {keyword}"
         for keyword in match_analysis.ats_missing_without_evidence[:8]
     )
     return warnings

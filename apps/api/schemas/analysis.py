@@ -5,10 +5,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Literal
 
+from modules.ats.report import AtsReport
 from modules.context import CareerContextEvidence
 from modules.core.collection_method import CollectionMethod
 from modules.github_analyzer.repository_models import RepositoryAnalysisInput
 from modules.github_analyzer.schemas import GitHubAnalyzerReport
+from modules.parsers.document_ingestion import DocumentPage
+from modules.parsers.readability import DocumentReadability
 from modules.portfolio.schemas import ProjectAnalysisPayload
 from modules.schemas.job_analysis import JobAnalysisSchema, Recommendation
 from modules.schemas.job_posting import JobPostingSchema
@@ -150,6 +153,29 @@ class AtsAnalyzeResponse(AiTraceMetadata):
     keywords_without_context_evidence: list[str] = Field(default_factory=list)
     profile_or_rag_terms: list[str] = Field(default_factory=list)
     unevidenced_profile_claims: list[str] = Field(default_factory=list)
+    report: AtsReport = Field(default_factory=AtsReport)
+
+
+class ResumeFileReadRequest(BaseModel):
+    """Read a resume file to review it; nothing is stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    file_name: str = Field(min_length=1, max_length=255)
+    content_base64: str = Field(min_length=1, max_length=14_000_000)
+
+
+class ResumeFileReadResponse(BaseModel):
+    """Text as this app reads it, with what was left out."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    file_name: str
+    document_type: str
+    status: str
+    pages: list[DocumentPage] = Field(default_factory=list)
+    section_titles: list[str] = Field(default_factory=list)
+    readability: DocumentReadability
 
 
 class ResumeTailorRequest(BaseModel):
@@ -285,6 +311,15 @@ class TrackerJobsResponse(BaseModel):
     job_contexts: dict[str, TrackerJobContext] = Field(default_factory=dict)
 
 
+class WeeklyApplications(BaseModel):
+    """Applications sent in one ISO week ("2026-W23")."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    week: str
+    count: int
+
+
 class TrackerMetricsResponse(BaseModel):
     """Tracker KPI response."""
 
@@ -295,6 +330,8 @@ class TrackerMetricsResponse(BaseModel):
     total_applied: int = 0
     by_status: dict[str, int] = Field(default_factory=dict)
     average_match_by_status: dict[str, float] = Field(default_factory=dict)
+    average_ats: float | None = None
+    weekly_applications: list[WeeklyApplications] = Field(default_factory=list)
     response_rate: float = 0
     interview_rate: float = 0
     offer_rate: float = 0
@@ -382,7 +419,7 @@ class SourceMetricsItem(BaseModel):
     saved: int = 0
     applied: int = 0
     interviews: int = 0
-    average_match: float = 0
+    average_match: float | None = None
     top_requirements: list[str] = Field(default_factory=list)
 
 

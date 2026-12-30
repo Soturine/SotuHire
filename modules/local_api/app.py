@@ -10,7 +10,7 @@ import threading
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 from pydantic import BaseModel, ValidationError
 
@@ -19,7 +19,7 @@ from modules.context import (
     CareerContextEngine,
     CareerContextPurpose,
     context_brief,
-    format_context_for_prompt,
+    context_to_memory_evidence,
 )
 from modules.core.opportunity_identity import (
     opportunity_identity_hash,
@@ -41,8 +41,12 @@ from modules.local_api.schemas import (
     CompanionAnalysisContext,
     CompanionCaptureRecord,
     CompanionContextSummaryResponse,
+    CompanionFeedbackRequest,
+    CompanionFeedbackResponse,
     CompanionHandshakeRequest,
     CompanionHandshakeResponse,
+    CompanionRepositoryRequest,
+    CompanionRepositoryResponse,
     CompanionResponse,
     ProjectCompanionResponse,
     utc_now,
@@ -53,6 +57,7 @@ from modules.local_api.security import (
     sanitize_text,
 )
 from modules.memory import CareerMemory
+from modules.memory.memory_filters import proves_the_person
 from modules.opportunities import OpportunityStore
 from modules.parsers.job_description_parser import parse_job_description
 from modules.portfolio import (
@@ -61,7 +66,6 @@ from modules.portfolio import (
     ProjectAnalysisReport,
     ProjectAnalysisStore,
     analyze_project,
-    enhance_project_report,
 )
 from modules.schemas.job_analysis import JobAnalysisSchema, Recommendation
 from modules.schemas.user_preferences import UserPreferences
@@ -74,8 +78,13 @@ from modules.storage import (
     ResumeSnapshot,
     SnapshotStore,
 )
-from modules.storage.json_recovery import atomic_write_jsonl, load_jsonl
-from modules.storage.local_store import LocalStore
+from modules.storage.json_recovery import (
+    JsonStoreError,
+    atomic_write_json,
+    atomic_write_jsonl,
+    load_jsonl,
+    serialized_write,
+)
 from modules.tracker.job_tracker import JobTracker
 
 
@@ -146,6 +155,7 @@ class CompanionCaptureStore:
     def get(self, capture_id: str) -> CompanionCaptureRecord | None:
         return next((record for record in self.list() if record.id == capture_id), None)
 
+    @serialized_write
     def save(self, record: CompanionCaptureRecord) -> CompanionCaptureRecord:
         records = self.list()
         record = record.model_copy(update={"updated_at": utc_now()})
@@ -168,6 +178,26 @@ class CompanionCaptureStore:
         )
 
 
+class CompanionUnavailableError(Exception):
+    """The analysis could not be made now; the caller keeps its own local result."""
+
+
+class AppBridge(Protocol):
+    """What only the web app's services know: the AI provider, permissions and traces saved there.
+
+    The extension is paired with the Companion, not with the web app's API, so these calls reach
+    those services through here. apps/api/services/companion.py implements it.
+    """
+
+    def analyze_repository(self, request: CompanionRepositoryRequest) -> dict[str, object]: ...
+
+    def refine_project(
+        self, payload: ProjectAnalysisPayload, report: ProjectAnalysisReport
+    ) -> ProjectAnalysisReport: ...
+
+    def save_feedback(self, request: CompanionFeedbackRequest) -> str: ...
+
+
 class LocalCompanionService:
     """Capture, analyze, and track browser-assisted opportunities locally."""
 
@@ -180,14 +210,16 @@ class LocalCompanionService:
         tracker: JobTracker | None = None,
         context_path: str | Path | None = None,
         project_store: ProjectAnalysisStore | None = None,
+        app_bridge: AppBridge | None = None,
     ) -> None:
+        self.app_bridge = app_bridge
         base = Path(os.getenv("SOTUHIRE_DATA_DIR", "data"))
         self.capture_store = capture_store or CompanionCaptureStore()
         self.opportunity_store = opportunity_store or OpportunityStore(
             base / "sotuhire-opportunities.json"
         )
         self.memory = memory or CareerMemory()
-        self.tracker = tracker or JobTracker(LocalStore(base / "sotuhire-history.json"))
+        self.tracker = tracker or JobTracker(base)
         self.context_path = (
             Path(context_path)
             if context_path is not None
@@ -244,11 +276,7 @@ class LocalCompanionService:
         )
 
     def save_active_context(self, context: CompanionAnalysisContext) -> Path:
-        self.context_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.context_path.with_suffix(".tmp")
-        temporary.write_text(context.model_dump_json(), encoding="utf-8")
-        temporary.replace(self.context_path)
-        return self.context_path
+        return atomic_write_json(self.context_path, context.model_dump(mode="json"))
 
     def capture_job(self, payload: BrowserCapturePayload) -> CompanionResponse:
         clean = sanitize_capture(payload)
@@ -257,10 +285,11 @@ class LocalCompanionService:
             clean.company,
             clean.url,
         )
+        records = self.capture_store.list()
         current = next(
             (
                 record
-                for record in self.capture_store.list()
+                for record in records
                 if same_opportunity(
                     left_title=record.capture.job_title or record.capture.page_title,
                     left_company=record.capture.company,
@@ -274,6 +303,11 @@ class LocalCompanionService:
         )
         if current is not None:
             capture_id = current.id
+        elif any(record.id == capture_id for record in records):
+            # Several vacancies read from one list page share its address.
+            capture_id = opportunity_identity_hash(
+                f"{clean.job_title or clean.page_title} {clean.url}", clean.company
+            )
         text = clean.description or clean.visible_text
         snapshot = self.snapshots.create_job(
             JobSnapshot(
@@ -354,7 +388,7 @@ class LocalCompanionService:
             tags=["browser_assisted_capture", clean.domain],
         )
         return CompanionResponse(
-            message="Vaga capturada localmente.",
+            message="Vaga salva no SotuHire.",
             capture_id=record.id,
             snapshot_id=snapshot.snapshot_id,
             artifact_status="stale" if previous_artifacts_stale else "current",
@@ -426,7 +460,7 @@ class LocalCompanionService:
             )
         )
         return CompanionResponse(
-            message="Edital/concurso capturado localmente para revisao.",
+            message="Edital salvo para você revisar.",
             capture_id=record.id,
             snapshot_id=snapshot.snapshot_id,
         )
@@ -437,21 +471,35 @@ class LocalCompanionService:
         career_context = CareerContextEngine().build(
             CareerContextPurpose.EXTENSION,
             query=record.capture.description or record.capture.visible_text,
-            max_evidence=8,
+            max_evidence=40,
         )
-        safe_profile_text = format_context_for_prompt(
-            career_context,
-            include_sensitive=False,
-            confirmed_only=True,
+        # Facts only: a goal or a restriction names technologies without proving them.
+        confirmed_facts = "\n".join(
+            f"- {item.title}: {item.excerpt}"
+            for item in context_to_memory_evidence(career_context, max_items=40)
+            if item.confirmed_by_user
         )
-        resume_text = context.resume_text or safe_profile_text
+        resume_text = context.resume_text or confirmed_facts
         job_text = record.capture.description or record.capture.visible_text
-        evidence = self.memory.retriever.retrieve(job_text, top_k=6)
+        evidence = [
+            item
+            for item in self.memory.retriever.retrieve(job_text, top_k=6)
+            if proves_the_person(item)
+        ]
+        if not resume_text.strip() and not evidence:
+            # Nothing about the person yet: a score would only describe the vacancy.
+            return CompanionResponse(
+                message="Vaga salva. Preencha o seu Perfil no SotuHire para comparar.",
+                capture_id=record.id,
+                snapshot_id=record.snapshot_id,
+            )
         result = analyze_structured(
             resume_text,
             job_text,
             UserPreferences.model_validate(context.preferences),
-            provider=get_provider(context.provider if request.use_ai else "local"),
+            # By rules, always: the AI choices saved in Settings are applied by the app itself, and
+            # the provider named in an old context file is not the person's current permission.
+            provider=get_provider("local"),
             memory_evidence=evidence,
         )
         job = parse_job_description(job_text)
@@ -483,7 +531,7 @@ class LocalCompanionService:
                 analysis_type="extension_match",
                 job_snapshot_id=record.snapshot_id,
                 resume_snapshot_id=resume_snapshot_id,
-                provider_requested=context.provider if request.use_ai else "local",
+                provider_requested="local",
                 provider_used=result.provider,
                 model_requested=getattr(result, "model", "local"),
                 model_used=getattr(result, "model", "local"),
@@ -505,7 +553,7 @@ class LocalCompanionService:
             )
         )
         return CompanionResponse(
-            message="Vaga analisada localmente.",
+            message="Vaga comparada com o seu Perfil.",
             capture_id=record.id,
             match_score=result.analysis.match_score,
             ats_score=result.analysis.ats_score,
@@ -533,7 +581,6 @@ class LocalCompanionService:
             analysis,
             job_title=record.capture.job_title or record.capture.page_title,
             company=record.capture.company,
-            notes=f"Capturada pela extensão: {record.capture.url}",
             privacy_acknowledged=True,
             source_url=record.capture.url,
             collection_method=record.capture.collection_method,
@@ -543,6 +590,7 @@ class LocalCompanionService:
             job_text=record.capture.description or record.capture.visible_text,
             resume_text=self._load_context().resume_text,
             source_capture_id=record.id,
+            existing_job_snapshot_id=record.snapshot_id,
             trace={
                 "provider_requested": str(summary.get("provider", "local")),
                 "provider_used": str(summary.get("provider", "local")),
@@ -553,10 +601,10 @@ class LocalCompanionService:
             record.model_copy(update={"status": "tracked", "tracker_id": tracked.id})
         )
         return CompanionResponse(
-            message="Vaga enviada ao tracker.",
+            message="Vaga no Tracker.",
             capture_id=record.id,
-            match_score=analysis.match_score,
-            ats_score=analysis.ats_score,
+            match_score=analysis_response.match_score,
+            ats_score=analysis_response.ats_score,
             recommendation=analysis.recommendation,
             provider=str(summary.get("provider", "local")),
             tracker_id=tracked.id,
@@ -599,30 +647,57 @@ class LocalCompanionService:
             tracker_id=tracker_ids[-1],
         )
 
+    def preview_project(self, payload: ProjectAnalysisPayload) -> ProjectCompanionResponse:
+        """Analyze a public page without keeping anything: looking is not saving."""
+        report = self._project_report(payload)
+        if payload.analysis_result.get("use_ai") is True and self.app_bridge is not None:
+            report = self.app_bridge.refine_project(payload, report)
+        return ProjectCompanionResponse(
+            message="Projeto analisado. Nada foi salvo.",
+            report=report,
+            saved_to_memory=False,
+        )
+
     def analyze_project_capture(
         self, payload: ProjectAnalysisPayload, *, save_to_memory: bool = True
     ) -> ProjectCompanionResponse:
-        """Analyze and optionally persist a public GitHub/project/portfolio capture."""
-        report = self._analyze_project_or_repository(payload)
+        """Analyze and optionally persist a public GitHub/project/portfolio capture.
+
+        Saving never calls an AI provider: it keeps the report the person has already read, when
+        there is one, and the reading by rules otherwise.
+        """
+        report = self._project_report(payload)
         extension_report = payload.analysis_result.get("extension_ai_report")
         if isinstance(extension_report, dict):
             report = _merge_extension_ai_report(report, extension_report)
-        elif payload.analysis_result.get("use_ai") is True:
-            report = enhance_project_report(payload, report)
         self.project_store.save(ProjectAnalysisRecord(payload=payload, report=report))
         if save_to_memory:
             self.memory.remember_project_analysis(report)
         return ProjectCompanionResponse(
-            message="Projeto analisado e salvo no SotuHire.",
+            message="Projeto salvo no SotuHire.",
             report=report,
             saved_to_memory=save_to_memory,
         )
 
-    def _analyze_project_or_repository(
-        self,
-        payload: ProjectAnalysisPayload,
-    ) -> ProjectAnalysisReport:
-        """Use GitHub Analyzer 2 when requested, preserving the legacy fallback."""
+    def analyze_repository(
+        self, request: CompanionRepositoryRequest
+    ) -> CompanionRepositoryResponse:
+        """Analyze with the provider and permissions saved in SotuHire; saves only the AI trace."""
+        return CompanionRepositoryResponse(result=self._bridge().analyze_repository(request))
+
+    def save_ai_feedback(self, request: CompanionFeedbackRequest) -> CompanionFeedbackResponse:
+        return CompanionFeedbackResponse(feedback_id=self._bridge().save_feedback(request))
+
+    def _bridge(self) -> AppBridge:
+        if self.app_bridge is None:
+            raise CompanionUnavailableError(
+                "Este Companion foi iniciado sem os serviços do SotuHire. "
+                "Inicie-o com python -m modules.local_api.server."
+            )
+        return self.app_bridge
+
+    def _project_report(self, payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
+        """The reading by rules: from GitHub's public API when it answers, else from the page."""
         use_github_api = payload.analysis_result.get("use_github_api") is True
         if payload.page_type == "github_repo" and use_github_api:
             try:
@@ -686,7 +761,10 @@ AUTHENTICATED_ROUTES: dict[str, _Route] = {
     "/capture/portfolio": _PROJECT_ROUTE,
     "/capture/project": _PROJECT_ROUTE,
     "/capture/repo-analysis": _PROJECT_ROUTE,
+    "/capture/project-preview": _Route("POST", "preview_project", ProjectAnalysisPayload),
     "/capture/commit-analysis": _PROJECT_ROUTE,
+    "/github/repo/analyze": _Route("POST", "analyze_repository", CompanionRepositoryRequest),
+    "/ai/feedback": _Route("POST", "save_ai_feedback", CompanionFeedbackRequest),
 }
 
 
@@ -737,10 +815,7 @@ class LocalCompanionApp:
         try:
             if path in PUBLIC_PATHS:
                 return self._handle_public(method, path, body=body, origin=origin)
-            authenticated = self.auth.authenticate_installation(token) or (
-                bool(origin) and self.auth.authenticate_session(token, origin=origin)
-            )
-            if not authenticated:
+            if not self.is_authenticated(token, origin):
                 return 401, {"ok": False, "message": "Pareamento local obrigatório."}
             route = AUTHENTICATED_ROUTES.get(path)
             if route is None:
@@ -765,10 +840,31 @@ class LocalCompanionApp:
             return exc.status_code, {"ok": False, "message": str(exc)}
         except PairingError as exc:
             return 401, {"ok": False, "message": str(exc)}
-        except (ValidationError, ValueError) as exc:
+        except CompanionUnavailableError as exc:
+            return 502, {"ok": False, "message": str(exc)}
+        except JsonStoreError:
+            return 503, {
+                "ok": False,
+                "message": "Os dados locais estão ocupados ou precisam de recuperação. Nada foi "
+                "gravado; tente de novo ou abra Privacidade no SotuHire.",
+            }
+        except ValidationError as exc:
+            # Pydantic answers in English and quotes what it was given; the person needs neither.
+            fields = {str(error["loc"][-1]) for error in exc.errors() if error["loc"]}
+            return 422, {
+                "ok": False,
+                "message": "A página trouxe dados que o SotuHire não aceita "
+                f"({', '.join(sorted(fields))}). Nada foi salvo.",
+            }
+        except ValueError as exc:
             return 422, {"ok": False, "message": str(exc)}
         except KeyError as exc:
             return 404, {"ok": False, "message": str(exc)}
+
+    def is_authenticated(self, token: str, origin: str) -> bool:
+        return self.auth.authenticate_installation(token) or (
+            bool(origin) and self.auth.authenticate_session(token, origin=origin)
+        )
 
     def _handle_public(
         self, method: str, path: str, *, body: bytes, origin: str
@@ -861,7 +957,7 @@ def _merge_extension_ai_report(
 ) -> ProjectAnalysisReport:
     """Keep deterministic scores while consuming reviewed qualitative extension output."""
     provider = str(external.get("provider_used", "")).strip().lower()
-    if provider not in {"gemini", "openai", "local-browser", "local"}:
+    if provider not in {"gemini", "openai", "anthropic", "local-browser", "local"}:
         provider = "local"
 
     def strings(key: str) -> list[str]:

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 from modules.memory import CareerMemoryQuery, MemoryRetriever
 from modules.memory.schemas import CareerEvidence
 from modules.profile import ProfileContext, ProfileContextItem, ProfileContextOrchestrator
@@ -52,7 +53,7 @@ class CareerContextEngine:
         warnings: list[str] = []
         privacy_notes = [
             "Contexto local-first; revise antes de compartilhar com providers externos.",
-            "Dados sensiveis devem permanecer locais sem permissao explicita.",
+            "Dados sensíveis devem permanecer locais sem permissão explícita.",
         ]
         profile_context = self._profile_context(
             resolved_purpose,
@@ -76,10 +77,10 @@ class CareerContextEngine:
         evidence = _dedupe_evidence([*profile_evidence, *memory_evidence])
         evidence = sorted(evidence, key=_evidence_sort_key, reverse=True)[:max_evidence]
         if not evidence:
-            warnings.append("Nenhuma evidencia local foi encontrada; use revisao manual.")
+            warnings.append("Nenhuma evidência local foi encontrada; use revisão manual.")
         if any(item.sensitive for item in evidence):
             privacy_notes.append(
-                "Ha evidencias sensiveis; nao envie a provider externo sem revisar."
+                "Há evidências sensíveis; não envie a provider externo sem revisar."
             )
         if evidence_scope is not None and evidence_scope.purpose != resolved_purpose:
             raise ValueError("EvidenceScope pertence a outro propósito.")
@@ -95,17 +96,17 @@ class CareerContextEngine:
         return CareerContext(
             purpose=resolved_purpose,
             profile_summary=_profile_summary(profile_context),
-            goals=_unique(profile_context.career_goals),
+            goals=unique_texts(profile_context.career_goals),
             domains=_domains(profile_context),
             seniority=_seniority(profile_context),
-            locations=_unique(profile_context.locations),
+            locations=unique_texts(profile_context.locations),
             work_models=_work_models(profile_context),
             contract_types=_contract_types(profile_context),
-            constraints=_unique(profile_context.constraints),
+            constraints=unique_texts(profile_context.constraints),
             evidence=evidence,
             evidence_scope=resolved_scope,
-            warnings=_unique(warnings),
-            privacy_notes=_unique(privacy_notes),
+            warnings=unique_texts(warnings),
+            privacy_notes=unique_texts(privacy_notes),
         )
 
     def _profile_context(
@@ -121,7 +122,7 @@ class CareerContextEngine:
                 override=profile_context_override,
             )
         except Exception:
-            warnings.append("Perfil local indisponivel; contexto foi montado sem perfil salvo.")
+            warnings.append("Perfil local indisponível; contexto foi montado sem perfil salvo.")
             return ProfileContext()
 
     def _memory_evidence(
@@ -356,7 +357,7 @@ def _domains(context: ProfileContext) -> list[str]:
     values = []
     values.extend(_metadata_values(context, "domain"))
     values.extend(context.preferences)
-    return _unique(values)
+    return unique_texts(values)
 
 
 def _seniority(context: ProfileContext) -> list[str]:
@@ -438,36 +439,12 @@ def _profile_score(item: ProfileContextItem) -> float:
     return round(min(1.0, base), 2)
 
 
+# Whole words: "rg" inside "energia", "cargo" and "organização" hid ordinary experience.
+_SENSITIVE = re.compile(
+    r"\b(?:cpf|rg|cnpj|telefones?|phones?|enderecos?|address(?:es)?|salarios?|salary|salaries"
+    r"|doencas?|diagnosticos?|deficiencias?|pcd|tokens?|cookies?|sessions?)\b"
+)
+
+
 def _is_sensitive(*parts: str) -> bool:
-    text = normalize_text(" ".join(parts))
-    markers = {
-        "cpf",
-        "rg",
-        "cnpj",
-        "telefone",
-        "phone",
-        "endereco",
-        "address",
-        "salario",
-        "salary",
-        "doenca",
-        "diagnostico",
-        "deficiencia",
-        "pcd",
-        "token",
-        "cookie",
-        "session",
-    }
-    return any(marker in text for marker in markers)
-
-
-def _unique(items: Iterable[str]) -> list[str]:
-    result: list[str] = []
-    seen: set[str] = set()
-    for item in items:
-        cleaned = str(item).strip()
-        key = normalize_text(cleaned)
-        if cleaned and key and key not in seen:
-            seen.add(key)
-            result.append(cleaned)
-    return result
+    return bool(_SENSITIVE.search(normalize_text(" ".join(parts))))

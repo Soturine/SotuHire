@@ -5,15 +5,17 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast, get_args
 from uuid import uuid4
 
 from modules.ai.claim_validation import unsupported_credential_claims
 from modules.application_lab.analysis_pipeline import (
     build_local_analysis_products,
+    chosen_refs,
     match_result_to_job_analysis,
 )
 from modules.application_lab.export import resume_plain_text
+from modules.application_lab.kit_texts import text_language, write_kit
 from modules.application_lab.models import (
     ActionPlanItem,
     ApplicationActionPlan,
@@ -26,27 +28,41 @@ from modules.application_lab.models import (
     ApplicationSuggestion,
     KitItemStatus,
     MasterResume,
+    ResumeSection,
     ResumeVariant,
     ResumeVariantChange,
     SuggestionStatus,
     utc_now,
 )
+from modules.application_lab.profile_projection import (
+    add_fact,
+    fact_text,
+    profile_updates,
+    projectable_items,
+    section_title,
+)
 from modules.application_lab.repository import ApplicationLabRepository
+from modules.ats.report import AdherenceReport
 from modules.context import CareerContextEngine, CareerContextPurpose
+from modules.core.collection_method import CollectionMethod
 from modules.core.dependency_graph import fingerprint_dependencies
 from modules.evidence import EvidenceReviewStatus
+from modules.matching.statement_evidence import assess_statement
 from modules.professional_assets import (
     AssetStatus,
     AssetType,
     ProfessionalAsset,
     ProfessionalAssetRepository,
 )
+from modules.profile import UniversalCareerProfileService
 from modules.storage.applications import ApplicationRecord, ApplicationRepository
-from modules.storage.local_store import LocalStore
 from modules.storage.models import StoredAnalysis
 from modules.storage.snapshots import AnalysisSnapshot, JobSnapshot, ResumeSnapshot, SnapshotStore
-from modules.tracker.job_tracker import JobTracker
+from modules.tracker.job_tracker import JobTracker, attach_preparation
 from modules.tracker.status import JobStatus
+
+# prefix of the evidence reference of a fact that lives in the Profile
+PROFILE_ITEM = "profile-item:"
 
 ReviewAction = Literal["accepted", "edited", "rejected", "pending"]
 
@@ -66,10 +82,9 @@ class ApplicationLabService:
         self.database_path = self.repository.database_path
         self.snapshots = SnapshotStore(self.database_path)
         self.context_engine = context_engine or CareerContextEngine()
-        self.tracker = tracker or JobTracker(
-            LocalStore(self.database_path.parent / "sotuhire-history.json")
-        )
+        self.tracker = tracker or JobTracker(self.database_path.parent)
         self.applications = ApplicationRepository(self.database_path)
+        self.profiles = UniversalCareerProfileService()
 
     def create_session(self, session: ApplicationLabSession) -> ApplicationLabSession:
         """Create a draft session after validating any supplied relational links."""
@@ -163,6 +178,7 @@ class ApplicationLabService:
                 update={"status": ApplicationLabStatus.ANALYZING, "updated_at": utc_now()}
             )
         )
+        chosen = chosen_refs(session, master)
         try:
             context = self.context_engine.build(
                 CareerContextPurpose.MATCH,
@@ -172,9 +188,10 @@ class ApplicationLabService:
                 include_sources=False,
                 include_extension=False,
                 include_github=False,
-                max_evidence=20,
-                selected_evidence_ids=[] if session.selected_context_refs else None,
-                selected_source_refs=session.selected_context_refs,
+                # every confirmed fact is compared: a cut would report some of them as missing
+                max_evidence=2000,
+                selected_evidence_ids=[] if chosen else None,
+                selected_source_refs=chosen,
             )
             products = build_local_analysis_products(session, master, job, context)
             scope = products.scope
@@ -293,7 +310,17 @@ class ApplicationLabService:
             )
             self.repository.save_analysis_bundle(bundle)
             self.repository.save_report(report)
-            suggestions = self._suggestions(session, master, report)
+            # What the person already decided is not asked again by the next analysis.
+            decided = {
+                (item.suggestion_type, item.section, item.after or item.reason)
+                for item in self.repository.list_suggestions(session_id)
+                if item.status is not SuggestionStatus.PENDING
+            }
+            suggestions = [
+                item
+                for item in self._suggestions(session, master, products.adherence)
+                if (item.suggestion_type, item.section, item.after or item.reason) not in decided
+            ]
             self.repository.replace_pending_suggestions(session_id, suggestions)
             refreshed = self._session(session_id)
             completed = refreshed.model_copy(
@@ -354,7 +381,13 @@ class ApplicationLabService:
             # evidence_used is the session's evidence scope, not proof of each sentence: a
             # registration or degree the model wrote must already be in the confirmed resume.
             unsupported = unsupported_credential_claims(
-                selected_text, [item.before, *self._confirmed_resume_texts(session)]
+                selected_text,
+                [
+                    item.before,
+                    # copied from a fact the person already confirmed in the Profile
+                    item.after if item.suggestion_type == "profile_fact" else "",
+                    *self._confirmed_resume_texts(session),
+                ],
             )
             if unsupported:
                 raise ValueError(
@@ -378,6 +411,8 @@ class ApplicationLabService:
         master = self._master(session.master_resume_id)
         job = self._job(session.job_snapshot_id)
         sections = deepcopy(master.sections)
+        if master.summary.strip():
+            sections.insert(0, _summary_section(master))
         changes: list[ResumeVariantChange] = []
         warnings: list[str] = []
         for suggestion in self.repository.list_suggestions(session_id):
@@ -391,7 +426,10 @@ class ApplicationLabService:
             if not after:
                 warnings.append(f"Sugestão {suggestion.suggestion_id} não contém texto aplicável.")
                 continue
-            applied = _replace_in_sections(sections, suggestion.before, after)
+            if suggestion.suggestion_type == "profile_fact":
+                applied = self._add_profile_fact(sections, suggestion, after)
+            else:
+                applied = _replace_in_sections(sections, suggestion.before, after)
             if not applied:
                 warnings.append(
                     f"Sugestão {suggestion.suggestion_id} preservada no diff, mas o texto-base mudou."
@@ -416,7 +454,9 @@ class ApplicationLabService:
             resume_variant_id=session.resume_variant_id or uuid4().hex,
             master_resume_id=master.master_resume_id,
             job_snapshot_id=job.snapshot_id,
-            title=title.strip() or f"{master.title} — {job.title or 'vaga'}",
+            title=title.strip()
+            or " — ".join(value for value in (job.title, job.organization) if value)
+            or master.title,
             target_role=job.title,
             sections=sections,
             source_profile_item_ids=master.source_profile_item_ids,
@@ -436,6 +476,56 @@ class ApplicationLabService:
         )
         return saved
 
+    def _add_profile_fact(
+        self, sections: list[ResumeSection], suggestion: ApplicationSuggestion, text: str
+    ) -> bool:
+        wanted = {
+            str(ref).removeprefix(PROFILE_ITEM)
+            for ref in suggestion.evidence_used
+            if str(ref).startswith(PROFILE_ITEM)
+        }
+        fact = next(
+            (
+                item
+                for item in projectable_items(self.profiles.get_profile())
+                if item.item_id in wanted
+            ),
+            None,
+        )
+        if fact is None:  # removed or no longer confirmed since the analysis
+            return False
+        add_fact(sections, fact, text)
+        return True
+
+    def _scoped_sections(
+        self, bundle: ApplicationAnalysisBundle, variant: ResumeVariant | None
+    ) -> list[ResumeSection]:
+        """The facts this session may speak from, with what the variant added to them."""
+        match = self.snapshots.get_analysis(bundle.match_snapshot_id)
+        resume = self.snapshots.get_resume(match.resume_snapshot_id) if match else None
+        scoped = [
+            ResumeSection.model_validate(item)
+            for item in (resume.structured_sections.get("sections", []) if resume else [])
+        ]
+        if variant is None:
+            return scoped
+        allowed = {entry.entry_id for section in scoped for entry in section.entries}
+        master = self.repository.get_master_resume(variant.master_resume_id)
+        known = {
+            entry.entry_id
+            for section in (master.sections if master else [])
+            for entry in section.entries
+        }
+        sections = deepcopy(variant.sections)
+        for section in sections:
+            section.entries = [
+                entry
+                for entry in section.entries
+                if entry.confirmed_by_user
+                and (entry.entry_id in allowed or entry.entry_id not in known)
+            ]
+        return sections
+
     def create_kit(self, session_id: str) -> tuple[ApplicationKit, AnalysisSnapshot]:
         """Build an evidence-linked draft kit; every item still requires review."""
         session = self._session(session_id)
@@ -453,76 +543,27 @@ class ApplicationLabService:
         selected_ids = list(bundle.evidence_scope.get("selected_evidence_ids", []))
         evidence: list[str | dict[str, Any]] = list(dict.fromkeys([*selected_refs, *selected_ids]))
         job_evidence: list[str | dict[str, Any]] = list(job.source_refs)
-        safe_summary = bundle.tailor_result.professional_summary.strip()
-        project_highlight = next(
-            (item for item in bundle.tailor_result.improved_bullets if item.strip()), ""
+        drafts = write_kit(
+            self._scoped_sections(bundle, variant),
+            bundle.ats_result.report.adherence if bundle.ats_result.report else None,
+            title=job.title,
+            organization=job.organization,
+            job_text=job.description or job.raw_text,
         )
-        evidence_warning = [] if evidence else ["Sem evidência confirmada selecionada."]
         items = [
             ApplicationKitItem(
-                type="headline",
-                content=job.title,
-                evidence_used=job_evidence,
-                warnings=["Headline baseada somente no título da oportunidade; revise."],
-            ),
-            ApplicationKitItem(
-                type="professional_summary",
-                content=safe_summary,
-                evidence_used=evidence,
-                warnings=evidence_warning,
-            ),
-            ApplicationKitItem(
-                type="about_section",
-                content=safe_summary,
-                evidence_used=evidence,
-                warnings=evidence_warning,
-            ),
-            ApplicationKitItem(
-                type="recruiter_message",
-                content=(
-                    f"Olá, tenho interesse na oportunidade {job.title}. {safe_summary}".strip()
-                    if safe_summary
-                    else ""
+                type=draft.type,
+                content=draft.content,
+                evidence_used=(
+                    job_evidence
+                    if draft.type == "manual_checklist"
+                    else [*job_evidence, *evidence]
+                    if draft.content
+                    else []
                 ),
-                evidence_used=[*job_evidence, *evidence],
-                warnings=evidence_warning,
-            ),
-            ApplicationKitItem(
-                type="cover_letter",
-                content=(
-                    f"Tenho interesse em {job.title} na {job.organization}. {safe_summary}".strip()
-                    if safe_summary
-                    else ""
-                ),
-                evidence_used=[*job_evidence, *evidence],
-                warnings=evidence_warning,
-            ),
-            ApplicationKitItem(
-                type="why_this_role",
-                content=(
-                    f"A oportunidade busca {job.title}; a evidência selecionada registra: "
-                    f"{safe_summary}"
-                    if safe_summary
-                    else ""
-                ),
-                evidence_used=[*job_evidence, *evidence],
-                warnings=evidence_warning,
-            ),
-            ApplicationKitItem(
-                type="project_highlight",
-                content=project_highlight,
-                evidence_used=evidence,
-                warnings=evidence_warning,
-            ),
-            ApplicationKitItem(
-                type="manual_checklist",
-                content=(
-                    "Revisar fatos; confirmar anexos; conferir destinatário; "
-                    "registrar envio manual no Tracker."
-                ),
-                evidence_used=job_evidence,
-                warnings=["Checklist não executa nem envia a candidatura."],
-            ),
+                warnings=draft.warnings,
+            )
+            for draft in drafts
         ]
         existing = (
             self.repository.get_kit(session.application_kit_id)
@@ -550,8 +591,8 @@ class ApplicationLabService:
                 analysis_type="application_kit",
                 job_snapshot_id=job.snapshot_id,
                 resume_snapshot_id=resume_snapshot.snapshot_id,
-                prompt_id="application_kit_local_v1",
-                prompt_version="1.0.0",
+                prompt_id="application_kit_local_v2",
+                prompt_version="2.0.0",
                 result=saved.model_dump(mode="json"),
                 evidence_used=[item for entry in saved.items for item in entry.evidence_used],
                 source_refs=list(dict.fromkeys([*master.source_refs, *job.source_refs])),
@@ -610,7 +651,7 @@ class ApplicationLabService:
                 ProfessionalAsset(
                     asset_id=f"{kit.application_kit_id}:{item.type}",
                     asset_type=asset_type,
-                    title=f"{item.type.replace('_', ' ').title()} — {job.title}",
+                    title=" — ".join(value for value in (job.title, job.organization) if value),
                     status=AssetStatus.REVIEW,
                     content=item.content,
                     structured_content={"kit_item_id": item.item_id, "item_type": item.type},
@@ -707,7 +748,6 @@ class ApplicationLabService:
                     + timedelta(days=max(1, round(period_days * (index + 1) / max(1, len(gaps))))),
                     related_gap=gap,
                     related_evidence=report.evidence_used,
-                    estimated_effort="30–60 min",
                 )
                 for index, gap in enumerate(gaps[:8])
             ],
@@ -763,19 +803,41 @@ class ApplicationLabService:
             application_lab_session=session_id,
             action_type="save_to_tracker",
         )
+        # A new analysis, kit or plan is something new to save, not the same request again.
+        content = fingerprint_dependencies(
+            operation=operation.digest,
+            analysis=bundle.dependency_hash,
+            bundle=bundle.bundle_id,
+            variant=session.resume_variant_id,
+            kit=session.application_kit_id,
+            kit_snapshot=_kit_snapshot_id(session.analysis_run_ids, self.snapshots),
+            plan=session.action_plan_id,
+        )
         now = utc_now()
+        # the vacancy may already have a card (saved by the extension, or applied to by hand)
+        saved_before = (
+            self.tracker.get(session.tracker_application_id)
+            if session.tracker_application_id
+            else None
+        )
+        card = saved_before or self.tracker.find_same(job.title, job.organization, job.source_url)
         stored = StoredAnalysis(
-            id=f"application-{operation.digest[:28]}",
+            id=card.id if card else f"application-{operation.digest[:28]}",
             job_title=job.title,
             company=job.organization,
             modality=job.location,
             status=(JobStatus.GOOD_FIT if analysis.should_apply() else JobStatus.ANALYZED),
             analysis=analysis,
-            notes="Criado pelo Application Lab; revisar antes de qualquer candidatura.",
             privacy_acknowledged=True,
             source_url=job.source_url,
             source_urls=list(job.source_refs),
-            collection_method="browser_assisted_capture" if source_capture_id else "manual_url",
+            collection_method=(
+                cast(CollectionMethod, job.source_kind)
+                if job.source_kind in get_args(CollectionMethod)
+                else "browser_assisted_capture"
+                if source_capture_id
+                else "manual_url"
+            ),
             requirements=requirements,
             source_capture_id=source_capture_id,
             job_snapshot_id=job.snapshot_id,
@@ -841,7 +903,8 @@ class ApplicationLabService:
                 updated_at=now,
             ),
             session_id=session_id,
-            idempotency_key=operation.digest,
+            idempotency_key=content.digest,
+            onto=attach_preparation,
         )
         return application.id
 
@@ -875,7 +938,7 @@ class ApplicationLabService:
         self,
         session: ApplicationLabSession,
         master: MasterResume,
-        report: ApplicationReadinessReport,
+        adherence: AdherenceReport,
     ) -> list[ApplicationSuggestion]:
         existing = self.repository.list_suggestions(session.session_id)
         protected = [
@@ -883,47 +946,7 @@ class ApplicationLabService:
             for item in existing
             if item.status in {SuggestionStatus.ACCEPTED, SuggestionStatus.EDITED}
         ]
-        allowed_refs = set(session.selected_context_refs)
-        generated: list[ApplicationSuggestion] = []
-        for section in master.sections:
-            for entry in section.entries:
-                refs = entry.source_refs
-                if not entry.enabled or not entry.confirmed_by_user or not refs:
-                    continue
-                if allowed_refs and not allowed_refs.intersection(refs):
-                    continue
-                if (
-                    entry.title
-                    and entry.content
-                    and entry.title.casefold() not in entry.content.casefold()
-                ):
-                    suggestion_evidence: list[str | dict[str, Any]] = list(refs)
-                    generated.append(
-                        ApplicationSuggestion(
-                            session_id=session.session_id,
-                            suggestion_type="bullet",
-                            section=section.title,
-                            before=entry.content,
-                            after=f"{entry.title}: {entry.content}",
-                            reason="Tornar a evidência confirmada mais explícita sem acrescentar fatos.",
-                            evidence_used=suggestion_evidence,
-                            source_refs=refs,
-                        )
-                    )
-                if len(generated) >= 5:
-                    break
-            if len(generated) >= 5:
-                break
-        generated.extend(
-            ApplicationSuggestion(
-                session_id=session.session_id,
-                suggestion_type="coverage",
-                section="Prontidão",
-                reason=item,
-                warnings=["Requer texto e evidência confirmados pelo usuário."],
-            )
-            for item in report.recommended_edits[:5]
-        )
+        generated = self._requirement_suggestions(session, master, adherence)
         protected_keys = {(item.section, item.before, item.after) for item in protected}
         return [
             *protected,
@@ -933,6 +956,82 @@ class ApplicationLabService:
                 if (item.section, item.before, item.after) not in protected_keys
             ],
         ]
+
+    def _requirement_suggestions(
+        self, session: ApplicationLabSession, master: MasterResume, adherence: AdherenceReport
+    ) -> list[ApplicationSuggestion]:
+        """What the person can do about each thing the ad asks for and the resume lacks."""
+        unanswered = sorted(
+            (
+                item
+                for item in adherence.items
+                if item.status in {"in_profile", "partial", "missing"}
+            ),
+            key=lambda item: (
+                item.importance != "required",
+                ("in_profile", "partial", "missing").index(item.status),
+            ),
+        )
+        available = (
+            profile_updates(self.profiles.get_profile(), master)
+            if any(item.status == "in_profile" for item in unanswered)
+            else []
+        )
+        suggestions: list[ApplicationSuggestion] = []
+        for item in unanswered:
+            fact = next(
+                (one for one in available if _answers(fact_text(one), item.requirement)), None
+            )
+            if fact is not None and item.status == "in_profile":
+                available.remove(fact)  # one fact may answer several requirements
+                suggestions.append(
+                    ApplicationSuggestion(
+                        session_id=session.session_id,
+                        suggestion_type="profile_fact",
+                        section=section_title(fact, master.sections),
+                        after=fact_text(fact),
+                        reason=(
+                            f"A vaga pede {item.requirement}. Está confirmado no seu Perfil, mas "
+                            "não aparece no currículo."
+                        ),
+                        evidence_used=[f"{PROFILE_ITEM}{fact.item_id}"],
+                        source_refs=[fact.source_ref] if fact.source_ref else [],
+                    )
+                )
+            elif item.status == "in_profile":
+                suggestions.append(
+                    self._advice(
+                        session,
+                        f"A vaga pede {item.requirement}. Está confirmado no seu Perfil, mas não "
+                        "aparece no currículo. Escreva no Estúdio.",
+                    )
+                )
+            elif item.status == "partial":
+                suggestions.append(
+                    self._advice(
+                        session,
+                        f"A vaga pede {item.requirement} e o currículo mostra só uma parte. "
+                        "Detalhe no Perfil o que você já fez.",
+                    )
+                )
+            elif item.status == "missing":
+                suggestions.append(
+                    self._advice(
+                        session,
+                        f"A vaga pede {item.requirement} e nada confirmado no seu Perfil mostra "
+                        "isso. Se você tem, adicione ao Perfil. Se não tem, não escreva.",
+                    )
+                )
+        return suggestions[:12]
+
+    @staticmethod
+    def _advice(session: ApplicationLabSession, reason: str) -> ApplicationSuggestion:
+        return ApplicationSuggestion(
+            session_id=session.session_id,
+            suggestion_type="coverage",
+            section="Requisitos",
+            reason=reason,
+        )
 
     def _session(self, session_id: str) -> ApplicationLabSession:
         session = self.repository.get_session(session_id)
@@ -968,6 +1067,21 @@ class ApplicationLabService:
         if snapshot is None:
             raise LookupError("Snapshot da vaga não encontrado.")
         return snapshot
+
+
+def _answers(fact: str, requirement: str) -> bool:
+    lines = [fact, fact.replace("\n", ": ")]
+    return assess_statement(requirement, lines).status == "met"
+
+
+def _summary_section(master: MasterResume) -> ResumeSection:
+    """The opening text of the Master, which a resume made from it must not lose."""
+    english = text_language(master.summary) == "en"
+    return ResumeSection(
+        section_type="summary",
+        title="Summary" if english else "Resumo",
+        content=master.summary.strip(),
+    )
 
 
 def _replace_in_sections(sections: list[Any], before: str, after: str) -> bool:

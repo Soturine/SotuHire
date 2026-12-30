@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Against a real Local API (not mocks): REAL_API_BOOTSTRAP=<pairing bootstrap> with
- * `python scripts/run_api.py` running on 127.0.0.1:8787 over an empty synthetic data dir.
- * Skipped otherwise, so CI is unaffected. It drives pairing, the cockpit (Career Copilot v2,
+ * Against a real Local API (not mocks), over an empty synthetic data dir:
+ * `python scripts/run_real_api_e2e.py` starts one for each real-api spec, here and in CI.
+ * Skipped otherwise. It drives pairing, the cockpit (Career Copilot v2,
  * the layer whose requests never left the browser before CP-UX01), search and the Resume Studio
  * first use, with screenshots for the UX record when CAPTURE_UX_DIR is set.
  */
@@ -71,6 +71,29 @@ test.describe("real local API", () => {
     }
   });
 
+  // an old favorite, or a link typed by hand: the extension and the launcher use 127.0.0.1
+  test("opened at localhost, it moves to the usual address with the person's own data", async ({
+    page,
+    baseURL,
+  }) => {
+    const favorite = baseURL!.replace("127.0.0.1", "localhost");
+    await page.addInitScript(() => {
+      localStorage.setItem("sotuhire.onboarding.v1.complete", "true");
+      localStorage.setItem(
+        "sotuhire.ui-preferences.v1",
+        JSON.stringify({ locale: "pt-BR", theme: "system" }),
+      );
+    });
+    const paired = page.waitForResponse((response) => response.url().endsWith("/pairing/complete"));
+    await page.goto(`${favorite}/#sotuhire-pairing=${bootstrap}`);
+    await paired;
+    await expect(page).toHaveURL(`${baseURL}/`);
+    await page.goto("/profile");
+    await expect(page.getByRole("link", { name: /API local conectada/ }).first()).toBeVisible();
+    await expect(page.getByText("Seu perfil ainda não tem fatos")).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("profile fact → Master Resume → autosave → export → profile edit reconciled", async ({
     page,
   }) => {
@@ -105,7 +128,7 @@ test.describe("real local API", () => {
     await page.getByTestId("master-from-profile").click();
     await expect(page.getByTestId("resume-studio")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("resume-studio")).toContainText(fact);
-    await page.getByLabel("Nome da variante").fill("Variante sintética E2E");
+    await page.getByLabel("Nome deste currículo").fill("Variante sintética E2E");
     await expect(page.getByRole("status").filter({ hasText: /^Salvo/ })).toBeVisible({
       timeout: 10_000,
     });

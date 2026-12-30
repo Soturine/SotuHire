@@ -8,7 +8,6 @@ def test_extension_permissions_are_scoped_to_features():
     assert set(manifest["permissions"]) == {"activeTab", "scripting", "storage"}
     assert set(manifest["host_permissions"]) == {
         "http://127.0.0.1:8765/*",
-        "http://127.0.0.1:8787/*",
         "https://github.com/*",
         "https://api.github.com/*",
         "https://generativelanguage.googleapis.com/*",

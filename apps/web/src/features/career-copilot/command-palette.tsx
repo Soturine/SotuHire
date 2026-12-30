@@ -313,7 +313,7 @@ export function CommandPalette() {
                         </span>
                       ) : null}
                     </span>
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                       {ENTITY_LABEL[item.entity_type]
                         ? t(ENTITY_LABEL[item.entity_type])
                         : item.entity_type}
@@ -330,7 +330,7 @@ export function CommandPalette() {
               </div>
             ) : null}
           </CommandPrimitive.List>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-4 py-2 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
             <span aria-live="polite">
               {data.isError
                 ? t("search.dataError")

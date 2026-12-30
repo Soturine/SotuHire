@@ -12,6 +12,7 @@ from modules.storage.database import connect_database, default_database_path
 from modules.storage.migrations import ensure_database
 
 from .models import CareerState, ConfidenceBreakdown, EvidenceNode, NextBestAction
+from .profile_facts import load_profile, profile_nodes, unproven_skills
 from .repository import CopilotRepository
 
 
@@ -29,6 +30,7 @@ class NextBestActionEngine:
         pending: list[EvidenceNode],
         counts: dict[str, int],
         now: datetime,
+        unproven: list[EvidenceNode],
     ) -> list[NextBestAction]:
         raw: list[tuple[str, int, str, str, list[str], str, str, bool]] = []
         if counts["overdue_tasks"]:
@@ -84,16 +86,14 @@ class NextBestActionEngine:
                     False,
                 )
             )
-        skills = [node for node in confirmed if node.node_type == "skill"]
-        connected = counts["confirmed_skill_edges"]
-        if len(skills) > connected:
+        if unproven:
             raw.append(
                 (
                     "MISSING_CRITICAL_EVIDENCE",
                     78,
                     "high",
-                    "Há skills confirmadas sem relação de demonstração confirmada.",
-                    [node.node_id for node in skills[:20]],
+                    f"{len(unproven)} competência(s) sem experiência ou projeto que as mostre.",
+                    [node.node_id for node in unproven[:20]],
                     "Explicita quais experiências ou projetos realmente comprovam cada skill.",
                     "15–30 min",
                     False,
@@ -155,8 +155,14 @@ class CareerStateEngine:
     def build(self, *, profile_id: str = "", persist: bool = False) -> CareerState:
         ensure_database(self.database_path)
         now = utc_now()
-        confirmed = self.repository.list_nodes(review_status="confirmed", limit=1_000)
-        pending = self.repository.list_nodes(review_status="candidate", limit=1_000)
+        # The Profile is where the person's facts live; the table holds the other evidence.
+        profile = load_profile(self.database_path.parent)
+        facts = profile_nodes(profile)
+        table_confirmed = self.repository.list_nodes(review_status="confirmed", limit=1_000)
+        confirmed = [node for node in facts if node.review_status == "confirmed"]
+        confirmed += table_confirmed
+        pending = [node for node in facts if node.review_status == "candidate"]
+        pending += self.repository.list_nodes(review_status="candidate", limit=1_000)
         with connect_database(self.database_path) as connection:
             counts = {
                 "active_applications": self._scalar(
@@ -203,21 +209,27 @@ class CareerStateEngine:
                 """SELECT event_id,event_type,created_at FROM outcome_events
                 ORDER BY created_at DESC LIMIT 5"""
             ).fetchall()
+        unproven = unproven_skills(profile)
+        table_skills = [node for node in table_confirmed if node.node_type == "skill"]
+        if len(table_skills) > counts["confirmed_skill_edges"]:
+            unproven += table_skills
         recommendations = self.actions.candidates(
-            confirmed=confirmed, pending=pending, counts=counts, now=now
+            confirmed=confirmed, pending=pending, counts=counts, now=now, unproven=unproven
         )
+        # A sensitive fact counts, but no summary or prompt names it.
+        named = [node for node in confirmed if not node.sensitive]
         strengths = [
             node.title
-            for node in confirmed
+            for node in named
             if node.node_type in {"skill", "knowledge", "certification"}
         ][:20]
         academic = [
             node.title
-            for node in confirmed
+            for node in named
             if node.node_type
             in {"education", "research", "publication", "teaching", "extension_activity"}
         ][:20]
-        goals = [node.title for node in confirmed if node.node_type == "career_goal"][:10]
+        goals = [node.title for node in named if node.node_type == "career_goal"][:10]
         top_opportunities = [dict(row) for row in top_rows]
         recent_outcomes = [dict(row) for row in outcome_rows]
         # Every input the state exposes to the human must be part of the fingerprint, or an
@@ -238,10 +250,12 @@ class CareerStateEngine:
             profile_summary=(
                 f"{len(confirmed)} evidências confirmadas e {len(pending)} para revisar."
             ),
+            confirmed_facts=len(confirmed),
+            facts_to_review=len(pending),
             career_goals=goals,
             current_focus=[item.type for item in recommendations[:3]],
             confirmed_strengths=strengths,
-            evidence_gaps=[item.title for item in pending[:20]],
+            evidence_gaps=[item.title for item in pending if not item.sensitive][:20],
             portfolio_gaps=[
                 item.reason for item in recommendations if item.type == "PORTFOLIO_GAP"
             ],

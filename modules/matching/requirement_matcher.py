@@ -6,16 +6,26 @@ import re
 from dataclasses import dataclass
 
 from modules.ai.schemas.job_extraction import JobExtractionOutput, JobRequirement
+from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.domain_intelligence.aliases import AliasEntry, normalize_alias
+from modules.matching.claims import is_strict_code, read_claims
 from modules.matching.models import (
     CandidateEvidence,
+    EvidenceSource,
     GapSeverity,
     MatchRequirement,
+    MatchStatus,
     RequirementCategory,
     RequirementCriticality,
     RequirementImportance,
     RequirementMatch,
+)
+from modules.matching.statement_evidence import (
+    assess_statement,
+    is_qualified,
+    meaningful_words,
+    only_not_affirmed,
 )
 
 
@@ -37,7 +47,7 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "CRO", "Conselho Regional de Odontologia", "professional_license", "healthcare"
     ),
     "crf": ProfessionalCredential(
-        "CRF", "Conselho Regional de Farmacia", "professional_license", "healthcare"
+        "CRF", "Conselho Regional de Farmácia", "professional_license", "healthcare"
     ),
     "coren": ProfessionalCredential(
         "COREN", "Conselho Regional de Enfermagem", "professional_license", "nursing"
@@ -49,19 +59,19 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "healthcare",
     ),
     "crn": ProfessionalCredential(
-        "CRN", "Conselho Regional de Nutricao", "professional_license", "healthcare"
+        "CRN", "Conselho Regional de Nutrição", "professional_license", "healthcare"
     ),
     "crmv": ProfessionalCredential(
-        "CRMV", "Conselho Regional de Medicina Veterinaria", "professional_license", "healthcare"
+        "CRMV", "Conselho Regional de Medicina Veterinária", "professional_license", "healthcare"
     ),
     "crp": ProfessionalCredential(
         "CRP", "Conselho Regional de Psicologia", "professional_license", "psychology"
     ),
     "cref": ProfessionalCredential(
-        "CREF", "Conselho Regional de Educacao Fisica", "professional_license", "education"
+        "CREF", "Conselho Regional de Educação Física", "professional_license", "education"
     ),
     "crtr": ProfessionalCredential(
-        "CRTR", "Conselho Regional de Tecnicos em Radiologia", "professional_license", "healthcare"
+        "CRTR", "Conselho Regional de Técnicos em Radiologia", "professional_license", "healthcare"
     ),
     "crea": ProfessionalCredential(
         "CREA", "Conselho Regional de Engenharia e Agronomia", "professional_license", "engineering"
@@ -82,7 +92,7 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "technical_course",
     ),
     "crq": ProfessionalCredential(
-        "CRQ", "Conselho Regional de Quimica", "professional_license", "industrial"
+        "CRQ", "Conselho Regional de Química", "professional_license", "industrial"
     ),
     "oab": ProfessionalCredential(
         "OAB", "Ordem dos Advogados do Brasil", "professional_license", "business"
@@ -91,7 +101,7 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "CRC", "Conselho Regional de Contabilidade", "professional_license", "finance"
     ),
     "cra": ProfessionalCredential(
-        "CRA", "Conselho Regional de Administracao", "professional_license", "business"
+        "CRA", "Conselho Regional de Administração", "professional_license", "business"
     ),
     "corecon": ProfessionalCredential(
         "CORECON", "Conselho Regional de Economia", "professional_license", "finance"
@@ -100,13 +110,13 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "CRB", "Conselho Regional de Biblioteconomia", "professional_license", "education"
     ),
     "cress": ProfessionalCredential(
-        "CRESS", "Conselho Regional de Servico Social", "professional_license", "social_services"
+        "CRESS", "Conselho Regional de Serviço Social", "professional_license", "social_services"
     ),
     "conrerp": ProfessionalCredential(
-        "CONRERP", "Conselho Regional de Relacoes Publicas", "professional_license", "communication"
+        "CONRERP", "Conselho Regional de Relações Públicas", "professional_license", "communication"
     ),
     "creci": ProfessionalCredential(
-        "CRECI", "Conselho Regional de Corretores de Imoveis", "professional_license", "business"
+        "CRECI", "Conselho Regional de Corretores de Imóveis", "professional_license", "business"
     ),
     "crbio": ProfessionalCredential(
         "CRBio", "Conselho Regional de Biologia", "professional_license", "healthcare"
@@ -119,6 +129,13 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
     ),
 }
 
+_STATUS_RANK: dict[MatchStatus, int] = {
+    "not_applicable": 0,
+    "unknown": 0,
+    "missing": 0,
+    "partial": 1,
+    "met": 2,
+}
 REQUIRED_TERMS = {
     "obrigatorio",
     "obrigatoria",
@@ -205,9 +222,100 @@ def requirements_from_job_extraction(job: JobExtractionOutput) -> list[MatchRequ
 def match_requirements(
     requirements: list[MatchRequirement],
     evidence: list[CandidateEvidence],
+    lines: dict[EvidenceSource, list[str]] | None = None,
 ) -> list[RequirementMatch]:
-    """Match each requirement against candidate evidence."""
-    return [match_requirement(requirement, evidence) for requirement in requirements]
+    """Match each requirement against candidate evidence and, when given, its source lines."""
+    known = lines or {}
+    claimed = [
+        item
+        for item in evidence
+        if not only_not_affirmed(item.skill, known.get(item.evidence_source, []))
+    ]
+    return [
+        _match_lines(match_requirement(requirement, claimed), known) for requirement in requirements
+    ]
+
+
+def _match_lines(
+    match: RequirementMatch, lines: dict[EvidenceSource, list[str]]
+) -> RequirementMatch:
+    """Let the person's own sentences prove, qualify or deny what the known names say."""
+    requirement = match.requirement
+    if match.match_status == "met" and is_qualified(requirement.requirement_text):
+        # The name alone does not say the level, the number or the period that is asked.
+        named = match.candidate_evidence
+        lines = {**{item.evidence_source: [item.evidence_text] for item in named}, **lines}
+        strict = any(
+            is_strict_code(word) for word in meaningful_words(requirement.requirement_text)
+        )
+        match = (
+            _missing(requirement)
+            if strict
+            else _partial(
+                requirement,
+                named,
+                note="O tema aparece, mas não o nível, o número ou o tempo pedido. Confira.",
+            )
+        )
+    for source, texts in lines.items():
+        found = assess_statement(requirement.requirement_text, texts)
+        if found.status == "not_applicable":
+            return match.model_copy(
+                update={
+                    "match_status": "not_applicable",
+                    "candidate_evidence": [],
+                    "evidence_source": "none",
+                    "gap_severity": "none",
+                    "safe_action": "",
+                    "note": found.reason,
+                }
+            )
+        from_lines_only = all(item.evidence_source == source for item in match.candidate_evidence)
+        if found.denied and from_lines_only:
+            return _missing(requirement, note=found.reason)
+        better = _STATUS_RANK[found.status] > _STATUS_RANK[match.match_status]
+        if better or found.status == match.match_status == "partial":
+            proven = found.status == "met"
+            match = RequirementMatch(
+                requirement=requirement,
+                match_status=found.status,
+                candidate_evidence=[
+                    CandidateEvidence(
+                        skill=found.evidence[:160],
+                        normalized_name=requirement.normalized_name,
+                        category=requirement.category,
+                        evidence_source=source,
+                        evidence_text=found.evidence,
+                        strength="medium" if proven else "weak",
+                        confidence=0.75 if proven else 0.5,
+                    )
+                ],
+                evidence_source=source,
+                confidence=0.75 if proven else 0.5,
+                gap_severity="none"
+                if proven
+                else "medium"
+                if requirement.importance == "required"
+                else "low",
+                safe_action="Manter essa evidência visível e conectada à vaga."
+                if proven
+                else "Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
+                note=found.reason or _not_seen(requirement.requirement_text, found.missing),
+            )
+        elif found.status == match.match_status == "missing" and found.reason and not match.note:
+            match = match.model_copy(update={"note": found.reason})
+        elif found.status == "unknown" and match.match_status == "missing":
+            match = match.model_copy(
+                update={"match_status": "unknown", "gap_severity": "none", "note": found.reason}
+            )
+    return match
+
+
+def _not_seen(statement: str, words: tuple[str, ...]) -> str:
+    """Name the absent words as the ad wrote them, accents included."""
+    parts = re.findall(r"[A-Za-z]{2,8}[ -]\d+|\S+", statement)
+    written = [word.strip(".,;:()") for word in parts if set(meaningful_words(word)) & set(words)]
+    return f"Não encontrei: {', '.join(written or words)}." if words else ""
 
 
 def match_requirement(
@@ -230,15 +338,7 @@ def match_requirement(
 
     partial = [_evidence for _evidence in evidence if _partial_matches(requirement, _evidence)]
     if partial:
-        return RequirementMatch(
-            requirement=requirement,
-            match_status="partial",
-            candidate_evidence=partial,
-            evidence_source=partial[0].evidence_source,
-            confidence=max(0.35, min(0.75, max(item.confidence for item in partial))),
-            gap_severity="medium" if requirement.importance == "required" else "low",
-            safe_action="Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
-        )
+        return _partial(requirement, partial)
 
     if requirement.confidence < 0.55 or requirement.importance == "unclear":
         return RequirementMatch(
@@ -250,6 +350,25 @@ def match_requirement(
             gap_severity="none",
             safe_action="Confirmar o requisito e buscar evidência antes de concluir o fit.",
         )
+    return _missing(requirement)
+
+
+def _partial(
+    requirement: MatchRequirement, evidence: list[CandidateEvidence], *, note: str = ""
+) -> RequirementMatch:
+    return RequirementMatch(
+        requirement=requirement,
+        match_status="partial",
+        candidate_evidence=evidence,
+        evidence_source=evidence[0].evidence_source,
+        confidence=max(0.35, min(0.75, max(item.confidence for item in evidence))),
+        gap_severity="medium" if requirement.importance == "required" else "low",
+        safe_action="Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
+        note=note,
+    )
+
+
+def _missing(requirement: MatchRequirement, *, note: str = "") -> RequirementMatch:
     severity = _missing_gap_severity(requirement)
     return RequirementMatch(
         requirement=requirement,
@@ -259,6 +378,7 @@ def match_requirement(
         confidence=max(0.2, requirement.confidence),
         gap_severity=severity,
         safe_action=_missing_safe_action(requirement, severity),
+        note=note,
     )
 
 
@@ -271,6 +391,9 @@ def evidence_from_text(
 ) -> list[CandidateEvidence]:
     """Create candidate evidence from plain text and known aliases."""
     evidence: list[CandidateEvidence] = []
+    claims = [read_claims(line) for line in text.splitlines() if line.strip()]
+    if any(item.standing != "affirmed" for claim in claims for item in claim.segments):
+        text = " , ".join(claim.affirmed for claim in claims if claim.affirmed)
     for credential in detect_professional_credentials(text):
         evidence.append(
             CandidateEvidence(
@@ -395,9 +518,7 @@ def _matches(requirement: MatchRequirement, evidence: CandidateEvidence) -> bool
 def _partial_matches(requirement: MatchRequirement, evidence: CandidateEvidence) -> bool:
     req = requirement.normalized_name.casefold().replace("_", " ")
     ev = evidence.normalized_name.casefold().replace("_", " ")
-    return bool(
-        req and ev and (req in ev or ev in req) and requirement.category == evidence.category
-    )
+    return requirement.category == evidence.category and terms_overlap(req, ev)
 
 
 def _missing_gap_severity(requirement: MatchRequirement) -> GapSeverity:

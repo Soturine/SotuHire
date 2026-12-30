@@ -230,6 +230,7 @@ export interface ProfileItem {
   source_ref?: string | null;
   confidence: ProfileConfidence;
   confirmed_by_user: boolean;
+  review_status?: "candidate" | "sourced" | "confirmed" | "rejected" | "stale";
   sensitive: boolean;
   created_at: string;
   updated_at: string;
@@ -579,6 +580,48 @@ export interface AtsReview extends AnalysisMeta {
   missing_without_evidence: string[];
   warnings?: string[];
   ai_insights?: string[];
+  report: AtsReport;
+}
+
+export interface StructureReport {
+  checks: Array<{
+    code: string;
+    status: "ok" | "attention" | "problem";
+    message: string;
+    action: string;
+  }>;
+  passed: number;
+  total: number;
+}
+
+export interface AdherenceItem {
+  requirement: string;
+  importance: "required" | "preferred";
+  status: "met" | "in_profile" | "partial" | "missing" | "unknown" | "not_applicable";
+  evidence: string;
+  note: string;
+}
+
+export interface AdherenceCount {
+  met: number;
+  partial: number;
+  missing: number;
+  /** met + partial + missing: the denominator shown to the person. */
+  assessed: number;
+  not_assessed: number;
+}
+
+export interface AdherenceReport {
+  source: "requirements_section" | "whole_text";
+  items: AdherenceItem[];
+  required: AdherenceCount;
+  preferred: AdherenceCount;
+}
+
+export interface AtsReport {
+  version: string;
+  structure: StructureReport | null;
+  adherence: AdherenceReport | null;
 }
 
 export interface ResumeTailor {
@@ -650,6 +693,13 @@ export interface TrackerJob {
   outcome_reason?: string;
 }
 
+/** What saving a vacancy may send besides the card: its text becomes the vacancy snapshot. */
+export interface NewTrackerJob extends Partial<TrackerJob> {
+  job_text?: string;
+  modality?: string;
+  seniority?: string;
+}
+
 export interface TrackerJobContext {
   context_summary: string;
   fit_reason: string;
@@ -700,7 +750,7 @@ export interface TrackerSources {
     saved: number;
     applied: number;
     interviews: number;
-    average_match: number;
+    average_match?: number;
     top_requirements: string[];
   }>;
 }
@@ -1666,6 +1716,7 @@ export interface ApplicationAnalysisBundle {
     provider_used: string;
   };
   ats_result: {
+    report?: AtsReport | null;
     ats_score: number;
     issues: string[];
     present_keywords: string[];
@@ -1785,6 +1836,7 @@ export interface ApplicationLabSession {
 
 export interface ApplicationLabDetail {
   session: ApplicationLabSession;
+  job?: ApplicationLabJob | null;
   analysis_bundle: ApplicationAnalysisBundle | null;
   report: ApplicationReadinessReport | null;
   suggestions: ApplicationSuggestion[];
@@ -1806,8 +1858,38 @@ export interface PaginationMeta {
   has_more: boolean;
 }
 
+export interface ApplicationLabJob {
+  job_snapshot_id: string;
+  title: string;
+  organization: string;
+  location: string;
+  source_domain: string;
+  captured_at: string;
+}
+
+export interface ComparedJob extends ApplicationLabJob {
+  source_url: string;
+  modality: "remote" | "hybrid" | "onsite" | "unknown";
+  contract: string;
+  seniority: string;
+  salary_min: number | null;
+  salary_max: number | null;
+  adherence: AdherenceReport;
+}
+
+export interface JobComparison {
+  /** Empty when only confirmed Profile facts were compared. */
+  resume_title: string;
+  jobs: ComparedJob[];
+}
+
+export interface ApplicationLabJobsResult {
+  items: ApplicationLabJob[];
+}
+
 export interface ApplicationLabSessionsResult {
   items: ApplicationLabSession[];
+  jobs?: ApplicationLabJob[];
   pagination: PaginationMeta;
 }
 
@@ -1850,9 +1932,48 @@ export interface DocumentPage {
   text: string;
 }
 
+export interface DocumentEntry {
+  content: string;
+  pages: number[];
+}
+
 export interface DocumentSection {
   title: string;
   content: string;
+  kind?: string;
+  pages?: number[];
+  entries?: DocumentEntry[];
+}
+
+export interface ReadabilityFinding {
+  code: string;
+  severity: "problem" | "attention" | "info";
+  message: string;
+  pages: number[];
+}
+
+/** What was read from a file and what was not. */
+export interface DocumentReadability {
+  parser: string;
+  pages_total: number;
+  pages_with_text: number;
+  words: number;
+  links: string[];
+  omitted: Array<{
+    page: number;
+    text: string;
+    reason: "repeated_header_or_footer" | "page_number";
+  }>;
+  findings: ReadabilityFinding[];
+}
+
+export interface ResumeFileReading {
+  file_name: string;
+  document_type: string;
+  status: string;
+  pages: DocumentPage[];
+  section_titles: string[];
+  readability: DocumentReadability;
 }
 
 export interface DocumentProvenance {
@@ -1867,7 +1988,7 @@ export interface IngestedDocument {
   document_type: "pdf" | "docx" | "html" | "txt" | "json";
   media_type: string;
   byte_size: number;
-  status: "accepted" | "needs_review";
+  status: "accepted" | "needs_review" | "rejected" | "failed";
   text_blocks: string[];
   pages: DocumentPage[];
   sections: DocumentSection[];
@@ -1875,6 +1996,7 @@ export interface IngestedDocument {
   source_hash: string;
   warnings: string[];
   provenance: DocumentProvenance[];
+  readability: DocumentReadability;
 }
 
 export interface ResumeIngestionResult {

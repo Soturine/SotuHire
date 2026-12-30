@@ -1,4 +1,35 @@
 (() => {
+  const MAX_JSON_LD_SCRIPTS = 20;
+  const MAX_JSON_LD_CHARS = 512 * 1024;
+  const MAX_JSON_LD_DEPTH = 8;
+  const MAX_JSON_LD_NODES = 5000;
+  const POSTING_FIELDS = [
+    "@context",
+    "@type",
+    "title",
+    "description",
+    "datePosted",
+    "validThrough",
+    "employmentType",
+    "hiringOrganization",
+    "jobLocation",
+    "jobLocationType",
+    "applicantLocationRequirements",
+    "baseSalary",
+    "identifier",
+    "url",
+  ];
+  // Collapses spaces but keeps line breaks: a vacancy's headings and lists depend on them.
+  const lines = (value) =>
+    String(value || "")
+      .replace(/[^\S\n]+/g, " ")
+      .replace(/ ?\n[ \n]*/g, "\n")
+      .trim();
+  // github_injected.js defines this on GitHub: its own button is never part of the page read.
+  const readPage = (read) =>
+    globalThis.SotuHireReadWithoutInjected
+      ? globalThis.SotuHireReadWithoutInjected(read)
+      : read();
   const text = (element) => (element?.innerText || "").replace(/\s+/g, " ").trim();
   const firstText = (selectors) => {
     for (const selector of selectors) {
@@ -9,8 +40,9 @@
   };
   const pageText = () => {
     const candidates = [...document.querySelectorAll("main, article, [role='main']")];
-    const preferred = candidates.map(text).sort((a, b) => b.length - a.length)[0];
-    return (preferred || text(document.body)).slice(0, 200000);
+    const read = (element) => lines(element?.innerText);
+    const preferred = candidates.map(read).sort((a, b) => b.length - a.length)[0];
+    return (preferred || read(document.body)).slice(0, 200000);
   };
   const company = () =>
     firstText([
@@ -27,58 +59,100 @@
       "[class*='location']"
     ]).slice(0, 500);
   const stripHtml = (value) => {
-    const node = document.createElement("div");
-    node.innerHTML = String(value || "");
-    return text(node);
+    // An inert document: assigning innerHTML to a node of the page would fetch its images.
+    const parsed = new DOMParser().parseFromString(
+      String(value || "")
+        .slice(0, MAX_JSON_LD_CHARS)
+        .replace(/<(?:br|hr)\b[^>]*>|<\/(?:p|div|li|ul|ol|h[1-6]|tr|section)\s*>/gi, "$&\n"),
+      "text/html",
+    );
+    parsed.querySelectorAll("script, style, noscript, template").forEach((node) => node.remove());
+    return lines(parsed.body?.textContent);
   };
-  const jobPostingFromValue = (value) => {
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        const found = jobPostingFromValue(item);
-        if (found) return found;
+  const plain = (value) => (typeof value === "string" ? value.trim() : "");
+  // The page is untrusted: every walk over its JSON-LD is bounded in size, depth and nodes.
+  const jobPostingsIn = (root) => {
+    const found = [];
+    const pending = [[root, 0]];
+    let visited = 0;
+    while (pending.length && visited < MAX_JSON_LD_NODES) {
+      const [value, depth] = pending.shift();
+      visited += 1;
+      if (!value || typeof value !== "object" || depth > MAX_JSON_LD_DEPTH) continue;
+      if (!Array.isArray(value)) {
+        const types = Array.isArray(value["@type"]) ? value["@type"] : [value["@type"]];
+        if (
+          types.some(
+            (type) => plain(type).toLowerCase().split(/[\/#]/).pop() === "jobposting",
+          )
+        ) {
+          found.push(value);
+          continue;
+        }
       }
-      return null;
+      for (const nested of Object.values(value).slice(0, MAX_JSON_LD_NODES)) {
+        pending.push([nested, depth + 1]);
+      }
     }
-    if (!value || typeof value !== "object") return null;
-    const types = Array.isArray(value["@type"])
-      ? value["@type"]
-      : [value["@type"]];
-    if (
-      types.some(
-        (type) =>
-          String(type).toLowerCase().split(/[\/#]/).pop() === "jobposting",
-      )
-    ) {
-      return value;
-    }
-    for (const nested of Object.values(value)) {
-      const found = jobPostingFromValue(nested);
-      if (found) return found;
-    }
-    return null;
+    return found;
   };
-  const structuredJobPosting = () => {
-    for (const script of document.querySelectorAll("script[type='application/ld+json']")) {
+  const sameText = (left, right) =>
+    Boolean(left) && left.localeCompare(right, undefined, { sensitivity: "base" }) === 0;
+  const structuredJobPosting = (heading) => {
+    const postings = [];
+    const scripts = [
+      ...document.querySelectorAll("script[type='application/ld+json']"),
+    ].slice(0, MAX_JSON_LD_SCRIPTS);
+    for (const script of scripts) {
+      const source = script.textContent || "";
+      if (source.length > MAX_JSON_LD_CHARS) continue;
       try {
-        const found = jobPostingFromValue(JSON.parse(script.textContent || "null"));
-        if (found) return found;
+        postings.push(...jobPostingsIn(JSON.parse(source || "null")));
       } catch (_error) {
         // Invalid JSON-LD is ignored; semantic and visible-text fallbacks remain available.
       }
     }
-    return null;
+    if (postings.length < 2) return postings[0] || null;
+    // A page that lists several vacancies: use the one it is about, or none.
+    const here = window.location.href.split(/[?#]/)[0];
+    return (
+      postings.find((item) => plain(item.url).split(/[?#]/)[0] === here) ||
+      postings.find((item) => sameText(plain(item.title || item.name), heading)) ||
+      null
+    );
   };
+  // Only what the Local Companion keeps, so one hostile field cannot refuse the whole capture.
+  const boundedPosting = (posting) =>
+    Object.fromEntries(
+      POSTING_FIELDS.filter((key) => posting?.[key] != null)
+        .map((key) => [
+          key,
+          typeof posting[key] === "string" ? posting[key].slice(0, 20000) : posting[key],
+        ])
+        .filter(([, value]) => {
+          try {
+            return JSON.stringify(value).length <= 30000 && nesting(value) <= MAX_JSON_LD_DEPTH;
+          } catch (_error) {
+            return false; // nested past the engine's own limit
+          }
+        }),
+    );
+  const nesting = (value) =>
+    value && typeof value === "object"
+      ? 1 + Math.max(0, ...Object.values(value).map(nesting))
+      : 0;
   const structuredCompany = (posting) => {
     const organization = posting?.hiringOrganization;
     return typeof organization === "string"
       ? organization
-      : String(organization?.name || "");
+      : plain(organization?.name);
   };
   const structuredLocation = (posting) => {
     const locations = Array.isArray(posting?.jobLocation)
       ? posting.jobLocation
       : [posting?.jobLocation];
     const values = locations
+      .slice(0, 20)
       .map((item) => item?.address || item)
       .filter(Boolean)
       .map((address) => {
@@ -92,25 +166,51 @@
           address.addressRegion,
           country,
         ]
+          .map(plain)
           .filter(Boolean)
           .join(", ");
       })
       .filter(Boolean);
     if (values.length) return values.join(" · ");
-    return String(posting?.jobLocationType || "");
+    return plain(posting?.jobLocationType);
   };
-  const capture = () => {
-    const visible = pageText();
-    const posting = structuredJobPosting();
-    const structuredDescription = stripHtml(posting?.description || "");
-    const title =
-      String(posting?.title || posting?.name || "").trim() ||
-      firstText(["h1", "[role='heading'][aria-level='1']", "h2"]) ||
-      document.title;
+  // Where each field came from, so the popup can say how much of the reading to trust. It stays in
+  // the popup: the capture sent to SotuHire keeps its own contract.
+  const reading = (posting, captured) => {
+    const origin = (published, value) => (published ? "published" : value ? "visible" : "missing");
+    const frame = [...document.querySelectorAll("iframe[src]")].find((item) => {
+      const box = item.getBoundingClientRect();
+      return box.width >= 300 && box.height >= 300 && hostOf(item.src) !== location.hostname;
+    });
     return {
+      job_title: origin(plain(posting?.title) || plain(posting?.name), captured.job_title),
+      company: origin(structuredCompany(posting), captured.company),
+      location: origin(structuredLocation(posting), captured.location),
+      description: origin(stripHtml(plain(posting?.description)), captured.description),
+      characters: captured.description.length,
+      // A vacancy inside another site's frame is out of reach of this page's permission.
+      frame_host: captured.description.length < 600 && frame ? hostOf(frame.src) : "",
+    };
+  };
+  const hostOf = (value) => {
+    try {
+      return new URL(value, document.baseURI).hostname;
+    } catch (_error) {
+      return "";
+    }
+  };
+  // SotuHire keeps up to 2048 characters: past that, what is after "?" is tracking, not the vacancy.
+  const address = (value) => (value.length > 2048 ? value.split(/[?#]/)[0].slice(0, 2048) : value);
+  const readVacancy = () => {
+    const visible = pageText();
+    const heading = firstText(["h1", "[role='heading'][aria-level='1']", "h2"]);
+    const posting = structuredJobPosting(heading);
+    const structuredDescription = stripHtml(plain(posting?.description));
+    const title = plain(posting?.title) || plain(posting?.name) || heading || document.title;
+    const captured = {
       kind: "job",
-      page_title: document.title,
-      url: window.location.href,
+      page_title: document.title.slice(0, 500),
+      url: address(window.location.href),
       domain: window.location.hostname,
       visible_text: visible,
       job_title: title.slice(0, 500),
@@ -118,10 +218,11 @@
       location: structuredLocation(posting).slice(0, 500) || jobLocation(),
       description: (structuredDescription || visible).slice(0, 100000),
       extraction_strategy: posting ? "schema_org_jobposting" : "semantic_visible_text",
-      structured_data: posting || {},
+      structured_data: boundedPosting(posting),
       captured_at: new Date().toISOString(),
       collection_method: "browser_assisted_capture"
     };
+    return { capture: captured, reading: reading(posting, captured) };
   };
   const applicationRows = () => {
     const selectors = [
@@ -140,7 +241,7 @@
     const seen = new Set();
     return rows
       .map((row) => {
-        const rowText = text(row);
+        const rowText = text(row).slice(0, 4000);
         const anchor = row.querySelector("a[href]");
         const title = text(row.querySelector("h1,h2,h3,[class*='title'],[data-testid*='title']")) || text(anchor);
         const rowCompany = text(row.querySelector("[class*='company'],[class*='employer'],[data-testid*='company']"));
@@ -148,13 +249,13 @@
         const url = anchor?.href || window.location.href;
         return {
           kind: "job",
-          page_title: title || document.title,
-          url,
+          page_title: (title || document.title).slice(0, 500),
+          url: address(url),
           domain: new URL(url).hostname,
           visible_text: rowText,
-          job_title: title,
-          company: rowCompany,
-          location: rowLocation,
+          job_title: title.slice(0, 500),
+          company: rowCompany.slice(0, 500),
+          location: rowLocation.slice(0, 500),
           description: rowText,
           captured_at: new Date().toISOString(),
           collection_method: "browser_assisted_capture"
@@ -193,10 +294,10 @@
       "[class*='readme']"
     ]);
     return {
-      url: window.location.href,
+      url: address(window.location.href),
       owner: github ? (parts[0] || "") : "",
       repo: github ? (parts[1] || "") : "",
-      title: firstText(["h1", "title"]) || document.title,
+      title: (firstText(["h1", "title"]) || document.title).slice(0, 500),
       page_type: pageType,
       visible_text: pageText(),
       readme_text: readme.slice(0, 100000),
@@ -210,10 +311,10 @@
   };
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message.type === "SOTUHIRE_CAPTURE") sendResponse({ capture: capture() });
-    if (message.type === "SOTUHIRE_APPLICATIONS") sendResponse({ applications: applicationRows() });
+    if (message.type === "SOTUHIRE_CAPTURE") sendResponse(readPage(readVacancy));
+    if (message.type === "SOTUHIRE_APPLICATIONS") sendResponse(readPage(() => ({ applications: applicationRows() })));
     if (message.type === "SOTUHIRE_PROJECT") {
-      sendResponse({ project: projectCapture(Boolean(message.deep)) });
+      sendResponse(readPage(() => ({ project: projectCapture(Boolean(message.deep)) })));
     }
     return true;
   });

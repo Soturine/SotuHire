@@ -6,7 +6,6 @@ from modules.local_api import (
 )
 from modules.memory import CareerMemory, MemoryStore
 from modules.opportunities import OpportunityStore
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 TOKEN = "companion-test-token"
@@ -17,7 +16,7 @@ def _service(tmp_path):
         capture_store=CompanionCaptureStore(tmp_path / "captures.jsonl"),
         opportunity_store=OpportunityStore(tmp_path / "opportunities.json"),
         memory=CareerMemory(MemoryStore(tmp_path / "memory.jsonl")),
-        tracker=JobTracker(LocalStore(tmp_path / "history.json")),
+        tracker=JobTracker(tmp_path),
         context_path=tmp_path / "context.json",
     )
 

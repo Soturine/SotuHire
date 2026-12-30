@@ -1,6 +1,7 @@
 import { CircleDashed, RotateCcw, Unplug } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
+import { tx } from "@/lib/i18n/tx";
 
 /**
  * Shared screen states. Loading shows the shape of what is coming instead of a lone spinner;
@@ -34,7 +35,8 @@ export function LoadingState({
 const NETWORK = /Failed to fetch|NetworkError|Load failed|ECONNREFUSED/i;
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = error instanceof Error ? error.message : String(error ?? "Erro desconhecido.");
+  const message =
+    error instanceof Error ? error.message : String(error ?? tx("Erro desconhecido."));
   const network = NETWORK.test(message);
   return (
     <div
@@ -44,11 +46,13 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       <Unplug aria-hidden className="h-5 w-5 shrink-0 text-destructive-strong" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">
-          {network ? "A API local não respondeu." : "Não foi possível carregar."}
+          {network ? tx("A API local não respondeu.") : tx("Não foi possível carregar.")}
         </p>
         <p className="text-sm text-muted-foreground">
           {network
-            ? "Nenhum dado foi mostrado no lugar: o que aparece aqui vem só dos seus dados locais."
+            ? tx(
+                "Nenhum dado foi mostrado no lugar: o que aparece aqui vem só dos seus dados locais.",
+              )
             : message}
         </p>
         {network ? <p className="font-mono text-xs text-muted-foreground">{message}</p> : null}
@@ -57,10 +61,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 self-start rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary"
+          className="inline-flex items-center gap-1.5 self-start rounded-md border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary"
         >
           <RotateCcw aria-hidden className="h-3.5 w-3.5" />
-          Tentar novamente
+          {tx("Tentar novamente")}
         </button>
       )}
     </div>

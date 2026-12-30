@@ -7,6 +7,7 @@ import type {
   AiRunsPage,
   OutcomeSummary,
 } from "@/lib/api/types";
+import { tx } from "@/lib/i18n/tx";
 
 export const mockAiQualitySummary: AiQualitySummary = {
   executions: 24,
@@ -21,7 +22,7 @@ export const mockAiQualitySummary: AiQualitySummary = {
   unsupported_claim_rate: 0.04,
   sample_confidence: "comparable",
   empty_state: false,
-  message: "Métricas fictícias de demonstração; não demonstram superioridade causal.",
+  message: tx("Métricas fictícias de demonstração; não demonstram superioridade causal."),
 };
 
 export const mockAiRuns: AiRunsPage = {
@@ -51,7 +52,7 @@ export const mockAiRuns: AiRunsPage = {
       context_purpose: "tailor",
       context_item_count: 4,
       evidence_count: 4,
-      warnings: ["Revisão humana obrigatória."],
+      warnings: [tx("Revisão humana obrigatória.")],
       needs_user_review: true,
       started_at: "2026-07-14T10:00:00Z",
       finished_at: "2026-07-14T10:00:00Z",
@@ -69,14 +70,14 @@ export const mockAiRuns: AiRunsPage = {
       analysis_mode: "fallback",
       schema_valid: true,
       fallback_used: true,
-      fallback_reason: "Provider indisponível; análise local utilizada.",
+      fallback_reason: tx("Provider indisponível; análise local utilizada."),
       latency_ms: 41,
       total_tokens: null,
       estimated_cost: null,
       context_purpose: "ats",
       context_item_count: 3,
       evidence_count: 2,
-      warnings: ["Fallback local utilizado."],
+      warnings: [tx("Fallback local utilizado.")],
       needs_user_review: true,
       started_at: "2026-07-14T09:30:00Z",
       finished_at: "2026-07-14T09:30:00Z",
@@ -136,7 +137,7 @@ export const mockBenchmarks: AiBenchmarkSummary[] = [
   {
     benchmark_run_id: "demo-benchmark-local-001",
     git_sha: "fictitious",
-    app_version: "2.1.0",
+    app_version: "2.2.0",
     suite: "golden",
     providers: ["local"],
     models: ["local"],
@@ -160,32 +161,32 @@ export const mockFeedback: AiFeedbackPage = {
       decision: "edited",
       edited: true,
       unsupported_claim: false,
-      comment: "Exemplo fictício: bullet ajustado antes do uso.",
+      comment: tx("Exemplo fictício: bullet ajustado antes do uso."),
       created_at: "2026-07-14T10:05:00Z",
     },
   ],
 };
 
-const demoRate = (numerator: number, denominator: number, label: string) => ({
+const demoRate = (numerator: number, denominator: number) => ({
   value: denominator ? numerator / denominator : 0,
   numerator,
   denominator,
   sample_size: denominator,
   confidence: "indicative" as const,
-  note: `${numerator} de ${denominator} candidaturas tiveram ${label}. Não demonstra causalidade.`,
+  note: tx`${numerator} de ${denominator} candidaturas. Isso não mostra a causa.`,
 });
 
 export const mockOutcomeSummary: OutcomeSummary = {
   sample_size: 8,
   confidence: "indicative",
-  response_rate: demoRate(3, 8, "resposta"),
-  interview_rate: demoRate(2, 8, "entrevista"),
-  offer_rate: demoRate(1, 8, "oferta"),
+  response_rate: demoRate(3, 8),
+  interview_rate: demoRate(2, 8),
+  offer_rate: demoRate(1, 8),
   average_time_to_response_hours: 72,
   average_time_in_stage_hours: 96,
   source_effectiveness: [
     {
-      key: "Fonte fictícia A",
+      key: tx("Fonte fictícia A"),
       applications: 5,
       responses: 2,
       interviews: 1,
@@ -210,14 +211,14 @@ export const mockOutcomeSummary: OutcomeSummary = {
     successful_average: 78,
     other_average: 71,
     confidence: "indicative",
-    note: "Associação exploratória; não demonstra causalidade.",
+    note: tx("Associação exploratória; não demonstra causalidade."),
   },
   ats_score_vs_outcome: {
     sample_size: 8,
     successful_average: 74,
     other_average: 69,
     confidence: "indicative",
-    note: "Associação exploratória; não demonstra causalidade.",
+    note: tx("Associação exploratória; não demonstra causalidade."),
   },
-  note: "Dados fictícios. Sinais exploratórios não demonstram causalidade.",
+  note: tx("Dados fictícios. Sinais exploratórios não demonstram causalidade."),
 };

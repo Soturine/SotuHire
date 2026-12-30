@@ -9,8 +9,9 @@ from modules.analyzer.recommendation import (
     calculate_risk_score,
     detect_risk_flags,
 )
-from modules.ats.ats_score import calculate_simple_ats_score
-from modules.core.text_utils import extract_keywords, first_sentences, keyword_coverage
+from modules.ats.ats_score import calculate_simple_ats_score, job_terms, keyword_coverage_ratio
+from modules.core.terms import split_by_mention
+from modules.core.text_utils import extract_keywords, first_sentences
 from modules.github_analyzer.schemas import GitHubAnalyzerReport
 from modules.matching.models import MatchResultV2
 from modules.portfolio.schemas import ProjectAnalysisReport
@@ -21,22 +22,19 @@ from modules.schemas.user_preferences import UserPreferences
 
 def detect_missing_keywords(resume_text: str, job_text: str, limit: int = 15) -> list[str]:
     """Return job keywords that are absent from the supplied resume."""
-    resume_keywords = set(extract_keywords(resume_text, limit=200))
-    return [keyword for keyword in extract_keywords(job_text) if keyword not in resume_keywords][
-        :limit
-    ]
+    _, missing = split_by_mention(job_terms(job_text), resume_text)
+    return missing[:limit]
 
 
 def detect_strengths(resume_text: str, job_text: str, limit: int = 8) -> list[str]:
     """Return evidence-backed strengths shared by resume and job text."""
-    resume_keywords = set(extract_keywords(resume_text, limit=200))
-    common = [keyword for keyword in extract_keywords(job_text) if keyword in resume_keywords]
-    return [f"Evidencia encontrada para: {keyword}" for keyword in common[:limit]]
+    common, _ = split_by_mention(job_terms(job_text), resume_text)
+    return [f"Evidência encontrada para: {keyword}" for keyword in common[:limit]]
 
 
 def build_tailored_summary(resume_text: str, job_text: str) -> str:
     """Build a short summary using only sentences from the supplied resume."""
-    job_keywords = set(extract_keywords(job_text))
+    job_keywords = set(job_terms(job_text))
     sentences = first_sentences(resume_text, limit=8)
     relevant = [
         sentence
@@ -57,7 +55,7 @@ def analyze_job(
     preferences = preferences or UserPreferences()
     job_details = job_details or {}
 
-    match_score = keyword_coverage(job_text, resume_text)
+    match_score = round((keyword_coverage_ratio(resume_text, job_text) or 0) * 100)
     ats_score = calculate_simple_ats_score(resume_text, job_text)
     opportunity_fit_score = calculate_opportunity_fit_score(job_details, preferences)
     risk_flags = detect_risk_flags(job_text, resume_text)
@@ -66,7 +64,7 @@ def analyze_job(
     strengths = detect_strengths(resume_text, job_text)
 
     if not strengths and resume_text.strip():
-        strengths = ["Curriculo fornecido e disponivel para revisao direcionada."]
+        strengths = ["Currículo fornecido e disponível para revisão direcionada."]
 
     return JobAnalysisSchema(
         match_score=match_score,
@@ -111,6 +109,7 @@ def analyze_job_v2(
             memory_items=memory_items,
             profile_items=profile_items,
             preferences_fit_score=preferences_fit_score,
+            resume_text=fallback_resume_text,
         )
         return job_analysis_from_match_v2(result)
     except Exception:

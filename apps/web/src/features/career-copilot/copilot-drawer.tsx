@@ -12,13 +12,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { v2Api } from "./api";
+import { v2Api, type NextBestAction } from "./api";
+import { IntentPlan } from "./intent-plan";
 import { useApiMode } from "@/lib/api/mode";
 import { ErrorState } from "@/components/states";
 import { entryFor } from "@/lib/navigation";
 import { toast } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { actionCopy } from "@/lib/recommendations";
+import { tx } from "@/lib/i18n/tx";
 
 export function CopilotDrawer({ pathname }: { pathname: string }) {
   const { mode, baseUrl } = useApiMode();
@@ -34,20 +36,19 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
     enabled: open,
   });
   const propose = useMutation({
-    mutationFn: (actionId: string) =>
+    // The task says what to do and how much it matters, so it still makes sense weeks later.
+    mutationFn: (action: NextBestAction) =>
       v2Api(mode, baseUrl).createProposal({
         tool_id: "create_task",
         input: {
-          title: pt ? "Revisar recomendação do Copilot" : "Review Copilot recommendation",
+          title: actionCopy(action.type, locale).title,
           task_type: "custom",
-          priority: "medium",
+          priority: action.urgency === "critical" ? "high" : action.urgency,
         },
-        reason:
-          state.data?.recommendation_candidates.find((item) => item.action_id === actionId)
-            ?.reason ?? "User-requested review",
+        reason: action.reason,
       }),
-    onSuccess: (_data, actionId) => {
-      setProposed((current) => new Set(current).add(actionId));
+    onSuccess: (_data, action) => {
+      setProposed((current) => new Set(current).add(action.action_id));
       toast.success(
         pt
           ? "Proposta criada. Ela espera sua decisão em Aprovações; nada foi executado."
@@ -65,7 +66,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
           size="sm"
           aria-label={pt ? "Abrir Copilot contextual" : "Open contextual Copilot"}
         >
-          <Bot /> <span className="hidden md:inline">Copilot</span>
+          <Bot /> <span className="hidden md:inline">{tx("Copilot")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
@@ -84,14 +85,16 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
           {state.isError ? (
             <ErrorState error={state.error} onRetry={() => state.refetch()} />
           ) : null}
+          <IntentPlan onNavigate={() => setOpen(false)} />
           <div className="rounded-xl border bg-surface-accent/60 p-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Eye className="h-4 w-4 text-accent-strong" />
               {pt ? "O que foi considerado" : "What was considered"}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {state.data?.profile_summary ??
-                (pt ? "Carregando contexto mínimo…" : "Loading minimal context…")}
+              {state.data
+                ? tx`${state.data.confirmed_facts} fatos confirmados e ${state.data.facts_to_review} para revisar.`
+                : tx("Carregando contexto mínimo…")}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />
@@ -104,12 +107,14 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
             <h3 className="mb-3 font-semibold">
               {pt ? "Sugestões no contexto" : "Contextual suggestions"}
             </h3>
+            {state.data?.recommendation_candidates.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {pt ? "Nada pede sua atenção agora." : "Nothing needs your attention now."}
+              </p>
+            )}
             <div className="space-y-3">
               {state.data?.recommendation_candidates.slice(0, 4).map((action) => (
-                <article
-                  key={action.action_id}
-                  className="rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)]"
-                >
+                <article key={action.action_id} className="rounded-xl border bg-card p-4">
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
                     <div className="min-w-0 flex-1">
@@ -134,7 +139,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
                           className="mt-3"
                           size="sm"
                           variant="outline"
-                          onClick={() => propose.mutate(action.action_id)}
+                          onClick={() => propose.mutate(action)}
                           disabled={propose.isPending}
                         >
                           {pt ? "Criar proposta" : "Create proposal"}

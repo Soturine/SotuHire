@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from hashlib import sha1
 from typing import cast, get_args
 
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 
 from .models import (
     ExamNotice,
@@ -710,12 +710,4 @@ def _short(value: str, limit: int = 500) -> str:
 
 
 def _unique(values: Iterable[str]) -> list[str]:
-    result: list[str] = []
-    seen: set[str] = set()
-    for value in values:
-        cleaned = _short(value)
-        key = normalize_text(cleaned)
-        if cleaned and key and key not in seen:
-            seen.add(key)
-            result.append(cleaned)
-    return result
+    return unique_texts(_short(value) for value in values)

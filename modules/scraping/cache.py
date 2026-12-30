@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from modules.scraping.schemas import FetchResult
 from modules.storage.database import default_data_dir
+from modules.storage.json_recovery import atomic_write_json
 
 
 class ScrapingCache:
@@ -43,10 +43,5 @@ class ScrapingCache:
     def set(self, result: FetchResult) -> FetchResult:
         self.directory.mkdir(parents=True, exist_ok=True)
         target = self._path(result.url)
-        temporary = target.with_suffix(".tmp")
-        temporary.write_text(
-            json.dumps(result.model_dump(mode="json"), ensure_ascii=False),
-            encoding="utf-8",
-        )
-        temporary.replace(target)
+        atomic_write_json(target, result.model_dump(mode="json"), backups=0)
         return result

@@ -13,7 +13,8 @@ Os testes da extensão cobrem contratos estáticos e runtimes JavaScript executa
 - JSON-LD `JobPosting` aninhado, inclusive `@type` em URL completa;
 - precedência de título, organização, localização e descrição estruturados;
 - fila deduplicada por URL sem parâmetros de tracking;
-- `retry_count`, backoff, `next_retry_at`, estado e limite de tentativas;
+- fila que não gasta tentativa com o SotuHire fechado e dá nova chance a itens recusados;
+- todo texto da interface com tradução em inglês (`tests/test_extension_english.py`);
 - export/import da fila sem campos ou valores com formato de segredo;
 - rejeição de paths importados fora de `/capture/`;
 - catálogo real e modelo selecionado exercitados no harness do service worker;
@@ -50,6 +51,7 @@ pytest -q tests/test_extension_reliability_runtime.py
 Valide sem executar rede:
 
 ```bash
+node --check browser-extension/i18n.js
 node --check browser-extension/queue_runtime.js
 node --check browser-extension/popup.js
 node --check browser-extension/background.js
@@ -66,7 +68,7 @@ node --check browser-extension/github_injected.js
 4. Capture uma vaga fictícia com JSON-LD e confirme `schema_org_jobposting` no payload.
 5. Capture novamente com parâmetros de tracking diferentes e confirme dedupe.
 6. Desligue a Companion, capture uma vaga e confira a pendência offline.
-7. Tente retry antes e depois do backoff; confira contador, erro e estado.
+7. Abra a Companion, pareie e confira que a pendência foi enviada sozinha.
 8. Exporte e importe a fila; confirme que não há chave, token ou identidade duplicada.
 9. Capture um edital e confira o snapshot e a revisão no site.
 10. Analise um repositório público nos modos local, Gemini/OpenAI próprios e IA do SotuHire.
@@ -77,18 +79,27 @@ node --check browser-extension/github_injected.js
 Nunca use chave real em fixture, screenshot ou gravação Playwright. Testes externos são opt-in e
 devem usar exclusivamente variáveis temporárias de ambiente.
 
-## Screenshots determinísticos
+## No navegador, com a extensão real
 
-`scripts/capture_extension_screenshots.py` prepara estados com dados fictícios para:
+```bash
+cd apps/web && npx vite build && cd ../..
+python scripts/verify_extension_modes.py --out report.json --screenshots shots/
+```
 
-- popup principal, conectada e offline;
-- vaga, edital, GitHub e lote;
-- fila offline com retry;
-- configuração Gemini e OpenAI sem chave;
-- contexto seguro e diagnóstico de compatibilidade;
-- modal de análise GitHub.
+O script carrega o ZIP num Chromium, abre o popup com `chrome.action.openPopup()` e percorre quatro
+modos: fechado (A), chaves próprias com respostas simuladas (AI), Companion sem o site (B) e tudo
+junto (C). Rode um modo por vez: todos usam a porta 8765. `--modes A,B` escolhe quais.
 
-O script não consulta provider nem portal real. Revise visualmente cada arquivo antes de publicar.
+Ele também confere acessibilidade (axe, regras WCAG A e AA) no popup em claro e escuro e no painel
+do GitHub, e se sobra português na tela em inglês. Um leitor de tela real não foi usado.
+
+`openPopup()` não concede `activeTab` como o clique no ícone, então as páginas de vaga são servidas
+sob `github.com`, host que a extensão já pode ler.
+
+## Imagens e vídeo
+
+`scripts/capture_extension_screenshots.py` fotografa a mesma extensão real com dados fictícios e
+monta `docs/assets/media/extension-flow.gif` e `.webm` quando há `ffmpeg`.
 
 ## Empacotamento
 

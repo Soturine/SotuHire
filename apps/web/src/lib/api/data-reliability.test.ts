@@ -45,6 +45,18 @@ describe("data reliability client", () => {
     });
   });
 
+  it("downloads a copy with the session of this window", async () => {
+    server.use(
+      http.get(`${baseUrl}/data/backups/:name`, ({ request, params }) =>
+        request.credentials === "include" && params.name === "copia 1.zip"
+          ? new HttpResponse("zip", { headers: { "content-type": "application/zip" } })
+          : new HttpResponse(null, { status: 403 }),
+      ),
+    );
+
+    expect((await makeApi("real", baseUrl).dataArchive("copia 1.zip")).size).toBe(3);
+  });
+
   it("preserves restore warnings provided by the envelope", async () => {
     server.use(
       http.post(`${baseUrl}/data/restore`, () =>

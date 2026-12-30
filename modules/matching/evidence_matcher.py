@@ -52,6 +52,20 @@ def collect_resume_evidence(resume: ResumeExtractionOutput | None) -> list[Candi
     return _dedupe_evidence(evidence)
 
 
+def resume_lines(resume: ResumeExtractionOutput) -> list[str]:
+    """Return the resume's own sentences, for when only its structured form is available."""
+    texts = [resume.professional_summary.summary_text]
+    texts += [f"{item.course} {item.institution}" for item in resume.education]
+    for experience in resume.experiences:
+        texts += [experience.title, *experience.responsibilities, *experience.tools_or_methods]
+    for project in resume.projects:
+        texts += [project.name, project.description, *project.technologies_or_methods]
+    texts += [item.name for item in [*resume.skills, *resume.tools, *resume.softwares]]
+    texts += [item.name for item in [*resume.certifications, *resume.professional_licenses]]
+    texts += [item.language for item in resume.languages]
+    return [line for text in texts for line in text.splitlines() if line.strip()]
+
+
 def collect_github_evidence(report: GitHubAnalyzerReport | None) -> list[CandidateEvidence]:
     """Collect evidence from GitHub Analyzer 2 output."""
     if report is None:

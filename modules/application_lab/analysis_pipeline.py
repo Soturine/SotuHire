@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from copy import deepcopy
 from dataclasses import dataclass
 
@@ -10,6 +9,8 @@ from modules.ai.structured_job_extractor import extract_structured_job_local
 from modules.ai.structured_resume_extractor import extract_structured_resume_local
 from modules.analyzer.job_analyzer import job_analysis_from_match_v2
 from modules.application_lab.export import resume_plain_text
+from modules.application_lab.job_text import job_snapshot_text
+from modules.application_lab.kit_texts import fact_line
 from modules.application_lab.models import (
     ApplicationAtsAnalysis,
     ApplicationLabSession,
@@ -17,7 +18,13 @@ from modules.application_lab.models import (
     MasterResume,
 )
 from modules.application_lab.readiness import build_readiness_report
-from modules.ats.ats_score import analyze_ats_issues, calculate_simple_ats_score
+from modules.ats.ats_score import analyze_ats_issues, calculate_simple_ats_score, job_terms
+from modules.ats.report import (
+    AdherenceReport,
+    AtsReport,
+    build_adherence_report,
+    build_structure_report,
+)
 from modules.context import (
     CareerContext,
     CareerContextEvidence,
@@ -26,7 +33,7 @@ from modules.context import (
     EvidenceScope,
 )
 from modules.core.dependency_graph import DependencyFingerprint, fingerprint_dependencies
-from modules.core.text_utils import extract_keywords
+from modules.core.terms import split_by_mention
 from modules.matching.engine import analyze_match_v2
 from modules.matching.models import MatchResultV2
 from modules.resume_tailor.tailor_rules import build_safe_tailor_output
@@ -47,6 +54,7 @@ class LocalAnalysisProducts:
     readiness_report: ApplicationReadinessReport
     tailor_result: ResumeTailorOutput
     dependency: DependencyFingerprint
+    adherence: AdherenceReport
 
 
 def build_local_analysis_products(
@@ -56,10 +64,11 @@ def build_local_analysis_products(
     context: CareerContext,
 ) -> LocalAnalysisProducts:
     """Call the four real local domain tools over one immutable evidence selection."""
+    chosen = chosen_refs(session, master)
     evidence = [*context.evidence, *_resume_entry_evidence(master)]
     selected_ids = (
         []
-        if session.selected_context_refs
+        if chosen
         else [
             item.evidence_id
             for item in evidence
@@ -70,7 +79,7 @@ def build_local_analysis_products(
         purpose=CareerContextPurpose.MATCH,
         evidence=evidence,
         selected_evidence_ids=selected_ids,
-        selected_source_refs=session.selected_context_refs,
+        selected_source_refs=chosen,
     )
     selected_evidence = [
         item
@@ -79,7 +88,7 @@ def build_local_analysis_products(
     ]
     scoped_master = _scoped_master(master, selected_evidence)
     resume_text = resume_plain_text(scoped_master)
-    job_text = _job_text(job)
+    job_text = job_snapshot_text(job)
     resume_extraction = extract_structured_resume_local(resume_text)
     job_extraction = extract_structured_job_local(
         job_text,
@@ -88,32 +97,48 @@ def build_local_analysis_products(
     match_result = analyze_match_v2(
         resume=resume_extraction.output,
         job=job_extraction.output,
-        profile_items=[item.content or item.title for item in selected_evidence],
+        profile_items=[_said(item) for item in selected_evidence],
         preferences_fit_score=60,
+        resume_text=resume_text,
+    )
+    # the same engine without the profile tells what the resume shows on its own
+    shown_in_resume = analyze_match_v2(
+        resume=resume_extraction.output,
+        job=job_extraction.output,
+        resume_text=resume_text,
     )
     job_analysis = job_analysis_from_match_v2(match_result)
-    job_keywords = extract_keywords(job_text)
-    resume_keywords = set(extract_keywords(resume_text, limit=200))
+    job_keywords = job_terms(job_text)
+    present_keywords, missing_keywords = split_by_mention(job_keywords, resume_text)
+    adherence = build_adherence_report(shown_in_resume, match_result, job_text=job_text)
     ats_result = ApplicationAtsAnalysis(
+        report=AtsReport(structure=build_structure_report(resume_text), adherence=adherence),
         ats_score=calculate_simple_ats_score(resume_text, job_text),
         issues=analyze_ats_issues(resume_text, job_text),
-        present_keywords=[item for item in job_keywords if item in resume_keywords],
-        missing_keywords=[item for item in job_keywords if item not in resume_keywords],
-        assessment_status="sufficient" if resume_text.strip() else "insufficient",
+        present_keywords=present_keywords,
+        missing_keywords=missing_keywords,
+        assessment_status="sufficient" if resume_text.strip() and job_keywords else "insufficient",
     )
-    readiness_report = build_readiness_report(session.session_id, scoped_master, job)
+    readiness_report = build_readiness_report(
+        session.session_id, scoped_master, job, adherence=adherence
+    )
     tailor_result = build_safe_tailor_output(
         target_role=job.title or master.target_role or "Oportunidade selecionada",
         target_company=job.organization or None,
         job_text=job_text,
-        evidence_text=resume_text,
+        evidence_text="\n".join(
+            fact_line(entry)
+            for section in scoped_master.sections
+            if section.section_type != "contact"
+            for entry in section.entries
+        ),
         match_analysis=job_analysis,
     )
     dependency = fingerprint_dependencies(
         master_resume=scoped_master,
         job_snapshot=job,
         evidence_scope=scope,
-        engine_versions={"match": "2", "ats": "1", "readiness": "2", "tailor": "1"},
+        engine_versions={"match": "5", "ats": "5", "readiness": "5", "tailor": "3"},
     )
     return LocalAnalysisProducts(
         scope=scope,
@@ -126,6 +151,7 @@ def build_local_analysis_products(
         readiness_report=readiness_report,
         tailor_result=tailor_result,
         dependency=dependency,
+        adherence=adherence,
     )
 
 
@@ -134,10 +160,34 @@ def match_result_to_job_analysis(result: MatchResultV2) -> JobAnalysisSchema:
     return job_analysis_from_match_v2(result)
 
 
+def chosen_refs(session: ApplicationLabSession, master: MasterResume) -> list[str]:
+    """The facts a session was narrowed to; naming the resume itself means all of its facts.
+
+    A resume made from the Profile has a reference of its own (``profile:<id>``) that none of its
+    facts carries. Read as a filter, it used to leave the analysis with an empty resume.
+    """
+    inside = {
+        ref for section in master.sections for entry in section.entries for ref in entry.source_refs
+    }
+    whole = set(master.source_refs) - inside
+    return (
+        []
+        if whole.intersection(session.selected_context_refs)
+        else list(session.selected_context_refs)
+    )
+
+
+def _said(item: CareerContextEvidence) -> str:
+    """Title and text: the skill named in a title is as much a fact as its description."""
+    if not item.content or item.title in item.content:
+        return item.content or item.title
+    return f"{item.title}: {item.content}"
+
+
 def _resume_entry_evidence(master: MasterResume) -> list[CareerContextEvidence]:
     evidence: list[CareerContextEvidence] = []
     for section in master.sections:
-        if not section.enabled:
+        if not section.enabled or section.section_type == "contact":
             continue
         for entry in section.entries:
             if not entry.enabled:
@@ -173,6 +223,8 @@ def _scoped_master(
     }
     sections = deepcopy(master.sections)
     for section in sections:
+        if section.section_type == "contact":
+            continue  # how to reach the person is not a claim to prove
         section.content = ""
         section.entries = [
             entry
@@ -204,23 +256,9 @@ def _scoped_master(
     )
 
 
-def _job_text(job: JobSnapshot) -> str:
-    return "\n".join(
-        value
-        for value in (
-            job.title,
-            job.organization,
-            job.location,
-            job.description,
-            job.raw_text,
-            json.dumps(job.structured_data, ensure_ascii=False, sort_keys=True),
-        )
-        if value.strip()
-    )
-
-
 __all__ = [
     "LocalAnalysisProducts",
     "build_local_analysis_products",
+    "chosen_refs",
     "match_result_to_job_analysis",
 ]

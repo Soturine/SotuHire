@@ -1,4 +1,4 @@
-﻿import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, BellRing, GripVertical, Plus, Search, LayoutGrid, Rows3 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -12,9 +12,11 @@ import { statusLabel } from "@/lib/labels";
 import { toast } from "@/lib/notify";
 import { normalize } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { SideScroll } from "@/components/ui/side-scroll";
+import { pageLocale, tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/tracker")({
-  head: () => ({ meta: [{ title: "Candidaturas — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Candidaturas — SotuHire") }] }),
   component: TrackerPage,
 });
 
@@ -26,23 +28,23 @@ type ColumnDef = {
 };
 
 const COLUMNS: ColumnDef[] = [
-  { id: "found", label: "Encontrada", stage: "novas", accent: "bg-muted-foreground/40" },
-  { id: "analyzed", label: "Salva", stage: "novas", accent: "bg-chart-3" },
-  { id: "good_fit", label: "Boa para aplicar", stage: "novas", accent: "bg-chart-2" },
-  { id: "applied", label: "Aplicada", stage: "andamento", accent: "bg-chart-1" },
-  { id: "message_sent", label: "Mensagem enviada", stage: "andamento", accent: "bg-chart-1" },
-  { id: "follow_up", label: "Follow-up", stage: "andamento", accent: "bg-warning" },
-  { id: "interview", label: "Entrevista", stage: "andamento", accent: "bg-accent" },
-  { id: "technical_test", label: "Teste técnico", stage: "andamento", accent: "bg-warning" },
-  { id: "offer", label: "Oferta", stage: "resultado", accent: "bg-success" },
-  { id: "rejected", label: "Rejeitada", stage: "resultado", accent: "bg-destructive" },
-  { id: "archived", label: "Arquivada", stage: "resultado", accent: "bg-muted-foreground/40" },
+  { id: "found", label: tx("Encontrada"), stage: "novas", accent: "bg-muted-foreground/40" },
+  { id: "analyzed", label: tx("Salva"), stage: "novas", accent: "bg-chart-3" },
+  { id: "good_fit", label: tx("Boa para aplicar"), stage: "novas", accent: "bg-chart-2" },
+  { id: "applied", label: tx("Aplicada"), stage: "andamento", accent: "bg-chart-1" },
+  { id: "message_sent", label: tx("Mensagem enviada"), stage: "andamento", accent: "bg-chart-1" },
+  { id: "follow_up", label: tx("Follow-up"), stage: "andamento", accent: "bg-warning" },
+  { id: "interview", label: tx("Entrevista"), stage: "andamento", accent: "bg-accent" },
+  { id: "technical_test", label: tx("Teste técnico"), stage: "andamento", accent: "bg-warning" },
+  { id: "offer", label: tx("Oferta"), stage: "resultado", accent: "bg-success" },
+  { id: "rejected", label: tx("Rejeitada"), stage: "resultado", accent: "bg-destructive" },
+  { id: "archived", label: tx("Arquivada"), stage: "resultado", accent: "bg-muted-foreground/40" },
 ];
 
 const STAGES: { id: ColumnDef["stage"]; label: string; desc: string }[] = [
-  { id: "novas", label: "Novas oportunidades", desc: "Triagem inicial" },
-  { id: "andamento", label: "Em andamento", desc: "Após enviar candidatura" },
-  { id: "resultado", label: "Resultado", desc: "Oferta, rejeição ou arquivada" },
+  { id: "novas", label: tx("Novas oportunidades"), desc: tx("Triagem inicial") },
+  { id: "andamento", label: tx("Em andamento"), desc: tx("Após enviar candidatura") },
+  { id: "resultado", label: tx("Resultado"), desc: tx("Oferta, rejeição ou arquivada") },
 ];
 
 function TrackerPage() {
@@ -86,11 +88,11 @@ function TrackerPage() {
         job_contexts: current?.job_contexts ?? {},
         jobs: (current?.jobs ?? []).map((job) => (job.id === data.job.id ? data.job : job)),
       }));
-      toast.success(`Candidatura movida para ${statusLabel(data.job.status)}.`);
+      toast.success(tx`Candidatura movida para ${statusLabel(data.job.status)}.`);
     },
     onError: (e: Error, _vars, context) => {
       if (context?.previous) qc.setQueryData(jobsKey, context.previous);
-      toast.error(`${e.message}. Mudança revertida.`);
+      toast.error(tx`${e.message}. Mudança revertida.`);
     },
   });
 
@@ -99,7 +101,7 @@ function TrackerPage() {
       api.trackerCreate({ ...input, status: "found" }),
     onSuccess: (data) => {
       void addCreatedJob(qc, jobsKey, data.job);
-      toast.success("Candidatura adicionada");
+      toast.success(tx("Candidatura adicionada"));
       setCreating(false);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -150,38 +152,40 @@ function TrackerPage() {
 
   return (
     <AppShell
-      title="Candidaturas"
-      description="Acompanhe cada vaga do primeiro contato até a oferta. Arraste cards entre as etapas."
+      title={tx("Candidaturas")}
+      description={tx(
+        "Acompanhe cada vaga do primeiro contato até a oferta. Arraste cards entre as etapas.",
+      )}
       actions={
         <>
           <div
             role="group"
-            aria-label="Visualização"
+            aria-label={tx("Visualização")}
             className="flex items-center rounded-lg border border-input bg-card p-0.5"
           >
             <button
               aria-pressed={view === "board"}
               onClick={() => setView("board")}
               className={cn(
-                "inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
                 view === "board"
                   ? "bg-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <LayoutGrid className="h-3 w-3" /> Quadro
+              <LayoutGrid className="h-3 w-3" /> {tx("Quadro")}
             </button>
             <button
               aria-pressed={view === "list"}
               onClick={() => setView("list")}
               className={cn(
-                "inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
                 view === "list"
                   ? "bg-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Rows3 className="h-3 w-3" /> Lista
+              <Rows3 className="h-3 w-3" /> {tx("Lista")}
             </button>
           </div>
           <button
@@ -189,7 +193,7 @@ function TrackerPage() {
             data-testid="new-application-button"
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-sm transition-all hover:opacity-90 hover:shadow-md"
           >
-            <Plus className="h-3.5 w-3.5" /> Nova candidatura
+            <Plus className="h-3.5 w-3.5" /> {tx("Nova candidatura")}
           </button>
         </>
       }
@@ -200,30 +204,30 @@ function TrackerPage() {
         <ErrorState error={jobsQ.error} onRetry={() => jobsQ.refetch()} />
       ) : totalCount === 0 ? (
         <EmptyState
-          title="Nenhuma candidatura ainda"
-          description="Comece adicionando uma vaga ou rodando uma análise de compatibilidade."
+          title={tx("Nenhuma candidatura ainda")}
+          description={tx("Comece adicionando uma vaga ou rodando uma análise de compatibilidade.")}
           action={
             <button
               onClick={() => setCreating(true)}
               data-testid="new-application-button"
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
-              <Plus className="h-3.5 w-3.5" /> Adicionar candidatura
+              <Plus className="h-3.5 w-3.5" /> {tx("Adicionar candidatura")}
             </button>
           }
         />
       ) : (
         <div className="space-y-6">
           <section
-            aria-label="Funil de candidaturas"
-            className="rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)] md:p-5"
+            aria-label={tx("Funil de candidaturas")}
+            className="rounded-xl border bg-card p-4 md:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="eyebrow text-muted-foreground">Funil</p>
+              <p className="eyebrow text-muted-foreground">{tx("Funil")}</p>
               {followUpsDue > 0 ? (
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-seal/10 px-2.5 py-1 text-xs font-medium text-seal-strong">
                   <BellRing aria-hidden className="h-3.5 w-3.5" />
-                  {followUpsDue} follow-up(s) com data vencida
+                  {tx`${followUpsDue} follow-up(s) com data vencida`}
                 </p>
               ) : null}
             </div>
@@ -236,7 +240,7 @@ function TrackerPage() {
                     stage.id === "novas"
                       ? "bg-chart-5"
                       : stage.id === "andamento"
-                        ? "bg-brand-gradient"
+                        ? "bg-accent"
                         : "bg-success",
                   )}
                   style={{ width: `${(stageCounts[stage.id] / Math.max(1, totalCount)) * 100}%` }}
@@ -275,7 +279,9 @@ function TrackerPage() {
             </ul>
             {jobsQ.data?.context_summary ? (
               <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">Contexto profissional:</span>{" "}
+                <span className="font-semibold text-foreground">
+                  {tx("Contexto profissional:")}
+                </span>{" "}
                 {jobsQ.data.context_summary}
               </p>
             ) : null}
@@ -287,8 +293,8 @@ function TrackerPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filtrar por cargo, empresa ou fonte"
-                aria-label="Filtrar candidaturas"
+                placeholder={tx("Filtrar por cargo, empresa ou fonte")}
+                aria-label={tx("Filtrar candidaturas")}
                 className="h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm outline-none transition-colors focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
               />
             </div>
@@ -296,7 +302,7 @@ function TrackerPage() {
               <span className="rounded-full bg-muted px-2 py-0.5 tabular-nums">
                 {filteredJobs.length}
               </span>
-              <span>de {totalCount} candidaturas</span>
+              <span>{tx`de ${totalCount} candidaturas`}</span>
             </div>
           </div>
 
@@ -321,7 +327,7 @@ function TrackerPage() {
                         <p className="truncate text-xs text-muted-foreground">{stage.desc}</p>
                       </div>
                       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {stageTotal} {stageTotal === 1 ? "vaga" : "vagas"}
+                        {stageTotal} {stageTotal === 1 ? tx("vaga") : tx("vagas")}
                       </span>
                     </div>
                     <div className="w-full overflow-x-auto pb-2">
@@ -347,7 +353,7 @@ function TrackerPage() {
                               }}
                               onDragLeave={() => setDragOver((s) => (s === c.id ? null : s))}
                               onDrop={(e) => onDrop(e, c.id)}
-                              aria-label={`Coluna ${c.label}`}
+                              aria-label={tx`Coluna ${c.label}`}
                               className={cn(
                                 "group flex min-h-40 flex-col rounded-xl border bg-surface-muted p-3 transition-[border-color,background-color,box-shadow] duration-(--duration-2)",
                                 isOver
@@ -358,18 +364,18 @@ function TrackerPage() {
                               <header className="mb-3 flex items-center justify-between gap-2 px-0.5">
                                 <div className="flex min-w-0 items-center gap-2">
                                   <span className={cn("h-2 w-2 shrink-0 rounded-full", c.accent)} />
-                                  <span className="truncate text-[12px] font-semibold uppercase tracking-wide text-foreground/80">
+                                  <span className="truncate text-[12px] font-semibold text-foreground/80">
                                     {c.label}
                                   </span>
                                 </div>
-                                <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                                <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                                   {items.length}
                                 </span>
                               </header>
                               <div className="space-y-2">
                                 {items.length === 0 ? (
-                                  <div className="rounded-lg border border-dashed border-border/70 bg-background/40 p-4 text-center text-[11px] text-muted-foreground">
-                                    Sem candidaturas
+                                  <div className="rounded-lg border border-dashed border-border/70 bg-background/40 p-4 text-center text-xs text-muted-foreground">
+                                    {tx("Sem candidaturas")}
                                   </div>
                                 ) : (
                                   items.map((j) => (
@@ -429,7 +435,7 @@ function JobCard({
         e.dataTransfer.setData("text/plain", job.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className="group/card cursor-grab rounded-lg border border-border bg-card p-3 shadow-[var(--shadow-soft)] transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[var(--shadow-elevated)] active:cursor-grabbing active:scale-[0.99]"
+      className="group/card cursor-grab rounded-lg border border-border bg-card p-3 transition-all duration-150 hover:border-accent/40 hover:shadow-[var(--shadow-elevated)] active:cursor-grabbing active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -440,7 +446,7 @@ function JobCard({
       </div>
       <div className="mt-3">
         <label className="sr-only" htmlFor={`status-${job.id}`}>
-          Status da candidatura
+          {tx("Status da candidatura")}
         </label>
         <select
           id={`status-${job.id}`}
@@ -448,7 +454,7 @@ function JobCard({
           onChange={(e) => onChange(e.target.value as TrackerStatus)}
           disabled={updating}
           data-testid="kanban-card-status-select"
-          className="w-full rounded border border-input bg-background px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+          className="w-full rounded border border-input bg-card px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
         >
           {COLUMNS.map((c) => (
             <option key={c.id} value={c.id}>
@@ -459,37 +465,38 @@ function JobCard({
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {job.match_score !== undefined && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-chart-1/12 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
-            <span className="font-normal text-muted-foreground">Comp.</span> {job.match_score}
+          <span className="inline-flex items-center gap-1 rounded-full bg-chart-1/12 px-2 py-0.5 text-xs font-semibold tabular-nums">
+            <span className="font-normal text-muted-foreground">{tx("Comp.")}</span>{" "}
+            {job.match_score}
           </span>
         )}
         {job.ats_score !== undefined && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-semibold text-accent-strong tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-xs font-semibold text-accent-strong tabular-nums">
             <span className="font-normal">ATS</span> {job.ats_score}
           </span>
         )}
         {job.job_snapshot_id && (
-          <span className="inline-flex items-center rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success-strong">
-            anúncio preservado
+          <span className="inline-flex items-center rounded-full bg-success/12 px-2 py-0.5 text-xs font-medium text-success-strong">
+            {tx("anúncio preservado")}
           </span>
         )}
       </div>
       {followUpDue ? (
-        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-seal-strong">
-          <BellRing aria-hidden className="h-3 w-3" /> Follow-up desde{" "}
-          {formatDate(job.follow_up_at)}
+        <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-seal-strong">
+          <BellRing aria-hidden className="h-3 w-3" />{" "}
+          {tx`Follow-up desde ${formatDate(job.follow_up_at)}`}
         </p>
       ) : null}
-      <p className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="truncate">
-          {job.source ? `Origem: ${job.source}` : "Origem não informada"}
+          {job.source ? tx`Origem: ${job.source}` : tx("Origem não informada")}
         </span>
         <span className="shrink-0 tabular">
-          {job.updated_at ? `Atualizada ${formatDate(job.updated_at)}` : "Sem análise"}
+          {job.updated_at ? tx`Atualizada ${formatDate(job.updated_at)}` : tx("Sem análise")}
         </span>
       </p>
       {job.notes && (
-        <p className="mt-2 line-clamp-2 rounded-md bg-muted/60 p-1.5 text-[11px]">{job.notes}</p>
+        <p className="mt-2 line-clamp-2 rounded-md bg-muted/60 p-1.5 text-xs">{job.notes}</p>
       )}
       {job.job_snapshot_id && ["found", "analyzed", "good_fit"].includes(job.status) ? (
         <Link
@@ -497,7 +504,7 @@ function JobCard({
           search={{ novo: true, job_snapshot_id: job.job_snapshot_id }}
           className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent-strong underline-offset-4 hover:underline"
         >
-          Preparar candidatura <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+          {tx("Preparar candidatura")} <ArrowRight aria-hidden className="h-3.5 w-3.5" />
         </Link>
       ) : null}
     </div>
@@ -512,40 +519,45 @@ function ListView({
   onChange: (id: string, status: TrackerStatus) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+    <SideScroll className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full text-sm max-sm:block sm:min-w-[720px]">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground max-sm:hidden">
           <tr>
-            <th className="px-4 py-2.5 font-semibold">Vaga</th>
-            <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">Empresa</th>
-            <th className="hidden px-4 py-2.5 font-semibold md:table-cell">Fonte</th>
-            <th className="px-4 py-2.5 font-semibold">Estágio</th>
-            <th className="px-4 py-2.5 text-right font-semibold">Scores</th>
+            <th className="px-4 py-2.5 font-semibold">{tx("Vaga")}</th>
+            <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">{tx("Empresa")}</th>
+            <th className="hidden px-4 py-2.5 font-semibold md:table-cell">{tx("Fonte")}</th>
+            <th className="px-4 py-2.5 font-semibold">{tx("Estágio")}</th>
+            <th className="px-4 py-2.5 text-right font-semibold">{tx("Scores")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border max-sm:block">
           {jobs.map((j) => (
-            <tr key={j.id} className="transition-colors hover:bg-muted/40">
-              <td className="px-4 py-2.5">
+            <tr
+              key={j.id}
+              className="transition-colors hover:bg-muted/40 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:py-1"
+            >
+              <td className="px-4 py-2.5 max-sm:col-span-2 max-sm:pb-1">
                 <div className="font-medium">{j.title}</div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
-                  {j.updated_at ? `Última análise: ${j.updated_at}` : "Sem análise"} ·{" "}
-                  {j.notes || "Sem notas"}
+                <div className="text-sm sm:hidden">{j.company}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {j.updated_at ? tx`Atualizada ${formatDate(j.updated_at)}` : tx("Sem análise")} ·{" "}
+                  {j.notes || tx("Sem notas")}
                 </div>
               </td>
               <td className="hidden px-4 py-2.5 text-muted-foreground sm:table-cell">
                 {j.company}
               </td>
               <td className="hidden px-4 py-2.5 text-xs text-muted-foreground md:table-cell">
-                {j.source ?? "—"} {j.created_at ? `· ${j.created_at}` : ""}
+                {j.source ?? "—"}
+                {j.created_at ? `, ${formatDate(j.created_at)}` : ""}
               </td>
               <td className="px-4 py-2.5">
                 <select
                   value={j.status}
                   onChange={(e) => onChange(j.id, e.target.value as TrackerStatus)}
-                  aria-label={`Status de ${j.title}`}
+                  aria-label={tx`Status de ${j.title}`}
                   data-testid="application-status-select"
-                  className="rounded border border-input bg-background px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                  className="rounded border border-input bg-card px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
                 >
                   {COLUMNS.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -555,15 +567,15 @@ function ListView({
                 </select>
               </td>
               <td className="px-4 py-2.5">
-                <div className="flex justify-end gap-1.5 text-[10px]">
+                <div className="flex justify-end gap-1.5 text-xs">
                   {j.match_score !== undefined && (
                     <span className="rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
-                      C {j.match_score}
+                      {tx("Comp.")} {j.match_score}
                     </span>
                   )}
                   {j.ats_score !== undefined && (
                     <span className="rounded bg-accent/15 px-1.5 py-0.5 font-medium text-accent-strong tabular-nums">
-                      A {j.ats_score}
+                      ATS {j.ats_score}
                     </span>
                   )}
                 </div>
@@ -572,7 +584,7 @@ function ListView({
           ))}
         </tbody>
       </table>
-    </div>
+    </SideScroll>
   );
 }
 
@@ -587,7 +599,7 @@ function CreateDialog({
 }) {
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
-  const [source, setSource] = useState("Manual");
+  const [source, setSource] = useState(tx("Manual"));
   const [notes, setNotes] = useState("");
   return (
     <div
@@ -595,40 +607,42 @@ function CreateDialog({
       className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4 backdrop-blur-sm animate-in fade-in duration-150"
     >
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-elevated)] animate-in zoom-in-95 duration-150">
-        <h3 className="text-display text-lg">Nova candidatura</h3>
-        <p className="mt-1 text-xs text-muted-foreground">Será criada no estágio Encontrada.</p>
+        <h3 className="text-display text-lg">{tx("Nova candidatura")}</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {tx("Será criada no estágio Encontrada.")}
+        </p>
         <div className="mt-4 space-y-3">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Cargo"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Cargo")}
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <input
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="Empresa"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Empresa")}
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <input
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            placeholder="Origem"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Origem")}
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Notas"
-            className="h-20 w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Notas")}
+            className="h-20 w-full resize-none rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button
             onClick={onCancel}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm hover:bg-muted"
+            className="rounded-md border border-input bg-card px-3 py-1.5 text-sm hover:bg-muted"
           >
-            Cancelar
+            {tx("Cancelar")}
           </button>
           <button
             data-testid="create-application-submit"
@@ -636,7 +650,7 @@ function CreateDialog({
             disabled={!title || !company || loading}
             className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
-            {loading ? "Criando..." : "Criar"}
+            {loading ? tx("Criando...") : tx("Criar")}
           </button>
         </div>
       </div>
@@ -649,5 +663,5 @@ function formatDate(value: string | undefined): string {
   const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+    : date.toLocaleDateString(pageLocale, { day: "2-digit", month: "short" });
 }

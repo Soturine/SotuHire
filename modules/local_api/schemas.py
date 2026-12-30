@@ -8,8 +8,9 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from modules.ai.feedback import AiDecision, AiRating
 from modules.core.collection_method import CollectionMethod
-from modules.portfolio.schemas import ProjectAnalysisReport
+from modules.portfolio.schemas import ProjectAnalysisPayload, ProjectAnalysisReport
 
 from .compatibility import (
     API_VERSION,
@@ -159,6 +160,46 @@ class ProjectCompanionResponse(BaseModel):
     report: ProjectAnalysisReport
     saved_to_memory: bool = False
     app_url: str = "http://127.0.0.1:5173"
+
+
+class CompanionRepositoryRequest(BaseModel):
+    """A public repository to analyze with the AI settings saved in SotuHire."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    project: ProjectAnalysisPayload
+    request_id: str = Field(default="", max_length=120)
+
+
+class CompanionRepositoryResponse(BaseModel):
+    """The same analysis and trace the web app receives; nothing is saved to the profile."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool = True
+    message: str = "Repositório analisado pelo SotuHire."
+    result: dict[str, object]
+
+
+class CompanionFeedbackRequest(BaseModel):
+    """Human rating of one AI run: identifiers and the choice, never page content."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(min_length=1, max_length=120)
+    task_id: str = Field(min_length=1, max_length=120)
+    rating: AiRating
+    decision: AiDecision
+    edited: bool = False
+    unsupported_claim: bool = False
+
+
+class CompanionFeedbackResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool = True
+    message: str = "Feedback registrado."
+    feedback_id: str
 
 
 class CompanionHandshakeRequest(BaseModel):

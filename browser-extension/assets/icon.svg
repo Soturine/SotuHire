@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#071425"/>
-  <path d="M31 40c0-12 10-21 24-21h42v20H56c-4 0-6 2-6 5s2 5 6 5h17c16 0 27 10 27 29 0 18-12 31-31 31H29V89h40c7 0 11-4 11-10 0-5-3-9-10-9H54c-14 0-23-11-23-30z" fill="#f7f9fc"/>
-  <circle cx="99" cy="25" r="10" fill="#ff5369"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="SotuHire">
+  <rect width="32" height="32" rx="7" fill="#0e4f5c"/>
+  <rect x="7" y="21.5" width="4.5" height="3.5" rx="1" fill="#ffffff"/>
+  <rect x="13.75" y="15" width="4.5" height="10" rx="1" fill="#f2b84b"/>
+  <rect x="20.5" y="7" width="4.5" height="18" rx="1" fill="#ffffff"/>
 </svg>

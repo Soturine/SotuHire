@@ -8,31 +8,43 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import HTTPException
-from modules.application_lab.export import prepare_resume_export
+from modules.ai.structured_job_extractor import extract_structured_job_local
+from modules.application_lab.export import (
+    OFFERED_TEMPLATES,
+    prepare_resume_export,
+    resume_plain_text,
+)
 from modules.application_lab.ingestion_service import ResumeIngestionService
+from modules.application_lab.job_text import job_snapshot_text
 from modules.application_lab.models import (
     ApplicationLabSession,
     MasterResume,
     ResumeVariant,
 )
 from modules.application_lab.profile_projection import (
-    SECTION_LAYOUT,
     apply_profile_updates,
     master_resume_from_profile,
     profile_changes,
     profile_updates,
     refresh_profile_facts,
+    section_title,
 )
 from modules.application_lab.repository import StaleWriteError
 from modules.application_lab.service import ApplicationLabService
-from modules.profile.json_resume import section_for_item
+from modules.ats.review import review_adherence
+from modules.core.opportunity_identity import same_opportunity, source_domain
 from modules.profile.service import UniversalCareerProfileService
+from modules.storage.snapshots import JobSnapshot
 
 from apps.api.schemas.application_lab import (
     ApplicationLabAnalyzeResponse,
+    ApplicationLabJob,
+    ApplicationLabJobsResponse,
     ApplicationLabSessionCreateRequest,
     ApplicationLabSessionDetail,
     ApplicationLabSessionPage,
+    ComparedJob,
+    JobComparisonResponse,
     MasterResumeResponse,
     PaginationMeta,
     ProfileChangedItem,
@@ -45,6 +57,7 @@ from apps.api.schemas.application_lab import (
     ResumeVariantPage,
     ResumeVariantResponse,
 )
+from apps.api.services.analysis import confirmed_statements
 
 ANALYSIS_PROGRESS = [
     "Extraindo currículo",
@@ -56,6 +69,37 @@ ANALYSIS_PROGRESS = [
     "Criando variante",
     "Salvando snapshots",
 ]
+
+
+def _job_summary(job: JobSnapshot) -> ApplicationLabJob:
+    return ApplicationLabJob(
+        job_snapshot_id=job.snapshot_id,
+        title=job.title or "Vaga sem título",
+        organization=job.organization,
+        location=job.location,
+        source_domain=source_domain(job.source_url),
+        captured_at=job.captured_at,
+    )
+
+
+def _compared_job(job: JobSnapshot, resume_text: str) -> ComparedJob:
+    text = job_snapshot_text(job)
+    stated = extract_structured_job_local(text).local_job
+    return ComparedJob(
+        job_snapshot_id=job.snapshot_id,
+        title=job.title or "Vaga sem título",
+        organization=job.organization,
+        location=job.location or stated.location,
+        source_domain=source_domain(job.source_url),
+        source_url=job.source_url,
+        captured_at=job.captured_at,
+        modality=stated.modality,
+        contract=stated.contract,
+        seniority=stated.seniority,
+        salary_min=stated.salary_min,
+        salary_max=stated.salary_max,
+        adherence=review_adherence(resume_text, text, confirmed_statements(text)),
+    )
 
 
 class ApplicationLabApiService:
@@ -78,12 +122,59 @@ class ApplicationLabApiService:
         )
         return self.detail(session.session_id)
 
+    def list_jobs(self, *, selected: str = "") -> ApplicationLabJobsResponse:
+        """Saved vacancies to start from; ``selected`` is included even when an older version."""
+        saved = self.domain.snapshots.list_jobs(limit=200)
+        linked = self.domain.snapshots.get_job(selected) if selected else None
+        jobs: list[JobSnapshot] = []
+        for job in [linked, *saved] if linked is not None else saved:
+            # the extension and the Tracker may each have kept a copy of the same ad
+            if not any(
+                same_opportunity(
+                    left_title=kept.title,
+                    left_company=kept.organization,
+                    left_urls=[kept.source_url],
+                    right_title=job.title,
+                    right_company=job.organization,
+                    right_url=job.source_url,
+                )
+                for kept in jobs
+            ):
+                jobs.append(job)
+        jobs = jobs[:50]
+        return ApplicationLabJobsResponse(items=[_job_summary(job) for job in jobs])
+
+    def compare_jobs(self, job_snapshot_ids: list[str]) -> JobComparisonResponse:
+        """Answer each vacancy with the same resume and facts; nothing is saved or ranked."""
+        snapshots = [
+            self.domain.snapshots.get_job(item) for item in dict.fromkeys(job_snapshot_ids)
+        ]
+        jobs = [job for job in snapshots if job is not None]
+        if len(jobs) != len(snapshots):
+            raise HTTPException(
+                status_code=404, detail="Uma das vagas escolhidas não está mais salva."
+            )
+        if len(jobs) < 2:
+            raise HTTPException(status_code=422, detail="Escolha vagas diferentes para comparar.")
+        master = self.repository.get_master_resume()
+        resume_text = resume_plain_text(master) if master else ""
+        return JobComparisonResponse(
+            resume_title=master.title if master else "",
+            jobs=[_compared_job(job, resume_text) for job in jobs],
+        )
+
     def list_sessions(self, *, limit: int, offset: int) -> ApplicationLabSessionPage:
         bounded_limit, bounded_offset = _page(limit, offset)
         items = self.repository.list_sessions(limit=bounded_limit, offset=bounded_offset)
         total = self.repository.count_sessions()
+        jobs = [
+            self.domain.snapshots.get_job(snapshot_id)
+            for snapshot_id in dict.fromkeys(item.job_snapshot_id for item in items)
+            if snapshot_id
+        ]
         return ApplicationLabSessionPage(
             items=items,
+            jobs=[_job_summary(job) for job in jobs if job is not None],
             pagination=PaginationMeta(
                 limit=bounded_limit,
                 offset=bounded_offset,
@@ -96,8 +187,14 @@ class ApplicationLabApiService:
         session = self.repository.get_session(session_id)
         if session is None:
             raise HTTPException(status_code=404, detail="Sessão do Application Lab não encontrada.")
+        job = (
+            self.domain.snapshots.get_job(session.job_snapshot_id)
+            if session.job_snapshot_id
+            else None
+        )
         return ApplicationLabSessionDetail(
             session=session,
+            job=_job_summary(job) if job is not None else None,
             analysis_bundle=(
                 self.repository.get_analysis_bundle(session.analysis_bundle_id)
                 if session.analysis_bundle_id
@@ -177,7 +274,6 @@ class ApplicationLabApiService:
     def profile_updates(self) -> ProfileUpdatesResponse:
         master = self.master().resume
         profile = UniversalCareerProfileService().get_profile()
-        layout = {source: title for source, _section_type, title in SECTION_LAYOUT}
         return ProfileUpdatesResponse(
             master_resume_id=master.master_resume_id,
             items=[
@@ -186,7 +282,7 @@ class ApplicationLabApiService:
                     item_type=item.type,
                     title=item.title,
                     subtitle=item.organization or item.institution or "",
-                    section_title=layout[section_for_item(item)],
+                    section_title=section_title(item, master.sections),
                 )
                 for item in profile_updates(profile, master)
             ],
@@ -195,13 +291,13 @@ class ApplicationLabApiService:
                     item_id=item.item_id,
                     item_type=item.type,
                     title=item.title,
-                    section_title=section_title,
+                    section_title=heading,
                     changes=[
                         ProfileFieldChange(field=field, in_master=before, in_profile=after)
                         for field, (before, after) in diff.items()
                     ],
                 )
-                for item, section_title, diff in profile_changes(profile, master)
+                for item, heading, diff in profile_changes(profile, master)
             ],
         )
 
@@ -346,7 +442,13 @@ class ApplicationLabApiService:
         )
 
     def templates(self) -> ResumeTemplatesResponse:
-        return ResumeTemplatesResponse(items=self.repository.list_templates())
+        return ResumeTemplatesResponse(
+            items=[
+                item
+                for item in self.repository.list_templates()
+                if item.template_id in OFFERED_TEMPLATES
+            ]
+        )
 
     def export_variant(
         self,

@@ -6,7 +6,7 @@ from collections.abc import Iterable
 
 from modules.core.deduplication import duplicate_groups
 from modules.core.entity_identity import profile_item_identity
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import unique_texts
 from modules.evidence import EvidenceReviewStatus
 from modules.profile.extraction import extract_profile_items_local
 from modules.profile.models import (
@@ -18,6 +18,7 @@ from modules.profile.models import (
     utc_now,
 )
 from modules.profile.store import UniversalCareerProfileStore
+from modules.storage.json_recovery import serialized_write
 
 
 class UniversalCareerProfileService:
@@ -30,6 +31,7 @@ class UniversalCareerProfileService:
         """Return the active profile, creating a default when needed."""
         return self.store.load_active()
 
+    @serialized_write
     def update_profile(self, updates: dict[str, object]) -> UniversalCareerProfile:
         """Update profile-level fields."""
         profile = self.get_profile()
@@ -54,6 +56,7 @@ class UniversalCareerProfileService:
         updated = UniversalCareerProfile.model_validate(data)
         return self._save_with_summaries(updated)
 
+    @serialized_write
     def add_item(self, item: ProfileItem, *, confirmed_by_user: bool = True) -> ProfileItem:
         """Add one reviewed item to the profile."""
         profile = self.get_profile()
@@ -77,6 +80,7 @@ class UniversalCareerProfileService:
         self._save_with_summaries(profile)
         return item
 
+    @serialized_write
     def patch_item(self, item_id: str, updates: dict[str, object]) -> ProfileItem:
         """Patch one item and mark manual edits as confirmed."""
         profile = self.get_profile()
@@ -100,8 +104,28 @@ class UniversalCareerProfileService:
                 ]
                 self._save_with_summaries(profile.model_copy(update={"updated_at": utc_now()}))
                 return updated
-        raise KeyError("Item de perfil nao encontrado.")
+        raise KeyError("Item de perfil não encontrado.")
 
+    @serialized_write
+    def review_item(self, item_id: str, status: EvidenceReviewStatus) -> ProfileItem:
+        """Record the person's decision about one item without touching its content."""
+        profile = self.get_profile()
+        for group in (profile.items, profile.constraints):
+            for index, item in enumerate(group):
+                if item.item_id == item_id:
+                    group[index] = ProfileItem.model_validate(
+                        {
+                            **item.model_dump(),
+                            "review_status": status,
+                            "confirmed_by_user": status == EvidenceReviewStatus.CONFIRMED,
+                            "updated_at": utc_now(),
+                        }
+                    )
+                    self._save_with_summaries(profile.model_copy(update={"updated_at": utc_now()}))
+                    return group[index]
+        raise KeyError("Item de perfil não encontrado.")
+
+    @serialized_write
     def delete_item(self, item_id: str) -> UniversalCareerProfile:
         """Remove one profile item from the local profile."""
         profile = self.get_profile()
@@ -110,7 +134,7 @@ class UniversalCareerProfileService:
         profile.constraints = [item for item in profile.constraints if item.item_id != item_id]
         after = len(profile.items) + len(profile.constraints)
         if before == after:
-            raise KeyError("Item de perfil nao encontrado.")
+            raise KeyError("Item de perfil não encontrado.")
         return self._save_with_summaries(profile.model_copy(update={"updated_at": utc_now()}))
 
     def import_text_local(
@@ -134,13 +158,13 @@ class UniversalCareerProfileService:
                 ProfileDeduplicationSuggestion(
                     item_ids=[item.item_id for item in items],
                     reason=(
-                        "Mesma referencia de origem ou conteudo normalizado; "
+                        "Mesma referência de origem ou conteúdo normalizado; "
                         "revise antes de mesclar."
                     ),
                     confidence="high" if len({item.source for item in items}) > 1 else "medium",
                     proposed_title=items[0].title,
                     proposed_description=items[0].description,
-                    sources=_unique(item.source for item in items),
+                    sources=unique_texts(item.source for item in items),
                 )
             )
         return suggestions
@@ -165,17 +189,6 @@ def _source_summaries(profile: UniversalCareerProfile) -> list[ProfileSourceSumm
             )
         )
     return sorted(summaries, key=lambda item: item.source)
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    unique: list[str] = []
-    for value in values:
-        cleaned = str(value).strip()
-        if cleaned and normalize_text(cleaned) not in {
-            normalize_text(existing) for existing in unique
-        }:
-            unique.append(cleaned)
-    return unique
 
 
 def _profile_item_identity(item: ProfileItem) -> str:

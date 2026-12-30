@@ -1,280 +1,239 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  ShieldCheck,
-  Target,
-  ScanSearch,
-  Github,
-  Kanban,
-  LineChart,
-  Wand2,
-  CheckCircle2,
-  Lock,
-} from "lucide-react";
-import { BrandMark, BrandWordmark } from "@/components/brand";
+import { ArrowRight } from "lucide-react";
+
 import { ApiModeBadge } from "@/components/api-mode-badge";
-import { GuidedFlow } from "@/components/guided-flow";
+import { BrandMark, BrandWordmark } from "@/components/brand";
+import { ProofLegend, ProofStrip } from "@/components/proof-strip";
+import { tx } from "@/lib/i18n/tx";
 import { API_LOCAL_HOST, APP_VERSION } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SotuHire — Inteligência de carreira local-first" },
+      { title: tx("SotuHire — Inteligência de carreira local-first") },
       {
         name: "description",
-        content:
-          "Analise currículo, vaga, ATS e GitHub com inteligência local-first. Sem enviar seus dados para terceiros.",
+        content: tx(
+          "Compare o que uma vaga pede com o que você pode provar. Currículo, candidaturas e entrevistas no seu computador, sem login.",
+        ),
       },
     ],
   }),
   component: Landing,
 });
 
-const features = [
+/** The example posting: invented, labelled as such, and read exactly as the app reads a real one. */
+const EXAMPLE = [
   {
-    icon: Target,
-    title: "Análise de Compatibilidade",
-    desc: "Pontuação baseada em evidências, com confiança, gaps explicáveis e nada de caixa-preta.",
+    asks: tx("Experiência com Python em produção"),
+    kind: "proven",
+    answer: tx("Projeto Aurora, 2025. Confirmado por você."),
   },
   {
-    icon: ScanSearch,
-    title: "Análise ATS",
-    desc: "Keywords presentes, ausentes e sem evidência. Sugestões seguras, sem invenção.",
+    asks: tx("Modelagem de dados em SQL"),
+    kind: "proven",
+    answer: tx("Estágio em análise de dados, 2024. Confirmado por você."),
   },
   {
-    icon: Wand2,
-    title: "Ajuste de Currículo",
-    desc: "Bullets ajustados ao alvo, com alerta anti-fabricação e antes/depois transparente.",
+    asks: tx("Inglês para reuniões"),
+    kind: "pending",
+    answer: tx("O currículo cita inglês, sem o nível. Confirme antes de usar."),
   },
   {
-    icon: Github,
-    title: "Análise de GitHub",
-    desc: "Stack detectada, score técnico e evidências reais a partir do seu portfólio.",
+    asks: tx("Kubernetes"),
+    kind: "missing",
+    answer: tx("Nada no seu Perfil. Fica de fora do currículo."),
+  },
+] as const;
+
+const PATHS = [
+  {
+    to: "/profile",
+    title: tx("Junte seus fatos"),
+    body: tx(
+      "Importe um currículo ou o Lattes e confirme fato por fato. Cada um guarda de onde veio.",
+    ),
   },
   {
-    icon: Kanban,
-    title: "Candidaturas",
-    desc: "Pipeline completo com 11 estágios e métricas de conversão.",
+    to: "/radar",
+    title: tx("Encontre vagas e editais"),
+    body: tx("O Radar lê as fontes que você escolher e diz por que cada vaga apareceu."),
   },
   {
-    icon: LineChart,
-    title: "Inteligência de Candidaturas",
-    desc: "Requisitos pedidos, gaps recorrentes, funil e ranking — para decidir melhor.",
+    to: "/application-lab",
+    title: tx("Prepare a candidatura"),
+    body: tx(
+      "Veja o que falta, aceite ou recuse cada mudança no currículo e exporte em PDF ou Word.",
+    ),
   },
+  {
+    to: "/tracker",
+    title: tx("Acompanhe até a resposta"),
+    body: tx("Prazos, retornos e entrevistas em um quadro, com o currículo que você enviou."),
+  },
+];
+
+const PROMISES = [
+  [
+    tx("Os dados ficam no seu computador"),
+    tx("Currículo, vagas e histórico são arquivos seus. Você copia, exporta ou apaga."),
+  ],
+  [
+    tx("IA só quando você pede"),
+    tx(
+      "Sem chave de IA, as regras locais fazem a análise. Com chave, só vai ao provider a análise que você pedir.",
+    ),
+  ],
+  [
+    tx("Nada é enviado em seu nome"),
+    tx("O SotuHire prepara. Quem se candidata, no site da empresa, é você."),
+  ],
 ];
 
 function Landing() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
-          <Link to="/" className="rounded-md" aria-label="SotuHire">
-            <BrandWordmark />
-          </Link>
-          <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">
-              Recursos
-            </a>
-            <a href="#privacy" className="hover:text-foreground">
-              Local-first
-            </a>
-            <Link to="/dashboard" className="hover:text-foreground">
-              Dashboard
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <ApiModeBadge />
-            <Link
-              to="/dashboard"
-              className="hidden items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:inline-flex"
-            >
-              Entrar no app <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 md:px-8">
+        <Link to="/" className="rounded-md" aria-label="SotuHire">
+          <BrandWordmark />
+        </Link>
+        <ApiModeBadge />
       </header>
 
-      {/* Hero */}
-      <section className="trajectory-surface">
-        <div className="relative mx-auto max-w-7xl px-6 pt-20 pb-24 md:pt-28 md:pb-32">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-hero-foreground/20 bg-hero-foreground/10 px-3 py-1 text-xs font-medium text-hero-muted">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
-              Análise de compatibilidade baseada em evidências
-            </span>
-            <h1 className="text-display mt-6 text-4xl leading-[1.08] sm:text-5xl md:text-[56px]">
-              SotuHire: inteligência de carreira local-first
-              <span className="text-hero-muted"> para decidir melhor onde aplicar.</span>
+      <main>
+        <section className="mx-auto grid max-w-6xl gap-x-14 gap-y-10 px-5 pb-16 pt-8 md:px-8 md:pt-14 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:pb-24">
+          <div>
+            <h1 className="text-display text-[40px] leading-[1.04] sm:text-[52px] lg:text-[60px]">
+              {tx("Candidate-se com o que você pode provar.")}
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base text-hero-muted sm:text-lg">
-              Analise currículo, vaga, ATS, GitHub, evidências, gaps e candidaturas com segurança —
-              sem inventar experiência e sem expor seus dados.
+            <p className="mt-5 max-w-lg text-lg text-muted-foreground">
+              {tx(
+                "O SotuHire compara o que a vaga pede com os fatos do seu Perfil e mostra o que tem prova, o que falta confirmar e o que você não tem.",
+              )}
             </p>
-            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/dashboard"
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-hero-foreground px-5 py-2.5 text-sm font-semibold text-sidebar shadow-[var(--shadow-elevated)] transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                Abrir dashboard <ArrowRight className="h-4 w-4" />
+                {tx("Abrir o SotuHire")} <ArrowRight aria-hidden className="h-4 w-4" />
               </Link>
               <Link
                 to="/match"
-                className="inline-flex items-center justify-center gap-2 rounded-md border border-hero-foreground/25 px-5 py-2.5 text-sm font-semibold text-hero-foreground hover:bg-hero-foreground/10"
+                className="inline-flex items-center rounded-lg border border-rule px-5 py-3 text-base font-semibold transition-colors hover:bg-surface-interactive"
               >
-                Rodar demo
-              </Link>
-              <Link
-                to="/settings"
-                className="inline-flex items-center justify-center gap-2 rounded-md border border-hero-foreground/25 px-5 py-2.5 text-sm font-semibold text-hero-foreground hover:bg-hero-foreground/10"
-              >
-                Configurar API local
+                {tx("Testar com dados de exemplo")}
               </Link>
             </div>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-hero-muted">
-              {["Local-first", "Sem login", "Sem rastreio", "Código aberto"].map((t) => (
-                <span key={t} className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-hero-accent" /> {t}
-                </span>
+            <p className="mt-6 text-sm text-muted-foreground">
+              {tx("Grátis, de código aberto e sem login.")}
+            </p>
+          </div>
+
+          <figure className="rounded-2xl border bg-surface-raised p-5 sm:p-7">
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <span className="voice-document text-xl font-semibold">
+                {tx("Pessoa analista de dados")}
+              </span>
+              <span className="text-sm text-muted-foreground">{tx("Vaga de exemplo")}</span>
+            </figcaption>
+            <ProofStrip
+              size="lg"
+              className="mt-5"
+              label={tx("Requisitos da vaga")}
+              proven={2}
+              pending={1}
+              missing={1}
+            />
+            <ul className="mt-5 divide-y border-t">
+              {EXAMPLE.map((row) => (
+                <li
+                  key={row.asks}
+                  className="grid grid-cols-[0.75rem_1fr] items-start gap-x-4 py-3"
+                >
+                  <span aria-hidden className="proof-strip h-7">
+                    <span data-kind={row.kind} />
+                  </span>
+                  <span>
+                    <span className="voice-document block">{row.asks}</span>
+                    <span
+                      className={cn(
+                        "mt-0.5 block text-sm",
+                        row.kind === "pending" ? "text-warning-strong" : "text-muted-foreground",
+                      )}
+                    >
+                      {row.answer}
+                    </span>
+                  </span>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+            <ProofLegend className="mt-3" />
+          </figure>
+        </section>
 
-          {/* Hero preview */}
-          <div className="relative mx-auto mt-16 max-w-5xl">
-            <div className="rounded-2xl border border-hero-foreground/15 bg-hero-foreground/10 p-2 shadow-[var(--shadow-elevated)]">
-              <div className="rounded-xl bg-background p-8 text-foreground">
-                <div className="grid gap-4 sm:grid-cols-3">
-                  {[
-                    { label: "Pontuação de compatibilidade", value: 78, tone: "text-chart-1" },
-                    { label: "Alinhamento ATS", value: 74, tone: "text-chart-2" },
-                    { label: "Aderência à vaga", value: 81, tone: "text-chart-2" },
-                  ].map((s) => (
-                    <div key={s.label} className="rounded-lg border border-border bg-card p-4">
-                      <div className="text-xs text-muted-foreground">{s.label}</div>
-                      <div className="text-metric mt-1 text-4xl">{s.value}</div>
-                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-accent"
-                          style={{ width: `${s.value}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 rounded-lg border border-border bg-card p-4 text-xs">
-                  <div className="mb-2 font-medium">Recomendação</div>
-                  <p className="text-muted-foreground">
-                    Aplicar com ajustes seguros: reforce projetos com Docker apenas se houver
-                    experiência real; Cloud deve seguir como gap até existir evidência.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="text-display text-3xl">
-              Fluxo guiado para sair da vaga bruta ao Kanban.
+        <section className="bg-surface-raised">
+          <div className="mx-auto max-w-6xl px-5 py-16 md:px-8">
+            <h2 className="text-display max-w-xl text-3xl leading-tight">
+              {tx("Da primeira experiência à entrevista, com a origem de cada frase.")}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              O app moderno guia cada etapa sem mover score final ou regra de negócio para o
-              frontend.
-            </p>
-          </div>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-strong hover:underline"
-          >
-            Abrir fluxo no dashboard <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        <GuidedFlow />
-      </section>
-
-      {/* Features */}
-      <section id="features" className="mx-auto max-w-7xl px-6 py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-display text-4xl">Tudo que você precisa para decidir uma vaga.</h2>
-          <p className="mt-3 text-muted-foreground">
-            Seis módulos integrados, ligados à mesma API local. Sem prometer o que não é
-            verificável.
-          </p>
-        </div>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className="group rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:shadow-[var(--shadow-elevated)]"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-accent/15 group-hover:text-accent-strong">
-                <f.icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-base font-semibold">{f.title}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Privacy */}
-      <section id="privacy" className="border-y border-border bg-muted/40">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-2 md:items-center">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
-              <ShieldCheck className="h-3 w-3 text-accent-strong" /> Local-first by design
-            </span>
-            <h2 className="text-display mt-4 text-4xl">
-              Seu currículo não vira{" "}
-              <span className="text-muted-foreground">treino de modelo.</span>
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              A API roda em{" "}
-              <code className="rounded bg-card px-1.5 py-0.5 text-xs">127.0.0.1:8787</code>. Nada
-              sai da sua máquina sem você pedir. Sem login, sem telemetria, sem segredos no
-              frontend.
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
-            <ul className="space-y-3 text-sm">
-              {[
-                [
-                  "Dados no seu disco",
-                  "Currículo, vagas e métricas ficam locais. Você decide o que exportar.",
-                ],
-                ["Sem chaves no cliente", "Tokens de Gemini, GitHub e ATS ficam no backend local."],
-                ["Anti-invenção", "Sugestões nunca fabricam experiência, certificação ou cargo."],
-                ["Código aberto", "Você pode auditar cada rota antes de confiar."],
-              ].map(([t, d]) => (
-                <li key={t} className="flex gap-3">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
-                  <div>
-                    <div className="font-medium">{t}</div>
-                    <div className="text-xs text-muted-foreground">{d}</div>
-                  </div>
+            <ul className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+              {PATHS.map((path) => (
+                <li key={path.to} className="border-t border-rule pt-4">
+                  <Link to={path.to} className="group block rounded-sm">
+                    <h3 className="flex items-center justify-between gap-3 text-lg font-semibold group-hover:underline">
+                      {path.title}
+                      <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-accent-strong" />
+                    </h3>
+                    <p className="mt-1 max-w-md text-muted-foreground">{path.body}</p>
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 py-8 text-xs text-muted-foreground sm:flex-row">
-          <div className="flex items-center gap-2">
-            <BrandMark className="h-4 w-4" /> SotuHire · v{APP_VERSION} · API local {API_LOCAL_HOST}
-          </div>
-          <div className="flex gap-4">
-            <Link to="/privacy" className="hover:text-foreground">
-              Privacidade
+        <section className="mx-auto grid max-w-6xl gap-x-14 gap-y-8 px-5 py-16 md:px-8 lg:grid-cols-[1fr_1.4fr]">
+          <div>
+            <h2 className="text-display text-3xl leading-tight">
+              {tx("Sua carreira não precisa de mais uma conta.")}
+            </h2>
+            <Link
+              to="/privacy"
+              className="mt-4 inline-block font-semibold text-accent-strong hover:underline"
+            >
+              {tx("Ver onde cada dado fica")}
             </Link>
-            <Link to="/settings" className="hover:text-foreground">
-              Configurações
-            </Link>
           </div>
+          <dl className="space-y-6">
+            {PROMISES.map(([title, body]) => (
+              <div key={title} className="border-l-[3px] border-accent pl-4">
+                <dt className="text-lg font-semibold">{title}</dt>
+                <dd className="mt-0.5 max-w-prose text-muted-foreground">{body}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </main>
+
+      <footer className="border-t border-rule">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-6 text-sm text-muted-foreground md:px-8">
+          <p className="flex items-center gap-2">
+            <BrandMark className="h-5 w-5" /> SotuHire {APP_VERSION}, {tx("API local em")}{" "}
+            {API_LOCAL_HOST}
+          </p>
+          <nav aria-label={tx("Rodapé")} className="flex gap-5">
+            <Link to="/privacy" className="hover:text-foreground hover:underline">
+              {tx("Privacidade")}
+            </Link>
+            <Link to="/settings" className="hover:text-foreground hover:underline">
+              {tx("Configurações")}
+            </Link>
+            <Link to="/help" className="hover:text-foreground hover:underline">
+              {tx("Ajuda")}
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

@@ -142,3 +142,23 @@ def test_universal_search_and_tool_registry(monkeypatch, tmp_path) -> None:
     tool_ids = {tool["tool_id"] for tool in tools.json()["data"]}
     assert "create_task" in tool_ids
     assert "submit_application" not in tool_ids
+
+
+def test_a_portfolio_project_can_be_corrected_and_removed(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    made = client.post(
+        "/api/v2/portfolio",
+        json={"title": "Horta", "type": "teaching", "tools": ["Planilha"], "source_refs": ["cv:1"]},
+    ).json()["data"]
+    path = f"/api/v2/portfolio/{made['portfolio_item_id']}"
+
+    edited = client.put(path, json={"title": "Horta do bairro", "type": "teaching"}).json()["data"]
+    assert edited["title"] == "Horta do bairro"
+    kept = ("created_at", "tools", "source_refs", "review_status")
+    assert [edited[key] for key in kept] == [made[key] for key in kept]
+
+    assert client.delete(path).status_code == 200
+    assert client.get("/api/v2/portfolio").json()["data"] == []
+    assert client.delete(path).status_code == 404
+    assert client.put(path, json={"title": "x", "type": "teaching"}).status_code == 404

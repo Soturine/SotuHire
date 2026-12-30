@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from modules.storage.json_recovery import atomic_write_json
 from modules.storage.safe_paths import resolve_within, safe_component
@@ -32,7 +33,7 @@ class VersionedTaxonomyStore:
             raise ValueError("Snapshot de taxonomia imutavel divergiu do cache local.")
         target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists():
-            temporary = target.with_suffix(".tmp")
+            temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
             temporary.write_bytes(encoded)
             temporary.replace(target)
         atomic_write_json(target.parent / "manifest.json", manifest.model_dump(mode="json"))

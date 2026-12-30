@@ -32,16 +32,21 @@ npm run test:unit
 npm run lint
 npm run typecheck
 npm run build
-npx playwright test tests/e2e/smoke.spec.ts tests/e2e/data-reliability.spec.ts --project=chromium
+npx playwright test --project=chromium
+python scripts/run_real_api_e2e.py
+npm audit --audit-level=high
 ```
 
-Vitest/Testing Library/MSW cobrem contratos rápidos; Playwright valida o navegador. O E2E usa dados de demonstração e APIs mockadas, sem provider externo.
+Vitest/Testing Library/MSW cobrem contratos rápidos; Playwright valida o navegador. A maior parte do
+E2E usa os dados de exemplo da própria página. `run_real_api_e2e.py` roda as jornadas `real-api-*`: para
+cada uma, inicia a API sobre um diretório temporário vazio, grava, recarrega a página e lê de novo. Foi esse
+caminho que mostrou os defeitos que os dados de exemplo escondiam. Nenhum usa provider externo.
 
 ## Extensão
 
 `scripts/package_extension.py` valida Manifest V3, arquivos obrigatórios e padrões de segredo
 antes de criar o ZIP. `scripts/verify_extension_package.py` reabre o artefato, rejeita path
-traversal/entradas extras e confere o manifest 0.10.0. O workflow apenas publica o artefato de CI;
+traversal/entradas extras e confere o manifest da extensão. O workflow apenas publica o artefato de CI;
 a GitHub Release é criada manualmente depois dos gates verdes.
 
 ## Segurança e supply chain
@@ -50,7 +55,7 @@ a GitHub Release é criada manualmente depois dos gates verdes.
 - CodeQL analisa Python e JavaScript/TypeScript;
 - Dependabot propõe atualizações pequenas e revisáveis;
 - `pip-audit` bloqueia vulnerabilidade Python não triada e `npm audit` exige triagem contextual;
-- o SBOM CycloneDX inventaria todas as dependências resolvidas no `package-lock.json` e o fechamento transitivo Python do ambiente instalado (sem lockfile Python), é verificado por `scripts/verify_sbom.py` e o upload falha se o arquivo faltar;
+- o SBOM CycloneDX inventaria todas as dependências resolvidas no `package-lock.json` e o fechamento transitivo Python do ambiente instalado (travado em `uv.lock`), é verificado por `scripts/verify_sbom.py` e o upload falha se o arquivo faltar;
 - chamadas reais de IA e scraping de sites reais não rodam no CI;
 - nenhum secret é necessário no workflow padrão.
 

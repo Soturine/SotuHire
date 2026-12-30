@@ -8,6 +8,7 @@ from typing import Any
 from modules.radar.models import utc_now
 from modules.radar.schedule_models import LocalNotification, NotificationSeverity
 from modules.radar.schedule_store import RadarScheduleStore
+from modules.storage.json_recovery import serialized_write
 
 
 class LocalNotificationService:
@@ -30,6 +31,7 @@ class LocalNotificationService:
             notifications = [item for item in notifications if item.dismissed_at is None]
         return sorted(notifications, key=lambda item: item.created_at, reverse=True)
 
+    @serialized_write
     def create(
         self,
         *,
@@ -71,6 +73,7 @@ class LocalNotificationService:
         self.store.save(state)
         return notification
 
+    @serialized_write
     def mark_read(self, notification_id: str) -> LocalNotification:
         """Mark one notification as read."""
         state = self.store.load()
@@ -80,8 +83,9 @@ class LocalNotificationService:
                 state.notifications[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Notificacao nao encontrada.")
+        raise KeyError("Notificação não encontrada.")
 
+    @serialized_write
     def dismiss(self, notification_id: str) -> LocalNotification:
         """Dismiss one notification without deleting history."""
         state = self.store.load()
@@ -91,8 +95,9 @@ class LocalNotificationService:
                 state.notifications[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Notificacao nao encontrada.")
+        raise KeyError("Notificação não encontrada.")
 
+    @serialized_write
     def mark_all_read(self) -> int:
         """Mark all visible notifications as read."""
         state = self.store.load()
@@ -107,6 +112,7 @@ class LocalNotificationService:
         self.store.save(state)
         return count
 
+    @serialized_write
     def delete_read(self) -> int:
         """Remove read notifications from local store."""
         state = self.store.load()

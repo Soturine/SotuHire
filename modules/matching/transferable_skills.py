@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from modules.core.text_utils import normalize_text
 from modules.matching.models import CandidateEvidence, MatchRequirement, TransferableSkillMatch
+from modules.matching.statement_evidence import mentions_all
 
 TRANSFERABLE_SKILL_RULES: dict[str, list[tuple[str, str, str]]] = {
     "professor": [
@@ -71,13 +72,13 @@ def find_transferable_skills(
     """Find transferable skills that support, but do not satisfy, requirements."""
     output: list[TransferableSkillMatch] = []
     requirement_names = {
-        normalize_text(item.normalized_name or item.requirement_text) for item in requirements
+        normalize_text(item.requirement_text or item.normalized_name) for item in requirements
     }
     for item in evidence:
         source_terms = _candidate_terms(item)
         for source_term in source_terms:
             for target, level, limitation in TRANSFERABLE_SKILL_RULES.get(source_term, []):
-                if target in requirement_names or any(target in name for name in requirement_names):
+                if any(mentions_all(name, target) for name in requirement_names):
                     output.append(
                         TransferableSkillMatch(
                             original_skill=item.skill,
@@ -96,7 +97,7 @@ def _candidate_terms(evidence: CandidateEvidence) -> list[str]:
     )
     terms = []
     for key in TRANSFERABLE_SKILL_RULES:
-        if key in corpus:
+        if mentions_all(corpus, key):
             terms.append(key)
     if evidence.category in {"domain_knowledge", "experience"} and evidence.normalized_name:
         terms.append(normalize_text(evidence.normalized_name).replace("_", " "))

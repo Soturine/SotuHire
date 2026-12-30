@@ -35,10 +35,10 @@ npm run typecheck
 npm run test:e2e
 ```
 
-Para iniciar tambem a Local Companion API:
+Para abrir tudo de uma vez, na raiz do projeto:
 
-```powershell
-.\start-sotuhire.ps1 -WithCompanion
+```bash
+python start.py --dev
 ```
 
 ## Modos

@@ -30,8 +30,9 @@ regravar depois de mudar a interface: `cd apps/web && npx vite build && cd ../..
 7. **Aprovações (40s):** comparar antes/depois, evidências, impacto e risco; aprovar
    individualmente, executar e mostrar o undo e o histórico.
    ![Aprovações](../assets/screenshots/app/approvals.png)
-8. **Application Lab e extensão (30s):** a extensão captura uma vaga e abre o Lab só com
-   identificadores; sugestões sem evidência confirmada não podem ser aceitas.
+8. **Preparar candidatura e extensão (30s):** a extensão captura uma vaga e abre a preparação só com
+   identificadores; mostrar um requisito, a frase que o comprova e uma mudança sem evidência, que não
+   pode ser aceita.
    ![Application Lab](../assets/screenshots/app/application-lab.png)
 9. **Segurança e encerramento (20s):** provider opt-in (Anthropic, Gemini, OpenAI ou local), dados
    sensíveis omitidos, conteúdo importado não confiável e MCP não exposto.

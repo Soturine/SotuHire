@@ -26,6 +26,7 @@ from modules.radar.schedule_store import RadarScheduleStore
 from modules.radar.scheduler_lease import SchedulerLeaseStore
 from modules.radar.service import JobRadarService
 from modules.storage.ai_runs import sanitize_error_message
+from modules.storage.json_recovery import serialized_write
 
 SchedulerAiEnricher = Callable[[RadarResult, JobWishlist], dict[str, object]]
 
@@ -58,8 +59,9 @@ class ScheduledRadarService:
         for schedule in self.store.load().schedules:
             if schedule.schedule_id == schedule_id:
                 return schedule
-        raise KeyError("Agendamento nao encontrado.")
+        raise KeyError("Agendamento não encontrado.")
 
+    @serialized_write
     def create_schedule(self, schedule: RadarSchedule) -> RadarSchedule:
         """Create a schedule and compute next run."""
         state = self.store.load()
@@ -75,6 +77,7 @@ class ScheduledRadarService:
         self.store.save(state)
         return created
 
+    @serialized_write
     def update_schedule(self, schedule_id: str, updates: dict[str, object]) -> RadarSchedule:
         """Patch one schedule."""
         state = self.store.load()
@@ -89,7 +92,7 @@ class ScheduledRadarService:
                 state.schedules[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Agendamento nao encontrado.")
+        raise KeyError("Agendamento não encontrado.")
 
     def delete_schedule(self, schedule_id: str) -> RadarSchedule:
         """Disable one schedule without deleting run history."""
@@ -157,7 +160,7 @@ class ScheduledRadarService:
             return self._record_skipped(schedule, "Horario silencioso ativo.")
         with self._lock:
             if schedule.schedule_id in self._running_schedule_ids:
-                return self._record_skipped(schedule, "Agendamento ja esta em execucao.")
+                return self._record_skipped(schedule, "Agendamento já está em execução.")
             self._running_schedule_ids.add(schedule.schedule_id)
         lock_name = f"radar_schedule:{schedule.schedule_id}"
         operation_key = (
@@ -212,7 +215,7 @@ class ScheduledRadarService:
                     title="Captura assistida autenticada agendada",
                     message=(
                         f"Abra e revise manualmente a fonte {source.name}. "
-                        "O SotuHire nao coleta cookies, tokens, sessao ou headers."
+                        "O SotuHire não coleta cookies, tokens, sessão ou headers."
                     ),
                     severity="info",
                     notification_type="assisted_capture_schedule",
@@ -259,7 +262,7 @@ class ScheduledRadarService:
             if radar_run.errors:
                 notification = self.notifications.create(
                     title="Radar agendado encontrou erro de fonte",
-                    message="Revise as fontes do agendamento antes da proxima execucao.",
+                    message="Revise as fontes do agendamento antes da próxima execução.",
                     severity="warning",
                     related_entity_type="radar_schedule",
                     related_entity_id=schedule.schedule_id,
@@ -331,6 +334,7 @@ class ScheduledRadarService:
         self._persist_run(schedule, skipped)
         return skipped
 
+    @serialized_write
     def _persist_run(self, schedule: RadarSchedule, run: RadarScheduledRun) -> None:
         state = self.store.load()
         state.scheduled_runs.append(run)
@@ -449,10 +453,10 @@ def _career_context_for_schedule(schedule: RadarSchedule):
 def _matches_notification_message(schedule_name: str, context_summary: str) -> str:
     if context_summary:
         return (
-            f"{schedule_name} encontrou oportunidades para revisao manual "
+            f"{schedule_name} encontrou oportunidades para revisão manual "
             f"alinhadas a {context_summary}."
         )[:1_000]
-    return f"{schedule_name} encontrou oportunidades para revisao manual."
+    return f"{schedule_name} encontrou oportunidades para revisão manual."
 
 
 def _authenticated_assisted_sources(

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { useApiMode, type ApiMode } from "@/lib/api/mode";
+import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 interface Envelope<T> {
   ok: boolean;
@@ -52,6 +53,8 @@ export interface CareerTask {
   priority: string;
   due_at: string | null;
   created_at: string;
+  updated_at: string;
+  completed_at: string | null;
 }
 
 export interface Reminder {
@@ -85,10 +88,10 @@ const demoInterviews: InterviewSession[] = [
     session_id: "demo-interview",
     interview_type: "technical",
     scheduled_at: null,
-    organization: "Empresa Fictícia",
-    role: "Pessoa Engenheira Backend",
+    organization: tx("Empresa Fictícia"),
+    role: tx("Pessoa Engenheira Backend"),
     status: "preparing",
-    notes: "Dados de demonstração.",
+    notes: tx("Dados de demonstração."),
     created_at: now,
     updated_at: now,
   },
@@ -97,12 +100,14 @@ const demoTasks: CareerTask[] = [
   {
     task_id: "demo-task",
     task_type: "study",
-    title: "Revisar evidências do portfólio",
-    description: "Dados de demonstração.",
+    title: tx("Revisar evidências do portfólio"),
+    description: tx("Dados de demonstração."),
     status: "pending",
     priority: "medium",
     due_at: null,
     created_at: now,
+    updated_at: now,
+    completed_at: null,
   },
 ];
 
@@ -122,6 +127,22 @@ function demoSave<T>(mode: ApiMode, list: T[], item: T): T {
   return item;
 }
 
+/** As the API does: a known task is updated, any other is new. */
+function saveDemoTask(mode: ApiMode, payload: Partial<CareerTask>): CareerTask {
+  const index = demoStore.tasks.findIndex((task) => task.task_id === payload.task_id);
+  if (mode === "demo" && index >= 0) {
+    const updated = { ...demoStore.tasks[index]!, ...payload };
+    demoStore.tasks[index] = updated;
+    return updated;
+  }
+  return demoSave(mode, demoStore.tasks, {
+    ...demoTasks[0]!,
+    description: "",
+    ...payload,
+    task_id: crypto.randomUUID(),
+  });
+}
+
 async function request<T>(
   mode: ApiMode,
   baseUrl: string,
@@ -136,12 +157,12 @@ async function request<T>(
   });
   let envelope: Envelope<T> = { ok: false };
   try {
-    envelope = (await response.json()) as Envelope<T>;
+    envelope = translateAnswer((await response.json()) as Envelope<T>);
   } catch {
     // Transport errors may not include JSON.
   }
   if (!response.ok || !envelope.ok || envelope.data === undefined) {
-    throw new Error(envelope.error?.message || `Erro HTTP ${response.status} em ${path}`);
+    throw new Error(envelope.error?.message || tx`Erro HTTP ${response.status} em ${path}`);
   }
   return envelope.data;
 }
@@ -205,18 +226,7 @@ export function makeCareerWorkflowApi(mode: ApiMode, baseUrl: string) {
       ),
     tasks: () => request(mode, baseUrl, "/career/tasks", undefined, [...demoStore.tasks]),
     saveTask: (payload: Partial<CareerTask>) =>
-      request(
-        mode,
-        baseUrl,
-        "/career/tasks",
-        post(payload),
-        demoSave(mode, demoStore.tasks, {
-          ...demoTasks[0],
-          description: "",
-          ...payload,
-          task_id: crypto.randomUUID(),
-        }),
-      ),
+      request(mode, baseUrl, "/career/tasks", post(payload), saveDemoTask(mode, payload)),
     reminders: () =>
       request<Reminder[]>(mode, baseUrl, "/career/reminders", undefined, [...demoStore.reminders]),
     saveReminder: (payload: Partial<Reminder>) =>

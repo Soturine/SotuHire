@@ -23,7 +23,7 @@ def test_high_risk_forces_ignore():
 def test_detect_risk_flags_accepts_empty_text():
     flags = detect_risk_flags("")
 
-    assert flags == ["Descricao da vaga vazia."]
+    assert flags == ["Descrição da vaga vazia."]
     assert calculate_risk_score(flags) == 100
 
 

@@ -98,6 +98,104 @@
     ],
     "type": "object"
    },
+   "AdherenceCount": {
+    "properties": {
+     "assessed": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "met": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "missing": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "not_assessed": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "partial": {
+      "minimum": 0.0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "assessed",
+     "met",
+     "missing",
+     "not_assessed",
+     "partial"
+    ],
+    "type": "object"
+   },
+   "AdherenceItem": {
+    "properties": {
+     "evidence": {
+      "type": "string"
+     },
+     "importance": {
+      "enum": [
+       "required",
+       "preferred"
+      ],
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "requirement": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "met",
+       "in_profile",
+       "partial",
+       "missing",
+       "unknown",
+       "not_applicable"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "importance",
+     "requirement",
+     "status"
+    ],
+    "type": "object"
+   },
+   "AdherenceReport": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AdherenceItem"
+      },
+      "type": "array"
+     },
+     "preferred": {
+      "$ref": "#/components/schemas/AdherenceCount"
+     },
+     "required": {
+      "$ref": "#/components/schemas/AdherenceCount"
+     },
+     "source": {
+      "enum": [
+       "requirements_section",
+       "whole_text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "preferred",
+     "required",
+     "source"
+    ],
+    "type": "object"
+   },
    "AiFeedback": {
     "properties": {
      "comment": {
@@ -1399,6 +1497,29 @@
     ],
     "type": "object"
    },
+   "ApiEnvelope_ApplicationLabJobsResponse_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/ApplicationLabJobsResponse"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "type": "object"
+   },
    "ApiEnvelope_ApplicationLabSessionDetail_": {
     "properties": {
      "data": {
@@ -2300,6 +2421,29 @@
     "properties": {
      "data": {
       "$ref": "#/components/schemas/InterviewSession"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "type": "object"
+   },
+   "ApiEnvelope_JobComparisonResponse_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/JobComparisonResponse"
      },
      "ok": {
       "type": "boolean"
@@ -3404,6 +3548,29 @@
     "properties": {
      "data": {
       "$ref": "#/components/schemas/ResumeExtractResponse"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "type": "object"
+   },
+   "ApiEnvelope_ResumeFileReadResponse_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/ResumeFileReadResponse"
      },
      "ok": {
       "type": "boolean"
@@ -4869,6 +5036,16 @@
        "type": "string"
       },
       "type": "array"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AtsReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -5067,6 +5244,16 @@
      "analysis_snapshot_ids": {
       "type": "object"
      },
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationLabJob"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "kit": {
       "anyOf": [
        {
@@ -5116,6 +5303,49 @@
     "required": [
      "analysis_snapshot_id",
      "session"
+    ],
+    "type": "object"
+   },
+   "ApplicationLabJob": {
+    "properties": {
+     "captured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "job_snapshot_id": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "organization": {
+      "type": "string"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "captured_at",
+     "job_snapshot_id",
+     "title"
+    ],
+    "type": "object"
+   },
+   "ApplicationLabJobsResponse": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationLabJob"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
     ],
     "type": "object"
    },
@@ -5269,6 +5499,16 @@
        }
       ]
      },
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationLabJob"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "kit": {
       "anyOf": [
        {
@@ -5319,6 +5559,12 @@
      "items": {
       "items": {
        "$ref": "#/components/schemas/ApplicationLabSession"
+      },
+      "type": "array"
+     },
+     "jobs": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationLabJob"
       },
       "type": "array"
      },
@@ -5921,6 +6167,9 @@
      "provider_used": {
       "type": "string"
      },
+     "report": {
+      "$ref": "#/components/schemas/AtsReport"
+     },
      "request_id": {
       "type": "string"
      },
@@ -5971,6 +6220,34 @@
     "required": [
      "ats_score"
     ],
+    "type": "object"
+   },
+   "AtsReport": {
+    "properties": {
+     "adherence": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AdherenceReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "structure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StructureReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "version": {
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "AuthenticatedAssistedCaptureRequest": {
@@ -6838,6 +7115,77 @@
     ],
     "type": "object"
    },
+   "ComparedJob": {
+    "properties": {
+     "adherence": {
+      "$ref": "#/components/schemas/AdherenceReport"
+     },
+     "captured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "contract": {
+      "type": "string"
+     },
+     "job_snapshot_id": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "modality": {
+      "enum": [
+       "remote",
+       "hybrid",
+       "onsite",
+       "unknown"
+      ],
+      "type": "string"
+     },
+     "organization": {
+      "type": "string"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "seniority": {
+      "type": "string"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "source_url": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "adherence",
+     "captured_at",
+     "job_snapshot_id",
+     "title"
+    ],
+    "type": "object"
+   },
    "ConfirmedInterviewEvidence": {
     "additionalProperties": false,
     "properties": {
@@ -7309,6 +7657,23 @@
     },
     "type": "object"
    },
+   "DocumentEntry": {
+    "properties": {
+     "content": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "content"
+    ],
+    "type": "object"
+   },
    "DocumentPage": {
     "properties": {
      "number": {
@@ -7346,10 +7711,69 @@
     ],
     "type": "object"
    },
+   "DocumentReadability": {
+    "properties": {
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/ReadabilityFinding"
+      },
+      "type": "array"
+     },
+     "links": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "omitted": {
+      "items": {
+       "$ref": "#/components/schemas/OmittedText"
+      },
+      "type": "array"
+     },
+     "pages_total": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "pages_with_text": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "parser": {
+      "type": "string"
+     },
+     "words": {
+      "minimum": 0.0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "pages_total",
+     "pages_with_text",
+     "parser",
+     "words"
+    ],
+    "type": "object"
+   },
    "DocumentSection": {
     "properties": {
      "content": {
       "type": "string"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentEntry"
+      },
+      "type": "array"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
      },
      "title": {
       "type": "string"
@@ -9557,6 +9981,9 @@
       },
       "type": "array"
      },
+     "readability": {
+      "$ref": "#/components/schemas/DocumentReadability"
+     },
      "sections": {
       "items": {
        "$ref": "#/components/schemas/DocumentSection"
@@ -9569,7 +9996,8 @@
      "status": {
       "enum": [
        "accepted",
-       "needs_review"
+       "needs_review",
+       "rejected"
       ],
       "type": "string"
      },
@@ -9594,6 +10022,7 @@
      "document_id",
      "document_type",
      "media_type",
+     "readability",
      "source_hash",
      "status"
     ],
@@ -10094,6 +10523,40 @@
      "opportunity_fit_score",
      "recommendation",
      "risk_score"
+    ],
+    "type": "object"
+   },
+   "JobComparisonRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "job_snapshot_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "type": "array"
+     }
+    },
+    "required": [
+     "job_snapshot_ids"
+    ],
+    "type": "object"
+   },
+   "JobComparisonResponse": {
+    "properties": {
+     "jobs": {
+      "items": {
+       "$ref": "#/components/schemas/ComparedJob"
+      },
+      "type": "array"
+     },
+     "resume_title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobs"
     ],
     "type": "object"
    },
@@ -11550,6 +12013,29 @@
     },
     "type": "object"
    },
+   "OmittedText": {
+    "properties": {
+     "page": {
+      "type": "integer"
+     },
+     "reason": {
+      "enum": [
+       "repeated_header_or_footer",
+       "page_number"
+      ],
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "reason",
+     "text"
+    ],
+    "type": "object"
+   },
    "OpportunityCandidate": {
     "additionalProperties": false,
     "properties": {
@@ -12541,6 +13027,61 @@
       "$ref": "#/components/schemas/PortfolioType"
      },
      "visibility": {
+      "pattern": "^(private|exportable|public-link)$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "type"
+    ],
+    "type": "object"
+   },
+   "PortfolioItemUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "maxLength": 20000,
+      "type": "string"
+     },
+     "evidence_refs": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "links": {
+      "items": {
+       "format": "uri",
+       "maxLength": 2083,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "type": "array"
+     },
+     "role": {
+      "maxLength": 240,
+      "type": "string"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 240,
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/PortfolioType"
+     },
+     "visibility": {
+      "pattern": "^(private|exportable|public-link)$",
       "type": "string"
      }
     },
@@ -17060,6 +17601,51 @@
     },
     "type": "object"
    },
+   "ReadabilityFinding": {
+    "properties": {
+     "code": {
+      "enum": [
+       "no_text",
+       "page_is_image",
+       "page_not_read",
+       "columns_read_separately",
+       "columns_unconfirmed",
+       "table",
+       "contact_outside_body",
+       "text_box",
+       "images",
+       "hidden_links",
+       "replaced_characters",
+       "external_relations",
+       "active_content"
+      ],
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     },
+     "severity": {
+      "enum": [
+       "problem",
+       "attention",
+       "info"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message",
+     "severity"
+    ],
+    "type": "object"
+   },
    "ReadinessDimension": {
     "properties": {
      "coverage": {
@@ -17282,6 +17868,9 @@
        "unknown",
        "not_applicable"
       ],
+      "type": "string"
+     },
+     "note": {
       "type": "string"
      },
      "requirement": {
@@ -17666,6 +18255,61 @@
     "required": [
      "confidence",
      "profile"
+    ],
+    "type": "object"
+   },
+   "ResumeFileReadRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "content_base64": {
+      "maxLength": 14000000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "content_base64",
+     "file_name"
+    ],
+    "type": "object"
+   },
+   "ResumeFileReadResponse": {
+    "properties": {
+     "document_type": {
+      "type": "string"
+     },
+     "file_name": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentPage"
+      },
+      "type": "array"
+     },
+     "readability": {
+      "$ref": "#/components/schemas/DocumentReadability"
+     },
+     "section_titles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_type",
+     "file_name",
+     "readability",
+     "status"
     ],
     "type": "object"
    },
@@ -18969,7 +19613,14 @@
       "type": "integer"
      },
      "average_match": {
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "number"
+       }
+      ]
      },
      "interviews": {
       "type": "integer"
@@ -19249,6 +19900,67 @@
     },
     "required": [
      "analysis"
+    ],
+    "type": "object"
+   },
+   "StructureCheck": {
+    "properties": {
+     "action": {
+      "type": "string"
+     },
+     "code": {
+      "enum": [
+       "contact",
+       "sections",
+       "experience",
+       "dates",
+       "results",
+       "length",
+       "long_paragraphs",
+       "repetition",
+       "unusual_characters"
+      ],
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "ok",
+       "attention",
+       "problem"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message",
+     "status"
+    ],
+    "type": "object"
+   },
+   "StructureReport": {
+    "properties": {
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/StructureCheck"
+      },
+      "type": "array"
+     },
+     "passed": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "total": {
+      "minimum": 0.0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "passed",
+     "total"
     ],
     "type": "object"
    },
@@ -19927,6 +20639,16 @@
    },
    "TrackerMetricsResponse": {
     "properties": {
+     "average_ats": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     },
      "average_match_by_status": {
       "type": "object"
      },
@@ -19950,6 +20672,12 @@
      },
      "total_saved": {
       "type": "integer"
+     },
+     "weekly_applications": {
+      "items": {
+       "$ref": "#/components/schemas/WeeklyApplications"
+      },
+      "type": "array"
      }
     },
     "required": [
@@ -20274,6 +21002,21 @@
     },
     "type": "object"
    },
+   "WeeklyApplications": {
+    "properties": {
+     "count": {
+      "type": "integer"
+     },
+     "week": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "count",
+     "week"
+    ],
+    "type": "object"
+   },
    "WishlistDraftPayload": {
     "properties": {
      "companies_exclude": {
@@ -20576,6 +21319,45 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiEnvelope_AiQualitySummary_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/application-lab/jobs": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_ApplicationLabJobsResponse_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/application-lab/jobs/compare": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobComparisonRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_JobComparisonResponse_"
         }
        }
       }
@@ -23290,6 +24072,30 @@
     }
    }
   },
+  "/api/v1/resume/read-file": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResumeFileReadRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_ResumeFileReadResponse_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/resume/tailor": {
    "post": {
     "requestBody": {
@@ -24527,6 +25333,43 @@
     },
     "responses": {
      "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_PortfolioItem_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/portfolio/{item_id}": {
+   "delete": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_dict_str__bool__"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortfolioItemUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
       "content": {
        "application/json": {
         "schema": {

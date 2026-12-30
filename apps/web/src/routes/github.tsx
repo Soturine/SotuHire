@@ -6,20 +6,21 @@ import { AppShell } from "@/components/app-shell";
 import { ActionableInsights } from "@/components/actionable-insights";
 import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
 import { SectionCard } from "@/components/section-card";
-import { ScoreRing } from "@/components/score-ring";
+import { ScoreMeter } from "@/components/score-meter";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import { toast } from "@/lib/notify";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/github")({
-  head: () => ({ meta: [{ title: "Análise de GitHub — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Análise de GitHub — SotuHire") }] }),
   component: GhPage,
 });
 
 function GhPage() {
   const api = useApi();
   const [url, setUrl] = useState("https://github.com/example/fictitious-api-lab");
-  const [role, setRole] = useState("Backend Python");
+  const [role, setRole] = useState(tx("Backend Python"));
 
   const mut = useMutation({
     mutationFn: () => api.githubAnalyze({ repo_url: url, target_role: role }),
@@ -30,20 +31,20 @@ function GhPage() {
 
   const runDemo = () => {
     setUrl("https://github.com/example/fictitious-api-lab");
-    setRole("Backend Python");
+    setRole(tx("Backend Python"));
     setTimeout(() => mut.mutate(), 50);
   };
 
   return (
     <AppShell
-      title="Análise de GitHub"
-      description="Use seu repositório público como evidência técnica."
+      title={tx("Análise de GitHub")}
+      description={tx("Use seu repositório público como evidência técnica.")}
       actions={
         <button
           onClick={runDemo}
           className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
-          <PlayCircle className="h-3.5 w-3.5" /> Rodar demo
+          <PlayCircle className="h-3.5 w-3.5" /> {tx("Rodar demo")}
         </button>
       }
     >
@@ -53,20 +54,20 @@ function GhPage() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://github.com/usuario/repo"
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <input
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            placeholder="Cargo alvo"
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            placeholder={tx("Cargo alvo")}
+            className="rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <button
             onClick={() => mut.mutate()}
             disabled={mut.isPending || !url}
             className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
-            <Github className="h-4 w-4" /> {mut.isPending ? "Analisando…" : "Analisar"}
+            <Github className="h-4 w-4" /> {mut.isPending ? tx("Analisando…") : tx("Analisar")}
           </button>
         </div>
       </SectionCard>
@@ -98,31 +99,19 @@ function GhPage() {
                     rel="noreferrer"
                     className="text-xs font-medium text-accent-strong hover:underline"
                   >
-                    Abrir no GitHub →
+                    {tx("Abrir no GitHub →")}
                   </a>
                 </div>
               }
             >
               <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
-                <div className="flex gap-6">
-                  <ScoreRing
-                    value={r.quality_score}
-                    label="Qualidade"
-                    size={104}
-                    tone="primary"
-                    sub="QUAL."
-                  />
-                  <ScoreRing
-                    value={r.evidence_score}
-                    label="Evidência"
-                    size={104}
-                    tone="accent"
-                    sub="EVID."
-                  />
+                <div className="grid grid-cols-2 gap-6 sm:w-64">
+                  <ScoreMeter value={r.quality_score} label={tx("Qualidade")} />
+                  <ScoreMeter value={r.evidence_score} label={tx("Evidência")} />
                 </div>
                 <div>
-                  <div className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Stack detectada
+                  <div className="mb-2 text-xs font-medium text-muted-foreground">
+                    {tx("Stack detectada")}
                   </div>
                   <div className="space-y-2">
                     {r.languages.map((l) => (
@@ -149,7 +138,7 @@ function GhPage() {
             </SectionCard>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <SectionCard title="Evidências técnicas (positivas)">
+              <SectionCard title={tx("Evidências técnicas (positivas)")}>
                 <ul className="space-y-2 text-sm">
                   {r.positive_signals.map((s, i) => (
                     <li
@@ -162,9 +151,9 @@ function GhPage() {
                   ))}
                 </ul>
               </SectionCard>
-              <SectionCard title="Riscos / Inconsistências">
+              <SectionCard title={tx("Riscos / Inconsistências")}>
                 {r.risks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum risco detectado.</p>
+                  <p className="text-sm text-muted-foreground">{tx("Nenhum risco detectado.")}</p>
                 ) : (
                   <ul className="space-y-2 text-sm">
                     {r.risks.map((s, i) => (
@@ -184,7 +173,8 @@ function GhPage() {
             <SectionCard
               title={
                 <span className="flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-accent-strong" /> Recomendações para portfólio
+                  <Lightbulb className="h-4 w-4 text-accent-strong" />{" "}
+                  {tx("Recomendações para portfólio")}
                 </span>
               }
             >
@@ -198,10 +188,14 @@ function GhPage() {
             </SectionCard>
 
             <ActionableInsights
-              title="Assistente de ação para GitHub"
+              title={tx("Assistente de ação para GitHub")}
               why={[
-                "A recomendação usa sinais técnicos visíveis no repositório e riscos de inconsistência com o currículo.",
-                "Use o repositório como evidência apenas quando ele sustentar requisito real da vaga.",
+                tx(
+                  "A recomendação usa sinais técnicos visíveis no repositório e riscos de inconsistência com o currículo.",
+                ),
+                tx(
+                  "Use o repositório como evidência apenas quando ele sustentar requisito real da vaga.",
+                ),
               ]}
               evidence={r.positive_signals}
               strengths={r.positive_signals}
@@ -210,12 +204,12 @@ function GhPage() {
               suggestions={r.portfolio_suggestions}
               risks={r.risks}
               nextActions={[
-                "Atualizar README com contexto verificável do projeto.",
-                "Usar evidências do repositório apenas quando conectarem com a vaga.",
-                "Salvar candidatura se o portfólio reforçar os requisitos principais.",
+                tx("Atualizar README com contexto verificável do projeto."),
+                tx("Usar evidências do repositório apenas quando conectarem com a vaga."),
+                tx("Salvar candidatura se o portfólio reforçar os requisitos principais."),
               ]}
               doNotAdd={r.risks}
-              actions={[{ label: "Salvar em candidatura", to: "/tracker", icon: "save" }]}
+              actions={[{ label: tx("Salvar em candidatura"), to: "/tracker", icon: "save" }]}
             />
           </div>
         ) : null}

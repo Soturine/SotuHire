@@ -1,7 +1,6 @@
 import pytest
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.storage.database import connect_database
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 from modules.tracker.status import JobStatus
 
@@ -17,7 +16,7 @@ def _analysis() -> JobAnalysisSchema:
 
 
 def test_tracker_adds_analysis_and_changes_status(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     record = tracker.add_analysis(
         _analysis(),
         job_title="Backend",
@@ -51,7 +50,7 @@ def test_tracker_adds_analysis_and_changes_status(tmp_path):
 
 
 def test_tracker_links_exact_resume_job_and_tailor_snapshots(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     record = tracker.add_analysis(
         _analysis(),
         job_title="Backend",
@@ -77,7 +76,7 @@ def test_tracker_links_exact_resume_job_and_tailor_snapshots(tmp_path):
 
 
 def test_tracker_rejects_unknown_status(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     record = tracker.add_analysis(_analysis(), privacy_acknowledged=True)
 
     with pytest.raises(ValueError):
@@ -85,7 +84,7 @@ def test_tracker_rejects_unknown_status(tmp_path):
 
 
 def test_tracker_records_existing_linkedin_application_in_memory(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
 
     record = tracker.add_existing_application(
         job_title="Backend",

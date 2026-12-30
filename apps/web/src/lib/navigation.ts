@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BrainCircuit,
   Briefcase,
+  Columns3,
   CalendarCheck,
   Compass,
   Files,
@@ -51,7 +52,6 @@ export interface Journey {
   label: TranslationKey;
   /** Fits a mobile tab (about 9 characters). */
   short: TranslationKey;
-  purpose: TranslationKey;
   icon: LucideIcon;
   entries: NavEntry[];
 }
@@ -61,20 +61,19 @@ export const JOURNEYS: Journey[] = [
     id: "today",
     label: "journey.today.label",
     short: "journey.today.short",
-    purpose: "journey.today.purpose",
     icon: Compass,
     entries: [
       {
         path: "/dashboard",
         label: "route.dashboard.label",
         icon: Compass,
-        keywords: "inicio home cockpit painel dashboard resumo proximos passos next steps",
+        keywords: "início home cockpit painel dashboard resumo próximos passos next steps",
       },
       {
         path: "/approvals",
         label: "route.approvals.label",
         icon: BadgeCheck,
-        keywords: "aprovar aprovacoes approve approvals pendente fila queue copilot undo desfazer",
+        keywords: "aprovar aprovações approve approvals pendente fila queue copilot undo desfazer",
       },
     ],
   },
@@ -82,7 +81,6 @@ export const JOURNEYS: Journey[] = [
     id: "profile",
     label: "journey.profile.label",
     short: "journey.profile.short",
-    purpose: "journey.profile.purpose",
     icon: UserRound,
     entries: [
       {
@@ -90,25 +88,25 @@ export const JOURNEYS: Journey[] = [
         label: "route.profile.label",
         icon: UserRound,
         keywords:
-          "perfil profile experiencia formacao skills competencias dados pessoais universal",
+          "perfil profile experiência formação skills competências dados pessoais universal",
       },
       {
         path: "/evidence",
         label: "route.evidence.label",
         icon: Network,
-        keywords: "evidencias evidence provas confirmar fatos inbox",
+        keywords: "evidências evidence provas confirmar fatos inbox",
       },
       {
         path: "/portfolio",
         label: "route.portfolio.label",
         icon: FolderKanban,
-        keywords: "portfolio projetos projects trabalhos",
+        keywords: "portfólio projetos projects trabalhos",
       },
       {
         path: "/github",
         label: "route.github.label",
         icon: Github,
-        keywords: "github repositorios repos codigo code",
+        keywords: "github repositórios repos código code",
       },
     ],
   },
@@ -116,32 +114,31 @@ export const JOURNEYS: Journey[] = [
     id: "resumes",
     label: "journey.resumes.label",
     short: "journey.resumes.short",
-    purpose: "journey.resumes.purpose",
     icon: FileText,
     entries: [
       {
         path: "/resume-studio",
         label: "route.resumeStudio.label",
         icon: Files,
-        keywords: "curriculo mestre resume studio cv variantes exportar docx pdf editor",
+        keywords: "currículo mestre resume studio cv variantes exportar docx pdf editor",
       },
       {
         path: "/resume",
         label: "route.resume.label",
         icon: FileText,
-        keywords: "curriculo curriculos resume cv importar import",
+        keywords: "currículo currículos resume cv importar import",
       },
       {
         path: "/tailor",
         label: "route.tailor.label",
         icon: Wand2,
-        keywords: "ajustar ajuste tailor adaptar curriculo vaga",
+        keywords: "ajustar ajuste tailor adaptar currículo vaga",
       },
       {
         path: "/ats",
         label: "route.ats.label",
         icon: ScanSearch,
-        keywords: "ats robo triagem leitura palavras-chave keywords",
+        keywords: "ats robô triagem leitura palavras-chave keywords",
       },
     ],
   },
@@ -149,7 +146,6 @@ export const JOURNEYS: Journey[] = [
     id: "opportunities",
     label: "journey.opportunities.label",
     short: "journey.opportunities.short",
-    purpose: "journey.opportunities.purpose",
     icon: RadioTower,
     entries: [
       {
@@ -162,19 +158,25 @@ export const JOURNEYS: Journey[] = [
         path: "/job",
         label: "route.job.label",
         icon: Briefcase,
-        keywords: "vaga vagas job jobs descricao colar analisar",
+        keywords: "vaga vagas job jobs descrição colar analisar",
+      },
+      {
+        path: "/compare",
+        label: "route.compare.label",
+        icon: Columns3,
+        keywords: "comparar vagas lado a lado compare jobs side by side",
       },
       {
         path: "/public-exams",
         label: "route.publicExams.label",
         icon: ScrollText,
-        keywords: "concurso concursos edital editais public exams cargo publico",
+        keywords: "concurso concursos edital editais public exams cargo público",
       },
       {
         path: "/sources",
         label: "route.sources.label",
         icon: Inbox,
-        keywords: "fontes sources captura extensao extension feeds rss",
+        keywords: "fontes sources captura extensão extension feeds rss",
       },
     ],
   },
@@ -182,20 +184,19 @@ export const JOURNEYS: Journey[] = [
     id: "applications",
     label: "journey.applications.label",
     short: "journey.applications.short",
-    purpose: "journey.applications.purpose",
     icon: Kanban,
     entries: [
       {
         path: "/application-lab",
         label: "route.applicationLab.label",
         icon: FlaskConical,
-        keywords: "preparar candidatura application lab kit carta sugestoes",
+        keywords: "preparar candidatura application lab kit carta sugestões",
       },
       {
         path: "/match",
         label: "route.match.label",
         icon: Target,
-        keywords: "compatibilidade match aderencia fit requisitos",
+        keywords: "compatibilidade match aderência fit requisitos",
       },
       {
         path: "/tracker",
@@ -207,7 +208,7 @@ export const JOURNEYS: Journey[] = [
         path: "/interviews",
         label: "route.interviews.label",
         icon: CalendarCheck,
-        keywords: "entrevistas interviews agenda star preparacao",
+        keywords: "entrevistas interviews agenda star preparação",
       },
       {
         path: "/career",
@@ -219,7 +220,7 @@ export const JOURNEYS: Journey[] = [
         path: "/intelligence",
         label: "route.intelligence.label",
         icon: LineChart,
-        keywords: "inteligencia intelligence mercado tendencias metricas",
+        keywords: "inteligência intelligence mercado tendências métricas",
       },
     ],
   },
@@ -227,14 +228,13 @@ export const JOURNEYS: Journey[] = [
     id: "system",
     label: "journey.system.label",
     short: "journey.system.short",
-    purpose: "journey.system.purpose",
     icon: Settings,
     entries: [
       {
         path: "/settings",
         label: "route.settings.label",
         icon: Settings,
-        keywords: "configuracoes settings preferencias api local provider ia ai chave",
+        keywords: "configurações settings preferências api local provider ia ai chave",
       },
       {
         path: "/privacy",
@@ -252,7 +252,7 @@ export const JOURNEYS: Journey[] = [
         path: "/help",
         label: "route.help.label",
         icon: LifeBuoy,
-        keywords: "ajuda help duvidas como usar guia",
+        keywords: "ajuda help dúvidas como usar guia",
       },
     ],
   },

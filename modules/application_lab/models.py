@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from modules.ats.report import AtsReport
 from modules.evidence import EvidenceReviewStatus, reconcile_review_status
 from modules.matching.models import MatchResultV2
 from modules.schemas.resume_tailor import ResumeTailorOutput
@@ -237,6 +238,8 @@ class ApplicationReadinessReport(LabModel):
 class ApplicationAtsAnalysis(LabModel):
     """ATS result kept separate from fit and readiness metrics."""
 
+    # ``None`` in sessions analyzed before the three-part report existed
+    report: AtsReport | None = None
     ats_score: int = Field(ge=0, le=100)
     issues: list[str] = Field(default_factory=list)
     present_keywords: list[str] = Field(default_factory=list)

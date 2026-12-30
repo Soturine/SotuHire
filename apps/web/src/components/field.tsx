@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 /**
  * One labelled form field: the label points at the control (htmlFor), the hint and the error are
@@ -38,7 +39,7 @@ export function Field({
         {label}
         {optional ? " " : null}
         {optional ? (
-          <span className="text-xs font-normal text-muted-foreground">opcional</span>
+          <span className="text-xs font-normal text-muted-foreground">{tx("opcional")}</span>
         ) : null}
       </label>
       <div className="mt-1.5">
@@ -64,7 +65,7 @@ export function Field({
 
 /** Shared control styles: the same height, border, focus and invalid states everywhere. */
 export const controlClass =
-  "w-full rounded-lg border border-input bg-surface-raised px-3 py-2 text-sm shadow-[var(--shadow-soft)] outline-none transition-[border-color,box-shadow] duration-(--duration-1) placeholder:text-muted-foreground/80 hover:border-foreground/25 focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15 disabled:opacity-60";
+  "w-full rounded-lg border border-input bg-surface-raised px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-(--duration-1) placeholder:text-muted-foreground/80 hover:border-foreground/25 focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15 disabled:opacity-60";
 
 export const textareaClass = cn(controlClass, "min-h-28 resize-y leading-relaxed");
 

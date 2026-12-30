@@ -12,12 +12,18 @@ from modules.core.text_utils import normalize_text
 TRACKING_QUERY_KEYS = {
     "fbclid",
     "gclid",
+    "gh_src",
+    "isinternal",
+    "jobboardsource",
+    "lever-origin",
+    "lever-source",
     "mc_cid",
     "mc_eid",
-    "ref",
+    "ref_",
     "referrer",
-    "source",
     "tracking",
+    "tracking_id",
+    "trackingid",
     "trk",
     "utm_campaign",
     "utm_content",
@@ -25,25 +31,56 @@ TRACKING_QUERY_KEYS = {
     "utm_source",
     "utm_term",
 }
+# "?ref=newsletter" says where the visit came from; "?ref=48213" is the record itself.
+AMBIGUOUS_QUERY_KEYS = {"from", "ref", "source"}
+_RECORD_ID = re.compile(r"\d{5}|[-_]\d+$|^[a-z]{0,4}\d+$", re.IGNORECASE)
 DOI_PATTERN = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)", re.I)
 ORCID_PATTERN = re.compile(r"(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", re.I)
 
 
 def normalize_entity_url(url: str) -> str:
-    """Remove fragments/tracking while retaining query keys that identify an entity."""
+    """Remove fragments/tracking while retaining what identifies an entity.
+
+    A fragment that is a route (``#/job/12``, ``#!/job/12``) is the address of the page in many
+    career sites, so it stays; an anchor inside a page does not.
+    """
     cleaned = str(url or "").strip()
     if not cleaned:
         return ""
-    parts = urlsplit(cleaned)
+    parts = urlsplit(_vacancy_page(cleaned))
     query = urlencode(
         sorted(
             (key, value)
             for key, value in parse_qsl(parts.query, keep_blank_values=True)
-            if key.casefold() not in TRACKING_QUERY_KEYS and not key.casefold().startswith("utm_")
+            if not _is_tracking(key.casefold(), value)
         )
     )
     path = parts.path.rstrip("/") or "/"
-    return urlunsplit((parts.scheme.casefold(), parts.netloc.casefold(), path, query, ""))
+    route = parts.fragment.rstrip("/") if parts.fragment.startswith(("/", "!")) else ""
+    return urlunsplit((parts.scheme.casefold(), parts.netloc.casefold(), path, query, route))
+
+
+def _vacancy_page(url: str) -> str:
+    """LinkedIn and Indeed open one vacancy in several addresses; the number in them is the same."""
+    parts = urlsplit(url)
+    host = parts.netloc.casefold()
+    query = {key.casefold(): value for key, value in parse_qsl(parts.query)}
+    if re.search(r"(?:^|\.)linkedin\.com$", host):
+        view = re.search(r"^(?:/comm)?/jobs/view/(?:[^/]*-)?(\d{6,})/?$", parts.path)
+        number = view[1] if view else query.get("currentjobid", "")
+        if number.isdigit():
+            return f"https://www.linkedin.com/jobs/view/{number}"
+    if re.search(r"(?:^|\.)indeed\.com(?:\.\w+)?$", host):
+        key = query.get("jk") or query.get("vjk")
+        if key:
+            return f"https://{host}/viewjob?jk={key}"
+    return url
+
+
+def _is_tracking(key: str, value: str) -> bool:
+    if key in AMBIGUOUS_QUERY_KEYS:
+        return not _RECORD_ID.search(value)
+    return key in TRACKING_QUERY_KEYS or key.startswith("utm_")
 
 
 def normalize_doi(value: str) -> str:

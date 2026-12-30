@@ -16,22 +16,86 @@ from modules.schemas.json_resume import CareerEvidence, JSONResume
 
 _WORK_TYPES = {
     "experience",
+    "professional_experience",
     "freelance_work",
     "internship",
+    "trainee",
+    "teaching",
+    "teaching_experience",
+    "teaching_assistant",
+    "course_taught",
+    "monitoring",
     "residency",
     "clinical_practice",
     "teaching_practice",
     "laboratory_practice",
     "field_work",
 }
-_VOLUNTEER_TYPES = {"volunteer", "volunteer_work"}
-_EDUCATION_TYPES = {"education", "technical_education", "postgraduate_education"}
-_PROJECT_TYPES = {"project", "research", "research_project", "portfolio"}
-_CERTIFICATE_TYPES = {"certification", "certificate", "standard_or_norm"}
+_VOLUNTEER_TYPES = {"volunteer", "volunteer_work", "volunteering", "extension_activity"}
+_EDUCATION_TYPES = {
+    "education",
+    "higher_education",
+    "technical_education",
+    "postgraduate_education",
+    "specialization",
+    "mba",
+    "master_degree",
+    "doctorate",
+    "postdoc",
+}
+_PROJECT_TYPES = {
+    "project",
+    "research",
+    "research_project",
+    "scientific_initiation",
+    "extension_project",
+    "teaching_project",
+    "portfolio",
+    "portfolio_item",
+    "portfolio_academic",
+    "technical_production",
+    "artistic_production",
+    "software_registration",
+    "dataset",
+    "repository",
+}
+_CERTIFICATE_TYPES = {
+    "certification",
+    "certificate",
+    "standard_or_norm",
+    "course",
+    "free_course",
+    "short_course",
+}
+_PUBLICATION_TYPES = {
+    "publication",
+    "publications",
+    "journal_article",
+    "conference_paper",
+    "book",
+    "book_chapter",
+    "technical_report",
+    "patent",
+    "presentation",
+    "lecture",
+}
+_AWARD_TYPES = {"award", "awards", "scholarship", "grant"}
+_SKILL_TYPES = {
+    "technical_skill",
+    "practical_skill",
+    "soft_skill",
+    "skill",
+    "skills",
+    "tool",
+    "method",
+    "knowledge",
+    "research_area",
+}
 _PROFESSIONAL_REGISTRATION_TYPES = {
     "professional_registry",
     "professional_registration",
     "professional_license",
+    "license",
 }
 _SECTION_SPECS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("work", "experience", ("position", "name")),
@@ -79,7 +143,7 @@ def profile_to_json_resume(
     sections: dict[str, list[dict[str, Any]]] = {name: [] for name, _, _ in _SECTION_SPECS}
     professional_registrations: list[dict[str, Any]] = []
     for item in items:
-        if item.type in _PROFESSIONAL_REGISTRATION_TYPES:
+        if is_professional_registration(item):
             professional_registrations.append(_entry_from_item(item, "professional_registrations"))
             continue
         section = section_for_item(item)
@@ -146,6 +210,11 @@ def json_resume_to_profile(
     )
 
 
+def is_professional_registration(item: ProfileItem) -> bool:
+    """A council registration or licence, which JSON Resume keeps in our own extension."""
+    return item.type in _PROFESSIONAL_REGISTRATION_TYPES
+
+
 def section_for_item(item: ProfileItem) -> str:
     """JSON Resume section (work, education, projects...) for a profile item; empty when none fits."""
     if item.type in _WORK_TYPES:
@@ -154,13 +223,13 @@ def section_for_item(item: ProfileItem) -> str:
         return "volunteer"
     if item.type in _EDUCATION_TYPES:
         return "education"
-    if item.type in {"award", "awards"}:
+    if item.type in _AWARD_TYPES:
         return "awards"
     if item.type in _CERTIFICATE_TYPES:
         return "certificates"
-    if item.type in {"publication", "publications"}:
+    if item.type in _PUBLICATION_TYPES:
         return "publications"
-    if item.type in {"technical_skill", "soft_skill", "skill"}:
+    if item.type in _SKILL_TYPES:
         return "skills"
     if item.type in {"language", "language_course"}:
         return "languages"
@@ -327,21 +396,29 @@ def _candidate(item_type: str, title: str, entry: dict[str, Any]) -> ProfileItem
     digest = hashlib.sha256(f"{item_type}:{encoded}".encode()).hexdigest()[:24]
     keywords = entry.get("keywords")
     skills = [str(value) for value in keywords] if isinstance(keywords, list) else []
+    highlights = entry.get("highlights")
+    said = [
+        _optional_string(
+            entry.get("summary") or entry.get("description") or entry.get("reference")
+        ),
+        *([f"• {value}" for value in highlights] if isinstance(highlights, list) else []),
+        ", ".join(skill for skill in skills if skill != title),
+    ]
+    # In a certificate "name" is the certificate, already the title; its issuer is another field.
+    owners = ("organization", "name", "issuer", "publisher", "awarder", "authority")
     return ProfileItem(
         type=item_type,
         title=title[:240],
-        description=_optional_string(
-            entry.get("summary") or entry.get("description") or entry.get("reference")
-        ),
+        description="\n".join(line for line in said if line) or None,
         area=_optional_string(entry.get("area")),
         institution=_optional_string(entry.get("institution")),
-        organization=_optional_string(
-            entry.get("organization")
-            or entry.get("name")
-            or entry.get("issuer")
-            or entry.get("publisher")
-            or entry.get("awarder")
-            or entry.get("authority")
+        organization=next(
+            (
+                owner
+                for owner in (_optional_string(entry.get(key)) for key in owners)
+                if owner and owner != title
+            ),
+            None,
         ),
         status=_optional_string(entry.get("status") or entry.get("level") or entry.get("fluency")),
         start_date=_optional_string(entry.get("startDate")),

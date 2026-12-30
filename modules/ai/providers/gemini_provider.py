@@ -371,14 +371,14 @@ class GeminiProvider(AIProvider):
     ) -> str:
         preference_json = (preferences or UserPreferences()).model_dump_json()
         relevant_memory = (
-            f"\n\nCONTEXTO RELEVANTE DA MEMORIA AUTORIZADO PELO USUARIO:\n{memory_context}"
+            f"\n\nCONTEXTO RELEVANTE DA MEMÓRIA AUTORIZADO PELO USUÁRIO:\n{memory_context}"
             if memory_context.strip()
             else ""
         )
         return (
-            "Analise o curriculo e a vaga. Nao invente fatos. Use apenas evidencias fornecidas. "
-            "Retorne scores explicaveis entre 0 e 100 e uma recomendacao permitida.\n\n"
-            f"PREFERENCIAS:\n{preference_json}\n\n"
+            "Analise o currículo e a vaga. Não invente fatos. Use apenas evidências fornecidas. "
+            "Retorne scores explicáveis entre 0 e 100 e uma recomendação permitida.\n\n"
+            f"PREFERÊNCIAS:\n{preference_json}\n\n"
             f"DADOS DA VAGA:\n{job_details or {}}\n\n"
             f"CURRICULO:\n{resume_text}\n\n"
             f"VAGA:\n{job_text}"

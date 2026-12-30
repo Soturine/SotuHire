@@ -20,6 +20,7 @@ from .models import (
     ProposedAction,
     ReviewStatus,
 )
+from .planning import read_intent
 from .repository import CopilotRepository, utc_now
 from .tools import CreateTaskInput, ToolRegistry, default_tool_registry
 
@@ -241,35 +242,43 @@ class CareerCopilot:
             raise ValueError("Undo conflict: the evidence changed after execution")
 
     def plan(self, intent: str) -> CopilotPlan:
-        """Record ``intent`` and list the current deterministic next-best actions as steps.
+        """Order review steps for what the person asked, from their current state.
 
-        The intent is stored for the human's reference; it is not interpreted. The same career
-        state yields the same steps for any intent (SH-AUD-015): this is a review checklist,
-        not semantic planning, and it never creates proposals.
+        The rules live in ``planning.py``. A plan only points at screens: it never creates
+        proposals, and the text of the intent cannot call a tool.
         """
         if not intent.strip():
             raise ValueError("Intent is required")
         state = self.state_engine.build()
+        confirmed = self.repository.list_nodes(review_status="confirmed", limit=1_000)
+        reading = read_intent(intent, state, confirmed)
         now = utc_now()
         steps = [
             CopilotPlanStep(
                 step_id=uuid4().hex,
                 position=index,
-                title=f"Revisar: {candidate.reason}",
+                title=step.title,
                 status="ready",
-                payload={"action_type": candidate.type, "evidence_refs": candidate.evidence_refs},
+                payload={
+                    "action_type": step.code,
+                    "why": step.why,
+                    "route": step.route,
+                    "evidence_refs": list(step.evidence_refs),
+                },
             )
-            for index, candidate in enumerate(state.recommendation_candidates[:5])
+            for index, step in enumerate(reading.steps)
         ]
         plan = CopilotPlan(
             plan_id=uuid4().hex,
             intent=intent.strip(),
-            title="Plano de carreira sob aprovação humana",
+            title="Plano para o objetivo descrito" if reading.recognized else "Revisão geral",
             status="active",
             context_summary={
                 "dependency_hash": state.dependency_hash,
-                "recommendations": len(steps),
-                "ignored": "sensitive provider context and unconfirmed claims",
+                "recognized": reading.recognized,
+                "goals": list(reading.goals),
+                "topic": reading.topic,
+                "method": "local_rules",
             },
             steps=steps,
             created_at=now,

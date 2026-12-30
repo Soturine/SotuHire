@@ -176,6 +176,8 @@ class ConfidenceBreakdown(StrictModel):
 
 class CareerState(StrictModel):
     profile_summary: str = ""
+    confirmed_facts: int = Field(default=0, ge=0)
+    facts_to_review: int = Field(default=0, ge=0)
     career_goals: list[str] = Field(default_factory=list)
     current_focus: list[str] = Field(default_factory=list)
     confirmed_strengths: list[str] = Field(default_factory=list)

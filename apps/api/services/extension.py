@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 from collections.abc import Iterable
 from hashlib import sha1
 from typing import cast
@@ -9,7 +10,7 @@ from urllib.parse import urlparse
 
 from fastapi import HTTPException
 from modules.context import CareerContextEngine, CareerContextPurpose, context_brief
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import normalize_text, unique_texts
 from modules.local_api import CaptureActionRequest, LocalCompanionService
 from modules.local_api.compatibility import (
     API_VERSION,
@@ -22,6 +23,7 @@ from modules.local_api.compatibility import (
     MIN_SUPPORTED_EXTENSION_VERSION,
     compatible_extension,
 )
+from modules.local_api.server import DEFAULT_PORT as COMPANION_PORT
 from modules.parsers.job_description_parser import parse_job_description
 from modules.portfolio import ProjectAnalysisStore
 from modules.portfolio.schemas import ProjectAnalysisPayload, ProjectAnalysisRecord
@@ -57,13 +59,13 @@ def extension_status() -> ExtensionStatusResponse:
     records = service.capture_store.list()
     last = records[0].updated_at if records else None
     return ExtensionStatusResponse(
-        available=True,
+        available=companion_is_open(),
         capture_count=len(records),
         last_capture_at=last,
         message=(
-            "Local Companion conectado ao backend FastAPI."
+            "Capturas da extensão prontas para revisar."
             if records
-            else "Local Companion disponivel; nenhuma captura local encontrada."
+            else "Nenhuma captura da extensão ainda."
         ),
         profile_available=bool(_safe_profile_summary()),
         profile_summary=_safe_profile_summary(),
@@ -74,6 +76,15 @@ def extension_status() -> ExtensionStatusResponse:
         api_version=API_VERSION,
         capabilities=list(EXTENSION_CAPABILITIES),
     )
+
+
+def companion_is_open() -> bool:
+    """Ask the extension's bridge itself: stored captures do not mean it is running."""
+    try:
+        with socket.create_connection(("127.0.0.1", COMPANION_PORT), timeout=0.3):
+            return True
+    except OSError:
+        return False
 
 
 def extension_handshake(request: ExtensionHandshakeRequest) -> ExtensionHandshakeResponse:
@@ -108,7 +119,7 @@ def extension_patch_capture(
     service = LocalCompanionService()
     record = service.capture_store.get(capture_id)
     if record is None:
-        raise HTTPException(status_code=404, detail="Captura nao encontrada.")
+        raise HTTPException(status_code=404, detail="Captura não encontrada.")
     safe_statuses = {"reviewed", "archived", "ignored", "captured", "tracked", "analyzed"}
     status = request.status if request.status in safe_statuses else "reviewed"
     updated = service.capture_store.save(record.model_copy(update={"status": status}))
@@ -120,20 +131,20 @@ def extension_context() -> ExtensionContextResponse:
     """Return the unified context used by extension/profile bridge actions."""
     context = CareerContextEngine().build(
         CareerContextPurpose.EXTENSION,
-        query="capturas da extensao local companion perfil profissional",
+        query="capturas da extensão local companion perfil profissional",
         max_evidence=12,
     )
     summary = context_brief(context)
     return ExtensionContextResponse(
         context_summary=summary,
-        message="Resumo seguro da extensao montado para revisao do Perfil.",
+        message="Resumo seguro da extensão montado para revisão do Perfil.",
         profile_available=bool(summary or context.profile_summary or context.evidence),
         profile_summary=_safe_profile_summary(context.profile_summary or summary),
         enabled_flows=list(ENABLED_EXTENSION_FLOWS),
         ai_provider_status=_safe_ai_provider_status(),
         warnings=[
             *context.warnings,
-            "Resumo seguro: o perfil completo nao e enviado para a extensao.",
+            "Resumo seguro: o perfil completo não é enviado para a extensão.",
         ],
     )
 
@@ -157,7 +168,7 @@ def extension_capture_profile_candidates(
             *context.warnings,
             "Candidatos gerados localmente; revise antes de salvar no Perfil.",
         ],
-        message=f"{len(candidates)} candidato(s) de perfil gerado(s) para revisao.",
+        message=f"{len(candidates)} candidato(s) de perfil gerado(s) para revisão.",
     )
 
 
@@ -201,7 +212,7 @@ def extension_project_profile_candidates(
         context_summary=context_brief(context),
         warnings=[
             *context.warnings,
-            "Projeto gera candidatos revisaveis; nada foi salvo automaticamente.",
+            "Projeto gera candidatos revisáveis; nada foi salvo automaticamente.",
         ],
         message=f"{len(candidates)} candidato(s) de perfil gerado(s) para o projeto.",
     )
@@ -259,7 +270,7 @@ def extension_import_tracker(request: ExtensionImportRequest) -> ExtensionImport
             CaptureActionRequest(capture_id=request.capture_id, use_ai=request.use_ai)
         )
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Captura nao encontrada.") from exc
+        raise HTTPException(status_code=404, detail="Captura não encontrada.") from exc
     return ExtensionImportTrackerResponse(
         capture_id=result.capture_id,
         tracker_id=result.tracker_id,
@@ -274,7 +285,7 @@ def extension_import_github(request: ExtensionImportRequest) -> ExtensionImportG
     owner, repo = _github_owner_repo(record.capture.url)
     if not owner:
         raise HTTPException(
-            status_code=422, detail="A captura nao parece ser um repositorio GitHub."
+            status_code=422, detail="A captura não parece ser um repositório GitHub."
         )
     service = LocalCompanionService()
     payload = ProjectAnalysisPayload(
@@ -304,7 +315,7 @@ def extension_import_public_exam(
     record = _capture(request.capture_id)
     text = record.capture.description or record.capture.visible_text
     if not text.strip():
-        raise HTTPException(status_code=422, detail="Captura sem texto visivel para edital.")
+        raise HTTPException(status_code=422, detail="Captura sem texto visível para edital.")
     draft, _warnings = public_exams_import(
         PublicExamImportRequest(
             text=text,
@@ -324,7 +335,7 @@ def _capture(capture_id: str):
     service = LocalCompanionService()
     record = service.capture_store.get(capture_id)
     if record is None:
-        raise HTTPException(status_code=404, detail="Captura nao encontrada.")
+        raise HTTPException(status_code=404, detail="Captura não encontrada.")
     return record
 
 
@@ -418,7 +429,7 @@ def _job_candidates_from_capture(record) -> list[ProfileItem]:
                 item_type="target_role",
                 title=title,
                 description=(
-                    f"Vaga capturada para revisao: {title}"
+                    f"Vaga capturada para revisão: {title}"
                     + (f" em {capture.company}." if capture.company else ".")
                 ),
                 evidence=evidence,
@@ -435,7 +446,7 @@ def _job_candidates_from_capture(record) -> list[ProfileItem]:
                 record.id,
                 item_type="location_preference",
                 title=location,
-                description="Localidade observada em captura de vaga; confirmar se e preferencia.",
+                description="Localidade observada em captura de vaga; confirmar se é preferência.",
                 evidence=evidence,
                 source=source,
                 confidence="low",
@@ -448,7 +459,7 @@ def _job_candidates_from_capture(record) -> list[ProfileItem]:
                 record.id,
                 item_type="work_model_preference",
                 title=parsed.modality,
-                description="Modelo de trabalho observado em captura de vaga; confirmar preferencia.",
+                description="Modelo de trabalho observado em captura de vaga; confirmar preferência.",
                 evidence=evidence,
                 source=source,
                 confidence="low",
@@ -461,7 +472,7 @@ def _job_candidates_from_capture(record) -> list[ProfileItem]:
                 record.id,
                 item_type="contract_preference",
                 title=parsed.contract,
-                description="Tipo de contrato observado em captura de vaga; confirmar preferencia.",
+                description="Tipo de contrato observado em captura de vaga; confirmar preferência.",
                 evidence=evidence,
                 source=source,
                 confidence="low",
@@ -474,7 +485,7 @@ def _job_candidates_from_capture(record) -> list[ProfileItem]:
                 record.id,
                 item_type="keyword_to_review",
                 title=skill,
-                description="Requisito da vaga capturada; usar como gap/interesse, nao como habilidade confirmada.",
+                description="Requisito da vaga capturada; usar como gap/interesse, não como habilidade confirmada.",
                 evidence=evidence,
                 source=source,
                 confidence="low",
@@ -494,7 +505,7 @@ def _project_candidates_from_capture(record, *, source: str) -> list[ProfileItem
             record.id,
             item_type="portfolio" if source == "portfolio_capture" else "project",
             title=title,
-            description="Projeto capturado pela extensao; revise autoria e escopo antes de confirmar.",
+            description="Projeto capturado pela extensão; revise autoria e escopo antes de confirmar.",
             evidence=_short_text(text or capture.url),
             source=source,
             confidence="medium",
@@ -537,17 +548,17 @@ def _profile_candidates_from_project(
             source=source,
             confidence="high" if report.overall_score >= 75 else "medium",
             organization=report.owner or None,
-            skills=_unique([*report.stack, *report.technical_keywords])[:20],
+            skills=unique_texts([*report.stack, *report.technical_keywords])[:20],
             tags=["project_analysis", report.grade],
         )
     ]
-    for skill in _unique([*report.stack, *report.technical_keywords])[:10]:
+    for skill in unique_texts([*report.stack, *report.technical_keywords])[:10]:
         candidates.append(
             _candidate(
                 project_id,
                 item_type="technical_skill",
                 title=skill,
-                description="Skill detectada em analise local de projeto; confirmar antes de salvar.",
+                description="Skill detectada em análise local de projeto; confirmar antes de salvar.",
                 evidence=evidence,
                 source=source,
                 confidence="high" if report.overall_score >= 75 else "medium",
@@ -580,8 +591,8 @@ def _candidate(
         title=title[:240],
         description=description[:5_000],
         organization=organization,
-        tags=_unique(tags),
-        skills=_unique(skills),
+        tags=unique_texts(tags),
+        skills=unique_texts(skills),
         evidence=evidence[:5_000] or title[:240],
         source=source,
         source_ref=source_ref,
@@ -648,15 +659,15 @@ def _project_record(project_id: str) -> ProjectAnalysisRecord | None:
 
 def _context_signal(record, candidates: list[ProfileItem]) -> str:
     if _capture_kind(record) == "public_exam":
-        return "Edital/concurso capturado para importacao revisavel; nao altera o Perfil automaticamente."
+        return "Edital/concurso capturado para importação revisável; não altera o Perfil automaticamente."
     if not candidates:
         return "Sem candidatos de perfil detectados."
     kind = _capture_kind(record)
     if kind == "github_repo":
-        return "Projeto pode gerar evidencias revisaveis para o Perfil."
+        return "Projeto pode gerar evidências revisáveis para o Perfil."
     if any(item.type == "target_role" for item in candidates):
-        return "Vaga pode atualizar objetivos, preferencias ou gaps revisaveis."
-    return "Captura pode contribuir com contexto apos revisao."
+        return "Vaga pode atualizar objetivos, preferências ou gaps revisáveis."
+    return "Captura pode contribuir com contexto após revisão."
 
 
 def _safe_profile_summary(summary: str = "") -> str:
@@ -708,7 +719,7 @@ def _skills_from_text(text: str) -> list[str]:
         "power bi": "Power BI",
         "autocad": "AutoCAD",
     }
-    return _unique(label for needle, label in known.items() if needle in normalized)
+    return unique_texts(label for needle, label in known.items() if needle in normalized)
 
 
 def _dedupe_profile_items(items: Iterable[ProfileItem]) -> list[ProfileItem]:
@@ -719,18 +730,6 @@ def _dedupe_profile_items(items: Iterable[ProfileItem]) -> list[ProfileItem]:
         if item.title and key not in seen:
             seen.add(key)
             result.append(item)
-    return result
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    result: list[str] = []
-    seen: set[str] = set()
-    for value in values:
-        cleaned = str(value or "").strip()
-        key = normalize_text(cleaned)
-        if cleaned and key and key not in seen:
-            seen.add(key)
-            result.append(cleaned)
     return result
 
 

@@ -31,12 +31,12 @@ def notification_patch(
         if request.dismissed:
             notification = service.dismiss(notification_id)
             return NotificationResponse(
-                notification=notification, message="Notificacao dispensada."
+                notification=notification, message="Notificação dispensada."
             )
         if request.read:
             notification = service.mark_read(notification_id)
             return NotificationResponse(
-                notification=notification, message="Notificacao marcada como lida."
+                notification=notification, message="Notificação marcada como lida."
             )
         notification = next(
             item
@@ -44,8 +44,8 @@ def notification_patch(
             if item.notification_id == notification_id
         )
     except (KeyError, StopIteration) as exc:
-        raise HTTPException(status_code=404, detail="Notificacao nao encontrada.") from exc
-    return NotificationResponse(notification=notification, message="Nenhuma alteracao aplicada.")
+        raise HTTPException(status_code=404, detail="Notificação não encontrada.") from exc
+    return NotificationResponse(notification=notification, message="Nenhuma alteração aplicada.")
 
 
 def notifications_mark_all_read() -> NotificationBulkResponse:

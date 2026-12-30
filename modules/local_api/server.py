@@ -8,7 +8,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import cast
 
-from modules.local_api.app import LocalCompanionApp
+from modules.local_api.app import LocalCompanionApp, LocalCompanionService
 from modules.local_api.origins import canonical_companion_origin, companion_origin_allowed
 from modules.security import LocalRateLimiter, RequestLimitError, RequestPolicy
 
@@ -22,7 +22,7 @@ class CompanionRequestHandler(BaseHTTPRequestHandler):
     """Translate local HTTP requests into LocalCompanionApp calls."""
 
     app = LocalCompanionApp()
-    policy = RequestPolicy(max_body_bytes=1_048_576, max_batch_items=100, max_json_depth=16)
+    policy = RequestPolicy()
     rate_limiter = LocalRateLimiter(requests=120, window_seconds=60)
 
     def do_OPTIONS(self) -> None:  # noqa: N802
@@ -100,7 +100,10 @@ class CompanionRequestHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin", "")
         if origin and not _origin_allowed(origin):
             return 403, {"ok": False, "message": "Origem não autorizada."}
-        key = f"{self.client_address[0]}:{self.path}"
+        # Whoever has no session is counted apart: another program knocking on this port must not
+        # use up the turns of the paired extension.
+        paired = self.app.is_authenticated(self.headers.get("X-SotuHire-Token", ""), origin)
+        key = f"{self.client_address[0]}:{self.path}:{'paired' if paired else 'unknown'}"
         if not self.rate_limiter.allow(key):
             return 429, {"ok": False, "message": "Muitas requisições locais."}
         return None
@@ -164,7 +167,10 @@ def server_status() -> dict[str, object]:
 
 def run_forever() -> None:
     """Run the local companion server until interrupted."""
-    start_server()
+    # Composition root of the Companion process: nothing else in modules/ knows apps/.
+    from apps.api.services.companion import CompanionAppBridge
+
+    start_server(app=LocalCompanionApp(LocalCompanionService(app_bridge=CompanionAppBridge())))
     print(f"SotuHire Local Companion API: http://{DEFAULT_HOST}:{DEFAULT_PORT}/health")
     try:
         while True:

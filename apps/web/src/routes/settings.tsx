@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowRight,
   Activity,
   Beaker,
   Brain,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
+import { PageTabs } from "@/components/page-tabs";
 import { SectionCard } from "@/components/section-card";
 import { LoadingState } from "@/components/states";
 import { useApiStatus } from "@/components/api-mode-badge";
@@ -38,9 +40,11 @@ import {
   restoreDemoPersona,
   setActiveDemoPersona,
 } from "@/mocks/personas";
+import { stateLabel } from "@/lib/codes";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/settings")({
-  head: () => ({ meta: [{ title: "Configurações — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Configurações — SotuHire") }] }),
   component: SettingsPage,
 });
 
@@ -57,254 +61,226 @@ function SettingsPage() {
 
   return (
     <AppShell
-      title="Configurações"
-      description="Modo da API, providers de IA e verificações do ambiente local."
+      title={tx("Configurações")}
+      description={tx("Modo da API, providers de IA e verificações do ambiente local.")}
     >
       <div className="space-y-6">
-        <nav
-          aria-label="Seções das configurações"
-          className="flex flex-wrap gap-2 rounded-lg border border-border bg-card p-3"
-        >
-          {[
-            ["geral", "Geral"],
-            ["idioma", "Idioma"],
-            ["aparencia", "Aparência"],
-            ["ia", "IA"],
-            ["privacidade", "Privacidade"],
-            ["dados", "Dados"],
-            ["extensao", "Extensão"],
-            ["notificacoes", "Notificações"],
-            ["ajuda", "Ajuda"],
-            ["sobre", "Sobre"],
-          ].map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="rounded-md border border-input px-3 py-1.5 text-xs font-medium hover:bg-muted"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-
-        <section
-          id="geral"
-          aria-labelledby="settings-general"
-          className="grid gap-6 lg:grid-cols-2"
-        >
-          <h2 id="settings-general" className="sr-only">
-            Geral
-          </h2>
-          <SectionCard
-            title="Modo de operação"
-            description="Demo usa dados fictícios. Real consome sua API local."
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <ModeCard
-                active={mode === "demo"}
-                onClick={() => setMode("demo")}
-                icon={<Beaker className="h-4 w-4" />}
-                title="Demo"
-                desc="Dados fictícios, ideal para explorar a UI."
-                tone="warning"
-              />
-              <ModeCard
-                active={mode === "real"}
-                onClick={() => setMode("real")}
-                icon={<Radio className="h-4 w-4" />}
-                title="API Real"
-                desc="Consome 127.0.0.1:8787 (FastAPI local)."
-                tone="success"
-              />
-            </div>
-
-            <div className="mt-5">
-              <label
-                htmlFor="settings-api-base-url"
-                className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Base URL da API
-              </label>
-              <div className="mt-1.5 flex gap-2">
-                <input
-                  id="settings-api-base-url"
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  className="flex-1 rounded-md border border-input bg-background px-3 py-2 font-mono text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
-                />
-                <button
-                  onClick={() => {
-                    setBaseUrl(DEFAULT_API_URL);
-                    toast.success("Restaurado para o padrão");
-                  }}
-                  className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted"
-                >
-                  Padrão
-                </button>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Padrão: <code className="rounded bg-muted px-1 py-0.5">{DEFAULT_API_URL}</code>
-              </p>
-              {mode === "real" && (
-                <p
-                  className="mt-3 rounded-lg border border-success/30 bg-success/5 p-3 text-xs"
-                  data-testid="local-pairing-status"
-                >
-                  <strong>Pareamento local protegido:</strong> a sessão HttpOnly é negociada
-                  automaticamente e mutações usam CSRF mantido apenas em memória. Tokens nunca são
-                  exibidos nesta tela.
-                </p>
-              )}
-            </div>
-          </SectionCard>
-
-          <SectionCard title="Status da API">
-            <ApiStatusPanel
-              status={status.status}
-              message={status.message}
-              onRefetch={() => healthQ.refetch()}
-              refreshing={healthQ.isFetching}
-              capabilities={healthQ.data?.capabilities}
-            />
-          </SectionCard>
-        </section>
-
-        <PreferenceSettingsCards />
-
-        <section id="ia" aria-labelledby="settings-ai">
-          <h2 id="settings-ai" className="sr-only">
-            IA
-          </h2>
-          <div className="space-y-6">
-            <LocalAiInteropCard />
-            <AiProvidersCard />
-          </div>
-        </section>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section id="privacidade">
-            <SectionCard
-              title="Privacidade"
-              description="Controle quando dados podem sair da API local."
-            >
-              <p className="text-sm text-muted-foreground">
-                Providers externos permanecem opt-in. Segredos nunca retornam ao navegador.
-              </p>
-              <Link
-                to="/privacy"
-                className="mt-4 inline-flex text-sm font-medium text-accent-strong hover:underline"
-              >
-                Abrir controles de privacidade
-              </Link>
-            </SectionCard>
-          </section>
-          <section id="dados">
-            <SectionCard
-              title="Dados"
-              description="Backup, exportação, restore e saúde do armazenamento local."
-            >
-              <Link
-                to="/privacy"
-                className="text-sm font-medium text-accent-strong hover:underline"
-              >
-                Gerenciar dados locais
-              </Link>
-            </SectionCard>
-          </section>
-          <section id="extensao">
-            <SectionCard
-              title="Extensão"
-              description="Pareamento e captura assistida com identidade explícita."
-            >
-              <Link
-                to="/sources"
-                className="text-sm font-medium text-accent-strong hover:underline"
-              >
-                Ver extensão e fontes
-              </Link>
-            </SectionCard>
-          </section>
-          <section id="notificacoes">
-            <SectionCard
-              title="Notificações"
-              description="Lembretes locais e ações sempre revisáveis."
-            >
-              <Link to="/career" className="text-sm font-medium text-accent-strong hover:underline">
-                Gerenciar tarefas e lembretes
-              </Link>
-            </SectionCard>
-          </section>
-          <section id="ajuda">
-            <SectionCard
-              title="Ajuda"
-              description="Guias por fluxo, limites e solução de problemas."
-            >
-              <Link to="/help" className="text-sm font-medium text-accent-strong hover:underline">
-                Abrir central de ajuda
-              </Link>
-            </SectionCard>
-          </section>
-
-          <section id="sobre">
-            <SectionCard title="Sobre">
-              <div className="grid gap-3 text-sm">
-                <Item k="Versão" v={`v${APP_VERSION}`} />
-                <Item k="Local-first" v="Sim" />
-                <Item k="Segredos no cliente" v="Nenhum" />
-                <Item k="Contrato da API" v="v1" />
-              </div>
-            </SectionCard>
-          </section>
-
-          {mode === "demo" && (
-            <SectionCard
-              className="lg:col-span-2"
-              title="Dados de demonstração multiárea"
-              description="Escolha uma persona fictícia coerente. Esta ação nunca altera dados da API Real."
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <label className="flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Persona ativa
-                  <select
-                    value={demoPersona}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setDemoPersona(next);
-                      setActiveDemoPersona(next);
-                      window.location.reload();
-                    }}
-                    data-testid="demo-persona-select"
-                    className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+        <PageTabs
+          label={tx("Seções das configurações")}
+          tabs={[
+            {
+              id: "geral",
+              label: tx("Geral"),
+              content: (
+                <div className="space-y-8">
+                  <section
+                    id="geral"
+                    aria-labelledby="settings-general"
+                    className="grid gap-6 lg:grid-cols-2"
                   >
-                    {DEMO_PERSONAS.map((persona) => (
-                      <option key={persona.id} value={persona.id}>
-                        {persona.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  data-testid="restore-demo-data"
-                  onClick={() => {
-                    restoreDemoPersona();
-                    toast.success("Dados fictícios restaurados. Nenhum dado real foi apagado.");
-                    window.location.reload();
-                  }}
-                  className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-                >
-                  Restaurar dados de demonstração
-                </button>
-              </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Perfil, evidência, oportunidade, wishlist, Tracker, notificação e contexto usam a
-                mesma persona selecionada.
-              </p>
-            </SectionCard>
-          )}
-        </div>
+                    <h2 id="settings-general" className="sr-only">
+                      {tx("Geral")}
+                    </h2>
+                    <SectionCard
+                      title={tx("Modo de operação")}
+                      description={tx("Demo usa dados fictícios. Real consome sua API local.")}
+                    >
+                      <div className="grid grid-cols-2 gap-3">
+                        <ModeCard
+                          active={mode === "demo"}
+                          onClick={() => setMode("demo")}
+                          icon={<Beaker className="h-4 w-4" />}
+                          title={tx("Demo")}
+                          desc={tx("Dados fictícios, ideal para explorar a UI.")}
+                          tone="warning"
+                        />
+                        <ModeCard
+                          active={mode === "real"}
+                          onClick={() => setMode("real")}
+                          icon={<Radio className="h-4 w-4" />}
+                          title={tx("API Real")}
+                          desc={tx("Consome 127.0.0.1:8787 (FastAPI local).")}
+                          tone="success"
+                        />
+                      </div>
+
+                      <div className="mt-5">
+                        <label
+                          htmlFor="settings-api-base-url"
+                          className="block text-xs font-semibold text-muted-foreground"
+                        >
+                          {tx("Base URL da API")}
+                        </label>
+                        <div className="mt-1.5 flex gap-2">
+                          <input
+                            id="settings-api-base-url"
+                            value={baseUrl}
+                            onChange={(e) => setBaseUrl(e.target.value)}
+                            className="flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                          />
+                          <button
+                            onClick={() => {
+                              setBaseUrl(DEFAULT_API_URL);
+                              toast.success(tx("Restaurado para o padrão"));
+                            }}
+                            className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
+                          >
+                            {tx("Padrão")}
+                          </button>
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {tx("Padrão:")}{" "}
+                          <code className="rounded bg-muted px-1 py-0.5">{DEFAULT_API_URL}</code>
+                        </p>
+                        {mode === "real" && (
+                          <p
+                            className="mt-3 rounded-lg border border-success/30 bg-success/5 p-3 text-xs"
+                            data-testid="local-pairing-status"
+                          >
+                            <strong>{tx("Pareamento local protegido:")}</strong>{" "}
+                            {tx(
+                              "a sessão HttpOnly é negociada automaticamente e mutações usam CSRF mantido apenas em memória. Tokens nunca são exibidos nesta tela.",
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </SectionCard>
+
+                    <SectionCard title={tx("Status da API")}>
+                      <ApiStatusPanel
+                        status={status.status}
+                        message={status.message}
+                        onRefetch={() => healthQ.refetch()}
+                        refreshing={healthQ.isFetching}
+                        capabilities={healthQ.data?.capabilities}
+                      />
+                    </SectionCard>
+                  </section>
+
+                  <PreferenceSettingsCards />
+
+                  {mode === "demo" && (
+                    <SectionCard
+                      title={tx("Dados de demonstração multiárea")}
+                      description={tx(
+                        "Escolha uma persona fictícia coerente. Esta ação nunca altera dados da API Real.",
+                      )}
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                        <label className="flex-1 text-xs font-semibold text-muted-foreground">
+                          {tx("Persona ativa")}
+                          <select
+                            value={demoPersona}
+                            onChange={(event) => {
+                              const next = event.target.value;
+                              setDemoPersona(next);
+                              setActiveDemoPersona(next);
+                              window.location.reload();
+                            }}
+                            data-testid="demo-persona-select"
+                            className="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+                          >
+                            {DEMO_PERSONAS.map((persona) => (
+                              <option key={persona.id} value={persona.id}>
+                                {persona.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          data-testid="restore-demo-data"
+                          onClick={() => {
+                            restoreDemoPersona();
+                            toast.success(
+                              tx("Dados fictícios restaurados. Nenhum dado real foi apagado."),
+                            );
+                            window.location.reload();
+                          }}
+                          className="rounded-md border border-input bg-card px-4 py-2 text-sm font-medium hover:bg-muted"
+                        >
+                          {tx("Restaurar dados de demonstração")}
+                        </button>
+                      </div>
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {tx(
+                          "Perfil, evidência, oportunidade, wishlist, Tracker, notificação e contexto usam a mesma persona selecionada.",
+                        )}
+                      </p>
+                    </SectionCard>
+                  )}
+                </div>
+              ),
+            },
+            {
+              id: "ia",
+              label: tx("IA"),
+              content: (
+                <section id="ia" aria-labelledby="settings-ai">
+                  <h2 id="settings-ai" className="sr-only">
+                    {tx("IA")}
+                  </h2>
+                  <div className="space-y-6">
+                    <AiProvidersCard />
+                    <LocalAiInteropCard />
+                  </div>
+                </section>
+              ),
+            },
+            { id: "sobre", label: tx("Dados, ajuda e versão"), content: <OtherSettings /> },
+          ]}
+        />
       </div>
     </AppShell>
+  );
+}
+
+const ELSEWHERE = [
+  {
+    to: "/privacy",
+    title: tx("Privacidade e dados"),
+    body: tx("Backup, exportação, restauração e o que pode sair deste computador."),
+  },
+  {
+    to: "/sources",
+    title: tx("Extensão e fontes"),
+    body: tx("Pareamento com o navegador e as capturas recebidas."),
+  },
+  {
+    to: "/career",
+    title: tx("Tarefas e lembretes"),
+    body: tx("Avisos locais, sempre revisáveis."),
+  },
+  {
+    to: "/help",
+    title: tx("Ajuda"),
+    body: tx("Guias por fluxo, limites e solução de problemas."),
+  },
+];
+
+/** Settings that live with the screen they belong to, and the version. */
+function OtherSettings() {
+  return (
+    <div className="max-w-3xl space-y-8">
+      <ul className="divide-y border-y">
+        {ELSEWHERE.map((item) => (
+          <li key={item.to}>
+            <Link to={item.to} className="group flex items-center justify-between gap-4 py-4">
+              <span>
+                <span className="block text-base font-semibold group-hover:underline">
+                  {item.title}
+                </span>
+                <span className="text-sm text-muted-foreground">{item.body}</span>
+              </span>
+              <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-accent-strong" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted-foreground">
+        SotuHire {APP_VERSION}. {tx("Contrato da API")} v1.
+      </p>
+    </div>
   );
 }
 
@@ -324,7 +300,7 @@ function PreferenceSettingsCards() {
             onChange={(event) =>
               setLocalePreference(event.target.value as "system" | "pt-BR" | "en-US")
             }
-            className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="mt-2 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           >
             <option value="system">{t("preferences.locale.system")}</option>
             <option value="pt-BR">{t("preferences.locale.pt-BR")}</option>
@@ -343,7 +319,7 @@ function PreferenceSettingsCards() {
             onChange={(event) =>
               setThemePreference(event.target.value as "system" | "light" | "dark")
             }
-            className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="mt-2 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           >
             <option value="system">{t("preferences.theme.system")}</option>
             <option value="light">{t("preferences.theme.light")}</option>
@@ -387,25 +363,27 @@ function LocalAiInteropCard() {
 
   return (
     <SectionCard
-      title="IA local e compatível"
-      description="Teste somente o endpoint escolhido. O SotuHire nunca procura servidores na rede."
+      title={tx("IA local e compatível")}
+      description={tx(
+        "Teste somente o endpoint escolhido. O SotuHire nunca procura servidores na rede.",
+      )}
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
         <label className="text-sm font-medium" htmlFor="local-ai-provider">
-          Provider
+          {tx("Provider")}
           <select
             id="local-ai-provider"
             value={provider}
             onChange={(event) => selectProvider(event.target.value as LocalAiProviderId)}
-            className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="mt-2 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           >
             <option value="ollama">Ollama</option>
             <option value="lm_studio">LM Studio</option>
-            <option value="openai_compatible">OpenAI-compatible</option>
+            <option value="openai_compatible">{tx("OpenAI-compatible")}</option>
           </select>
         </label>
         <label className="text-sm font-medium" htmlFor="local-ai-endpoint">
-          Endpoint explícito
+          {tx("Endpoint explícito")}
           <input
             id="local-ai-endpoint"
             type="url"
@@ -415,7 +393,7 @@ function LocalAiInteropCard() {
               setHealth(null);
             }}
             spellCheck={false}
-            className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+            className="mt-2 w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-sm"
           />
         </label>
       </div>
@@ -430,8 +408,10 @@ function LocalAiInteropCard() {
           className="mt-0.5"
         />
         <span>
-          <strong className="block text-foreground">Permitir endpoint remoto avançado</strong>
-          Exige HTTPS e validação contra SSRF. Por padrão, somente loopback é aceito.
+          <strong className="block text-foreground">
+            {tx("Permitir endpoint remoto avançado")}
+          </strong>
+          {tx("Exige HTTPS e validação contra SSRF. Por padrão, somente loopback é aceito.")}
         </span>
       </label>
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -442,10 +422,10 @@ function LocalAiInteropCard() {
           className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
         >
           {check.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          Testar endpoint
+          {tx("Testar endpoint")}
         </button>
         <span className="text-xs text-muted-foreground">
-          Nenhuma consulta ocorre antes deste botão.
+          {tx("Nenhuma consulta ocorre antes deste botão.")}
         </span>
       </div>
       {check.isError && (
@@ -453,7 +433,7 @@ function LocalAiInteropCard() {
           role="alert"
           className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive-strong"
         >
-          Não foi possível validar o endpoint informado.
+          {tx("Não foi possível validar o endpoint informado.")}
         </p>
       )}
       {health && (
@@ -463,9 +443,9 @@ function LocalAiInteropCard() {
           data-testid="local-ai-health-result"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <strong>Status: {health.status}</strong>
-            {health.latency_ms != null && <span>· {health.latency_ms} ms</span>}
-            <span>· {health.models.length} modelo(s)</span>
+            <strong>{tx`Situação: ${stateLabel(health.status).toLowerCase()}`}</strong>
+            {health.latency_ms != null && <span>{tx`· ${health.latency_ms} ms`}</span>}
+            <span>{tx`· ${health.models.length} modelo(s)`}</span>
           </div>
           <p className="mt-1 text-muted-foreground">{health.message}</p>
           {health.models.length > 0 && (
@@ -475,7 +455,7 @@ function LocalAiInteropCard() {
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {health.capabilities.map((capability) => (
-              <span key={capability} className="rounded bg-background px-2 py-1 font-mono">
+              <span key={capability} className="rounded bg-card px-2 py-1 font-mono">
                 {capability}
               </span>
             ))}
@@ -503,27 +483,27 @@ function ApiStatusPanel({
     demo: {
       Icon: Beaker,
       cls: "border-warning/30 bg-warning/10 text-warning-strong",
-      title: "Modo Demo ativo",
+      title: tx("Modo Demo ativo"),
     },
     checking: {
       Icon: Loader2,
       cls: "border-border bg-muted/40 text-muted-foreground",
-      title: "Verificando…",
+      title: tx("Verificando…"),
     },
     online: {
       Icon: Activity,
       cls: "border-success/30 bg-success/5 text-success-strong",
-      title: "Online",
+      title: tx("Online"),
     },
     offline: {
       Icon: WifiOff,
       cls: "border-destructive/30 bg-destructive/5 text-destructive-strong",
-      title: "Offline",
+      title: tx("Offline"),
     },
     error: {
       Icon: ShieldAlert,
       cls: "border-destructive/30 bg-destructive/5 text-destructive-strong",
-      title: "Erro de CORS/API",
+      title: tx("Erro de CORS/API"),
     },
   }[status];
   const { Icon } = cfg;
@@ -538,20 +518,18 @@ function ApiStatusPanel({
         <button
           onClick={onRefetch}
           disabled={refreshing}
-          className="rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+          className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
         >
-          {refreshing ? "…" : "Re-verificar"}
+          {refreshing ? "…" : tx("Re-verificar")}
         </button>
       </div>
       {capabilities && capabilities.length > 0 && (
         // Technical identifiers: useful when diagnosing, noise otherwise, so collapsed by default.
         <details className="mt-4 rounded-lg border bg-surface px-3 py-2">
-          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-            {capabilities.length} capacidades técnicas da API (diagnóstico)
-          </summary>
+          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">{tx`${capabilities.length} capacidades técnicas da API (diagnóstico)`}</summary>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {capabilities.map((c) => (
-              <span key={c} className="rounded-md bg-muted px-2 py-0.5 font-mono text-[11px]">
+              <span key={c} className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">
                 {c}
               </span>
             ))}
@@ -560,8 +538,8 @@ function ApiStatusPanel({
       )}
       {status === "offline" && (
         <p className="mt-3 rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
-          Dica: rode <code className="rounded bg-card px-1 py-0.5">python scripts/run_api.py</code>{" "}
-          ou use o modo Demo enquanto a API local não estiver disponível.
+          {tx("Dica: rode")} <code className="rounded bg-card px-1 py-0.5">python start.py</code>{" "}
+          {tx("ou use o modo Demo enquanto a API local não estiver disponível.")}
         </p>
       )}
     </>
@@ -579,23 +557,23 @@ const AI_PRESETS: Array<{
 }> = [
   {
     id: "local_safe",
-    label: "Local seguro",
-    description: "Sem provider externo e sem memória enviada.",
+    label: tx("Local seguro"),
+    description: tx("Sem provider externo e sem memória enviada."),
   },
   {
     id: "basic",
-    label: "IA básica",
-    description: "Perfil, Lattes, vaga, edital, match, ATS e tailor.",
+    label: tx("IA básica"),
+    description: tx("Perfil, Lattes, vaga, edital, match, ATS e tailor."),
   },
   {
     id: "complete",
-    label: "IA completa",
-    description: "Inclui Radar, extensão e GitHub; memória continua desligada.",
+    label: tx("IA completa"),
+    description: tx("Inclui Radar, extensão e GitHub; memória continua desligada."),
   },
   {
     id: "custom",
-    label: "Personalizado",
-    description: "Mostra permissões avançadas agrupadas.",
+    label: tx("Personalizado"),
+    description: tx("Mostra permissões avançadas agrupadas."),
   },
 ];
 
@@ -714,12 +692,12 @@ function AiProvidersCard() {
       setApiKey("");
       setStatus(statusFromSettings(data));
       queryClient.setQueryData(aiQueryKey, data);
-      toast.success("Configuração salva no backend local.");
+      toast.success(tx("Configuração salva no backend local."));
     },
     onError: (error) => {
       setStatus("error");
       toast.error(
-        error instanceof Error ? error.message : "Não foi possível salvar a configuração.",
+        error instanceof Error ? error.message : tx("Não foi possível salvar a configuração."),
       );
     },
   });
@@ -735,14 +713,16 @@ function AiProvidersCard() {
     onSuccess: (data) => {
       setStatus(statusFromTest(data.status, data.success));
       if (data.success) {
-        toast.success(data.message || "Provider configurado.");
+        toast.success(data.message || tx("Provider configurado."));
       } else {
-        toast.warning(data.message || "Provider indisponível.");
+        toast.warning(data.message || tx("Provider indisponível."));
       }
     },
     onError: (error) => {
       setStatus("error");
-      toast.error(error instanceof Error ? error.message : "Não foi possível testar o provider.");
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível testar o provider."),
+      );
     },
   });
 
@@ -752,11 +732,11 @@ function AiProvidersCard() {
       setApiKey("");
       setStatus(statusFromSettings(data));
       queryClient.setQueryData(aiQueryKey, data);
-      toast.success("Chave removida do backend local.");
+      toast.success(tx("Chave removida do backend local."));
     },
     onError: (error) => {
       setStatus("error");
-      toast.error(error instanceof Error ? error.message : "Não foi possível remover a chave.");
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível remover a chave."));
     },
   });
 
@@ -767,10 +747,12 @@ function AiProvidersCard() {
         : api.aiModels(provider),
     onSuccess: (data) => {
       queryClient.setQueryData(["ai-models", mode, baseUrl, provider], data);
-      toast.success("Catálogo de modelos atualizado ou fallback mantido.");
+      toast.success(tx("Catálogo de modelos atualizado ou fallback mantido."));
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Não foi possível atualizar modelos."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível atualizar modelos."),
+      ),
   });
 
   function applyPreset(nextPreset: AiSettingsPreset) {
@@ -804,11 +786,11 @@ function AiProvidersCard() {
         className="lg:col-span-2"
         title={
           <span className="flex items-center gap-2">
-            <Brain className="h-4 w-4 text-accent-strong" /> IA e Providers
+            <Brain className="h-4 w-4 text-accent-strong" /> {tx("IA e Providers")}
           </span>
         }
       >
-        <LoadingState label="Lendo a configuração de IA salva…" />
+        <LoadingState label={tx("Lendo a configuração de IA salva…")} />
       </SectionCard>
     );
   }
@@ -818,16 +800,18 @@ function AiProvidersCard() {
       className="lg:col-span-2"
       title={
         <span className="flex items-center gap-2">
-          <Brain className="h-4 w-4 text-accent-strong" /> IA e Providers
+          <Brain className="h-4 w-4 text-accent-strong" /> {tx("IA e Providers")}
         </span>
       }
-      description="Escolha um preset simples. A API key vai apenas para o backend local e nunca é salva no frontend."
+      description={tx(
+        "Escolha um preset simples. A API key vai apenas para o backend local e nunca é salva no frontend.",
+      )}
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-4">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Preset
+            <label className="block text-xs font-semibold text-muted-foreground">
+              {tx("Preset")}
             </label>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {AI_PRESETS.map((item) => (
@@ -839,11 +823,11 @@ function AiProvidersCard() {
                   className={`rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                     preset === item.id
                       ? "border-accent/50 bg-accent/10 text-foreground"
-                      : "border-input bg-background hover:bg-muted"
+                      : "border-input bg-card hover:bg-muted"
                   }`}
                 >
                   <span className="block font-semibold">{item.label}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     {item.description}
                   </span>
                 </button>
@@ -852,8 +836,8 @@ function AiProvidersCard() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Provider
+            <label className="block text-xs font-semibold text-muted-foreground">
+              {tx("Provider")}
             </label>
             <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(["local", "gemini", "openai", "anthropic"] as AiProvider[]).map((item) => (
@@ -877,7 +861,7 @@ function AiProvidersCard() {
                   className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                     provider === item
                       ? "border-accent/50 bg-accent/10 text-foreground"
-                      : "border-input bg-background hover:bg-muted"
+                      : "border-input bg-card hover:bg-muted"
                   }`}
                 >
                   {providerLabel(item)}
@@ -895,14 +879,14 @@ function AiProvidersCard() {
               }`}
             >
               {provider === "local"
-                ? "Nada sai da sua máquina: as análises usam só regras e modelos locais."
-                : `Com a IA ligada, os fluxos permitidos ao lado enviam o texto necessário para ${providerLabel(provider)} pelo backend local. A chave fica só no backend; custo e retenção seguem a conta ${providerLabel(provider)}.`}
+                ? tx("Nada sai da sua máquina: as análises usam só regras e modelos locais.")
+                : tx`Com a IA ligada, os fluxos permitidos ao lado enviam o texto necessário para ${providerLabel(provider)} pelo backend local. A chave fica só no backend; custo e retenção seguem a conta ${providerLabel(provider)}.`}
             </p>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Chave de IA
+            <label className="block text-xs font-semibold text-muted-foreground">
+              {tx("Chave de IA")}
             </label>
             <div className="mt-1.5 flex gap-2">
               <div className="relative flex-1">
@@ -913,25 +897,26 @@ function AiProvidersCard() {
                   data-testid="ai-api-key-input"
                   placeholder={
                     providerAllowsKey
-                      ? `Cole a chave ${providerLabel(provider)} para salvar no backend`
-                      : "Não necessário"
+                      ? tx`Cole a chave ${providerLabel(provider)} para salvar no backend`
+                      : tx("Não necessário")
                   }
                   disabled={!providerAllowsKey}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 pr-9 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+                  className="w-full rounded-md border border-input bg-card px-3 py-2 pr-9 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowKey((v) => !v)}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted"
-                  aria-label="Alternar visualização"
+                  aria-label={tx("Alternar visualização")}
                 >
                   {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </button>
               </div>
             </div>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
-              Após salvar, a chave nunca é exibida novamente. Use variáveis de ambiente para testes
-              reais locais.
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {tx(
+                "Após salvar, a chave nunca é exibida novamente. Use variáveis de ambiente para testes reais locais.",
+              )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <ProviderKeyLink provider="gemini" />
@@ -941,8 +926,8 @@ function AiProvidersCard() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Modelo
+            <label className="block text-xs font-semibold text-muted-foreground">
+              {tx("Modelo")}
             </label>
             <div className="mt-1.5 flex gap-2">
               <select
@@ -952,9 +937,9 @@ function AiProvidersCard() {
                   setCustomModel("");
                 }}
                 disabled={provider === "local"}
-                aria-label="Modelo de IA"
+                aria-label={tx("Modelo de IA")}
                 data-testid="ai-model-select"
-                className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
               >
                 {(modelOptions.length
                   ? modelOptions
@@ -970,28 +955,28 @@ function AiProvidersCard() {
                 onClick={() => refreshModels.mutate()}
                 disabled={busy || provider === "local"}
                 data-testid="ai-refresh-models"
-                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${refreshModels.isPending ? "animate-spin" : ""}`}
                 />
-                Atualizar modelos
+                {tx("Atualizar modelos")}
               </button>
             </div>
             <details className="mt-2 rounded-md border border-border bg-muted/30 p-2 text-xs">
-              <summary className="cursor-pointer font-medium">Modelo customizado avançado</summary>
+              <summary className="cursor-pointer font-medium">
+                {tx("Modelo customizado avançado")}
+              </summary>
               <input
                 value={customModel}
                 onChange={(event) => setCustomModel(event.target.value)}
                 disabled={provider === "local"}
                 data-testid="ai-custom-model"
-                placeholder="Ex.: modelo customizado do provider"
-                className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+                placeholder={tx("Ex.: modelo customizado do provider")}
+                className="mt-2 w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
               />
             </details>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
-              Atual: {selectedModel}. Fonte do catálogo: {modelsQ.data?.source || "builtin"}.
-            </p>
+            <p className="mt-1.5 text-xs text-muted-foreground">{tx`Atual: ${selectedModel}. Fonte do catálogo: ${modelsQ.data?.source || "builtin"}.`}</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -999,10 +984,10 @@ function AiProvidersCard() {
               type="button"
               onClick={() => testMutation.mutate()}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
             >
               {testMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Testar conexão
+              {tx("Testar conexão")}
             </button>
             <button
               type="button"
@@ -1011,7 +996,7 @@ function AiProvidersCard() {
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Salvar no backend local
+              {tx("Salvar no backend local")}
             </button>
             <button
               type="button"
@@ -1019,25 +1004,22 @@ function AiProvidersCard() {
               disabled={busy}
               className="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs font-medium text-destructive-strong hover:bg-destructive/10"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Remover chave
+              <Trash2 className="h-3.5 w-3.5" /> {tx("Remover chave")}
             </button>
             <StatusPill status={status} />
           </div>
-          <p className="rounded-md border border-border bg-muted/30 p-2 text-[11px] text-muted-foreground">
-            Provider atual: {providerLabel(provider)} · Modelo: {selectedModel} · IA{" "}
-            {toggles.enabled ? "ligada" : "desligada"} · Chave{" "}
-            {settingsQ.data?.configured ? "salva no backend local" : "não configurada"}.
-            {selectedProviderInfo?.status ? ` Status: ${selectedProviderInfo.status}.` : ""}
+          <p className="rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
+            {tx`Provider atual: ${providerLabel(provider)}. Modelo: ${selectedModel}. IA ${toggles.enabled ? tx("ligada") : tx("desligada")}. Chave ${settingsQ.data?.configured ? tx("salva no backend local") : tx("não configurada")}.`}
+            {selectedProviderInfo?.status
+              ? tx` Situação: ${stateLabel(selectedProviderInfo.status).toLowerCase()}.`
+              : ""}
           </p>
-          <p className="rounded-md border border-border bg-muted/30 p-2 text-[11px] text-muted-foreground">
+          <p className="rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
             {aiStatusMessage(status, provider)}
           </p>
           {[...(settingsQ.data?.warnings ?? []), ...(modelsQ.data?.warnings ?? [])].map(
             (warning) => (
-              <p
-                key={warning}
-                className="rounded-md bg-warning/10 p-2 text-[11px] text-warning-strong"
-              >
+              <p key={warning} className="rounded-md bg-warning/10 p-2 text-xs text-warning-strong">
                 {warning}
               </p>
             ),
@@ -1046,7 +1028,7 @@ function AiProvidersCard() {
 
         <div className="space-y-3">
           <Toggle
-            label="Usar IA nos fluxos permitidos"
+            label={tx("Usar IA nos fluxos permitidos")}
             checked={toggles.enabled}
             onChange={(value) => {
               setPreset("custom");
@@ -1054,7 +1036,7 @@ function AiProvidersCard() {
             }}
           />
           <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs">
-            <div className="font-semibold text-foreground">Fluxos usando IA</div>
+            <div className="font-semibold text-foreground">{tx("Fluxos usando IA")}</div>
             <p className="mt-1 text-muted-foreground">{enabledFlowSummary(toggles)}</p>
           </div>
           <details
@@ -1062,12 +1044,12 @@ function AiProvidersCard() {
             open={preset === "custom"}
           >
             <summary className="cursor-pointer font-semibold text-foreground">
-              Avançado: permissões por grupo
+              {tx("Avançado: permissões por grupo")}
             </summary>
             <div className="mt-3 space-y-3">
-              <ToggleGroup title="Documentos e Perfil">
+              <ToggleGroup title={tx("Documentos e Perfil")}>
                 <Toggle
-                  label="Currículo"
+                  label={tx("Currículo")}
                   checked={toggles.resume}
                   onChange={(value) => setToggles({ ...toggles, resume: value })}
                   disabled={!toggles.enabled}
@@ -1079,27 +1061,27 @@ function AiProvidersCard() {
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="Perfil Universal"
+                  label={tx("Perfil Universal")}
                   checked={toggles.profile}
                   onChange={(value) => setToggles({ ...toggles, profile: value })}
                   disabled={!toggles.enabled}
                 />
               </ToggleGroup>
-              <ToggleGroup title="Oportunidades">
+              <ToggleGroup title={tx("Oportunidades")}>
                 <Toggle
-                  label="Vagas"
+                  label={tx("Vagas")}
                   checked={toggles.job}
                   onChange={(value) => setToggles({ ...toggles, job: value })}
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="Editais / Concursos"
+                  label={tx("Editais / Concursos")}
                   checked={toggles.publicExams}
                   onChange={(value) => setToggles({ ...toggles, publicExams: value })}
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="Fontes / Extensão"
+                  label={tx("Fontes / Extensão")}
                   checked={toggles.sourceImport && toggles.extension}
                   onChange={(value) =>
                     setToggles({ ...toggles, sourceImport: value, extension: value })
@@ -1107,9 +1089,9 @@ function AiProvidersCard() {
                   disabled={!toggles.enabled}
                 />
               </ToggleGroup>
-              <ToggleGroup title="Análises">
+              <ToggleGroup title={tx("Análises")}>
                 <Toggle
-                  label="Match"
+                  label={tx("Match")}
                   checked={toggles.match}
                   onChange={(value) => setToggles({ ...toggles, match: value })}
                   disabled={!toggles.enabled}
@@ -1121,34 +1103,34 @@ function AiProvidersCard() {
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="Tailor"
+                  label={tx("Tailor")}
                   checked={toggles.tailor}
                   onChange={(value) => setToggles({ ...toggles, tailor: value })}
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="GitHub / Portfólio"
+                  label={tx("GitHub / Portfólio")}
                   checked={toggles.github}
                   onChange={(value) => setToggles({ ...toggles, github: value })}
                   disabled={!toggles.enabled}
                 />
               </ToggleGroup>
-              <ToggleGroup title="Radar e Memória">
+              <ToggleGroup title={tx("Radar e Memória")}>
                 <Toggle
-                  label="Radar / Wishlist"
+                  label={tx("Radar / Wishlist")}
                   checked={toggles.radar}
                   onChange={(value) => setToggles({ ...toggles, radar: value })}
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="Notificações"
+                  label={tx("Notificações")}
                   checked={toggles.notifications}
                   onChange={(value) => setToggles({ ...toggles, notifications: value })}
                   disabled={!toggles.enabled}
                 />
                 <Toggle
-                  label="Contexto da memória local"
-                  hint="Desligado por padrão"
+                  label={tx("Contexto da memória local")}
+                  hint={tx("Desligado por padrão")}
                   checked={toggles.memory}
                   onChange={(value) => setToggles({ ...toggles, memory: value })}
                   disabled={!toggles.enabled}
@@ -1159,23 +1141,24 @@ function AiProvidersCard() {
           <div className="mt-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-strong" />
             <p className="text-muted-foreground">
-              A chave de IA nunca é salva no frontend, localStorage ou sessionStorage. O backend
-              local executa Gemini/OpenAI e usa fallback local quando necessário.
+              {tx(
+                "A chave de IA nunca é salva no frontend, localStorage ou sessionStorage. O backend local executa Gemini/OpenAI e usa fallback local quando necessário.",
+              )}
             </p>
           </div>
           <details className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
             <summary className="cursor-pointer font-medium text-foreground">
-              Endpoints ativos no backend local
+              {tx("Endpoints ativos no backend local")}
             </summary>
             <ul className="mt-2 space-y-0.5 font-mono">
-              <li>GET /api/v1/settings/ai</li>
-              <li>POST /api/v1/settings/ai</li>
-              <li>POST /api/v1/settings/ai/test</li>
-              <li>DELETE /api/v1/settings/ai</li>
-              <li>GET /api/v1/settings/ai/status</li>
-              <li>GET /api/v1/settings/ai/providers</li>
-              <li>GET /api/v1/settings/ai/models</li>
-              <li>POST /api/v1/settings/ai/models/refresh</li>
+              <li>{"GET /api/v1/settings/ai"}</li>
+              <li>{"POST /api/v1/settings/ai"}</li>
+              <li>{"POST /api/v1/settings/ai/test"}</li>
+              <li>{"DELETE /api/v1/settings/ai"}</li>
+              <li>{"GET /api/v1/settings/ai/status"}</li>
+              <li>{"GET /api/v1/settings/ai/providers"}</li>
+              <li>{"GET /api/v1/settings/ai/models"}</li>
+              <li>{"POST /api/v1/settings/ai/models/refresh"}</li>
             </ul>
           </details>
         </div>
@@ -1186,16 +1169,16 @@ function AiProvidersCard() {
 
 function StatusPill({ status }: { status: AiUiStatus }) {
   const cfg = {
-    idle: { cls: "bg-muted text-muted-foreground", label: "Não configurado" },
-    testing: { cls: "bg-muted text-muted-foreground", label: "Testando…" },
-    ready: { cls: "bg-success/15 text-success-strong", label: "Pronto local" },
-    configured: { cls: "bg-success/15 text-success-strong", label: "Configurado" },
-    planned: { cls: "bg-warning/15 text-warning-strong", label: "Planejado" },
-    error: { cls: "bg-destructive/15 text-destructive-strong", label: "Erro" },
+    idle: { cls: "bg-muted text-muted-foreground", label: tx("Não configurado") },
+    testing: { cls: "bg-muted text-muted-foreground", label: tx("Testando…") },
+    ready: { cls: "bg-success/15 text-success-strong", label: tx("Pronto local") },
+    configured: { cls: "bg-success/15 text-success-strong", label: tx("Configurado") },
+    planned: { cls: "bg-warning/15 text-warning-strong", label: tx("Planejado") },
+    error: { cls: "bg-destructive/15 text-destructive-strong", label: tx("Erro") },
   }[status];
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium ${cfg.cls}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${cfg.cls}`}
     >
       {cfg.label}
     </span>
@@ -1221,7 +1204,7 @@ function Toggle({
     >
       <div className="min-w-0">
         <div className="text-sm font-medium">{label}</div>
-        {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+        {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
       </div>
       <button
         type="button"
@@ -1242,9 +1225,7 @@ function Toggle({
 function ToggleGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-2">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </div>
+      <div className="text-xs font-semibold text-muted-foreground">{title}</div>
       {children}
     </div>
   );
@@ -1264,10 +1245,10 @@ function ProviderKeyLink({ provider }: { provider: keyof typeof PROVIDER_KEY_URL
       target="_blank"
       rel="noreferrer"
       data-testid={`ai-key-link-${provider}`}
-      className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+      className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
     >
       <ExternalLink className="h-3 w-3" />
-      Obter chave {providerLabel(provider)}
+      {tx`Obter chave ${providerLabel(provider)}`}
     </a>
   );
 }
@@ -1320,23 +1301,25 @@ function completeAiToggles(): AiToggleState {
 }
 
 function enabledFlowSummary(toggles: AiToggleState): string {
-  if (!toggles.enabled) return "IA desligada. Todos os fluxos usam fallback local.";
+  if (!toggles.enabled) return tx("IA desligada. Todos os fluxos usam fallback local.");
   const flows = [
-    toggles.resume && "Currículo",
+    toggles.resume && tx("Currículo"),
     toggles.lattes && "Lattes",
-    toggles.profile && "Perfil Universal",
-    toggles.job && "Vagas",
+    toggles.profile && tx("Perfil Universal"),
+    toggles.job && tx("Vagas"),
     toggles.publicExams && "Editais/Concursos",
-    toggles.match && "Match",
+    toggles.match && tx("Match"),
     toggles.ats && "ATS",
-    toggles.tailor && "Tailor",
-    toggles.github && "GitHub/Portfólio",
-    toggles.sourceImport && "Fontes",
-    toggles.extension && "Extensão",
+    toggles.tailor && tx("Tailor"),
+    toggles.github && tx("GitHub/Portfólio"),
+    toggles.sourceImport && tx("Fontes"),
+    toggles.extension && tx("Extensão"),
     toggles.radar && "Radar/Wishlist",
-    toggles.notifications && "Notificações",
+    toggles.notifications && tx("Notificações"),
   ].filter(Boolean);
-  return flows.length ? flows.join(", ") : "IA ligada, mas nenhum fluxo avançado está permitido.";
+  return flows.length
+    ? flows.join(", ")
+    : tx("IA ligada, mas nenhum fluxo avançado está permitido.");
 }
 
 function ModeCard({
@@ -1358,7 +1341,7 @@ function ModeCard({
   return (
     <button
       onClick={onClick}
-      className={`group rounded-xl border border-border p-4 text-left transition-all hover:shadow-[var(--shadow-soft)] ${
+      className={`group rounded-xl border border-border p-4 text-left transition-all hover: ${
         active ? `ring-2 ${ring}` : ""
       }`}
     >
@@ -1370,9 +1353,7 @@ function ModeCard({
         </div>
         <span className="font-semibold">{title}</span>
         {active && (
-          <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-accent-strong">
-            Ativo
-          </span>
+          <span className="ml-auto text-xs font-semibold text-accent-strong">{tx("Ativo")}</span>
         )}
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{desc}</p>
@@ -1409,16 +1390,18 @@ function statusFromTest(status: AiSettingsStatus, success: boolean): AiUiStatus 
 }
 
 function aiStatusMessage(status: AiUiStatus, provider: AiProvider): string {
-  if (status === "testing") return "Analisando com IA: teste em andamento com timeout curto.";
-  if (provider === "local") return "Provider local: regras internas, sem chave externa.";
+  if (status === "testing") return tx("Analisando com IA: teste em andamento com timeout curto.");
+  if (provider === "local") return tx("Provider local: regras internas, sem chave externa.");
   if (status === "configured")
-    return "Provider configurado: a chave fica somente no backend local.";
+    return tx("Provider configurado: a chave fica somente no backend local.");
   if (status === "planned")
-    return "Provider legado detectado; use Gemini, OpenAI ou Claude no backend local.";
+    return tx("Provider legado detectado; use Gemini, OpenAI ou Claude no backend local.");
   if (status === "error") {
-    return "Limite, timeout, chave invalida ou erro do provider: use fallback local e revise a configuracao.";
+    return tx(
+      "Limite, timeout, chave inválida ou erro do provider: use fallback local e revise a configuração.",
+    );
   }
-  return "Provider nao configurado. Configure uma chave em Configuracoes -> IA e Providers.";
+  return tx("Provider não configurado. Configure uma chave em Configurações -> IA e Providers.");
 }
 
 function Item({ k, v }: { k: string; v: string }) {

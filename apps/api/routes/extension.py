@@ -132,7 +132,7 @@ def local_extension_project_add_to_profile(
 def local_extension_profile_analysis() -> ApiEnvelope[ExtensionStatusResponse]:
     """Expose a safe placeholder for future profile analysis integration."""
     data = extension_status().model_copy(
-        update={"message": "Analise de perfil pela extensao permanece no roadmap seguro."}
+        update={"message": "Análise de perfil pela extensão permanece no roadmap seguro."}
     )
     return ok(data)
 

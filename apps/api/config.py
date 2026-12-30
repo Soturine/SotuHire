@@ -9,7 +9,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-API_VERSION = "2.1.0"
+from modules.core.version import APP_VERSION
+from modules.security import RequestPolicy
+
+API_VERSION = APP_VERSION
 DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -32,9 +35,11 @@ class ApiSettings:
     allowed_hosts: list[str] = field(default_factory=lambda: list(DEFAULT_ALLOWED_HOSTS))
     installation_token: str = ""
     pairing_bootstrap: str = field(default_factory=lambda: secrets.token_urlsafe(32))
+    pairing_single_use: bool = False
     auth_path: Path = Path("data/security/local-auth.json")
-    max_body_bytes: int = 12 * 1024 * 1024
-    max_batch_items: int = 100
+    # A 10 MiB document, the limit the import screen states, takes 13.4 MiB in base64.
+    max_body_bytes: int = 14 * 1024 * 1024
+    max_batch_items: int = RequestPolicy.max_batch_items
     max_json_depth: int = 16
     request_timeout_seconds: float = 30.0
     rate_limit_requests: int = 120
@@ -72,6 +77,7 @@ class ApiSettings:
             pairing_bootstrap=(
                 os.getenv("SOTUHIRE_PAIRING_BOOTSTRAP", "").strip() or secrets.token_urlsafe(32)
             ),
+            pairing_single_use=_as_bool(os.getenv("SOTUHIRE_PAIRING_SINGLE_USE", "")),
             auth_path=data_dir / "security" / "local-auth.json",
         )
 

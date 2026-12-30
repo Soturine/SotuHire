@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type { MasterResume, ResumeIngestionResult } from "@/lib/api/types";
+import { OriginalBesideText, ReadabilityReport, readingSummary } from "./readability-report";
 import { toast } from "@/lib/notify";
+import { tx } from "@/lib/i18n/tx";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -40,7 +42,7 @@ export function ResumeImport({
   async function inspect(): Promise<void> {
     if (!file) return;
     if (file.size > MAX_BYTES) {
-      toast.error("O arquivo excede o limite local de 10 MiB.");
+      toast.error(tx("O arquivo excede o limite local de 10 MiB."));
       return;
     }
     setBusy("ingest");
@@ -58,8 +60,8 @@ export function ResumeImport({
       setReplaceConfirmed(false);
       toast.success(
         mode === "demo"
-          ? "DEMO: prévia fictícia criada; nenhum dado real foi alterado."
-          : "Documento extraído localmente. Revise antes de adotar o rascunho.",
+          ? tx("DEMO: prévia fictícia criada; nenhum dado real foi alterado.")
+          : tx("Documento extraído localmente. Revise antes de adotar o rascunho."),
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
@@ -71,15 +73,15 @@ export function ResumeImport({
   async function adopt(): Promise<void> {
     if (!result) return;
     if (!reviewConfirmed) {
-      toast.warning("Confirme a revisão dos blocos antes de criar o Currículo Mestre.");
+      toast.warning(tx("Confirme a revisão dos blocos antes de criar o Currículo Mestre."));
       return;
     }
     if (current && !replaceConfirmed) {
-      toast.warning("Confirme que este currículo substitui o Currículo Mestre atual.");
+      toast.warning(tx("Confirme que este currículo substitui o Currículo Mestre atual."));
       return;
     }
     if (includedEntryIds.size === 0) {
-      toast.warning("Selecione ao menos um bloco para o Currículo Mestre.");
+      toast.warning(tx("Selecione ao menos um bloco para o Currículo Mestre."));
       return;
     }
     setBusy("save");
@@ -109,8 +111,8 @@ export function ResumeImport({
       onImported(saved.resume);
       toast.success(
         mode === "demo"
-          ? "DEMO: alteração apenas simulada; nenhum currículo real foi salvo."
-          : "Rascunho adotado como Currículo Mestre.",
+          ? tx("DEMO: alteração apenas simulada; nenhum currículo real foi salvo.")
+          : tx("Rascunho adotado como Currículo Mestre."),
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
@@ -119,20 +121,20 @@ export function ResumeImport({
     }
   }
 
+  const empty = result?.document.status === "rejected";
+
   return (
-    <section className="rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)]">
+    <section className="rounded-2xl border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong">
-            Ingestão segura
-          </p>
-          <h2 className="mt-1 text-display text-lg">Importar e revisar</h2>
+          <p className="text-xs font-bold text-accent-strong">{tx("Ingestão segura")}</p>
+          <h2 className="mt-1 text-display text-lg">{tx("Importar e revisar")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            PDF, DOCX, HTML, TXT ou JSON Resume · até 10 MiB · sem macros, scripts ou rede.
+            {tx("PDF, DOCX, HTML, TXT ou JSON Resume · até 10 MiB · sem macros, scripts ou rede.")}
           </p>
         </div>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-muted">
-          <FileUp className="h-4 w-4" /> Escolher arquivo
+          <FileUp className="h-4 w-4" /> {tx("Escolher arquivo")}
           <input
             type="file"
             className="sr-only"
@@ -147,14 +149,15 @@ export function ResumeImport({
 
       {mode === "demo" && (
         <p className="mt-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs">
-          <strong>DEMO:</strong> a leitura é simulada e nenhum dado real é enviado ou persistido.
+          <strong>{tx("DEMO:")}</strong>{" "}
+          {tx("a leitura é simulada e nenhum dado real é enviado ou persistido.")}
         </p>
       )}
 
       {file && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 p-3 text-xs">
           <span>
-            <strong>{file.name}</strong> · {(file.size / 1024).toFixed(1)} KiB
+            <strong>{file.name}</strong> {tx`· ${(file.size / 1024).toFixed(1)} KiB`}
           </span>
           <button
             type="button"
@@ -163,7 +166,7 @@ export function ResumeImport({
             className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-50"
           >
             {busy === "ingest" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Extrair com segurança
+            {tx("Extrair com segurança")}
           </button>
         </div>
       )}
@@ -172,20 +175,38 @@ export function ResumeImport({
         <div className="mt-4 space-y-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold">
-              {result.document.status === "accepted" ? (
+              {readingSummary(result.document.readability).tone === "ok" ? (
                 <CheckCircle2 className="h-4 w-4 text-success-strong" />
               ) : (
                 <AlertTriangle className="h-4 w-4 text-warning-strong" />
               )}
-              {result.document.document_type.toUpperCase()} · {result.document.text_blocks.length}{" "}
-              bloco(s) · {result.document.pages.length} página(s)
+              {readingSummary(result.document.readability).text}
             </span>
-            <code title="Hash SHA-256 do arquivo de origem">
+            <code title={tx("Hash SHA-256 do arquivo de origem")}>
               SHA-256 {result.document.source_hash.slice(0, 12)}…
             </code>
           </div>
-          <div className="space-y-2" data-testid="ingestion-block-review">
-            <p className="text-xs font-semibold">Revisão de blocos</p>
+          <ReadabilityReport readability={result.document.readability} />
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-xs font-semibold">
+              {tx("Comparar o arquivo com o texto lido")}
+            </summary>
+            <div className="mt-3">
+              <OriginalBesideText
+                file={mode === "demo" ? null : file}
+                pages={result.document.pages}
+              />
+            </div>
+          </details>
+          {empty && (
+            <p role="alert" className="text-sm font-medium text-destructive-strong">
+              {tx(
+                "Não há texto para importar. Exporte o currículo de novo a partir do editor de texto e tente outra vez.",
+              )}
+            </p>
+          )}
+          <div className="space-y-2" data-testid="ingestion-block-review" hidden={empty}>
+            <p className="text-xs font-semibold">{tx("Revisão de blocos")}</p>
             {result.master_resume_draft.sections.flatMap((section) =>
               section.entries.map((entry) => (
                 <label
@@ -207,17 +228,16 @@ export function ResumeImport({
                   />
                   <span>
                     <strong>{entry.title || section.title}</strong>
-                    <span className="ml-2 rounded bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent-strong">
-                      sourced · confirmar ou rejeitar
-                    </span>
                     <span className="mt-1 block whitespace-pre-wrap">{entry.content}</span>
                   </span>
                 </label>
               )),
             )}
           </div>
-          <div className="rounded-lg border p-3 text-xs" data-testid="ingestion-provenance">
-            <strong>Proveniência preservada</strong>
+          <details className="rounded-lg border p-3 text-xs" data-testid="ingestion-provenance">
+            <summary className="cursor-pointer font-semibold">
+              {tx("De onde veio cada página")}
+            </summary>
             <ul className="mt-2 space-y-1 text-muted-foreground">
               {result.document.provenance.slice(0, 6).map((item) => (
                 <li key={`${item.source_ref}-${JSON.stringify(item.location)}`}>
@@ -230,20 +250,16 @@ export function ResumeImport({
                 </li>
               ))}
             </ul>
-          </div>
-          {result.document.warnings.map((warning) => (
-            <p key={warning} className="text-xs text-warning-strong">
-              {warning}
-            </p>
-          ))}
+          </details>
           <label className="flex items-start gap-2 text-xs">
             <input
               type="checkbox"
               checked={reviewConfirmed}
               onChange={(event) => setReviewConfirmed(event.target.checked)}
             />
-            Revisei os blocos selecionados; eles podem entrar como evidência confirmada no Currículo
-            Mestre.
+            {tx(
+              "Revisei os blocos selecionados; eles podem entrar como evidência confirmada no Currículo Mestre.",
+            )}
           </label>
           {current && (
             <div
@@ -253,14 +269,9 @@ export function ResumeImport({
             >
               <p className="flex items-start gap-2 font-semibold">
                 <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Isto substitui o Currículo Mestre atual
+                {tx("Isto substitui o Currículo Mestre atual")}
               </p>
-              <p>
-                “{current.title || "Currículo Mestre"}” ({countEntries(current)} blocos) deixa de
-                ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado:
-                continua guardado no banco local e nos backups, e as variantes já criadas não mudam.
-                Para trazer só itens novos, use as atualizações do Perfil.
-              </p>
+              <p>{tx`“${current.title || tx("Currículo Mestre")}” (${countEntries(current)} blocos) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.`}</p>
               <label className="flex items-start gap-2">
                 <input
                   type="checkbox"
@@ -268,7 +279,7 @@ export function ResumeImport({
                   checked={replaceConfirmed}
                   onChange={(event) => setReplaceConfirmed(event.target.checked)}
                 />
-                Quero substituir o Currículo Mestre atual por este currículo.
+                {tx("Quero substituir o Currículo Mestre atual por este currículo.")}
               </label>
             </div>
           )}
@@ -284,7 +295,9 @@ export function ResumeImport({
             className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-50"
           >
             {busy === "save" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {current ? "Substituir o Currículo Mestre" : "Adotar rascunho como Currículo Mestre"}
+            {current
+              ? tx("Substituir o Currículo Mestre")
+              : tx("Adotar rascunho como Currículo Mestre")}
           </button>
         </div>
       )}

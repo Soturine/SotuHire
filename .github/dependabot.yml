@@ -3,7 +3,8 @@ version: 2
 # actions must move together, and separate npm patch PRs used to fill the PR limit
 # (5 stale PRs from 2026-08 blocked every later npm version update).
 updates:
-  - package-ecosystem: pip
+  # uv updates pyproject.toml and uv.lock together.
+  - package-ecosystem: uv
     directory: "/"
     schedule:
       interval: weekly

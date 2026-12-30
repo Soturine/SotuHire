@@ -1,13 +1,29 @@
-# Primeiros passos no SotuHire v2
+---
+other: en/getting-started/
+description: Instale o SotuHire, confirme os primeiros fatos e compare uma vaga.
+---
+
+# Primeiros passos
 
 Este guia leva da instalação ao primeiro Career State útil. O SotuHire funciona localmente e pode
 ser usado sem IA externa ou extensão.
 
 ## 1. Inicie o ambiente local
 
-Siga as instruções do [README no GitHub](https://github.com/Soturine/SotuHire#instalação) para instalar o backend e o frontend. No
-modo API Real, o navegador conversa com a FastAPI em loopback; no modo Demo, todos os dados são
-fictícios e ficam claramente identificados.
+Instale [Python 3.11 ou mais novo](https://www.python.org/downloads/),
+[Node.js 22 ou mais novo](https://nodejs.org/) e [Git](https://git-scm.com/downloads). Depois:
+
+```bash
+git clone https://github.com/Soturine/SotuHire.git
+cd SotuHire
+python start.py
+```
+
+O último comando instala o que falta e abre o navegador já conectado. Na primeira vez leva alguns
+minutos. Deixe o terminal aberto: Ctrl+C fecha o SotuHire e os dados continuam no computador.
+
+Se as telas mostrarem **Dados de exemplo**, o navegador não está conectado. Veja
+[Resolver problemas](troubleshooting.md).
 
 Ao abrir o produto pela primeira vez:
 
@@ -80,9 +96,9 @@ primeira execução.
 O caminho determinístico local continua disponível sem Gemini, OpenAI, Ollama ou LM Studio. Um
 provider pode ajudar com explicações e drafts, mas não confirma evidências nem controla regras.
 
-A extensão 0.10.0 captura a página visível mediante ação do usuário. Ela não lê automaticamente
+A extensão captura a página visível mediante ação do usuário. Ela não lê automaticamente
 currículos locais e não habilita auto-apply. Consulte o
-[guia da extensão no GitHub](https://github.com/Soturine/SotuHire/blob/main/browser-extension/README.md).
+[guia da extensão](extension.md).
 
 ## 8. Privacidade básica
 

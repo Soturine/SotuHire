@@ -77,6 +77,29 @@ const queue = globalThis.SotuHireQueue;
   await queue.retry(current, fail, { force: true, now: start + 9999999 });
   assert.strictEqual(calls, callsAtLimit);
 
+  // The person asks again: what had given up gets a new chance.
+  const delivered = await queue.retry(current, async () => {}, { restart: true });
+  assert.deepStrictEqual([delivered.sent, delivered.remaining.length], [1, 0]);
+
+  // SotuHire closed or not paired: opening the popup ten times must not give up on a capture.
+  let closed = pending;
+  let knocks = 0;
+  for (let opening = 0; opening < 10; opening += 1) {
+    const answer = await queue.retry(
+      [...closed, { ...closed[0], identity: "second" }],
+      async () => {
+        knocks += 1;
+        throw Object.assign(new Error("O SotuHire está fechado."), { code: "offline" });
+      },
+      { force: true, now: start + opening * 1e9 },
+    );
+    assert.strictEqual(answer.unreachable, "offline");
+    assert.strictEqual(answer.remaining.length, 2);
+    closed = answer.remaining.slice(0, 1);
+  }
+  assert.deepStrictEqual([closed[0].retry_count, closed[0].state], [0, "pending"]);
+  assert.strictEqual(knocks, 10); // and one refusal is enough to stop knocking
+
   const geminiLike = "AIza" + "A".repeat(28);
   const modernGeminiLike =
     "AQ." + "Ab3dEf6hJk9mNp2Qr5St8VwXyZ0_";
@@ -157,6 +180,8 @@ const queue = globalThis.SotuHireQueue;
       safeExport: true,
       safeImport: true,
       stableIdempotency: true,
+      closedCostsNoAttempt: true,
+      personRestartsAGivenUpItem: true,
     }),
   );
 })().catch((error) => {

@@ -10,6 +10,7 @@ import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type { MasterResume } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
+import { tx } from "@/lib/i18n/tx";
 
 /**
  * First use of the Resume Studio: the Master Resume is derived from the Universal Profile (the user
@@ -23,8 +24,8 @@ export function MasterOnboarding({ onCreated }: { onCreated: (resume: MasterResu
     onSuccess: ({ resume }) => {
       toast.success(
         mode === "demo"
-          ? "DEMO: Currículo Mestre fictício montado a partir do Perfil."
-          : `Currículo Mestre montado com ${resume.source_profile_item_ids.length} item(ns) confirmado(s) do Perfil.`,
+          ? tx("DEMO: Currículo Mestre fictício montado a partir do Perfil.")
+          : tx`Currículo Mestre montado com ${resume.source_profile_item_ids.length} item(ns) confirmado(s) do Perfil.`,
       );
       onCreated(resume);
     },
@@ -34,28 +35,30 @@ export function MasterOnboarding({ onCreated }: { onCreated: (resume: MasterResu
     <section aria-labelledby="master-onboarding-title" className="space-y-4">
       <div>
         <h2 id="master-onboarding-title" className="text-lg font-semibold tracking-tight">
-          Seu Currículo Mestre ainda não existe
+          {tx("Seu Currículo Mestre ainda não existe")}
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Ele é o documento base das variantes por vaga. Use o que você já confirmou no Perfil; só
-          fatos confirmados entram, cada um com a origem registrada.
+          {tx(
+            "Ele é o documento base das variantes por vaga. Use o que você já confirmou no Perfil; só fatos confirmados entram, cada um com a origem registrada.",
+          )}
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-accent/40 bg-card p-5">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <UserRoundCheck aria-hidden className="h-4 w-4 text-accent-strong" />
-            Montar a partir do Perfil Universal
+            {tx("Montar a partir do Perfil Universal")}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
-            Experiências, formação, projetos, certificações, competências e idiomas confirmados
-            viram seções do currículo. Itens não confirmados ou sensíveis ficam de fora.
+            {tx(
+              "Experiências, formação, projetos, certificações, competências e idiomas confirmados viram seções do currículo. Itens não confirmados ou sensíveis ficam de fora.",
+            )}
           </p>
           {fromProfile.isError && (
             <p role="alert" className="mt-3 text-sm text-destructive-strong">
               {fromProfile.error.message}{" "}
               <Link to="/profile" className="font-medium underline underline-offset-2">
-                Abrir o Perfil
+                {tx("Abrir o Perfil")}
               </Link>
             </p>
           )}
@@ -70,16 +73,16 @@ export function MasterOnboarding({ onCreated }: { onCreated: (resume: MasterResu
             ) : (
               <ArrowRight aria-hidden className="h-4 w-4" />
             )}
-            Montar Currículo Mestre
+            {tx("Montar Currículo Mestre")}
           </Button>
         </div>
         <div className="rounded-xl border bg-card p-5">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <FileUp aria-hidden className="h-4 w-4 text-muted-foreground" />
-            Ou importar um currículo existente
+            {tx("Ou importar um currículo existente")}
           </div>
           <p className="mt-2 mb-3 text-sm text-muted-foreground">
-            PDF, DOCX, TXT ou JSON Resume. Você revisa cada trecho antes de salvar.
+            {tx("PDF, DOCX, TXT ou JSON Resume. Você revisa cada trecho antes de salvar.")}
           </p>
           <ResumeImport onImported={onCreated} />
         </div>
@@ -89,11 +92,11 @@ export function MasterOnboarding({ onCreated }: { onCreated: (resume: MasterResu
 }
 
 const FIELD_LABEL: Record<string, string> = {
-  title: "Título",
-  subtitle: "Organização",
-  content: "Texto",
-  start_date: "Início",
-  end_date: "Fim",
+  title: tx("Título"),
+  subtitle: tx("Organização"),
+  content: tx("Texto"),
+  start_date: tx("Início"),
+  end_date: tx("Fim"),
 };
 
 function invalidateOnConflict(queryClient: ReturnType<typeof useQueryClient>, error: Error): void {
@@ -144,7 +147,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
     onSuccess: ({ resume }) =>
       done(
         resume,
-        `${chosen.size} item(ns) do Perfil adicionado(s) ao Currículo Mestre. Variantes existentes não mudam.`,
+        tx`${chosen.size} item(ns) do Perfil adicionado(s) ao Currículo Mestre. Variantes existentes não mudam.`,
       ),
     onError: (error: Error) => invalidateOnConflict(queryClient, error),
   });
@@ -153,7 +156,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
     onSuccess: ({ resume }) =>
       done(
         resume,
-        `${refreshSelected.size} item(ns) do Mestre atualizado(s) com o texto do Perfil. Variantes existentes não mudam.`,
+        tx`${refreshSelected.size} item(ns) do Mestre atualizado(s) com o texto do Perfil. Variantes existentes não mudam.`,
       ),
     onError: (error: Error) => invalidateOnConflict(queryClient, error),
   });
@@ -162,21 +165,22 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
   return (
     <section
       aria-labelledby={headingId}
-      className="insight-surface rounded-xl border p-4 shadow-[var(--shadow-soft)] md:p-5"
+      className="insight-surface rounded-xl border p-4 md:p-5"
       data-testid="profile-updates"
     >
       <h2 id={headingId} className="flex items-center gap-2 text-sm font-semibold">
-        <RefreshCcw aria-hidden className="h-4 w-4 text-accent-strong" />O Perfil tem novidades para
-        o Currículo Mestre
+        <RefreshCcw aria-hidden className="h-4 w-4 text-accent-strong" />
+        {tx("O Perfil tem novidades para o Currículo Mestre")}
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Você escolhe o que entra. O Perfil continua sendo a origem; editar o Mestre ou uma variante
-        não altera o Perfil.
+        {tx(
+          "Você escolhe o que entra. O Perfil continua sendo a origem; editar o Mestre ou uma variante não altera o Perfil.",
+        )}
       </p>
 
       {items.length > 0 && (
         <div className="mt-4">
-          <h3 className="eyebrow text-accent-strong">{items.length} fato(s) novo(s)</h3>
+          <h3 className="eyebrow text-accent-strong">{tx`${items.length} fato(s) novo(s)`}</h3>
           <ul className="mt-2 space-y-2">
             {items.map((item) => {
               const id = `profile-update-${item.item_id}`;
@@ -194,7 +198,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
                     {item.subtitle && (
                       <span className="text-muted-foreground"> · {item.subtitle}</span>
                     )}
-                    <span className="ml-2 rounded-full bg-surface-raised px-2 py-0.5 text-[11px] text-muted-foreground">
+                    <span className="ml-2 rounded-full bg-surface-raised px-2 py-0.5 text-xs text-muted-foreground">
                       {item.section_title}
                     </span>
                   </label>
@@ -210,19 +214,18 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
             data-testid="apply-profile-updates"
           >
             {apply.isPending && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-            Adicionar {chosen.size} ao Currículo Mestre
+            {tx`Adicionar ${chosen.size} ao Currículo Mestre`}
           </Button>
         </div>
       )}
 
       {changed.length > 0 && (
         <div className="mt-5" data-testid="profile-changed">
-          <h3 className="eyebrow text-warning-strong">
-            {changed.length} fato(s) com texto diferente do Perfil
-          </h3>
+          <h3 className="eyebrow text-warning-strong">{tx`${changed.length} fato(s) com texto diferente do Perfil`}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Mudou no Perfil depois de entrar no Mestre, ou foi editado no Mestre. Marque o que deve
-            seguir o Perfil; o resto fica como está.
+            {tx(
+              "Mudou no Perfil depois de entrar no Mestre, ou foi editado no Mestre. Marque o que deve seguir o Perfil; o resto fica como está.",
+            )}
           </p>
           <ul className="mt-2 space-y-2">
             {changed.map((item) => {
@@ -239,7 +242,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
                     />
                     <label htmlFor={id} className="text-sm font-medium leading-tight">
                       {item.title}
-                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                         {item.section_title}
                       </span>
                     </label>
@@ -252,11 +255,13 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
                         </dt>
                         <dd className="grid gap-1 sm:grid-cols-2">
                           <span className="rounded-md bg-muted px-2 py-1">
-                            <span className="eyebrow mr-1 text-muted-foreground">Mestre</span>
+                            <span className="eyebrow mr-1 text-muted-foreground">
+                              {tx("Mestre")}
+                            </span>
                             {change.in_master || "—"}
                           </span>
                           <span className="rounded-md bg-surface-accent px-2 py-1">
-                            <span className="eyebrow mr-1 text-accent-strong">Perfil</span>
+                            <span className="eyebrow mr-1 text-accent-strong">{tx("Perfil")}</span>
                             {change.in_profile || "—"}
                           </span>
                         </dd>
@@ -276,7 +281,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
             data-testid="refresh-profile-facts"
           >
             {refresh.isPending && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-            Atualizar {refreshSelected.size} no Mestre com o texto do Perfil
+            {tx`Atualizar ${refreshSelected.size} no Mestre com o texto do Perfil`}
           </Button>
         </div>
       )}

@@ -4,6 +4,10 @@ import type {
   ApplicationKit,
   ApplicationLabAnalyzeResult,
   ApplicationLabDetail,
+  AdherenceItem,
+  AdherenceReport,
+  ApplicationLabJob,
+  ComparedJob,
   ApplicationLabSession,
   ApplicationReadinessReport,
   ApplicationSuggestion,
@@ -11,25 +15,30 @@ import type {
   ResumeTemplate,
   ResumeVariant,
 } from "@/lib/api/types";
+import { tx } from "@/lib/i18n/tx";
 
 const now = "2026-07-28T12:00:00Z";
 const kitFixtures = [
-  ["headline", "Analista de Qualidade com foco em processos e indicadores."],
-  ["professional_summary", "Resumo profissional sustentado por evidência confirmada."],
-  ["about_section", "Sobre fictício para revisão manual."],
-  ["recruiter_message", "Mensagem curta e revisável para a pessoa recrutadora."],
-  ["cover_letter", "Carta curta baseada somente em fatos confirmados."],
-  ["job_rationale", "A vaga se conecta à experiência confirmada em qualidade."],
-  ["project_highlight", "Projeto de qualidade com checklist e indicadores."],
-  ["manual_checklist", "Revisar requisitos, documentos e canal oficial antes de enviar."],
+  ["headline", tx("Analista de Qualidade com foco em processos e indicadores.")],
+  ["professional_summary", tx("Resumo profissional sustentado por evidência confirmada.")],
+  ["about_section", tx("Sobre fictício para revisão manual.")],
+  ["recruiter_message", tx("Mensagem curta e revisável para a pessoa recrutadora.")],
+  ["cover_letter", tx("Carta curta baseada somente em fatos confirmados.")],
+  ["why_this_role", tx("A vaga se conecta à experiência confirmada em qualidade.")],
+  ["project_highlight", tx("Projeto de qualidade com checklist e indicadores.")],
+  ["manual_checklist", tx("Revisar requisitos, documentos e canal oficial antes de enviar.")],
 ] as const;
+
+const auditFact = `${tx("Checklist e auditoria interna")}\n${tx("Conferência semanal com a equipe de qualidade.")}`;
 
 const entry = {
   entry_id: "entry-demo-quality",
   entry_type: "item",
-  title: "Projeto de qualidade",
-  subtitle: "Empresa Fictícia Aurora",
-  content: "Estruturou checklist de qualidade e acompanhou indicadores em projeto supervisionado.",
+  title: tx("Projeto de qualidade"),
+  subtitle: tx("Empresa Fictícia Aurora"),
+  content: tx(
+    "Estruturou checklist de qualidade e acompanhou indicadores em projeto supervisionado.",
+  ),
   start_date: "2025-01",
   end_date: "2025-12",
   position: 0,
@@ -41,21 +50,146 @@ const entry = {
   updated_at: now,
 };
 
+export const mockLabJobs: ApplicationLabJob[] = [
+  {
+    job_snapshot_id: "job-snapshot-demo",
+    title: tx("Analista de Qualidade"),
+    organization: tx("Empresa Fictícia Aurora"),
+    location: "Recife, PE",
+    source_domain: "vagas.exemplo.com.br",
+    captured_at: now,
+  },
+  {
+    job_snapshot_id: "job-snapshot-demo-2",
+    title: tx("Assistente de Processos"),
+    organization: tx("Empresa Fictícia Horizonte"),
+    location: "Olinda, PE",
+    source_domain: "carreiras.exemplo.com.br",
+    captured_at: now,
+  },
+  {
+    job_snapshot_id: "job-snapshot-demo-3",
+    title: tx("Analista de Melhoria Contínua"),
+    organization: tx("Indústria Exemplo"),
+    location: "",
+    source_domain: "exemplo.com.br",
+    captured_at: now,
+  },
+];
+
+type DemoRequirement = [string, AdherenceItem["status"], AdherenceItem["importance"]?];
+
+function mockAdherence(...requirements: DemoRequirement[]): AdherenceReport {
+  const items = requirements.map(
+    ([requirement, status, importance = "required"]): AdherenceItem => ({
+      requirement,
+      importance,
+      status,
+      evidence: status === "met" ? tx("Projeto de qualidade com checklist e indicadores.") : "",
+      note: "",
+    }),
+  );
+  const count = (importance: AdherenceItem["importance"]) => {
+    const of = (...statuses: AdherenceItem["status"][]) =>
+      items.filter((item) => item.importance === importance && statuses.includes(item.status))
+        .length;
+    const [met, partial, missing] = [of("met"), of("partial"), of("missing", "in_profile")];
+    return {
+      met,
+      partial,
+      missing,
+      assessed: met + partial + missing,
+      not_assessed: of("unknown", "not_applicable"),
+    };
+  };
+  return {
+    source: "requirements_section",
+    items,
+    required: count("required"),
+    preferred: count("preferred"),
+  };
+}
+
+const [mockJob1, mockJob2, mockJob3] = mockLabJobs as [
+  ApplicationLabJob,
+  ApplicationLabJob,
+  ApplicationLabJob,
+];
+
+export const mockComparedJobs: ComparedJob[] = [
+  {
+    ...mockJob1,
+    source_url: "https://vagas.exemplo.com.br/1",
+    modality: "hybrid",
+    contract: "CLT",
+    seniority: "",
+    salary_min: 4500,
+    salary_max: 5200,
+    adherence: mockAdherence(
+      [tx("Experiência com indicadores de qualidade"), "met"],
+      [tx("Checklist e auditoria interna"), "in_profile"],
+      ["ISO 9001", "missing"],
+      [tx("Excel avançado"), "met", "preferred"],
+    ),
+  },
+  {
+    ...mockJob2,
+    source_url: "https://carreiras.exemplo.com.br/2",
+    modality: "onsite",
+    contract: "CLT",
+    seniority: "",
+    salary_min: null,
+    salary_max: null,
+    adherence: mockAdherence(
+      [tx("Mapeamento de processos"), "met"],
+      [tx("Boa comunicação"), "unknown"],
+      [tx("Inglês intermediário"), "missing", "preferred"],
+    ),
+  },
+  {
+    ...mockJob3,
+    source_url: "",
+    modality: "unknown",
+    contract: "",
+    seniority: "",
+    salary_min: 6000,
+    salary_max: null,
+    adherence: mockAdherence(
+      [tx("Dois anos em melhoria contínua"), "partial"],
+      ["Lean Six Sigma", "missing"],
+      [tx("Experiência com indicadores de qualidade"), "met"],
+    ),
+  },
+];
+
 export const mockMasterResume: MasterResume = {
   master_resume_id: "master-demo",
   profile_id: "profile-demo",
-  title: "Currículo Mestre — Pessoa Fictícia",
-  target_role: "Analista de Qualidade",
-  summary: "Profissional fictícia em transição, com prática confirmada em qualidade e processos.",
+  title: tx("Currículo Mestre — Pessoa Fictícia"),
+  target_role: tx("Analista de Qualidade"),
+  summary: tx(
+    "Profissional fictícia em transição, com prática confirmada em qualidade e processos.",
+  ),
   raw_text: "",
   source_type: "profile",
   source_refs: ["fixture://profile/demo"],
   source_profile_item_ids: ["profile-demo-quality"],
   sections: [
     {
+      section_id: "section-demo-contact",
+      section_type: "contact",
+      title: tx("Contato"),
+      position: 0,
+      enabled: true,
+      content: `${tx("Pessoa Fictícia")}\npessoa@exemplo.com.br\nRecife, PE`,
+      entries: [],
+      created_at: now,
+      updated_at: now,
+    },
+    {
       section_id: "section-demo-experience",
       section_type: "experience",
-      title: "Experiência e projetos",
+      title: tx("Experiência e projetos"),
       position: 0,
       enabled: true,
       content: "",
@@ -66,10 +200,10 @@ export const mockMasterResume: MasterResume = {
     {
       section_id: "section-demo-skills",
       section_type: "skills",
-      title: "Competências",
+      title: tx("Competências"),
       position: 1,
       enabled: true,
-      content: "Qualidade, indicadores, melhoria contínua",
+      content: tx("Qualidade, indicadores, melhoria contínua"),
       entries: [],
       created_at: now,
       updated_at: now,
@@ -108,21 +242,21 @@ export const mockLabSession: ApplicationLabSession = {
 const dimensions = {
   resume: {
     dimension: "resume",
-    label: "Currículo",
+    label: tx("Currículo"),
     status: "partial" as const,
     coverage: 0.75,
     weight: 0.1,
     evidence_count: 2,
-    explanation: "Estrutura presente; ainda há detalhes para revisar.",
+    explanation: tx("Estrutura presente; ainda há detalhes para revisar."),
   },
   experience: {
     dimension: "experience",
-    label: "Experiência",
+    label: tx("Experiência"),
     status: "met" as const,
     coverage: 1,
     weight: 0.15,
     evidence_count: 1,
-    explanation: "Há experiência confirmada relevante.",
+    explanation: tx("Há experiência confirmada relevante."),
   },
   github: {
     dimension: "github",
@@ -131,16 +265,16 @@ const dimensions = {
     coverage: null,
     weight: 0,
     evidence_count: 0,
-    explanation: "Não aplicável à vaga atual.",
+    explanation: tx("Não aplicável à vaga atual."),
   },
   requirements: {
     dimension: "requirements",
-    label: "Requisitos da vaga",
+    label: tx("Requisitos da vaga"),
     status: "partial" as const,
     coverage: 0.67,
     weight: 0.15,
     evidence_count: 2,
-    explanation: "2 de 3 requisitos tiveram evidência textual.",
+    explanation: tx("2 de 3 requisitos tiveram evidência textual."),
   },
 };
 
@@ -148,8 +282,9 @@ export const mockReadinessReport: ApplicationReadinessReport = {
   report_id: "readiness-demo",
   session_id: mockLabSession.session_id,
   readiness_score: 68.4,
-  score_explanation:
+  score_explanation: tx(
     "Média ponderada das dimensões aplicáveis. É cobertura de prontidão, não probabilidade de entrevista.",
+  ),
   evidence_coverage: 0.76,
   requirement_coverage: 0.67,
   evidence_coverage_value: 0.76,
@@ -159,38 +294,38 @@ export const mockReadinessReport: ApplicationReadinessReport = {
   assessment_status: "sufficient",
   unknown_dimension_count: 1,
   source_dimensions: dimensions,
-  strengths: ["Experiência confirmada", "Resumo claro"],
-  top_blockers: ["Requisito sem evidência: ISO 9001", "Certificações: informação ausente"],
-  missing_information: ["Certificações"],
+  strengths: [tx("Experiência confirmada"), tx("Resumo claro")],
+  top_blockers: [tx("Requisito sem evidência: ISO 9001"), tx("Certificações: informação ausente")],
+  missing_information: [tx("Certificações")],
   unsupported_claim_risks: [],
-  recommended_edits: ["Explicitar o resultado do projeto sem inventar métricas."],
+  recommended_edits: [tx("Explicitar o resultado do projeto sem inventar métricas.")],
   copy_ready_snippets: [mockMasterResume.summary],
-  action_plan_preview: ["Confirmar experiência com ISO 9001"],
-  warnings: ["Readiness não é probabilidade de entrevista."],
+  action_plan_preview: [tx("Confirmar experiência com ISO 9001")],
+  warnings: [tx("Readiness não é probabilidade de entrevista.")],
   provider_metadata: {
     analysis_mode: "deterministic_local",
     provider_used: "local",
-    perspective_execution: "uma análise consolidada em três perspectivas",
+    perspective_execution: tx("uma análise consolidada em três perspectivas"),
   },
   evidence_used: ["fixture://profile/quality", "fixture://job/demo"],
   perspectives: {
     structure_ats: {
       perspective_id: "structure_ats",
-      label: "Estrutura e ATS",
-      summary: "Estrutura legível com cobertura parcial dos requisitos.",
-      findings: ["Reordenar competências para refletir a vaga."],
+      label: tx("Estrutura e ATS"),
+      summary: tx("Estrutura legível com cobertura parcial dos requisitos."),
+      findings: [tx("Reordenar competências para refletir a vaga.")],
     },
     narrative_positioning: {
       perspective_id: "narrative_positioning",
-      label: "Narrativa e posicionamento",
-      summary: "A transição está clara, mas pede contexto adicional.",
-      findings: ["Conectar o projeto ao objetivo profissional."],
+      label: tx("Narrativa e posicionamento"),
+      summary: tx("A transição está clara, mas pede contexto adicional."),
+      findings: [tx("Conectar o projeto ao objetivo profissional.")],
     },
     evidence_differentiators: {
       perspective_id: "evidence_differentiators",
-      label: "Evidências e diferenciais",
-      summary: "As afirmações principais possuem origem local.",
-      findings: ["Não adicionar métricas sem fonte."],
+      label: tx("Evidências e diferenciais"),
+      summary: tx("As afirmações principais possuem origem local."),
+      findings: [tx("Não adicionar métricas sem fonte.")],
     },
   },
   dependency_hash: "demo-dependency-hash",
@@ -215,30 +350,38 @@ export const mockAnalysisBundle: ApplicationAnalysisBundle = {
       not_applicable_requirement_count: 1,
     },
     explanation: {
-      summary: "Aderência sustentada por evidência confirmada, com um requisito desconhecido.",
-      unknown_requirements: ["Certificação ISO 9001"],
-      not_applicable_requirements: ["Portfólio GitHub"],
+      summary: tx("Aderência sustentada por evidência confirmada, com um requisito desconhecido."),
+      unknown_requirements: [tx("Certificação ISO 9001")],
+      not_applicable_requirements: [tx("Portfólio GitHub")],
     },
     recommendation: "consider",
     fallback_used: false,
     provider_used: "local",
   },
   ats_result: {
+    report: {
+      version: "ats-report-1",
+      structure: null,
+      adherence: mockAdherence(
+        [tx("Experiência com indicadores de qualidade"), "met"],
+        ["ISO 9001", "missing"],
+      ),
+    },
     ats_score: 76,
-    issues: ["ISO 9001 não aparece no currículo confirmado."],
+    issues: [tx("ISO 9001 não aparece no currículo confirmado.")],
     present_keywords: ["qualidade", "indicadores"],
     missing_keywords: ["ISO 9001"],
     assessment_status: "sufficient",
   },
   readiness_result: mockReadinessReport,
   tailor_result: {
-    target_role: "Analista de Qualidade",
-    target_company: "Empresa Fictícia Horizonte",
+    target_role: tx("Analista de Qualidade"),
+    target_company: tx("Empresa Fictícia Horizonte"),
     professional_summary: mockMasterResume.summary,
-    improved_bullets: ["Projeto de qualidade com evidência confirmada."],
+    improved_bullets: [tx("Projeto de qualidade com evidência confirmada.")],
     keywords_added: ["indicadores"],
     evidence_used: ["fixture://profile/quality"],
-    warnings: ["Revisão humana obrigatória antes de exportar."],
+    warnings: [tx("Revisão humana obrigatória antes de exportar.")],
   },
   match_snapshot_id: "match-snapshot-demo",
   ats_snapshot_id: "ats-snapshot-demo",
@@ -253,11 +396,13 @@ export const mockSuggestions: ApplicationSuggestion[] = [
   {
     suggestion_id: "suggestion-demo-evidence",
     session_id: mockLabSession.session_id,
-    suggestion_type: "bullet",
-    section: "Experiência e projetos",
-    before: entry.content,
-    after: `${entry.title}: ${entry.content}`,
-    reason: "Tornar a evidência confirmada mais explícita sem acrescentar fatos.",
+    suggestion_type: "profile_fact",
+    section: tx("Experiência e projetos"),
+    before: "",
+    after: auditFact,
+    reason: tx(
+      "A vaga pede auditoria interna. Está confirmado no seu Perfil, mas não aparece no currículo.",
+    ),
     evidence_used: entry.source_refs,
     source_refs: entry.source_refs,
     warnings: [],
@@ -271,13 +416,15 @@ export const mockSuggestions: ApplicationSuggestion[] = [
     suggestion_id: "suggestion-demo-gap",
     session_id: mockLabSession.session_id,
     suggestion_type: "coverage",
-    section: "Certificações",
+    section: tx("Requisitos"),
     before: "",
     after: "",
-    reason: "Adicionar apenas se houver certificado confirmado.",
+    reason: tx(
+      "A vaga pede ISO 9001 e nada confirmado no seu Perfil mostra isso. Se você tem, adicione ao Perfil. Se não tem, não escreva.",
+    ),
     evidence_used: [],
     source_refs: [],
-    warnings: ["Requer evidência confirmada pelo usuário."],
+    warnings: [],
     status: "pending",
     edited_value: "",
     provider_run_id: "",
@@ -290,13 +437,13 @@ export const mockSuggestions: ApplicationSuggestion[] = [
     suggestion_id: "suggestion-demo-unsupported-claim",
     session_id: mockLabSession.session_id,
     suggestion_type: "claim",
-    section: "Resumo",
+    section: tx("Resumo"),
     before: "",
-    after: "Liderou a implantação de ISO 9001 na unidade (exemplo fictício).",
-    reason: "A vaga pede ISO 9001; o texto só pode entrar se houver evidência confirmada.",
+    after: tx("Liderou a implantação de ISO 9001 na unidade (exemplo fictício)."),
+    reason: tx("A vaga pede ISO 9001; o texto só pode entrar se houver evidência confirmada."),
     evidence_used: [],
     source_refs: [],
-    warnings: ["Sem evidência confirmada; não aceitar como fato."],
+    warnings: [tx("Sem evidência confirmada; não aceitar como fato.")],
     status: "pending",
     edited_value: "",
     provider_run_id: "",
@@ -309,18 +456,18 @@ export const mockVariant: ResumeVariant = {
   resume_variant_id: "variant-demo",
   master_resume_id: mockMasterResume.master_resume_id,
   job_snapshot_id: mockLabSession.job_snapshot_id,
-  title: "Variante — Analista de Qualidade",
-  target_role: "Analista de Qualidade",
+  title: tx("Analista de Qualidade — Empresa Fictícia Aurora"),
+  target_role: tx("Analista de Qualidade"),
   sections: mockMasterResume.sections,
   source_profile_item_ids: mockMasterResume.source_profile_item_ids,
   change_set: [
     {
       change_id: "change-demo",
-      change_type: "edited",
-      section: "Experiência e projetos",
-      before: entry.content,
-      after: `${entry.title}: ${entry.content}`,
-      reason: "Evidência confirmada em destaque.",
+      change_type: "added",
+      section: tx("Experiência e projetos"),
+      before: "",
+      after: auditFact,
+      reason: tx("Evidência confirmada em destaque."),
       evidence_used: entry.source_refs,
       source_refs: entry.source_refs,
       warning: "",
@@ -335,7 +482,7 @@ export const mockVariant: ResumeVariant = {
 export const mockKit: ApplicationKit = {
   application_kit_id: "kit-demo",
   session_id: mockLabSession.session_id,
-  title: "Kit de candidatura",
+  title: tx("Kit de candidatura"),
   items: kitFixtures.map(([type, content], index) => ({
     item_id: `kit-item-demo-${index + 1}`,
     type,
@@ -348,7 +495,7 @@ export const mockKit: ApplicationKit = {
     created_at: now,
     updated_at: now,
   })),
-  warnings: ["Nenhum item é enviado automaticamente."],
+  warnings: [tx("Nenhum item é enviado automaticamente.")],
   dependency_hash: "demo-kit-dependency-hash",
   stale_reason: "",
   created_at: now,
@@ -359,12 +506,12 @@ export const mockPlan: ApplicationActionPlan = {
   action_plan_id: "plan-demo",
   session_id: mockLabSession.session_id,
   period_days: 7,
-  title: "Plano de ação",
+  title: tx("Plano de ação"),
   items: [
     {
       action_item_id: "action-demo",
-      title: "Confirmar experiência com ISO 9001",
-      reason: "Gap encontrado na vaga fictícia.",
+      title: tx("Confirmar experiência com ISO 9001"),
+      reason: tx("Gap encontrado na vaga fictícia."),
       priority: "high",
       due_at: "2026-08-02T12:00:00Z",
       related_gap: "ISO 9001",
@@ -381,6 +528,7 @@ export const mockPlan: ApplicationActionPlan = {
 
 export const mockLabDetail: ApplicationLabDetail = {
   session: mockLabSession,
+  job: mockJob1,
   analysis_bundle: mockAnalysisBundle,
   report: mockReadinessReport,
   suggestions: mockSuggestions,
@@ -399,22 +547,22 @@ export const mockLabAnalyze: ApplicationLabAnalyzeResult = {
     tailor: "tailor-snapshot-demo",
   },
   progress_steps: [
-    "Extraindo currículo",
-    "Carregando evidências",
-    "Estruturando vaga",
-    "Comparando requisitos",
-    "Validando afirmações",
-    "Gerando sugestões",
-    "Criando variante",
-    "Salvando snapshots",
+    tx("Extraindo currículo"),
+    tx("Carregando evidências"),
+    tx("Estruturando vaga"),
+    tx("Comparando requisitos"),
+    tx("Validando afirmações"),
+    tx("Gerando sugestões"),
+    tx("Criando variante"),
+    tx("Salvando snapshots"),
   ],
 };
 
 export const mockTemplates: ResumeTemplate[] = [
   {
     template_id: "classic",
-    name: "Clássico",
-    description: "Hierarquia tradicional e ATS-safe.",
+    name: tx("Clássico"),
+    description: tx("Hierarquia tradicional, fácil de ler por pessoas e por sistemas de triagem."),
     ats_safe: true,
     page_sizes: ["A4", "Letter"],
     configuration: {},
@@ -423,28 +571,8 @@ export const mockTemplates: ResumeTemplate[] = [
   },
   {
     template_id: "compact",
-    name: "Compacto",
-    description: "Mais conteúdo com leitura limpa.",
-    ats_safe: true,
-    page_sizes: ["A4", "Letter"],
-    configuration: {},
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    template_id: "technical",
-    name: "Técnico",
-    description: "Projetos e competências em primeiro plano.",
-    ats_safe: true,
-    page_sizes: ["A4", "Letter"],
-    configuration: {},
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    template_id: "academic",
-    name: "Acadêmico",
-    description: "Formação e produção acadêmica em destaque.",
+    name: tx("Compacto"),
+    description: tx("Mais conteúdo com leitura limpa."),
     ats_safe: true,
     page_sizes: ["A4", "Letter"],
     configuration: {},

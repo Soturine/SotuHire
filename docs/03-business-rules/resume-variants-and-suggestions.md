@@ -6,4 +6,4 @@ Cada mudança registra tipo (`added`, `removed`, `edited`, `reordered`), antes, 
 
 Uma afirmação nova exige `evidence_used`/`source_refs`; candidato de Perfil continua candidato até confirmação explícita. Undo devolve a decisão para `pending`, não apaga o histórico temporal. Rejeição preserva a sugestão para auditoria.
 
-Exports incluem somente conteúdo habilitado e confirmado. JSON Resume está pronto; PDF/DOCX permanecem pendentes e não recebem arquivo vazio ou sucesso falso.
+Exports incluem somente conteúdo habilitado e confirmado. PDF, DOCX e JSON Resume saem da mesma árvore.

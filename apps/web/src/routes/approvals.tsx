@@ -20,6 +20,8 @@ import { useApiMode } from "@/lib/api/mode";
 import { toast } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import { actionLabel, fieldLabel, valueLabel } from "@/lib/codes";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/approvals")({ component: ApprovalQueue });
 
@@ -28,43 +30,50 @@ type Filter = "pending" | "approved" | "done";
 
 const COPY = {
   "pt-BR": {
-    title: "Aguardando sua aprovação",
-    description: "Prévia, evidências, impacto e como desfazer, antes de qualquer escrita local.",
-    rule: "Não existe Aprovar tudo. Cada alteração importante precisa da sua decisão individual.",
-    filters: { pending: "Para decidir", approved: "Aprovadas", done: "Encerradas" },
+    title: tx("Aguardando sua aprovação"),
+    description: tx(
+      "Prévia, evidências, impacto e como desfazer, antes de qualquer escrita local.",
+    ),
+    rule: tx(
+      "Não existe Aprovar tudo. Cada alteração importante precisa da sua decisão individual.",
+    ),
+    filters: { pending: tx("Para decidir"), approved: "Aprovadas", done: "Encerradas" },
     empty: {
-      pending: ["Nada esperando você", "Quando o Copilot propuser uma escrita, ela aparece aqui."],
-      approved: [
-        "Nenhuma aprovada aguardando execução",
-        "Aprovar não executa: você executa depois.",
+      pending: [
+        tx("Nada esperando você"),
+        tx("Quando o Copilot propuser uma escrita, ela aparece aqui."),
       ],
-      done: ["Nada encerrado ainda", "Executadas, rejeitadas e desfeitas ficam aqui."],
+      approved: [
+        tx("Nenhuma aprovada aguardando execução"),
+        tx("Aprovar não executa: você executa depois."),
+      ],
+      done: [tx("Nada encerrado ainda"), tx("Executadas, rejeitadas e desfeitas ficam aqui.")],
     },
     before: "Hoje",
-    after: "Depois de executar",
+    after: tx("Depois de executar"),
     changed: "muda",
     affected: "entidade(s) afetada(s)",
-    evidence: "evidência(s)",
-    undo: "Como desfazer",
-    noUndo: "Não reversível",
+    evidence: tx("evidência(s)"),
+    undo: tx("Como desfazer"),
+    noUndo: tx("Não reversível"),
     approve: "Aprovar",
     reject: "Rejeitar",
-    execute: "Executar localmente",
+    execute: tx("Executar localmente"),
     revert: "Desfazer",
     done: {
-      approve: "Aprovada. Nada foi executado ainda.",
-      reject: "Rejeitada. Nada foi alterado.",
-      execute: "Executada localmente.",
+      approve: tx("Aprovada. Nada foi executado ainda."),
+      reject: tx("Rejeitada. Nada foi alterado."),
+      execute: tx("Executada localmente."),
       undo: "Desfeita.",
     },
-    failed: "A ação não foi feita",
-    risk: { low: "risco baixo", medium: "risco médio", high: "risco alto" } as Record<
+    failed: tx("A ação não foi feita"),
+    risk: { low: tx("risco baixo"), medium: tx("risco médio"), high: tx("risco alto") } as Record<
       string,
       string
     >,
     status: {
       proposed: "proposta",
-      reviewing: "em revisão",
+      reviewing: tx("em revisão"),
       approved: "aprovada",
       rejected: "rejeitada",
       executed: "executada",
@@ -151,7 +160,7 @@ function ApprovalQueue() {
 
   return (
     <AppShell title={t.title} description={t.description}>
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="max-w-5xl space-y-5">
         <p className="flex items-start gap-3 rounded-xl border bg-surface-accent px-4 py-3 text-sm">
           <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
           {t.rule}
@@ -231,7 +240,7 @@ function ProposalCard({
     <article
       aria-labelledby={`proposal-${item.proposal_id}`}
       className={cn(
-        "rounded-xl border bg-card p-5 shadow-[var(--shadow-soft)] md:p-6",
+        "rounded-xl border bg-card p-5 md:p-6",
         FILTER_STATUSES.pending.includes(item.status) && "border-l-4 border-l-seal",
       )}
     >
@@ -253,7 +262,7 @@ function ProposalCard({
             <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
               {t.status[item.status] ?? item.status}
             </span>
-            <span className="font-mono text-[11px] text-muted-foreground">{item.action_type}</span>
+            <span className="text-muted-foreground">{actionLabel(item.action_type)}</span>
           </div>
           <h2 id={`proposal-${item.proposal_id}`} className="mt-3 text-lg font-semibold">
             {item.title}
@@ -323,19 +332,19 @@ function ChangePreview({
 }) {
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])];
   if (!keys.length) return null;
-  const show = (value: unknown) =>
+  const show = (value: unknown, key = "") =>
     value === undefined || value === null || value === ""
       ? t.empty_value
       : typeof value === "object"
         ? JSON.stringify(value)
-        : String(value);
+        : valueLabel(key, String(value));
   return (
     <div className="mt-4 overflow-hidden rounded-lg border">
       <table className="w-full table-fixed text-left text-xs">
         <thead className="bg-surface-muted text-muted-foreground">
           <tr>
             <th scope="col" className="w-1/4 px-3 py-2 font-medium">
-              <span className="sr-only">Campo</span>
+              <span className="sr-only">{tx("Campo")}</span>
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
               {t.before}
@@ -350,18 +359,18 @@ function ChangePreview({
             const changed = show(before?.[key]) !== show(after?.[key]);
             return (
               <tr key={key} className={cn(changed && "bg-surface-accent/60")}>
-                <th scope="row" className="px-3 py-2 align-top font-mono font-normal">
-                  {key}
+                <th scope="row" className="px-3 py-2 align-top font-medium">
+                  {fieldLabel(key)}
                   {changed ? (
-                    <span className="ml-1.5 rounded bg-accent/15 px-1 font-sans text-[10px] text-accent-strong">
+                    <span className="ml-1.5 rounded bg-accent/15 px-1 font-sans text-xs text-accent-strong">
                       {t.changed}
                     </span>
                   ) : null}
                 </th>
                 <td className="break-words px-3 py-2 align-top text-muted-foreground">
-                  {show(before?.[key])}
+                  {show(before?.[key], key)}
                 </td>
-                <td className="break-words px-3 py-2 align-top">{show(after?.[key])}</td>
+                <td className="break-words px-3 py-2 align-top">{show(after?.[key], key)}</td>
               </tr>
             );
           })}

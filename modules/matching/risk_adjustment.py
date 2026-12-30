@@ -25,17 +25,22 @@ def build_critical_gaps(matches: list[RequirementMatch]) -> list[CriticalGap]:
 def calculate_risk_penalty(matches: list[RequirementMatch]) -> int:
     """Calculate penalty applied to the overall score."""
     penalty = 0
+    high_gaps = 0
     for match in matches:
         if match.match_status != "missing":
             continue
         if match.gap_severity == "knockout":
             penalty += 35
         elif match.gap_severity == "high":
-            penalty += 18
+            high_gaps += 1
         elif match.gap_severity == "medium":
             penalty += 8
         elif match.gap_severity == "low":
             penalty += 3
+    # An ad that lists ten requirements must not sink a person who meets eight of them.
+    required = sum(match.requirement.importance == "required" for match in matches)
+    if high_gaps:
+        penalty += min(18 * high_gaps, round(54 * high_gaps / max(required, high_gaps)))
     return min(80, penalty)
 
 

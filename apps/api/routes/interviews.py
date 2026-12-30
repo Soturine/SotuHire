@@ -67,7 +67,7 @@ def save_interview(payload: InterviewSession) -> ApiEnvelope[InterviewSession]:
     try:
         return ok(CareerWorkflowRepository().save_interview(payload))
     except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="Vinculo da entrevista nao existe.") from exc
+        raise HTTPException(status_code=409, detail="Vínculo da entrevista não existe.") from exc
 
 
 @router.get(
@@ -77,7 +77,7 @@ def save_interview(payload: InterviewSession) -> ApiEnvelope[InterviewSession]:
 def get_preparation(session_id: str) -> ApiEnvelope[InterviewPreparation]:
     value = CareerWorkflowRepository().get_preparation(session_id)
     if value is None:
-        raise HTTPException(status_code=404, detail="Preparacao de entrevista nao encontrada.")
+        raise HTTPException(status_code=404, detail="Preparação de entrevista não encontrada.")
     return ok(value)
 
 
@@ -92,7 +92,7 @@ def prepare_interview(
     repository = CareerWorkflowRepository()
     session = repository.get_interview(session_id)
     if session is None:
-        raise HTTPException(status_code=404, detail="Entrevista nao encontrada.")
+        raise HTTPException(status_code=404, detail="Entrevista não encontrada.")
     confirmed = [
         item.model_dump(mode="json") for item in payload.evidence if item.confirmed_by_user
     ]
@@ -130,7 +130,7 @@ def save_question(payload: InterviewQuestion) -> ApiEnvelope[InterviewQuestion]:
     try:
         return ok(CareerWorkflowRepository().save_question(payload))
     except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="Entrevista vinculada nao existe.") from exc
+        raise HTTPException(status_code=409, detail="Entrevista vinculada não existe.") from exc
 
 
 @router.get("/answers", response_model=ApiEnvelope[list[InterviewDraftAnswer]])
@@ -146,7 +146,7 @@ def save_answer(payload: InterviewDraftAnswer) -> ApiEnvelope[InterviewDraftAnsw
     try:
         return ok(CareerWorkflowRepository().save_answer(payload))
     except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="Pergunta vinculada nao existe.") from exc
+        raise HTTPException(status_code=409, detail="Pergunta vinculada não existe.") from exc
 
 
 @router.get("/follow-ups", response_model=ApiEnvelope[list[FollowUpDraft]])
@@ -161,7 +161,7 @@ def save_follow_up(payload: FollowUpDraft) -> ApiEnvelope[FollowUpDraft]:
     try:
         return ok(CareerWorkflowRepository().save_follow_up(payload))
     except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="Vinculo do follow-up nao existe.") from exc
+        raise HTTPException(status_code=409, detail="Vínculo do follow-up não existe.") from exc
 
 
 @router.post(
@@ -179,7 +179,7 @@ def interview_ai(
         "follow_up_drafting",
     }
     if task_id not in allowed:
-        raise HTTPException(status_code=404, detail="Task de entrevista nao registrada.")
+        raise HTTPException(status_code=404, detail="Task de entrevista não registrada.")
     runtime = get_ai_runtime("career_advice")
     result = run_career_workflow_ai(
         cast(CareerWorkflowTask, task_id),

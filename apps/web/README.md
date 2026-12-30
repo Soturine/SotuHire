@@ -27,7 +27,7 @@ O launcher sobe:
 
 - API: `http://127.0.0.1:8787`
 - API docs: `http://127.0.0.1:8787/docs`
-- Frontend: `http://localhost:5173`
+- Frontend: `http://127.0.0.1:5173`
 - Local Companion opcional: `http://127.0.0.1:8765`
 
 Manual:
@@ -51,10 +51,10 @@ npm run test:e2e
 npm run test:e2e:cross-browser
 ```
 
-Para iniciar também a Local Companion API usada pela extensão assistiva:
+Para abrir tudo (API, ponte da extensão e estas páginas em modo de desenvolvimento), na raiz:
 
-```powershell
-.\start-sotuhire.ps1 -WithCompanion
+```bash
+python start.py --dev
 ```
 
 ## Configuração da API

@@ -22,6 +22,7 @@ from modules.ai.setup import (
     gemini_model,
     gemini_setup_status,
 )
+from modules.memory.memory_filters import proves_the_person
 from modules.memory.memory_summarizer import summarize_evidence
 from modules.memory.schemas import CareerEvidence
 from modules.schemas.job_analysis import JobAnalysisSchema
@@ -89,7 +90,7 @@ def analyze_structured(
 ) -> StructuredAnalysisResult:
     """Run structured analysis and fall back locally if an optional provider fails."""
     selected = provider or get_provider()
-    evidence = memory_evidence or []
+    evidence = [item for item in memory_evidence or [] if proves_the_person(item)]
     memory_context = summarize_evidence(evidence)
     provider_memory_context = (
         memory_context

@@ -60,13 +60,13 @@ def test_interview_preparation_uses_only_confirmed_evidence_and_persists(tmp_pat
 
 
 def test_star_and_draft_answers_require_evidence_for_ai_claims() -> None:
-    with pytest.raises(ValidationError, match="evidencia"):
+    with pytest.raises(ValidationError, match="evidência"):
         StarStory(
             title="Historia candidata",
             result="Aumentou 42%",
             generated_by="ai",
         )
-    with pytest.raises(ValidationError, match="evidencia"):
+    with pytest.raises(ValidationError, match="evidência"):
         InterviewDraftAnswer(question_id="question-1", content="Resposta pronta")
 
     story = StarStory(

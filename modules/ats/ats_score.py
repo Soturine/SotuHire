@@ -3,20 +3,11 @@
 from __future__ import annotations
 
 from modules.core.scoring import clamp_score
-from modules.core.text_utils import extract_keywords, normalize_text
+from modules.core.terms import split_by_mention
+from modules.core.text_utils import normalize_text
+from modules.parsers.job_requirements import job_terms
+from modules.parsers.resume_parser import detected_sections
 
-SECTION_TERMS = {
-    "education",
-    "educacao",
-    "experiencia",
-    "formacao",
-    "habilidades",
-    "projects",
-    "projetos",
-    "skills",
-    "summary",
-    "resumo",
-}
 FORMAT_RISK_MARKERS = {"│", "┃", "┌", "┐", "└", "┘"}
 
 
@@ -29,24 +20,28 @@ def analyze_ats_issues(resume_text: str, job_text: str = "") -> list[str]:
     issues: list[str] = []
 
     if len(normalized_resume) < 250:
-        issues.append("Curriculo muito curto para demonstrar evidencias suficientes.")
+        issues.append("Currículo muito curto para demonstrar evidências suficientes.")
 
-    sections_found = sum(term in normalized_resume for term in SECTION_TERMS)
-    if sections_found < 2:
+    if len(detected_sections(resume_text)) < 2:
         issues.append("Poucas secoes reconheciveis por ATS.")
 
     if any(marker in resume_text for marker in FORMAT_RISK_MARKERS) or resume_text.count("\t") >= 4:
-        issues.append("Formatacao em colunas ou tabelas pode dificultar a leitura por ATS.")
+        issues.append("Formatação em colunas ou tabelas pode dificultar a leitura por ATS.")
 
-    if job_text.strip():
-        job_keywords = extract_keywords(job_text)
-        resume_keywords = set(extract_keywords(resume_text, limit=200))
-        coverage = sum(keyword in resume_keywords for keyword in job_keywords)
-        ratio = coverage / len(job_keywords) if job_keywords else 0
-        if ratio < 0.3:
-            issues.append("Baixa cobertura das palavras-chave da vaga.")
+    ratio = keyword_coverage_ratio(resume_text, job_text)
+    if ratio is not None and ratio < 0.3:
+        issues.append("Baixa cobertura das palavras-chave da vaga.")
 
     return issues
+
+
+def keyword_coverage_ratio(resume_text: str, job_text: str) -> float | None:
+    """Return 0-1 coverage, or ``None`` when the vacancy has no term that can be assessed."""
+    terms = job_terms(job_text)
+    if not terms:
+        return None
+    present, _ = split_by_mention(terms, resume_text)
+    return len(present) / len(terms)
 
 
 def calculate_simple_ats_score(resume_text: str, job_text: str = "") -> int:
@@ -57,11 +52,19 @@ def calculate_simple_ats_score(resume_text: str, job_text: str = "") -> int:
     score = 100
     issues = analyze_ats_issues(resume_text, job_text)
     penalties = {
-        "Curriculo muito curto para demonstrar evidencias suficientes.": 25,
+        "Currículo muito curto para demonstrar evidências suficientes.": 25,
         "Poucas secoes reconheciveis por ATS.": 20,
-        "Formatacao em colunas ou tabelas pode dificultar a leitura por ATS.": 20,
+        "Formatação em colunas ou tabelas pode dificultar a leitura por ATS.": 20,
         "Baixa cobertura das palavras-chave da vaga.": 35,
     }
     for issue in issues:
         score -= penalties.get(issue, 10)
     return clamp_score(score) or 0
+
+
+__all__ = [
+    "analyze_ats_issues",
+    "calculate_simple_ats_score",
+    "job_terms",
+    "keyword_coverage_ratio",
+]

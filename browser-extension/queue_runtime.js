@@ -4,14 +4,26 @@
   const TRACKING_PARAMETERS = new Set([
     "fbclid",
     "gclid",
+    "gh_src",
+    "isinternal",
+    "jobboardsource",
+    "lever-origin",
+    "lever-source",
     "mc_cid",
     "mc_eid",
-    "ref",
     "ref_",
+    "referrer",
     "tracking",
     "tracking_id",
     "trackingid",
+    "trk",
   ]);
+  // "?ref=newsletter" says where the visit came from; "?ref=48213" is the vacancy itself.
+  const AMBIGUOUS_PARAMETERS = new Set(["from", "ref", "source"]);
+  const isTracking = (key, value) =>
+    AMBIGUOUS_PARAMETERS.has(key)
+      ? !/\d{5}|[-_]\d+$|^[a-z]{0,4}\d+$/i.test(value)
+      : key.startsWith("utm_") || TRACKING_PARAMETERS.has(key);
   const SECRET_FIELD =
     /(api.?key|authorization|access.?token|refresh.?token|token|cookie|secret|password|passphrase|private.?key|credential)/i;
   const SECRET_VALUE_PATTERNS = [
@@ -20,20 +32,32 @@
   ];
   const MODERN_GEMINI_CANDIDATE = /AQ\.[0-9A-Za-z_-]{24,128}/g;
 
+  // LinkedIn and Indeed open one vacancy in several addresses; the number in them is the same.
+  const vacancyPage = (url) => {
+    const query = new Map([...url.searchParams].map(([key, value]) => [key.toLowerCase(), value]));
+    if (/(^|\.)linkedin\.com$/.test(url.hostname)) {
+      const number =
+        url.pathname.match(/^(?:\/comm)?\/jobs\/view\/(?:[^/]*-)?(\d{6,})\/?$/)?.[1] || query.get("currentjobid");
+      if (/^\d+$/.test(number || "")) return new URL(`https://www.linkedin.com/jobs/view/${number}`);
+    }
+    if (/(^|\.)indeed\.com(\.\w+)?$/.test(url.hostname)) {
+      const key = query.get("jk") || query.get("vjk");
+      if (key) return new URL(`https://${url.hostname}/viewjob?jk=${encodeURIComponent(key)}`);
+    }
+    return url;
+  };
+
   const normalizeUrl = (value) => {
     try {
-      const parsed = new URL(value);
+      const parsed = vacancyPage(new URL(value));
       for (const key of [...parsed.searchParams.keys()]) {
-        const normalizedKey = key.toLowerCase();
-        if (
-          normalizedKey.startsWith("utm_") ||
-          TRACKING_PARAMETERS.has(normalizedKey)
-        ) {
+        if (isTracking(key.toLowerCase(), parsed.searchParams.get(key) || "")) {
           parsed.searchParams.delete(key);
         }
       }
       parsed.searchParams.sort();
-      parsed.hash = "";
+      // "#/job/12" is the address of the vacancy in many career sites; an anchor is not.
+      if (!/^#[/!]/.test(parsed.hash)) parsed.hash = "";
       return parsed.toString().replace(/\/$/, "");
     } catch (_error) {
       return String(value || "");
@@ -53,8 +77,10 @@
   const identityFor = (path, body) => {
     const reference =
       body?.url || body?.capture?.url || body?.source_url || body?.capture_id || "";
+    // Several vacancies of one list may share its address: the name keeps them apart.
+    const name = [body?.job_title, body?.company].filter(Boolean).join("|").toLowerCase();
     const identity = reference
-      ? normalizeUrl(reference)
+      ? [normalizeUrl(reference), name].filter(Boolean).join("|")
       : `payload:${stableHash(body || {})}`;
     return `${path}|${identity}`;
   };
@@ -86,12 +112,26 @@
     return result;
   };
 
-  const retry = async (pending, sender, { force = true, now = Date.now() } = {}) => {
+  // SotuHire closed or not paired yet: nothing is wrong with the item, so it costs no attempt.
+  const NOT_THE_ITEMS_FAULT = new Set(["offline", "unpaired"]);
+
+  // `restart`: the person pressed the button, so an item that had given up gets a new chance.
+  const retry = async (
+    pending,
+    sender,
+    { force = true, restart = false, now = Date.now() } = {},
+  ) => {
     const remaining = [];
     let sent = 0;
+    let unreachable = "";
+    let slow = 0;
     for (const item of pending) {
+      if (unreachable) {
+        remaining.push(item);
+        continue;
+      }
       const rawAttempts = Number(item.retry_count);
-      const attempts = Number.isFinite(rawAttempts)
+      const attempts = !restart && Number.isFinite(rawAttempts)
         ? Math.max(0, Math.trunc(rawAttempts))
         : 0;
       const rawMaxAttempts = Number(item.max_attempts);
@@ -109,7 +149,16 @@
       try {
         await sender(item.path, item.body);
         sent += 1;
+        slow = 0;
       } catch (error) {
+        if (NOT_THE_ITEMS_FAULT.has(error?.code)) {
+          unreachable = error.code;
+          remaining.push(item);
+          continue;
+        }
+        // One slow item must not hold the others; two in a row, and it is SotuHire that is stuck.
+        slow = error?.code === "timeout" ? slow + 1 : 0;
+        if (slow === 2) unreachable = "timeout";
         const retryCount = attempts + 1;
         remaining.push({
           ...item,
@@ -125,7 +174,23 @@
         });
       }
     }
-    return { remaining, sent };
+    return { remaining, sent, unreachable };
+  };
+
+  /* What stays stored after a send: `current` is read again then, because sending takes time, and
+     meanwhile the person may have captured something else or discarded what was waiting. */
+  const settle = (current, tried, remaining) => {
+    const byIdentity = (items) =>
+      new Map(items.map((item) => [identityFor(item.path, item.body), item]));
+    const before = byIdentity(tried);
+    const after = byIdentity(remaining);
+    return current.flatMap((item) => {
+      const identity = identityFor(item.path, item.body);
+      const known = before.get(identity);
+      const changed =
+        !known || idempotencyKey(item.path, item.body) !== idempotencyKey(known.path, known.body);
+      return changed ? [item] : after.has(identity) ? [after.get(identity)] : [];
+    });
   };
 
   const sanitize = (value) => {
@@ -221,6 +286,7 @@
     idempotencyKey,
     upsert,
     retry,
+    settle,
     sanitize,
     looksLikeModernGeminiSecret,
     exportPayload,

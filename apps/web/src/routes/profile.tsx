@@ -13,14 +13,13 @@ import {
   Sparkle,
   Trash2,
   Undo2,
-  UserRound,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Field, controlClass, textareaClass } from "@/components/field";
 import { ProviderBadge } from "@/components/provider-badge";
-import { ScoreRing } from "@/components/score-ring";
+import { ProofLegend, ProofStrip } from "@/components/proof-strip";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import {
   AlertDialog,
@@ -54,6 +53,7 @@ import type {
 import { toast } from "@/lib/notify";
 import { profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 type ProfileTab = "facts" | "identity" | "import";
 
@@ -66,10 +66,12 @@ export const Route = createFileRoute("/profile")({
   }),
   head: () => ({
     meta: [
-      { title: "Perfil Profissional - SotuHire" },
+      { title: tx("Perfil Profissional - SotuHire") },
       {
         name: "description",
-        content: "Perfil Profissional Universal local-first, baseado em evidências e multiárea.",
+        content: tx(
+          "Perfil Profissional Universal local-first, baseado em evidências e multiárea.",
+        ),
       },
     ],
   }),
@@ -77,12 +79,12 @@ export const Route = createFileRoute("/profile")({
 });
 
 const sourceTypes = [
-  ["resume", "Currículo"],
-  ["curriculum_lattes", "Currículo Lattes"],
-  ["portfolio", "Portfólio"],
-  ["certificate", "Certificado"],
-  ["manual_notes", "Notas manuais"],
-  ["other", "Outro"],
+  ["resume", tx("Currículo")],
+  ["curriculum_lattes", tx("Currículo Lattes")],
+  ["portfolio", tx("Portfólio")],
+  ["certificate", tx("Certificado")],
+  ["manual_notes", tx("Notas manuais")],
+  ["other", tx("Outro")],
 ] as const;
 
 const typeLabel = profileTypeLabel;
@@ -130,15 +132,15 @@ function ProfilePage() {
 
   return (
     <AppShell
-      title="Perfil"
-      description="Perfil Profissional Universal local-first e baseado em evidências."
+      title={tx("Perfil")}
+      description={tx("Perfil Profissional Universal local-first e baseado em evidências.")}
     >
       {profileQ.isError ? (
         <ErrorState error={profileQ.error} onRetry={() => profileQ.refetch()} />
       ) : profileQ.isLoading || !profile ? (
-        <LoadingState label="Abrindo seu perfil…" />
+        <LoadingState label={tx("Abrindo seu perfil…")} />
       ) : (
-        <div className="mx-auto max-w-6xl space-y-6">
+        <div className="max-w-6xl space-y-6">
           <ProfileHero
             profile={profile}
             summary={summary}
@@ -148,19 +150,19 @@ function ProfilePage() {
 
           <Tabs value={tab} onValueChange={setTab} className="gap-5">
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1 sm:inline-flex sm:w-auto">
-              <TabsTrigger value="facts" className="rounded-lg px-3.5 py-2">
-                <span className="sm:hidden">Fatos</span>
-                <span className="hidden sm:inline">Fatos e evidências</span>
-                <span className="tabular ml-1.5 rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground">
+              <TabsTrigger value="facts" className="rounded-lg px-2 py-2 sm:px-3.5">
+                <span className="sm:hidden">{tx("Fatos")}</span>
+                <span className="hidden sm:inline">{tx("Fatos e evidências")}</span>
+                <span className="tabular ml-1.5 rounded-full bg-muted px-1.5 text-xs text-muted-foreground">
                   {items.length}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="identity" className="rounded-lg px-3.5 py-2">
-                <span className="sm:hidden">Identidade</span>
-                <span className="hidden sm:inline">Identidade e objetivos</span>
+              <TabsTrigger value="identity" className="rounded-lg px-2 py-2 sm:px-3.5">
+                <span className="sm:hidden">{tx("Identidade")}</span>
+                <span className="hidden sm:inline">{tx("Identidade e objetivos")}</span>
               </TabsTrigger>
-              <TabsTrigger value="import" className="rounded-lg px-3.5 py-2">
-                Importar
+              <TabsTrigger value="import" className="rounded-lg px-2 py-2 sm:px-3.5">
+                {tx("Importar")}
               </TabsTrigger>
             </TabsList>
 
@@ -199,75 +201,48 @@ function ProfileHero({
   onAdd: () => void;
   onImport: () => void;
 }) {
-  const confirmedShare = summary.items ? (summary.confirmed / summary.items) * 100 : 0;
   const domains = [...profile.primary_domains, ...profile.secondary_domains].slice(0, 5);
   return (
-    <section className="trajectory-surface rounded-2xl px-6 py-7 md:px-9 md:py-8">
-      <div className="grid gap-7 md:grid-cols-[1fr_auto] md:items-center">
-        <div className="min-w-0">
-          <p className="eyebrow inline-flex items-center gap-2 text-hero-accent">
-            <UserRound aria-hidden className="h-3.5 w-3.5" />
-            Perfil Profissional Universal
-          </p>
-          <h2 className="text-display mt-3 text-[28px] leading-tight md:text-[38px]">
-            {profile.display_name || "Seu perfil profissional"}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm text-hero-muted md:text-base">
-            {profile.headline ||
-              "Comece pelos fatos: o que você fez, estudou e comprovou. A IA sugere; você revisa."}
-          </p>
-          {domains.length ? (
-            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Áreas">
-              {domains.map((domain) => (
-                <li
-                  key={domain}
-                  className="rounded-full border border-hero-foreground/15 bg-hero-foreground/10 px-2.5 py-0.5 text-xs"
-                >
-                  {domain}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button
-              onClick={onAdd}
-              className="bg-hero-foreground text-sidebar shadow-[var(--shadow-soft)] hover:bg-hero-foreground/90"
-            >
-              <Plus aria-hidden className="h-4 w-4" /> Adicionar fato
-            </Button>
-            <Button
-              variant="outline"
-              onClick={onImport}
-              className="border-hero-foreground/25 bg-transparent text-hero-foreground hover:bg-hero-foreground/10 hover:text-hero-foreground"
-            >
-              <FileSearch aria-hidden className="h-4 w-4" /> Importar texto ou Lattes
-            </Button>
-          </div>
-        </div>
-        <div className="flex items-center gap-5 md:flex-col md:gap-3 md:text-center">
-          <ScoreRing
-            value={confirmedShare}
-            size={120}
-            tone="hero"
-            suffix="%"
-            sub="confirmados"
-            ariaLabel="Fatos confirmados por você"
-          />
-          <dl className="grid grid-cols-3 gap-x-4 gap-y-1 text-center md:gap-x-5">
-            {(
-              [
-                ["fatos", summary.items],
-                ["fontes", summary.sources],
-                ["áreas", summary.domains],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dd className="text-metric text-xl">{value}</dd>
-                <dt className="text-[11px] text-hero-muted">{label}</dt>
-              </div>
+    <section className="grid gap-x-12 gap-y-7 lg:grid-cols-[1.1fr_1fr] lg:items-end">
+      <div className="min-w-0">
+        <h2 className="voice-document text-[28px] leading-tight md:text-[36px]">
+          {profile.display_name || tx("Seu perfil profissional")}
+        </h2>
+        <p className="mt-2 max-w-prose text-base text-muted-foreground">
+          {profile.headline ||
+            tx(
+              "Comece pelos fatos: o que você fez, estudou e comprovou. A IA sugere; você revisa.",
+            )}
+        </p>
+        {domains.length ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={tx("Áreas")}>
+            {domains.map((domain) => (
+              <li key={domain} className="rounded-md bg-surface-accent px-2 py-0.5 text-sm">
+                {domain}
+              </li>
             ))}
-          </dl>
+          </ul>
+        ) : null}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button onClick={onAdd}>
+            <Plus aria-hidden className="h-4 w-4" /> {tx("Adicionar fato")}
+          </Button>
+          <Button variant="outline" onClick={onImport}>
+            <FileSearch aria-hidden className="h-4 w-4" /> {tx("Importar texto ou Lattes")}
+          </Button>
         </div>
+      </div>
+      <div>
+        <ProofStrip
+          size="lg"
+          label={tx("Fatos do Perfil")}
+          proven={summary.confirmed}
+          pending={summary.pending}
+        />
+        <p className="mt-3 text-sm">
+          {tx`${summary.confirmed} de ${summary.items} fatos confirmados por você, de ${summary.sources} fonte(s).`}
+        </p>
+        <ProofLegend className="mt-1.5" />
       </div>
     </section>
   );
@@ -293,53 +268,55 @@ function FactsPanel({
   const deleteItem = useMutation({
     mutationFn: (itemId: string) => api.profileDeleteItem(itemId),
     onSuccess: () => {
-      toast.success("Item removido.");
+      toast.success(tx("Item removido."));
       void invalidate();
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Falha ao remover."),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : tx("Falha ao remover.")),
   });
   const updateItem = useMutation({
     mutationFn: ({ itemId, patch }: { itemId: string; patch: Partial<ProfileItem> }) =>
       api.profilePatchItem(itemId, patch),
     onSuccess: (_data, { patch }) => {
-      toast.success(Object.keys(patch).length ? "Item atualizado." : "Item confirmado.");
+      toast.success(Object.keys(patch).length ? tx("Item atualizado.") : tx("Item confirmado."));
       void invalidate();
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Falha ao editar."),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : tx("Falha ao editar.")),
   });
   const dedupe = useMutation({
     mutationFn: () => api.profileDeduplicate(),
-    onSuccess: (data) => toast.success(data.message || "Deduplicação concluída."),
+    onSuccess: (data) => toast.success(data.message || tx("Deduplicação concluída.")),
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Falha ao deduplicar."),
+      toast.error(error instanceof Error ? error.message : tx("Falha ao deduplicar.")),
   });
 
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.type, (counts.get(item.type) ?? 0) + 1);
   const types = [...counts.keys()].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b)));
-  const pending = items.filter((item) => !item.confirmed_by_user).length;
+  const pending = items.filter(isPending).length;
   const visible = items.filter(
     (item) =>
-      (typeFilter === "all" || item.type === typeFilter) &&
-      (!pendingOnly || !item.confirmed_by_user),
+      (typeFilter === "all" || item.type === typeFilter) && (!pendingOnly || isPending(item)),
   );
 
   if (!items.length) {
     return (
-      <div className="rounded-xl border border-dashed bg-card p-8 text-center shadow-[var(--shadow-soft)]">
+      <div className="rounded-xl border border-dashed bg-card p-8 text-center">
         <p className="text-lg font-semibold">
-          {demo ? "Perfil demo vazio" : "Seu perfil ainda não tem fatos"}
+          {demo ? tx("Perfil demo vazio") : tx("Seu perfil ainda não tem fatos")}
         </p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-          Cada fato (uma experiência, um curso, um certificado) guarda de onde veio e se você o
-          confirmou. Currículos, Radar e análises usam só o que estiver aqui.
+          {tx(
+            "Cada fato (uma experiência, um curso, um certificado) guarda de onde veio e se você o confirmou. Currículos, Radar e análises usam só o que estiver aqui.",
+          )}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Button onClick={onAdd}>
-            <Plus aria-hidden className="h-4 w-4" /> Adicionar o primeiro fato
+            <Plus aria-hidden className="h-4 w-4" /> {tx("Adicionar o primeiro fato")}
           </Button>
           <Button variant="outline" onClick={onImport}>
-            <FileSearch aria-hidden className="h-4 w-4" /> Importar de um texto
+            <FileSearch aria-hidden className="h-4 w-4" /> {tx("Importar de um texto")}
           </Button>
         </div>
       </div>
@@ -352,13 +329,13 @@ function FactsPanel({
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-highlight/50 px-4 py-3 text-sm">
           <CircleDot aria-hidden className="h-4 w-4 shrink-0 text-warning-strong" />
           <p className="min-w-0 flex-1">
-            <strong className="font-semibold">{pending} fato(s) aguardam sua confirmação.</strong>{" "}
+            <strong className="font-semibold">{tx`${pending} fato(s) aguardam sua confirmação.`}</strong>{" "}
             <span className="text-muted-foreground">
-              Fatos não confirmados não entram no Currículo Mestre.
+              {tx("Fatos não confirmados não entram no Currículo Mestre.")}
             </span>
           </p>
           <Button size="sm" variant="outline" onClick={() => setPendingOnly((value) => !value)}>
-            {pendingOnly ? "Ver todos" : "Revisar agora"}
+            {pendingOnly ? tx("Ver todos") : tx("Revisar agora")}
           </Button>
         </div>
       )}
@@ -366,7 +343,7 @@ function FactsPanel({
       <div className="flex flex-wrap items-center gap-2">
         <div
           role="group"
-          aria-label="Filtrar fatos por tipo"
+          aria-label={tx("Filtrar fatos por tipo")}
           className="flex flex-wrap gap-1.5"
           data-testid="profile-type-filter"
         >
@@ -383,14 +360,14 @@ function FactsPanel({
                   : "bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground",
               )}
             >
-              {type === "all" ? "Todos" : typeLabel(type)}
+              {type === "all" ? tx("Todos") : typeLabel(type)}
               <span className="tabular ml-1 opacity-70">
                 {type === "all" ? items.length : counts.get(type)}
               </span>
             </button>
           ))}
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
           <Button
             size="sm"
             variant="ghost"
@@ -401,10 +378,10 @@ function FactsPanel({
               aria-hidden
               className={cn("h-3.5 w-3.5", dedupe.isPending && "animate-spin")}
             />
-            Procurar duplicados
+            {tx("Procurar duplicados")}
           </Button>
           <Button size="sm" onClick={onAdd}>
-            <Plus aria-hidden className="h-3.5 w-3.5" /> Adicionar fato
+            <Plus aria-hidden className="h-3.5 w-3.5" /> {tx("Adicionar fato")}
           </Button>
         </div>
       </div>
@@ -423,8 +400,8 @@ function FactsPanel({
       </ul>
       {!visible.length && (
         <EmptyState
-          title="Nenhum fato neste filtro"
-          description="Troque o tipo ou mostre também os confirmados."
+          title={tx("Nenhum fato neste filtro")}
+          description={tx("Troque o tipo ou mostre também os confirmados.")}
         />
       )}
     </div>
@@ -451,15 +428,19 @@ function FactCard({
   return (
     <article
       className={cn(
-        "group rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)] transition-[border-color,box-shadow] duration-(--duration-2) hover:shadow-[var(--shadow-elevated)] md:p-5",
-        !item.confirmed_by_user && "border-l-4 border-l-warning",
+        "group border-l-[3px] py-1 pl-4 md:pl-5",
+        item.confirmed_by_user
+          ? "border-l-accent"
+          : isPending(item)
+            ? "border-l-warning"
+            : "border-l-rule",
       )}
     >
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-muted-foreground">{typeLabel(item.type)}</p>
           <h3 className="mt-1 font-semibold leading-snug">
-            <span className={cn(!item.confirmed_by_user && "mark-pending")}>{item.title}</span>
+            <span className={cn(isPending(item) && "mark-pending")}>{item.title}</span>
           </h3>
           {(place || period) && (
             <p className="mt-0.5 text-sm text-muted-foreground">
@@ -468,15 +449,21 @@ function FactCard({
           )}
           {text && <p className="mt-2 text-sm leading-relaxed">{text}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-            <Chip tone={item.confirmed_by_user ? "success" : "warning"}>
+            <Chip
+              tone={item.confirmed_by_user ? "success" : isPending(item) ? "warning" : undefined}
+            >
               {item.confirmed_by_user ? (
                 <CheckCircle2 aria-hidden className="h-3 w-3" />
               ) : (
                 <CircleDot aria-hidden className="h-3 w-3" />
               )}
-              {item.confirmed_by_user ? "Confirmado" : "Revisar"}
+              {item.confirmed_by_user
+                ? tx("Confirmado")
+                : isPending(item)
+                  ? tx("Revisar")
+                  : tx("Rejeitado por você")}
             </Chip>
-            <Chip>Origem: {sourceLabel(item.source)}</Chip>
+            <Chip>{tx`Origem: ${sourceLabel(item.source)}`}</Chip>
             <Chip>{confidenceLabel(item.confidence)}</Chip>
             {(item.domain || item.area) && <Chip>{item.domain || item.area}</Chip>}
           </div>
@@ -484,7 +471,7 @@ function FactCard({
         <div className="flex shrink-0 flex-wrap gap-1.5">
           {!item.confirmed_by_user && (
             <Button size="sm" onClick={onConfirm}>
-              <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> Confirmar
+              <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> {tx("Confirmar")}
             </Button>
           )}
           <Button
@@ -493,7 +480,7 @@ function FactCard({
             aria-expanded={editing}
             onClick={() => setEditing((value) => !value)}
           >
-            <Pencil aria-hidden className="h-3.5 w-3.5" /> Editar
+            <Pencil aria-hidden className="h-3.5 w-3.5" /> {tx("Editar")}
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -502,24 +489,25 @@ function FactCard({
                 variant="ghost"
                 className="text-destructive-strong hover:bg-destructive/10 hover:text-destructive-strong"
               >
-                <Trash2 aria-hidden className="h-3.5 w-3.5" /> Remover
+                <Trash2 aria-hidden className="h-3.5 w-3.5" /> {tx("Remover")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Remover “{item.title}” do Perfil?</AlertDialogTitle>
+                <AlertDialogTitle>{tx`Remover “${item.title}” do Perfil?`}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  O fato sai do Perfil e deixa de aparecer em novas análises. Currículos já montados
-                  mantêm o texto que já têm.
+                  {tx(
+                    "O fato sai do Perfil e deixa de aparecer em novas análises. Currículos já montados mantêm o texto que já têm.",
+                  )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Manter</AlertDialogCancel>
+                <AlertDialogCancel>{tx("Manter")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={onDelete}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  Remover
+                  {tx("Remover")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -542,7 +530,10 @@ function FactCard({
             setEditing(false);
           }}
         >
-          <Field label="Título" error={!draft.title.trim() ? "O fato precisa de um título." : null}>
+          <Field
+            label={tx("Título")}
+            error={!draft.title.trim() ? tx("O fato precisa de um título.") : null}
+          >
             {(control) => (
               <input
                 {...control}
@@ -552,7 +543,7 @@ function FactCard({
               />
             )}
           </Field>
-          <Field label="Organização ou instituição" optional>
+          <Field label={tx("Organização ou instituição")} optional>
             {(control) => (
               <input
                 {...control}
@@ -562,7 +553,7 @@ function FactCard({
               />
             )}
           </Field>
-          <Field label="Área" optional>
+          <Field label={tx("Área")} optional>
             {(control) => (
               <input
                 {...control}
@@ -573,8 +564,8 @@ function FactCard({
             )}
           </Field>
           <Field
-            label="Evidência ou descrição"
-            hint="O que comprova este fato. Salvar uma edição o marca como confirmado."
+            label={tx("Evidência ou descrição")}
+            hint={tx("O que comprova este fato. Salvar uma edição o marca como confirmado.")}
             className="md:col-span-2"
           >
             {(control) => (
@@ -588,7 +579,7 @@ function FactCard({
           </Field>
           <div className="flex gap-2 md:col-span-2">
             <Button type="submit" size="sm" disabled={!draft.title.trim()}>
-              <Save aria-hidden className="h-3.5 w-3.5" /> Salvar edição
+              <Save aria-hidden className="h-3.5 w-3.5" /> {tx("Salvar edição")}
             </Button>
             <Button
               type="button"
@@ -599,7 +590,7 @@ function FactCard({
                 setEditing(false);
               }}
             >
-              Cancelar
+              {tx("Cancelar")}
             </Button>
           </div>
         </form>
@@ -632,23 +623,23 @@ function AddFactDialog({
   const addItem = useMutation({
     mutationFn: (item: Partial<ProfileItem>) => api.profileAddItem(item),
     onSuccess: () => {
-      toast.success("Item adicionado ao perfil.");
+      toast.success(tx("Item adicionado ao perfil."));
       setForm(itemFormDefaults());
       setTouched(false);
       onOpenChange(false);
       void invalidate();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Falha ao adicionar item."),
+      toast.error(error instanceof Error ? error.message : tx("Falha ao adicionar item.")),
   });
-  const titleError = touched && !form.title.trim() ? "Dê um título ao fato." : null;
+  const titleError = touched && !form.title.trim() ? tx("Dê um título ao fato.") : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Adicionar um fato ao Perfil</DialogTitle>
+          <DialogTitle>{tx("Adicionar um fato ao Perfil")}</DialogTitle>
           <DialogDescription>
-            Fatos que você informa entram confirmados. Escreva como diria numa entrevista.
+            {tx("Fatos que você informa entram confirmados. Escreva como diria numa entrevista.")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -665,7 +656,7 @@ function AddFactDialog({
             });
           }}
         >
-          <Field label="Tipo">
+          <Field label={tx("Tipo")}>
             {(control) => (
               <select
                 {...control}
@@ -681,14 +672,14 @@ function AddFactDialog({
               </select>
             )}
           </Field>
-          <Field label="Título" error={titleError}>
+          <Field label={tx("Título")} error={titleError}>
             {(control) => (
               <input
                 {...control}
                 value={form.title}
                 onChange={(event) => setForm({ ...form, title: event.target.value })}
                 onBlur={() => setTouched(true)}
-                placeholder="Ex.: NR10, Estágio em obra, Mestrado em Geofísica"
+                placeholder={tx("Ex.: NR10, Estágio em obra, Mestrado em Geofísica")}
                 data-testid="profile-item-title"
                 className={controlClass}
                 autoFocus
@@ -696,7 +687,7 @@ function AddFactDialog({
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Organização ou instituição" optional>
+            <Field label={tx("Organização ou instituição")} optional>
               {(control) => (
                 <input
                   {...control}
@@ -706,19 +697,22 @@ function AddFactDialog({
                 />
               )}
             </Field>
-            <Field label="Área" optional>
+            <Field label={tx("Área")} optional>
               {(control) => (
                 <input
                   {...control}
                   value={form.domain}
                   onChange={(event) => setForm({ ...form, domain: event.target.value })}
-                  placeholder="Engenharia, Saúde, Direito…"
+                  placeholder={tx("Engenharia, Saúde, Direito…")}
                   className={controlClass}
                 />
               )}
             </Field>
           </div>
-          <Field label="Evidência" hint="O que comprova: certificado, resultado, link, número.">
+          <Field
+            label={tx("Evidência")}
+            hint={tx("O que comprova: certificado, resultado, link, número.")}
+          >
             {(control) => (
               <textarea
                 {...control}
@@ -731,7 +725,7 @@ function AddFactDialog({
           </Field>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancelar
+              {tx("Cancelar")}
             </Button>
             <Button type="submit" disabled={addItem.isPending} data-testid="profile-add-item">
               {addItem.isPending ? (
@@ -739,7 +733,7 @@ function AddFactDialog({
               ) : (
                 <Plus aria-hidden className="h-4 w-4" />
               )}
-              Adicionar item
+              {tx("Adicionar item")}
             </Button>
           </DialogFooter>
         </form>
@@ -754,14 +748,30 @@ const IDENTITY_FIELDS: {
   hint?: string;
   placeholder?: string;
 }[] = [
-  { key: "primary_domains", label: "Áreas principais", placeholder: "Engenharia, Saúde, Direito" },
-  { key: "secondary_domains", label: "Áreas secundárias" },
-  { key: "target_roles", label: "Cargos ou objetivos" },
-  { key: "career_moments", label: "Momento de carreira", placeholder: "estágio, transição…" },
-  { key: "target_seniority", label: "Senioridade alvo" },
-  { key: "preferred_locations", label: "Localizações preferidas" },
-  { key: "preferred_work_models", label: "Modalidade", placeholder: "remoto, híbrido, presencial" },
-  { key: "preferred_contract_types", label: "Contrato", placeholder: "estágio, CLT, PJ, bolsa" },
+  {
+    key: "primary_domains",
+    label: tx("Áreas principais"),
+    placeholder: tx("Engenharia, Saúde, Direito"),
+  },
+  { key: "secondary_domains", label: tx("Áreas secundárias") },
+  { key: "target_roles", label: tx("Cargos ou objetivos") },
+  {
+    key: "career_moments",
+    label: tx("Momento de carreira"),
+    placeholder: tx("estágio, transição…"),
+  },
+  { key: "target_seniority", label: tx("Senioridade alvo") },
+  { key: "preferred_locations", label: tx("Localizações preferidas") },
+  {
+    key: "preferred_work_models",
+    label: tx("Modalidade"),
+    placeholder: tx("remoto, híbrido, presencial"),
+  },
+  {
+    key: "preferred_contract_types",
+    label: tx("Contrato"),
+    placeholder: tx("estágio, CLT, PJ, bolsa"),
+  },
 ];
 
 function IdentityPanel({
@@ -794,10 +804,11 @@ function IdentityPanel({
         preferred_contract_types: splitList(form.preferred_contract_types),
       }),
     onSuccess: () => {
-      toast.success("Perfil atualizado.");
+      toast.success(tx("Perfil atualizado."));
       void invalidate();
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Falha ao salvar."),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : tx("Falha ao salvar.")),
   });
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
 
@@ -809,9 +820,12 @@ function IdentityPanel({
         saveProfile.mutate();
       }}
     >
-      <PanelCard title="Quem você é" description="Aparece no topo dos currículos e das análises.">
+      <PanelCard
+        title={tx("Quem você é")}
+        description={tx("Aparece no topo dos currículos e das análises.")}
+      >
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Nome">
+          <Field label={tx("Nome")}>
             {(control) => (
               <input
                 {...control}
@@ -823,7 +837,7 @@ function IdentityPanel({
               />
             )}
           </Field>
-          <Field label="Headline" hint="Uma linha: quem você é profissionalmente.">
+          <Field label={tx("Headline")} hint={tx("Uma linha: quem você é profissionalmente.")}>
             {(control) => (
               <input
                 {...control}
@@ -834,9 +848,9 @@ function IdentityPanel({
             )}
           </Field>
           <Field
-            label="Resumo"
+            label={tx("Resumo")}
             optional
-            hint={`${form.summary.length} caracteres. Três a cinco frases costumam bastar.`}
+            hint={tx`${form.summary.length} caracteres. Três a cinco frases costumam bastar.`}
             className="md:col-span-2"
           >
             {(control) => (
@@ -851,8 +865,10 @@ function IdentityPanel({
         </div>
       </PanelCard>
       <PanelCard
-        title="O que você busca"
-        description="Radar, Match e Ajuste usam estas preferências. Separe vários valores por vírgula."
+        title={tx("O que você busca")}
+        description={tx(
+          "Radar, Match e Ajuste usam estas preferências. Separe vários valores por vírgula.",
+        )}
       >
         <div className="grid gap-4 md:grid-cols-2">
           {IDENTITY_FIELDS.map((field) => (
@@ -881,10 +897,10 @@ function IdentityPanel({
       >
         <p role="status" className="min-w-0 flex-1 text-sm">
           {saveProfile.isPending
-            ? "Salvando…"
+            ? tx("Salvando…")
             : dirty
-              ? "Alterações ainda não salvas."
-              : "Tudo salvo."}
+              ? tx("Alterações ainda não salvas.")
+              : tx("Tudo salvo.")}
         </p>
         <Button
           type="button"
@@ -893,7 +909,7 @@ function IdentityPanel({
           disabled={!dirty || saveProfile.isPending}
           onClick={() => setForm(saved)}
         >
-          <Undo2 aria-hidden className="h-3.5 w-3.5" /> Descartar
+          <Undo2 aria-hidden className="h-3.5 w-3.5" /> {tx("Descartar")}
         </Button>
         <Button
           type="submit"
@@ -906,7 +922,7 @@ function IdentityPanel({
           ) : (
             <Save aria-hidden className="h-3.5 w-3.5" />
           )}
-          Salvar
+          {tx("Salvar")}
         </Button>
       </div>
     </form>
@@ -919,7 +935,7 @@ function TokenPreview({ value }: { value: string }) {
   return (
     <ul className="mt-1.5 flex flex-wrap gap-1" aria-hidden>
       {tokens.map((token) => (
-        <li key={token} className="rounded-full bg-surface-accent px-2 py-0.5 text-[11px]">
+        <li key={token} className="rounded-full bg-surface-accent px-2 py-0.5 text-xs">
           {token}
         </li>
       ))}
@@ -955,19 +971,20 @@ function ImportPanel({
     onSuccess: (data) => {
       setDraft(data);
       setAdded(new Set());
-      toast.success("Itens extraídos para revisão.");
+      toast.success(tx("Itens extraídos para revisão."));
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Falha ao extrair."),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : tx("Falha ao extrair.")),
   });
   const addItem = useMutation({
     mutationFn: (item: ProfileItem) => api.profileAddItem(item),
     onSuccess: (_data, item) => {
-      toast.success("Item adicionado ao perfil.");
+      toast.success(tx("Item adicionado ao perfil."));
       setAdded((current) => new Set(current).add(item.item_id));
       void invalidate();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Falha ao adicionar item."),
+      toast.error(error instanceof Error ? error.message : tx("Falha ao adicionar item.")),
   });
   const importLattes = useMutation({
     mutationFn: () =>
@@ -981,10 +998,10 @@ function ImportPanel({
     onSuccess: (data) => {
       setLattesDraft(data);
       setLattesSelectedIds(new Set(data.items.map((item) => item.item_id)));
-      toast.success("Evidências acadêmicas extraídas para revisão.");
+      toast.success(tx("Evidências acadêmicas extraídas para revisão."));
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Falha ao extrair Lattes."),
+      toast.error(error instanceof Error ? error.message : tx("Falha ao extrair Lattes.")),
   });
   const confirmLattes = useMutation({
     mutationFn: () => {
@@ -994,12 +1011,12 @@ function ImportPanel({
       return api.profileConfirmLattes(selected);
     },
     onSuccess: (data) => {
-      toast.success(data.message || "Itens acadêmicos adicionados ao Perfil.");
+      toast.success(data.message || tx("Itens acadêmicos adicionados ao Perfil."));
       setLattesSelectedIds(new Set());
       void invalidate();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Falha ao confirmar itens."),
+      toast.error(error instanceof Error ? error.message : tx("Falha ao confirmar itens.")),
   });
 
   const lattesItems = lattesDraft?.items ?? [];
@@ -1011,29 +1028,34 @@ function ImportPanel({
     <div className="space-y-5">
       <p className="flex items-start gap-2 rounded-xl border bg-surface-accent px-4 py-3 text-sm">
         <Sparkle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
-        Nada importado entra no Perfil sem a sua revisão: cada item extraído aparece abaixo para
-        você adicionar ou ignorar.
+        {tx(
+          "Nada importado entra no Perfil sem a sua revisão: cada item extraído aparece abaixo para você adicionar ou ignorar.",
+        )}
       </p>
       <div className="grid gap-5 xl:grid-cols-2">
         <PanelCard
-          title="Texto livre"
-          description="Currículo, portfólio, certificado ou notas. Cole um trecho; você revisa o que sair."
+          title={tx("Texto livre")}
+          description={tx(
+            "Currículo, portfólio, certificado ou notas. Cole um trecho; você revisa o que sair.",
+          )}
         >
           <div className="space-y-4">
-            <Field label="Texto para extração">
+            <Field label={tx("Texto para extração")}>
               {(control) => (
                 <textarea
                   {...control}
                   value={importText}
                   onChange={(event) => setImportText(event.target.value)}
-                  placeholder="Cole um trecho fictício de currículo, Lattes, portfólio ou certificado."
+                  placeholder={tx(
+                    "Cole um trecho fictício de currículo, Lattes, portfólio ou certificado.",
+                  )}
                   data-testid="profile-import-textarea"
                   className={cn(textareaClass, "min-h-44")}
                 />
               )}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Tipo de fonte">
+              <Field label={tx("Tipo de fonte")}>
                 {(control) => (
                   <select
                     {...control}
@@ -1055,7 +1077,7 @@ function ImportPanel({
                   checked={useAi}
                   onChange={(event) => setUseAi(event.target.checked)}
                 />
-                Usar IA se configurada
+                {tx("Usar IA se configurada")}
               </label>
             </div>
             <Button
@@ -1068,14 +1090,14 @@ function ImportPanel({
               ) : (
                 <FileSearch aria-hidden className="h-4 w-4" />
               )}
-              Extrair itens
+              {tx("Extrair itens")}
             </Button>
           </div>
         </PanelCard>
 
         <PanelCard
-          title="Acadêmico / Lattes"
-          description="Texto colado do Currículo Lattes ou da trajetória acadêmica."
+          title={tx("Acadêmico / Lattes")}
+          description={tx("Texto colado do Currículo Lattes ou da trajetória acadêmica.")}
           actions={
             <ProviderBadge
               provider={lattesDraft?.provider_used || "local"}
@@ -1090,25 +1112,30 @@ function ImportPanel({
               data-testid="profile-lattes-review-warning"
             >
               <GraduationCap aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-strong" />
-              Nada é salvo sem revisão. O SotuHire não acessa sua conta Lattes, não faz login e não
-              usa scraping autenticado.
+              {tx(
+                "Nada é salvo sem revisão. O SotuHire não acessa sua conta Lattes, não faz login e não usa scraping autenticado.",
+              )}
             </p>
-            <Field label="Texto do Currículo Lattes ou acadêmico">
+            <Field label={tx("Texto do Currículo Lattes ou acadêmico")}>
               {(control) => (
                 <textarea
                   {...control}
                   value={lattesText}
                   onChange={(event) => setLattesText(event.target.value)}
-                  placeholder="Formação, projetos, publicações, extensão, docência, prêmios, eventos ou produção técnica/artística."
+                  placeholder={tx(
+                    "Formação, projetos, publicações, extensão, docência, prêmios, eventos ou produção técnica/artística.",
+                  )}
                   data-testid="profile-lattes-textarea"
                   className={cn(textareaClass, "min-h-44")}
                 />
               )}
             </Field>
             <details className="rounded-lg border bg-surface px-3 py-2 text-sm">
-              <summary className="cursor-pointer font-medium">Identificadores (opcional)</summary>
+              <summary className="cursor-pointer font-medium">
+                {tx("Identificadores (opcional)")}
+              </summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <Field label="Lattes ID" optional>
+                <Field label={tx("Lattes ID")} optional>
                   {(control) => (
                     <input
                       {...control}
@@ -1118,7 +1145,7 @@ function ImportPanel({
                     />
                   )}
                 </Field>
-                <Field label="URL do Lattes" optional>
+                <Field label={tx("URL do Lattes")} optional>
                   {(control) => (
                     <input
                       {...control}
@@ -1129,7 +1156,7 @@ function ImportPanel({
                     />
                   )}
                 </Field>
-                <Field label="ORCID" optional>
+                <Field label={tx("ORCID")} optional>
                   {(control) => (
                     <input
                       {...control}
@@ -1148,7 +1175,7 @@ function ImportPanel({
                   checked={useLattesAi}
                   onChange={(event) => setUseLattesAi(event.target.checked)}
                 />
-                Usar IA/Gemini se configurada
+                {tx("Usar IA/Gemini se configurada")}
               </label>
               <Button
                 className="ml-auto"
@@ -1161,7 +1188,7 @@ function ImportPanel({
                 ) : (
                   <FileSearch aria-hidden className="h-4 w-4" />
                 )}
-                Extrair do Lattes
+                {tx("Extrair do Lattes")}
               </Button>
             </div>
           </div>
@@ -1170,8 +1197,10 @@ function ImportPanel({
 
       {draft && (
         <PanelCard
-          title="Itens extraídos para revisão"
-          description="Itens de IA ou da extração local começam como não confirmados. Adicione só o que for verdadeiro."
+          title={tx("Itens extraídos para revisão")}
+          description={tx(
+            "Itens de IA ou da extração local começam como não confirmados. Adicione só o que for verdadeiro.",
+          )}
           actions={
             <ProviderBadge
               provider={draft.provider_used || "local"}
@@ -1193,7 +1222,7 @@ function ImportPanel({
               <DraftRow key={item.item_id} item={item}>
                 {added.has(item.item_id) ? (
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-success-strong">
-                    <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> No Perfil
+                    <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> {tx("No Perfil")}
                   </span>
                 ) : (
                   <Button
@@ -1202,14 +1231,14 @@ function ImportPanel({
                     onClick={() => addItem.mutate(item)}
                     disabled={addItem.isPending}
                   >
-                    <Plus aria-hidden className="h-3.5 w-3.5" /> Adicionar ao perfil
+                    <Plus aria-hidden className="h-3.5 w-3.5" /> {tx("Adicionar ao perfil")}
                   </Button>
                 )}
               </DraftRow>
             ))}
             {added.size > 0 && (
               <Button size="sm" variant="ghost" onClick={onReviewed}>
-                Ver os fatos do Perfil
+                {tx("Ver os fatos do Perfil")}
               </Button>
             )}
           </div>
@@ -1218,19 +1247,19 @@ function ImportPanel({
 
       {lattesDraft && (
         <PanelCard
-          title="Candidatos do Lattes"
-          description={`${lattesDraft.items.length} candidato(s), confiança ${confidenceLabel(lattesDraft.confidence).toLowerCase()}.`}
+          title={tx("Candidatos do Lattes")}
+          description={tx`${lattesDraft.items.length} candidato(s), confiança ${confidenceLabel(lattesDraft.confidence).toLowerCase()}.`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <select
-                aria-label="Filtrar candidatos do Lattes por tipo"
+                aria-label={tx("Filtrar candidatos do Lattes por tipo")}
                 value={lattesFilter}
                 onChange={(event) => setLattesFilter(event.target.value)}
                 className="h-8 rounded-lg border bg-card px-2 text-xs"
               >
                 {lattesTypes.map((type) => (
                   <option key={type} value={type}>
-                    {type === "all" ? "Todos os tipos" : typeLabel(type)}
+                    {type === "all" ? tx("Todos os tipos") : typeLabel(type)}
                   </option>
                 ))}
               </select>
@@ -1241,7 +1270,7 @@ function ImportPanel({
                 data-testid="profile-lattes-add-selected"
               >
                 <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />
-                Adicionar {lattesSelectedIds.size} ao Perfil
+                {tx`Adicionar ${lattesSelectedIds.size} ao Perfil`}
               </Button>
             </div>
           }
@@ -1279,8 +1308,8 @@ function ImportPanel({
             ))}
             {!visibleLattesItems.length && (
               <EmptyState
-                title="Nenhum candidato neste filtro"
-                description="Troque o tipo do filtro para ver outros itens extraídos."
+                title={tx("Nenhum candidato neste filtro")}
+                description={tx("Troque o tipo do filtro para ver outros itens extraídos.")}
               />
             )}
           </div>
@@ -1307,14 +1336,12 @@ function DraftRow({
           <h3 className="mr-1 font-semibold">{item.title}</h3>
           <Chip>{typeLabel(item.type)}</Chip>
           <Chip>{confidenceLabel(item.confidence)}</Chip>
-          <Chip tone="warning">Revisar</Chip>
+          <Chip tone="warning">{tx("Revisar")}</Chip>
         </div>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {item.description || item.evidence || "Sem descrição."}
+          {item.description || item.evidence || tx("Sem descrição.")}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {item.domain || item.area || "Área não informada"} · Origem: {sourceLabel(item.source)}
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{tx`${item.domain || item.area || tx("Área não informada")} · Origem: ${sourceLabel(item.source)}`}</p>
       </div>
       {children ? <div className="shrink-0 self-center">{children}</div> : null}
     </div>
@@ -1333,7 +1360,7 @@ function PanelCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border bg-card shadow-[var(--shadow-soft)]">
+    <section className="rounded-xl border bg-card">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b bg-surface/60 px-5 py-4">
         <div className="min-w-0">
           <h2 className="font-semibold tracking-tight">{title}</h2>
@@ -1356,7 +1383,7 @@ function Chip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
         tone === "success"
           ? "bg-success/12 text-success-strong"
           : tone === "warning"
@@ -1405,11 +1432,16 @@ function profileToForm(profile: UniversalCareerProfile): ReturnType<typeof profi
   };
 }
 
+/** Waiting for the person's decision: a rejected fact was already decided. */
+const isPending = (item: ProfileItem) =>
+  !item.confirmed_by_user && item.review_status !== "rejected";
+
 function profileSummary(profile?: UniversalCareerProfile) {
   const items = [...(profile?.items ?? []), ...(profile?.constraints ?? [])];
   return {
     items: items.length,
     confirmed: items.filter((item) => item.confirmed_by_user).length,
+    pending: items.filter(isPending).length,
     sources: new Set(items.map((item) => item.source)).size,
     domains: new Set(
       [
@@ -1428,7 +1460,7 @@ function splitList(value: string): string[] {
 }
 
 function confidenceLabel(value: ProfileItem["confidence"]): string {
-  if (value === "high") return "Alta confiança";
-  if (value === "low") return "Baixa confiança";
-  return "Média confiança";
+  if (value === "high") return tx("Alta confiança");
+  if (value === "low") return tx("Baixa confiança");
+  return tx("Média confiança");
 }

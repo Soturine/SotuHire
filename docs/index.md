@@ -1,70 +1,120 @@
-# SotuHire
+---
+title: SotuHire
+other: en/
+description: Compare cada vaga com o que você já prova. Roda no seu computador e só muda algo com a sua aprovação.
+hide: [navigation, toc, path]
+template: home.html
+---
 
-SotuHire é um assistente de carreira local-first, multiárea e baseado em evidências. Ele conecta Perfil Profissional Universal, currículo, vagas, Match, ATS, Tailor, Lattes, Editais, Radar, Tracker, GitHub/portfólio e uma extensão assistiva sem automatizar candidaturas ou decisões críticas.
+<div class="sotu-hero" markdown>
+<div class="sotu-hero__words" markdown>
 
-## Comece aqui
+# Veja o que você já prova para cada vaga
 
-| Interesse | Documento recomendado |
-| --- | --- |
-| Entender o produto | [Visão](01-product/vision.md) e [estratégia multiárea](01-product/multi-domain-product-strategy.md) |
-| Instalar e executar | [README do repositório](https://github.com/Soturine/SotuHire#readme) |
-| Ver como os módulos se conectam | [Mapa de módulos](02-architecture/module-integration-map.md) |
-| Conferir capacidades reais | [Matriz verificável](02-architecture/integration-capability-matrix.md) |
-| Preparar uma candidatura | [Application Lab](02-architecture/application-lab.md) e [Resume Studio](02-architecture/resume-studio.md) |
-| Entender dados locais | [Repository architecture](02-architecture/storage-repository-architecture.md) |
-| Ver a demonstração | [Roteiro](09-portfolio/demo-script.md) e [case study](09-portfolio/portfolio-case-study.md) |
+O SotuHire guarda sua carreira no seu computador, compara cada vaga com fatos que você confirmou e
+mostra o que falta. A decisão e o envio continuam com você.
 
-## Produto
+[Instalar](05-user-guide/getting-started.md){ .sotu-button .sotu-button--main }
+[Ver funcionando](#veja-funcionando){ .sotu-button }
+{ .sotu-actions }
 
-O Perfil Universal reúne fatos confirmados e candidatos revisáveis com origem, confiança e sensibilidade. O Career Context seleciona apenas o necessário para cada finalidade. O Application Lab orquestra readiness, sugestões, variante, kit, plano e Tracker; o Resume Studio preserva o mestre e a proveniência de cada mudança.
+</div>
 
-O frontend possui modo Demo e modo API Real. A extensão pode capturar vagas, editais e projetos, operar com Local Companion sem o React aberto e usar análise local, IA do SotuHire ou chave própria opcional isolada no service worker.
+<section class="sotu-sheet" data-sotu-proof aria-labelledby="exemplo">
+<p class="sotu-sheet__note">Exemplo com uma vaga fictícia. Confirme um fato e veja a prova mudar.</p>
+<h2 id="exemplo">Analista de Logística</h2>
+<div class="sotu-strip" aria-hidden="true"><i data-kind="proven"></i><i data-kind="proven"></i><i data-kind="proven"></i><i data-kind="pending"></i><i data-kind="pending"></i><i data-kind="missing"></i></div>
+<p class="sotu-count" role="status" data-one="{n} requisito com prova" data-many="{n} requisitos com prova" data-of="de {n}">3 requisitos com prova, de 6</p>
+<ul class="sotu-facts">
+<li data-kind="proven"><b>Excel avançado</b><span>Planilha de rotas usada em quatro filiais</span></li>
+<li data-kind="proven"><b>Roteirização</b><span>Dois anos na mesma função</span></li>
+<li data-kind="proven"><b>Indicadores de entrega</b><span>Relatório mensal que você anexou</span></li>
+<li data-kind="pending"><b>SAP</b><span data-after="Confirmado por você agora">Aparece num currículo antigo. Ainda vale?</span><button type="button" hidden>Confirmar</button></li>
+<li data-kind="pending"><b>Inglês intermediário</b><span data-after="Confirmado por você agora">Lido do seu certificado. Está certo?</span><button type="button" hidden>Confirmar</button></li>
+<li data-kind="missing"><b>CNH categoria B</b><span>Nada no seu Perfil. O SotuHire não inventa.</span></li>
+</ul>
+</section>
+</div>
 
-## Dados e persistência
+## Veja funcionando
 
-SQLite local adiciona transações, foreign keys, migrações e vínculos entre entidades. JSON/JSONL antigos continuam preservados durante a transição. Backup e export excluem secrets conhecidos; restore valida checksum, formato, schema, integridade SQLite e exige confirmação quando acionado pelo frontend.
+<video class="sotu-film" controls muted playsinline preload="none" poster="assets/screenshots/app/cockpit.png" aria-label="Passeio pelo SotuHire com dados de exemplo, sem som">
+<source src="assets/demo/sotuhire-demo.webm" type="video/webm">
+<a href="assets/demo/sotuhire-demo.gif">Ver o passeio em GIF</a>
+</video>
 
-- [SQLite e migrações](02-architecture/sqlite-schema-and-migrations.md)
-- [Snapshots](02-architecture/application-snapshots.md)
-- [Backup, restore e health](02-architecture/backup-restore-and-data-health.md)
-- [Linhagem e dedupe](02-architecture/data-lineage-and-deduplication.md)
-- [Auditoria integral v1.11.0](00-audit/v1.11.0-full-repository-audit.md)
+Gravado no aplicativo real, com uma pessoa fictícia e sem som.
+{ .sotu-caption }
 
-## IA responsável
+<div class="sotu-steps" markdown>
 
-Gemini e OpenAI são opcionais. O caminho local continua disponível e o fallback é explícito. Itens não confirmados não devem virar fatos seguros em ATS, Tailor, Radar ou edital.
+1. **Traga o que você já tem.** Currículo, Lattes, projetos ou texto colado. Tudo entra como
+   sugestão, com a origem anotada.
+2. **Confirme o que é verdade.** Só fatos confirmados contam no Match, no ATS e no currículo.
+3. **Prepare a candidatura.** Compare vagas, ajuste o currículo e veja cada mudança antes de
+   aceitar. O envio é seu.
 
-Ollama, LM Studio e endpoints OpenAI-compatible podem ser testados explicitamente em loopback;
-nenhuma descoberta de rede é realizada.
+</div>
 
-- [Orquestração e confiança](04-ai/ai-orchestration-and-confidence.md)
-- [Catálogo de providers/modelos](02-architecture/ai-provider-model-catalog.md)
-- [Prompt Catalog](04-ai/prompt-catalog.md)
-- [Plano de avaliação](04-ai/ai-evaluation-plan.md)
-- [Golden datasets](09-testing/golden-datasets.md)
-- [Arquitetura de avaliação](04-ai/ai-evaluation-architecture.md)
-- [Taxonomia de erros](04-ai/provider-error-taxonomy.md)
-- [Auditoria de wiring de IA v1.11.0](00-audit/v1.11.0-ai-wiring-audit.md)
-- [Feedback humano e outcomes](04-ai/human-feedback.md)
+## O que fica com você
 
-## Extensão e fontes
+| | Onde fica | Sai do computador? |
+| --- | --- | --- |
+| Perfil, currículos e candidaturas | Banco local no seu computador | Não |
+| Comparação de vagas e nota ATS | Regras locais | Não |
+| Ajuda de IA | Desligada até você escolher um provedor | Só o trecho necessário, para o provedor escolhido |
+| Vagas do Radar | Fontes públicas que você ativa | Só a consulta à fonte |
 
-- [Local Companion API](02-architecture/local-companion-api.md)
-- [Bridge com o Perfil](02-architecture/extension-profile-bridge.md)
-- [Regras de captura](03-business-rules/browser-assisted-capture-rules.md)
-- [Fontes públicas](05-data-sources/job-sources.md)
-- [GitHub/portfólio](05-data-sources/github-portfolio-analyzer.md)
-- [Testes da extensão](09-testing/browser-extension-testing.md)
+[Como o contexto enviado à IA é limitado](04-ai/copilot-context-and-privacy.md)
 
-## Engenharia
+## Salve vagas pelo navegador
 
-- [QA e testes](06-engineering/qa-testing.md)
-- [CI/CD](06-engineering/ci-cd.md)
-- [Segurança e privacidade](06-engineering/security-privacy.md)
-- [Índice documental completo](documentation-index.md)
+<div class="sotu-split" markdown>
+<div markdown>
 
-## Limites
+A extensão lê a vaga aberta quando você clica e mostra de onde veio cada campo. Com o SotuHire
+fechado, a vaga espera no navegador. Em repositórios públicos do GitHub, ela aponta o que pode ir
+para o currículo.
 
-O SotuHire não implementa auto-apply, inscrição automática, pagamento, boleto, envio automático de documento, bypass de CAPTCHA, captura de cookies/tokens/sessão ou decisão crítica final somente por IA.
+Funciona no Chromium e ainda não está na Chrome Web Store.
 
-Consulte o [roadmap](01-product/roadmap.md) para prioridades, riscos e critérios de entrada na v2.0.
+[Instalar a extensão](05-user-guide/extension.md){ .sotu-button }
+
+</div>
+
+![A extensão com uma vaga lida: cargo, empresa, local e descrição vieram do site](assets/screenshots/extension/popup-main.png){ .sotu-popup loading=lazy }
+
+</div>
+
+## O que ele não faz
+
+- Não se candidata, não faz login e não envia mensagens por você.
+- Não promete vaga nem aprovação em ATS. A nota mostra cobertura do que a vaga pede.
+- Não transforma sugestão de IA em fato: sem a sua confirmação, ela não entra no currículo.
+- Não sincroniza na nuvem. A cópia de segurança é um arquivo seu.
+
+## Instalar
+
+Você precisa de [Python 3.11 ou mais novo](https://www.python.org/downloads/),
+[Node.js 22 ou mais novo](https://nodejs.org/) e [Git](https://git-scm.com/downloads). Depois, em
+Windows, Linux ou macOS:
+
+```bash
+git clone https://github.com/Soturine/SotuHire.git
+cd SotuHire
+python start.py
+```
+
+O último comando instala o que falta, abre o navegador e já conecta os dois. Na primeira vez leva
+alguns minutos.
+
+[Guia passo a passo](05-user-guide/getting-started.md) · [Resolver problemas](05-user-guide/troubleshooting.md) · [Versões publicadas](https://github.com/Soturine/SotuHire/releases)
+
+## Para quem quer ver por dentro
+
+- [Visão da arquitetura](02-architecture/overview.md): React, FastAPI e SQLite na mesma máquina.
+- [Evidence Graph](02-architecture/evidence-graph.md): como um fato guarda origem e revisão.
+- [Aprovação humana](02-architecture/human-approved-copilot.md): prévia, execução, registro e desfazer.
+- [Case study](09-portfolio/portfolio-case-study.md): problemas, decisões e limites.
+- [Última auditoria](00-audit/2026-12-evolution-ledger.md): defeitos achados, correções e medições.
+- [Código no GitHub](https://github.com/Soturine/SotuHire), sob licença Apache 2.0.

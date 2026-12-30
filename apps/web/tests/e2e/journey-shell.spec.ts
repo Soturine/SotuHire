@@ -57,7 +57,7 @@ test("on a phone the journeys are a tab bar and every screen is under Mais", asy
   await expect(tabs.getByRole("link")).toHaveCount(5);
   await tabs.getByRole("link", { name: "Currículos" }).click();
   await expect(page).toHaveURL(/\/resume-studio$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Resume Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Estúdio de Currículo" })).toBeVisible();
   await tabs.getByRole("button", { name: "Mais" }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("link", { name: "Privacidade" })).toBeVisible();

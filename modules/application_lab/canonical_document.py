@@ -29,6 +29,13 @@ class CanonicalDocumentEntry(BaseModel):
     review_status: EvidenceReviewStatus
     confirmed_by_user: bool
 
+    @property
+    def heading(self) -> str:
+        """The line that opens the entry in every file: what, where and when."""
+        label = " — ".join(value for value in (self.title, self.subtitle) if value)
+        dates = " – ".join(value for value in (self.start_date, self.end_date) if value)
+        return " | ".join(value for value in (label, dates) if value)
+
 
 class CanonicalDocumentSection(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -74,12 +81,38 @@ class CanonicalProfessionalDocument(BaseModel):
         object.__setattr__(self, "content_hash", digest)
         return self
 
+    @property
+    def contact(self) -> list[str]:
+        """Name first, then how to reach the person, one item per line."""
+        lines = [
+            line.strip()
+            for section in self.sections
+            if section.section_type == "contact"
+            for text in (
+                section.content,
+                *(
+                    value
+                    for entry in section.entries
+                    for value in (entry.title, entry.subtitle, entry.content)
+                ),
+            )
+            for line in text.splitlines()
+            if line.strip()
+        ]
+        return list(dict.fromkeys(lines))
+
+    @property
+    def body(self) -> tuple[CanonicalDocumentSection, ...]:
+        """The sections an employer reads, without the contact that opens the page."""
+        return tuple(item for item in self.sections if item.section_type != "contact")
+
     def plain_text(self) -> str:
-        lines = [self.title, self.target_role, self.summary]
-        for section in self.sections:
+        """What the exported resume says; ``title`` is our label for the file, not part of it."""
+        lines = [*self.contact, self.target_role, self.summary]
+        for section in self.body:
             lines.extend([section.title, section.content])
             for entry in section.entries:
-                lines.extend([entry.title, entry.subtitle, entry.content])
+                lines.extend([entry.heading, entry.content])
         return "\n".join(value.strip() for value in lines if value.strip())
 
 

@@ -184,7 +184,7 @@ DOMAIN_ALIASES = {
     "engenharia civil": "civil_engineering",
     "pedagogia": "pedagogy",
     "educacao": "pedagogy",
-    "seguranca da informacao": "cybersecurity",
+    "segurança da informacao": "cybersecurity",
     "cyber security": "cybersecurity",
 }
 

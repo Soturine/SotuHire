@@ -20,7 +20,9 @@ from modules.application_lab.models import (
     ResumeTemplate,
     ResumeVariant,
 )
+from modules.ats.report import AdherenceReport
 from modules.parsers.document_ingestion import IngestedDocument
+from modules.schemas.job_posting import JobModality
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -55,13 +57,54 @@ class ApplicationLabSessionUpdateRequest(LabApiModel):
     request_id: str = Field(default="", max_length=120)
 
 
+class ApplicationLabJob(LabApiModel):
+    """What a person needs to recognize a saved vacancy; its text stays on the server."""
+
+    job_snapshot_id: str
+    title: str
+    organization: str = ""
+    location: str = ""
+    source_domain: str = ""
+    captured_at: datetime
+
+
 class ApplicationLabSessionPage(LabApiModel):
     items: list[ApplicationLabSession]
+    jobs: list[ApplicationLabJob] = Field(
+        default_factory=list, description="The vacancies these sessions are about."
+    )
     pagination: PaginationMeta
+
+
+class ApplicationLabJobsResponse(LabApiModel):
+    items: list[ApplicationLabJob]
+
+
+class JobComparisonRequest(LabApiModel):
+    job_snapshot_ids: list[str] = Field(min_length=2, max_length=4)
+
+
+class ComparedJob(ApplicationLabJob):
+    """What the posting says and how the person answers it; there is no ranking score."""
+
+    source_url: str = ""
+    modality: JobModality = "unknown"
+    contract: str = ""
+    seniority: str = ""
+    salary_min: int | None = None
+    salary_max: int | None = None
+    adherence: AdherenceReport
+
+
+class JobComparisonResponse(LabApiModel):
+    #: empty when there is no Master Resume and only confirmed Profile facts were used
+    resume_title: str = ""
+    jobs: list[ComparedJob]
 
 
 class ApplicationLabSessionDetail(LabApiModel):
     session: ApplicationLabSession
+    job: ApplicationLabJob | None = None
     analysis_bundle: ApplicationAnalysisBundle | None = None
     report: ApplicationReadinessReport | None = None
     suggestions: list[ApplicationSuggestion] = Field(default_factory=list)

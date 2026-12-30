@@ -1,13 +1,18 @@
 {
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAub4/odPIju4gZyEWarauCwwvHDQQcihlI3RJyAv2DEoBjZROS5YigbcqtFcmwIHWT4hWiWrLiZ+SoLvex2T61LC3qZtHSFNZZLvMezlf6XZG8Kd5IRGLPWKJ3WDKLff7FTJPFM0yQhRwQ61F0klGgi5+xjJ5RP5NE2cgR0cVzX3lHobXPbqdNRIi5Q4Xahx8Y5TkAAeOxOaG9wpVj2LWInOWDXqr2iGVUf2rxOoxg6io5e4xI3HzMrSgOxoXzqOFpKT7UH/kRadkaU50WWlzI4jBqf1h7prZmGUi9q/daoSVKXdD8M5Y6pEZRHQR/DiKYwj1M6Qm1WTwpVajMpOF7QIDAQAB",
-  "name": "SotuHire Assistive Browser Companion",
-  "version": "0.10.1",
-  "description": "Captura vagas, editais/concursos e projetos visíveis para o SotuHire local.",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "name": "SotuHire Companion",
+  "version": "0.11.0",
+  "default_locale": "en",
+  "minimum_chrome_version": "111",
+  "description": "__MSG_description__",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
   "host_permissions": [
     "http://127.0.0.1:8765/*",
-    "http://127.0.0.1:8787/*",
     "https://github.com/*",
     "https://api.github.com/*",
     "https://generativelanguage.googleapis.com/*",
@@ -18,8 +23,14 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://github.com/*"],
-      "js": ["project_analysis.js", "github_injected.js"],
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "i18n.js",
+        "project_analysis.js",
+        "github_injected.js"
+      ],
       "run_at": "document_idle"
     }
   ],

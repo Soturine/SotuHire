@@ -96,7 +96,7 @@ def radar_draft_wishlist(
 ) -> tuple[RadarWishlistDraftResponse, list[str]]:
     """Create an unsaved wishlist draft from free text and optional profile context."""
     if not request.free_text.strip():
-        raise HTTPException(status_code=422, detail="Informe o que voce esta buscando.")
+        raise HTTPException(status_code=422, detail="Informe o que você está buscando.")
     context = _draft_career_context(request)
     local_draft = build_local_wishlist_draft(
         request.free_text,
@@ -137,7 +137,7 @@ def radar_draft_wishlist(
         "language": request.language,
     }
     if contains_secret_field(payload):
-        raise HTTPException(status_code=422, detail="Payload de IA contem campo inseguro.")
+        raise HTTPException(status_code=422, detail="Payload de IA contém campo inseguro.")
 
     try:
         spec = default_prompt_registry().get("job_wishlist_builder_v1")
@@ -177,7 +177,7 @@ def radar_draft_wishlist(
             analysis_mode="fallback",
             warnings=[
                 *warnings,
-                "IA indisponivel ou resposta invalida; usei rascunho local.",
+                "IA indisponível ou resposta inválida; usei rascunho local.",
                 sanitize_provider_message(exc, limit=160),
             ],
         )
@@ -289,7 +289,7 @@ def radar_run(request: RadarRunRequest) -> tuple[RadarRunResponse, list[str]]:
             results=results,
             alerts=alerts,
             message=(
-                f"Radar concluido: {run.total_found} vaga(s), "
+                f"Radar concluído: {run.total_found} vaga(s), "
                 f"{run.total_alerted} alerta(s), {run.total_errors} erro(s)."
             ),
         ),
@@ -372,7 +372,7 @@ def radar_run_schedule_now(schedule_id: str) -> RadarScheduledRunResponse:
     return RadarScheduledRunResponse(
         scheduled_run=scheduled_run,
         notifications=notifications[:5],
-        message="Agendamento executado para revisao manual.",
+        message="Agendamento executado para revisão manual.",
     )
 
 
@@ -517,7 +517,7 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
             started_monotonic=runtime.started_monotonic,
             warnings=list(runtime.warnings),
         )
-        raise RuntimeError("; ".join(runtime.warnings) or "IA indisponivel para Radar.")
+        raise RuntimeError("; ".join(runtime.warnings) or "IA indisponível para Radar.")
     spec = default_prompt_registry().get("job_radar_match_explanation_v1")
     career_context = _safe_context(
         CareerContextPurpose.RADAR,
@@ -551,7 +551,7 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
         "language": "pt-BR",
     }
     if "api_key" in json.dumps(payload).lower():
-        raise RuntimeError("Payload de IA contem campo inseguro.")
+        raise RuntimeError("Payload de IA contém campo inseguro.")
     try:
         output = runtime.provider.generate_structured(spec, payload)
         enrichment = RadarMatchExplanationOutput.model_validate(output)

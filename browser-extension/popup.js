@@ -1,187 +1,128 @@
 const API = "http://127.0.0.1:8765";
-const result = document.querySelector("#result");
-const deepProjectAnalysis = document.querySelector("#deep-project-analysis");
-const aiProvider = document.querySelector("#ai-provider");
-const aiModel = document.querySelector("#ai-model");
-const aiApiKey = document.querySelector("#ai-api-key");
-const rememberKey = document.querySelector("#remember-key");
-const externalKeySettings = document.querySelector("#external-key-settings");
-const providerKeyLink = document.querySelector("#provider-key-link");
-const providerHelp = document.querySelector("#provider-help");
-const providerStatus = document.querySelector("#provider-status");
-const catalogStatus = document.querySelector("#catalog-status");
-const keyState = document.querySelector("#key-state");
-const compatibilityStatus = document.querySelector("#compatibility-status");
-const queueImportFile = document.querySelector("#queue-import-file");
+const APP = "http://127.0.0.1:5173";
 const queueRuntime = globalThis.SotuHireQueue;
-const uiLocale = document.querySelector("#ui-locale");
-const themeToggle = document.querySelector("#theme-toggle");
-let providerConfiguration = {};
+const i18n = globalThis.SotuHireI18n;
+const byId = (id) => document.getElementById(id);
+const result = byId("result");
+const aiProvider = byId("ai-provider");
+const aiModel = byId("ai-model");
+const aiApiKey = byId("ai-api-key");
+const rememberKey = byId("remember-key");
+const deepProjectAnalysis = byId("deep-project-analysis");
+const compatibilityStatus = byId("compatibility-status");
+const queueImportFile = byId("queue-import-file");
+const uiLocale = byId("ui-locale");
+const uiTheme = byId("ui-theme");
+
 let uiPreferences = { locale: "system", theme: "system" };
+let providerConfiguration = {};
+let connection = { state: "checking" };
+let page = { state: "reading" };
+let outcome = null;
+let pendingItems = [];
+let batchSize = 0;
+let catalog = null;
 
-const UI_MESSAGES = {
-  "pt-BR": {
-    currentPage: "Página atual",
-    captureTitle: "Capturar e analisar",
-    heroDescription: "Transforme sinais públicos em evidências revisáveis, sem auto-apply.",
-    analyzeProject: "✦ Analisar GitHub/portfólio",
-    saveJob: "Salvar vaga",
-    captureTab: "Capturar",
-    projectsTab: "Projetos",
-    aiTab: "IA",
-    helpTitle: "Ajuda e privacidade",
-    helpWhat: "O que esta extensão faz?",
-    helpBody:
-      "Captura apenas conteúdo público visível e cria dados revisáveis. Nunca envia candidatura, preenche formulário ou contorna login.",
-    helpAi: "Como a IA funciona?",
-    helpAiBody:
-      "O provider é opcional. Revise toda sugestão e confirme fatos, requisitos e fontes no SotuHire.",
-    theme: "Tema",
-  },
-  "en-US": {
-    currentPage: "Current page",
-    captureTitle: "Capture and analyze",
-    heroDescription: "Turn public signals into reviewable evidence, without auto-apply.",
-    analyzeProject: "✦ Analyze GitHub/portfolio",
-    saveJob: "Save job",
-    captureTab: "Capture",
-    projectsTab: "Projects",
-    aiTab: "AI",
-    helpTitle: "Help and privacy",
-    helpWhat: "What does this extension do?",
-    helpBody:
-      "It captures only visible public content and creates reviewable data. It never submits applications, fills forms, or bypasses login.",
-    helpAi: "How does AI work?",
-    helpAiBody:
-      "The provider is optional. Review every suggestion and confirm facts, requirements, and sources in SotuHire.",
-    theme: "Theme",
-  },
-};
+/* ---------------------------------------------------------------- language and theme */
 
-function resolvedLocale() {
-  if (uiPreferences.locale !== "system") return uiPreferences.locale;
-  return navigator.language?.toLowerCase().startsWith("pt") ? "pt-BR" : "en-US";
-}
+const locale = () => i18n.resolveLocale(uiPreferences.locale);
+// Portuguese is the source text; i18n.js holds the English one.
+const t = (source, ...values) => i18n.translate(source, locale(), values);
+const count = (number, one, many) => t(number === 1 ? one : many, number);
 
-function resolvedTheme() {
-  if (uiPreferences.theme !== "system") return uiPreferences.theme;
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+const staticTexts = [];
+(function collectStaticTexts() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const source = node.data.replace(/\s+/g, " ").trim();
+    if (!source || node.parentElement.closest("[data-live], [translate='no'], script, code")) continue;
+    const [before] = node.data.match(/^\s*/);
+    const [after] = node.data.match(/\s*$/);
+    staticTexts.push(() => {
+      node.data = `${before && " "}${t(source)}${after && " "}`;
+    });
+  }
+  for (const attribute of ["aria-label", "placeholder"]) {
+    document.querySelectorAll(`[${attribute}]`).forEach((element) => {
+      const source = element.getAttribute(attribute);
+      staticTexts.push(() => element.setAttribute(attribute, t(source)));
+    });
+  }
+})();
 
 function applyUiPreferences() {
-  const locale = resolvedLocale();
-  const theme = resolvedTheme();
-  const messages = UI_MESSAGES[locale];
-  document.documentElement.lang = locale;
-  document.documentElement.dataset.theme = theme;
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const value = messages[element.dataset.i18n];
-    if (value) element.textContent = value;
-  });
+  document.documentElement.lang = locale();
+  document.documentElement.dataset.theme = i18n.resolveTheme(uiPreferences.theme);
   uiLocale.value = uiPreferences.locale;
-  themeToggle.textContent = theme === "dark" ? "☾" : "☀";
-  themeToggle.title = `${messages.theme}: ${theme}`;
-  themeToggle.setAttribute("aria-label", themeToggle.title);
+  uiTheme.value = uiPreferences.theme;
+  staticTexts.forEach((paint) => paint());
+  paintConnection();
+  paintPage();
+  paintQueue();
+  paintProvider();
+  paintOutcome();
 }
 
-applyUiPreferences();
-
-initialize().catch((error) => showError(error.message));
-
-async function initialize() {
-  const saved = await chrome.storage.local.get([
-    "aiProvider",
-    "aiModels",
-    "deepProjectAnalysis",
-    "uiPreferences",
-  ]);
-  uiPreferences = { ...uiPreferences, ...(saved.uiPreferences || {}) };
-  applyUiPreferences();
-  deepProjectAnalysis.checked = Boolean(saved.deepProjectAnalysis);
-  aiProvider.value = saved.aiProvider || "sotuhire";
-  const tab = await currentTab();
-  document.querySelector("#page-title").textContent =
-    tab?.title || "Capturar e analisar";
-  await refreshAiStatus();
-  await loadModels(false, saved.aiModels?.[aiProvider.value]);
-  await checkCompanion();
-  await retryPending(false);
+for (const [control, name] of [
+  [uiLocale, "locale"],
+  [uiTheme, "theme"],
+]) {
+  control.addEventListener("change", async () => {
+    uiPreferences = { ...uiPreferences, [name]: control.value };
+    applyUiPreferences();
+    await chrome.storage.local.set({ uiPreferences });
+  });
 }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyUiPreferences);
 
-uiLocale.addEventListener("change", async () => {
-  uiPreferences.locale = uiLocale.value;
-  await chrome.storage.local.set({ uiPreferences });
-  applyUiPreferences();
-});
-
-themeToggle.addEventListener("click", async () => {
-  const order = ["system", "light", "dark"];
-  uiPreferences.theme = order[(order.indexOf(uiPreferences.theme) + 1) % order.length];
-  await chrome.storage.local.set({ uiPreferences });
-  applyUiPreferences();
-});
-
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (uiPreferences.theme === "system") applyUiPreferences();
-});
-
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((item) => {
-      const active = item === tab;
-      item.classList.toggle("active", active);
-      item.setAttribute("aria-selected", String(active));
-    });
-    document.querySelectorAll(".tab-panel").forEach((panel) => {
-      const active = panel.id === tab.dataset.tab;
-      panel.classList.toggle("active", active);
-      panel.hidden = !active;
-    });
-  });
-});
-
-deepProjectAnalysis.addEventListener("change", () => {
-  chrome.storage.local.set({
-    deepProjectAnalysis: deepProjectAnalysis.checked,
-  });
-});
-aiProvider.addEventListener("change", async () => {
-  await chrome.storage.local.set({ aiProvider: aiProvider.value });
-  updateProviderUi();
-  await loadModels(false);
-});
-aiModel.addEventListener("change", async () => {
-  const saved = await chrome.storage.local.get(["aiModels"]);
-  await chrome.storage.local.set({
-    aiModels: { ...(saved.aiModels || {}), [aiProvider.value]: aiModel.value },
-  });
-  updateProviderSummary();
-});
-document.querySelector("#toggle-secret").addEventListener("click", () => {
-  aiApiKey.type = aiApiKey.type === "password" ? "text" : "password";
-});
-
-const currentTab = async () =>
-  (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-
-const extract = async (type = "SOTUHIRE_CAPTURE") => {
-  const tab = await currentTab();
-  await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    files: ["content.js"],
-  });
-  return chrome.tabs.sendMessage(tab.id, {
-    type,
-    deep: deepProjectAnalysis.checked,
-  });
+const element = (tag, properties = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), properties);
+  node.append(...children.filter((child) => child != null));
+  return node;
 };
+
+/* ---------------------------------------------------------------- tabs */
+
+const tabs = [...document.querySelectorAll("[role='tab']")];
+function selectTab(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    byId(tab.dataset.tab).hidden = !active;
+  }
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = tabs[(index + step + tabs.length) % tabs.length];
+    selectTab(next);
+    next.focus();
+  });
+});
+byId("change-provider").addEventListener("click", () => {
+  selectTab(byId("tab-ai"));
+  aiProvider.focus();
+});
+byId("show-queue").addEventListener("click", () => {
+  selectTab(byId("tab-capture"));
+  byId("queue").open = true;
+  byId("queue").scrollIntoView();
+});
+
+/* ---------------------------------------------------------------- talking to the worker */
 
 const backgroundRequest = async (message) => {
   const response = await chrome.runtime.sendMessage(message);
-  if (!response?.ok)
-    throw new Error(
-      response?.error || "O service worker da extensão não respondeu.",
+  if (!response?.ok) {
+    throw Object.assign(
+      new Error(response?.error || "A extensão parou de responder. Feche e abra este painel."),
+      { code: response?.code || "" },
     );
+  }
   return response;
 };
 
@@ -191,287 +132,518 @@ const request = async (path, body) => {
       type: "SOTUHIRE_COMPANION_REQUEST",
       path,
       body,
-      idempotencyKey:
-        body === undefined ? "" : queueRuntime.idempotencyKey(path, body),
+      idempotencyKey: body === undefined ? "" : queueRuntime.idempotencyKey(path, body),
     });
   } catch (error) {
-    throw new Error(
-      `Local Companion offline. Inicie o SotuHire local e tente novamente. ${error.message}`,
-    );
+    // The connection changed under us: say it where the connection is shown, with its way out.
+    if (["offline", "unpaired"].includes(error.code)) await checkCompanion();
+    throw error;
   }
 };
 
+/* ---------------------------------------------------------------- connection */
+
 async function checkCompanion() {
+  connection = await readConnection();
+  paintConnection();
+}
+
+async function readConnection() {
   try {
-    const healthResponse = await fetch(`${API}/health`, { credentials: "omit" });
-    const payload = await healthResponse.json();
-    if (!healthResponse.ok) throw new Error(payload.message || `HTTP ${healthResponse.status}`);
-    const pairing = await backgroundRequest({ type: "SOTUHIRE_COMPANION_STATUS" });
-    if (!pairing.paired) {
-      compatibilityStatus.textContent =
-        "Companion online. Autorize uma sessão com o botão Parear extensão.";
-      setCompanionState(false, "Companion online · pareamento necessário");
-      return { ...payload, paired: false };
-    }
-    let handshake;
-    try {
-      handshake = await request("/handshake", {
-        extension_version: chrome.runtime.getManifest().version,
-      });
-    } catch (error) {
-      compatibilityStatus.textContent =
-        "Companion antigo: atualize para habilitar o handshake.";
-      setCompanionState(true, payload.message || "SotuHire conectado");
-      return { ...payload, warnings: [error.message] };
-    }
-    compatibilityStatus.textContent = [
-      `Extensão ${handshake.extension_version}`,
-      `Companion ${handshake.companion_version}`,
-      `API ${handshake.api_version}`,
-      handshake.compatible ? "compatível" : "incompatível",
-      ...(handshake.warnings || []),
-    ].join(" · ");
-    setCompanionState(
-      handshake.compatible,
-      handshake.compatible ? "SotuHire conectado e compatível" : "Atualização necessária",
-    );
-    return { ...payload, ...handshake };
-  } catch (error) {
-    setCompanionState(false, "SotuHire offline · modo independente ativo");
-    return { ok: false, message: error.message };
+    const response = await fetch(`${API}/health`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(4000),
+    });
+    const health = await response.json();
+    if (!response.ok || health.ok !== true) throw new Error();
+  } catch (_error) {
+    return { state: "offline" };
   }
+  try {
+    const { paired } = await backgroundRequest({ type: "SOTUHIRE_COMPANION_STATUS" });
+    if (!paired) return { state: "unpaired" };
+    const handshake = await backgroundRequest({
+      type: "SOTUHIRE_COMPANION_REQUEST",
+      path: "/handshake",
+      body: { extension_version: chrome.runtime.getManifest().version },
+    });
+    return { state: "connected", handshake };
+  } catch (error) {
+    if (["offline", "unpaired"].includes(error.code)) return { state: error.code };
+    return { state: "connected", handshake: null }; // a Companion from before the handshake
+  }
+}
+
+function paintConnection() {
+  const { state, handshake } = connection;
+  const [status, hint] = {
+    checking: [t("Verificando…"), ""],
+    offline: [
+      t("Modo independente"),
+      t("O SotuHire está fechado. O que você salvar fica guardado aqui e é enviado depois."),
+    ],
+    unpaired: [
+      t("SotuHire aberto, falta o pareamento"),
+      t("Um clique, e vale até você fechar o navegador."),
+    ],
+    connected: [
+      handshake?.compatible === false ? t("Atualização necessária") : t("SotuHire conectado"),
+      handshake?.compatible === false
+        ? handshake.warnings.map((warning) => t(warning)).join(" ")
+        : t("O que você salvar vai direto para o seu computador."),
+    ],
+  }[state];
+  byId("connection").dataset.state = state;
+  byId("companion-status").textContent = status;
+  byId("companion-hint").textContent = hint;
+  byId("pair-now").hidden = state !== "unpaired";
+  byId("check-again").hidden = state !== "offline";
+  byId("send-waiting").hidden = state !== "connected";
+  compatibilityStatus.textContent = handshake
+    ? [
+        t("Extensão {0}, SotuHire {1}, API {2}: {3}.", handshake.extension_version, handshake.companion_version, handshake.api_version, handshake.compatible ? t("compatível") : t("incompatível")),
+        ...handshake.warnings.map((warning) => t(warning)),
+      ].join(" ")
+    : t("As versões aparecem aqui quando o SotuHire está conectado.");
 }
 
 async function pairLocalCompanion() {
-  const pairing = await backgroundRequest({ type: "SOTUHIRE_COMPANION_PAIR" });
+  await backgroundRequest({ type: "SOTUHIRE_COMPANION_PAIR" });
   await checkCompanion();
+  const delivered = await retryPending();
   return {
-    message: pairing.paired
-      ? "Extensão pareada somente para esta sessão do navegador."
-      : "Não foi possível confirmar o pareamento.",
+    title: "Extensão pareada",
+    message: delivered || "Vale até você fechar o navegador.",
   };
 }
 
-function setCompanionState(online, label) {
-  document.querySelector("#companion-dot").className =
-    `status-dot ${online ? "online" : "offline"}`;
-  document.querySelector("#companion-status").textContent = label;
-}
+/* ---------------------------------------------------------------- the page in view */
 
-function showResult(title, message, icon = "✓") {
-  result.className = "result-card";
-  result.innerHTML = `<span class="result-icon">${icon}</span><div><strong></strong><p></p></div>`;
-  result.querySelector("strong").textContent = title;
-  result.querySelector("p").textContent = message;
-}
+const currentTab = async () =>
+  (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 
-function showError(message) {
-  result.className = "result-card error";
-  result.innerHTML =
-    '<span class="result-icon">!</span><div><strong>Não foi possível concluir</strong><p></p></div>';
-  result.querySelector("p").textContent =
-    `${message}\nVocê ainda pode copiar o texto ou acumular um lote offline.`;
-}
-
-const display = (payload) => {
-  if (payload.profile_summary || payload.enabled_flows) {
-    showResult(
-      `SotuHire ${payload.app_version || ""}`.trim(),
-      [
-        payload.profile_available
-          ? "Perfil: resumo seguro disponível"
-          : "Perfil: sem resumo seguro",
-        `IA: ${payload.ai_provider_status || "local"}`,
-        `Fluxos: ${(payload.enabled_flows || []).join(", ")}`,
-        ...(payload.warnings || []),
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      "⌁",
-    );
-    return;
-  }
-  if (payload.report) {
-    const report = payload.report;
-    const trace = report.provider_used
-      ? `\n${report.provider_used} · ${report.model_used || report.provider_used}${report.fallback_used ? " · fallback local" : ""}`
-      : "";
-    showResult(
-      `${report.overall_score}/100 · Grade ${report.grade}`,
-      `${report.summary || payload.message || "Relatório concluído."}${trace}`,
-      "✦",
-    );
-    return;
-  }
-  const scores =
-    payload.match_score == null
-      ? ""
-      : `\nMatch: ${payload.match_score} · ATS: ${payload.ats_score}`;
-  const stale =
-    payload.artifact_status === "stale"
-      ? `\nArtefato desatualizado: ${payload.stale_reason || "recalcule antes de reutilizar."}`
-      : "";
-  showResult("Ação concluída", `${payload.message || "Concluído."}${scores}${stale}`);
-};
-
-async function refreshAiStatus() {
-  const status = await backgroundRequest({ type: "SOTUHIRE_AI_STATUS" });
-  providerConfiguration = status.providers || {};
-  aiProvider.value = status.provider || aiProvider.value;
-  updateProviderUi();
-}
-
-function updateProviderUi() {
-  const provider = aiProvider.value;
-  const external = ["gemini", "openai"].includes(provider);
-  externalKeySettings.hidden = !external;
-  if (provider === "gemini") {
-    providerKeyLink.href = "https://aistudio.google.com/app/apikey";
-    providerHelp.textContent =
-      "Gemini roda diretamente no service worker da extensão.";
-  } else if (provider === "openai") {
-    providerKeyLink.href = "https://platform.openai.com/api-keys";
-    providerHelp.textContent =
-      "OpenAI roda diretamente no service worker da extensão.";
-  } else if (provider === "sotuhire") {
-    providerHelp.textContent =
-      "A chave permanece no backend local do SotuHire.";
-  } else {
-    providerHelp.textContent =
-      "Análise determinística no navegador, sem provider externo.";
-  }
-  if (external) {
-    const config = providerConfiguration[provider] || {};
-    keyState.textContent = config.configured
-      ? config.persistent
-        ? "Chave salva neste perfil"
-        : "Chave ativa nesta sessão"
-      : "Chave não configurada";
-    rememberKey.checked = Boolean(config.persistent);
-  } else {
-    keyState.textContent =
-      provider === "sotuhire" ? "Backend local" : "Sem chave";
-  }
-  updateProviderSummary();
-}
-
-function updateProviderSummary() {
-  const label =
-    aiProvider.options[aiProvider.selectedIndex]?.text || aiProvider.value;
-  providerStatus.textContent = `${label} · ${aiModel.value || "carregando modelo"}`;
-}
-
-async function loadModels(force, preferred = "") {
-  catalogStatus.textContent = force
-    ? "Consultando catálogo oficial…"
-    : "Carregando modelos…";
-  const payload = await backgroundRequest({
-    type: "SOTUHIRE_AI_LIST_MODELS",
-    provider: aiProvider.value,
-    force,
-  });
-  const saved = await chrome.storage.local.get(["aiModels"]);
-  const selected =
-    preferred ||
-    saved.aiModels?.[aiProvider.value] ||
-    payload.models?.[0] ||
-    "";
-  const models = [
-    ...new Set([selected, ...(payload.models || [])].filter(Boolean)),
-  ];
-  aiModel.replaceChildren(...models.map((model) => new Option(model, model)));
-  aiModel.value = selected || models[0] || "";
-  await chrome.storage.local.set({
-    aiModels: { ...(saved.aiModels || {}), [aiProvider.value]: aiModel.value },
-  });
-  catalogStatus.textContent =
-    payload.warning ||
-    `${models.length} modelo(s) · fonte ${payload.source}${payload.refreshedAt ? ` · ${new Date(payload.refreshedAt).toLocaleString("pt-BR")}` : ""}`;
-  updateProviderSummary();
-  return payload;
-}
-
-const applicationIdentity = (item) => {
-  let url = item.url;
+const extract = async (type = "SOTUHIRE_CAPTURE") => {
+  const tab = await currentTab();
   try {
-    const parsed = new URL(item.url);
-    for (const key of [...parsed.searchParams.keys()]) {
-      if (
-        key.startsWith("utm_") ||
-        ["ref", "tracking", "gclid", "fbclid"].includes(key)
-      ) {
-        parsed.searchParams.delete(key);
-      }
-    }
-    parsed.hash = "";
-    url = parsed.toString().replace(/\/$/, "");
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
   } catch (_error) {
-    url = item.url;
+    throw new Error(
+      "O navegador não deixa extensões lerem esta página. Abra o anúncio em uma aba comum.",
+    );
   }
-  return `${url}|${item.job_title.trim().toLowerCase()}|${item.company.trim().toLowerCase()}`;
+  const answer = await chrome.tabs.sendMessage(tab.id, {
+    type,
+    deep: deepProjectAnalysis.checked,
+  });
+  if (!answer) throw new Error("A página não respondeu. Recarregue a aba e tente de novo.");
+  return answer;
 };
 
-const queuePendingAction = async (path, body, label) => {
-  const saved = await chrome.storage.local.get(["pendingCompanionActions"]);
-  const pending = saved.pendingCompanionActions || [];
-  const updated = queueRuntime.upsert(pending, { path, body, label });
-  await chrome.storage.local.set({ pendingCompanionActions: updated });
-  return updated.length;
+const { githubKind } = globalThis.SotuHireProjectAnalyzer;
+
+// Opening this panel is the person's gesture: the page is read once, here, and goes nowhere.
+async function readPage() {
+  const tab = await currentTab();
+  page = { state: "reading", title: tab?.title || "", github: githubKind(tab?.url) };
+  selectTab(byId(page.github ? "tab-projects" : "tab-capture"));
+  paintPage();
+  try {
+    page = { ...page, ...(await extract()), state: "read" };
+  } catch (error) {
+    page = { ...page, state: "blocked", error: error.message };
+  }
+  paintPage();
+}
+
+const FIELDS = [
+  ["job_title", "Cargo"],
+  ["company", "Empresa"],
+  ["location", "Local"],
+  ["description", "Descrição"],
+];
+const ORIGINS = { published: "do site", visible: "a conferir", missing: "não achei" };
+
+function paintPage() {
+  const { capture, reading, state } = page;
+  byId("page-sheet").dataset.state = state;
+  byId("page-title").textContent =
+    state === "reading" ? t("Lendo a página…") : capture?.job_title || page.title || t("Página sem título");
+  byId("page-place").textContent = [capture?.company, capture?.location].filter(Boolean).join(", ");
+  byId("page-fields").replaceChildren(
+    ...(reading
+      ? FIELDS.map(([name, label]) => {
+          const item = element(
+            "li",
+            {},
+            element("i"),
+            element("span", {}, t(label), element("small", { textContent: t(ORIGINS[reading[name]]) })),
+          );
+          item.dataset.origin = reading[name];
+          return item;
+        })
+      : []),
+  );
+  byId("page-origin").textContent = !reading
+    ? page.error
+      ? t(page.error)
+      : ""
+    : reading.frame_host
+      ? t("O anúncio parece estar dentro de um quadro de {0}. Abra-o em uma aba própria para ler tudo.", reading.frame_host)
+      : reading.job_title === "published"
+        ? t("Lido dos dados que o próprio site publica sobre a vaga.")
+        : t("O site não publica os dados da vaga. Li o texto da tela: confira cargo e empresa no SotuHire.");
+  document
+    .querySelectorAll("#capture-panel :is(.actions, .rows) button")
+    .forEach((button) => (button.disabled = state !== "read"));
+
+  byId("project-title").textContent = page.title || t("Página sem título");
+  byId("project-kind").textContent = {
+    repository: t("Repositório do GitHub"),
+    profile: t("Perfil do GitHub"),
+  }[page.github] || t("Não é um repositório nem perfil do GitHub: será lida como portfólio.");
+}
+
+/* ---------------------------------------------------------------- outcome of an action */
+
+function show(next) {
+  outcome = next;
+  paintOutcome();
+}
+
+function paintOutcome() {
+  result.hidden = !outcome;
+  if (!outcome) return;
+  result.className = `result ${outcome.kind || ""}`.trim();
+  const close = element("button", { className: "link", textContent: t("Fechar") });
+  close.addEventListener("click", () => show(null));
+  result.replaceChildren(
+    element(
+      "div",
+      { className: "head" },
+      element("strong", { textContent: t(outcome.title) }),
+      outcome.kind === "busy" ? null : close,
+    ),
+    ...(outcome.scores
+      ? [
+          element(
+            "dl",
+            { className: "numbers" },
+            ...outcome.scores.map(([label, value]) =>
+              element("div", {}, element("dt", { textContent: t(label) }), element("dd", { textContent: value })),
+            ),
+          ),
+        ]
+      : []),
+    ...[outcome.message]
+      .flat()
+      .filter(Boolean)
+      .map((message) => element("p", { textContent: t(message) })),
+    ...(outcome.link
+      ? [
+          element("a", {
+            href: new URL(outcome.link.path, outcome.link.base || APP).toString(),
+            target: "_blank",
+            rel: "noreferrer",
+            textContent: t(outcome.link.label),
+          }),
+        ]
+      : []),
+  );
+}
+
+// An outcome keeps the source text, so it can be painted again when the language changes.
+const say = (source, ...values) => i18n.fill(source, values);
+
+const reportOutcome = ({ report }) => ({
+  title: say("Nota {0}/100", report.overall_score),
+  message: [
+    report.summary,
+    ...globalThis.SotuHireProjectAnalyzer.notes(report),
+    page.github ? "O relatório completo abre no botão SotuHire Insight, na própria página." : "",
+  ],
+});
+
+const savedOutcome = (saved, link) => ({
+  title: saved.message || "Pronto",
+  scores:
+    saved.match_score == null
+      ? null
+      : [
+          ["Match", saved.match_score],
+          ["ATS", saved.ats_score],
+        ],
+  message: saved.artifact_status === "stale" ? saved.stale_reason : "",
+  link: { ...link, base: saved.app_url },
+});
+
+/* ---------------------------------------------------------------- captures waiting to be sent */
+
+const storedQueue = async () =>
+  (await chrome.storage.local.get(["pendingCompanionActions"])).pendingCompanionActions || [];
+
+// Read, change and write as one step, even with this panel open in two windows.
+const changeQueue = (change) =>
+  navigator.locks.request("sotuhire-queue", async () => {
+    const items = change(await storedQueue());
+    await chrome.storage.local.set({ pendingCompanionActions: items });
+    pendingItems = items;
+    paintQueue();
+  });
+
+const queuePendingAction = (path, body, label) =>
+  changeQueue((items) => queueRuntime.upsert(items, { path, body, label }));
+
+const WAITS = {
+  offline: "O SotuHire está fechado. Assim que você abrir e parear, ela é enviada.",
+  unpaired: "Falta parear a extensão. Use o botão Parear, no topo.",
+  timeout: "O SotuHire demorou demais para responder.",
+  busy: "O SotuHire está ocupado agora.",
 };
 
 const sendOrQueue = async (path, body, label) => {
   try {
     return await request(path, body);
   } catch (error) {
-    const count = await queuePendingAction(path, body, label);
-    throw new Error(
-      `${error.message} ${label} mantida localmente (${count} pendência(s)).`,
-    );
+    // Refused for what it contains: sending the same again would be refused again.
+    if (!(error.code in WAITS)) throw error;
+    await queuePendingAction(path, body, label);
+    throw Object.assign(new Error(WAITS[error.code]), { kept: true });
   }
 };
 
-const retryPending = async (force = true) => {
-  const saved = await chrome.storage.local.get(["pendingCompanionActions"]);
-  const pending = saved.pendingCompanionActions || [];
-  if (!pending.length) return { message: "Não há pendências offline." };
-  const { remaining, sent } = await queueRuntime.retry(pending, request, { force });
-  await chrome.storage.local.set({ pendingCompanionActions: remaining });
-  return {
-    message: `${sent} pendência(s) enviada(s); ${remaining.length} ainda aguardam o Companion.`,
-  };
+const retryPending = async (restart = false) => {
+  const pending = await storedQueue();
+  if (!pending.length) return "";
+  const { remaining, sent, unreachable } = await queueRuntime.retry(pending, request, {
+    force: restart,
+    restart,
+  });
+  await changeQueue((items) => queueRuntime.settle(items, pending, remaining));
+  if (unreachable) return WAITS[unreachable];
+  const delivered = sent === 1 ? "1 captura enviada." : say("{0} capturas enviadas.", sent);
+  if (!remaining.length) return delivered;
+  return sent
+    ? say("{0} capturas enviadas; {1} ainda esperam.", sent, remaining.length)
+    : say("Nada foi enviado: {0}", remaining[0].last_error || "tente de novo em instantes.");
 };
 
-const exportPendingQueue = async () => {
-  const saved = await chrome.storage.local.get(["pendingCompanionActions"]);
-  const payload = queueRuntime.exportPayload(saved.pendingCompanionActions || []);
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "sotuhire-extension-queue.json";
+function paintQueue() {
+  byId("waiting-bar").hidden = !pendingItems.length;
+  byId("waiting-count").textContent = count(
+    pendingItems.length,
+    "{0} captura esperando envio",
+    "{0} capturas esperando envio",
+  );
+  byId("queue-empty").hidden = pendingItems.length > 0;
+  document.querySelector("[data-action='export-queue']").disabled = !pendingItems.length;
+  byId("queue-items").replaceChildren(
+    ...pendingItems.map((item) => {
+      const capture = item.body?.capture || item.body || {};
+      const remove = element("button", { className: "link", textContent: t("Descartar") });
+      remove.setAttribute("aria-label", t("Descartar {0}", capture.job_title || t(item.label)));
+      remove.addEventListener("click", async () => {
+        await changeQueue((items) => items.filter((other) => other.identity !== item.identity));
+        byId("queue").querySelector("summary").focus();
+      });
+      return element(
+        "li",
+        {},
+        element("strong", { textContent: capture.job_title || capture.title || t(item.label) }),
+        remove,
+        element("small", {
+          textContent: [
+            t(item.label),
+            new Date(item.queued_at).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" }),
+            item.last_error && t(item.last_error),
+          ]
+            .filter(Boolean)
+            .join(", "),
+        }),
+      );
+    }),
+  );
+  const send = byId("send-batch");
+  send.disabled = !batchSize;
+  send.textContent = batchSize
+    ? count(batchSize, "Enviar o lote ({0} candidatura)", "Enviar o lote ({0} candidaturas)")
+    : t("Enviar o lote");
+}
+
+async function exportPendingQueue() {
+  const payload = queueRuntime.exportPayload(await storedQueue());
+  const link = element("a", {
+    href: URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })),
+    download: "sotuhire-extension-queue.json",
+  });
   link.click();
   URL.revokeObjectURL(link.href);
-  return { message: `${payload.items.length} pendência(s) exportada(s), sem chaves.` };
-};
-
-const importPendingQueue = async (file) => {
-  const payload = JSON.parse(await file.text());
-  const saved = await chrome.storage.local.get(["pendingCompanionActions"]);
-  const items = queueRuntime.importPayload(payload, saved.pendingCompanionActions || []);
-  await chrome.storage.local.set({ pendingCompanionActions: items });
-  return { message: `${items.length} pendência(s) disponíveis após a importação.` };
-};
+  return { title: "Cópia baixada", message: "O arquivo não leva nenhuma chave." };
+}
 
 queueImportFile.addEventListener("change", async () => {
   const file = queueImportFile.files?.[0];
   if (!file) return;
   try {
-    display(await importPendingQueue(file));
-  } catch (error) {
-    showError(error.message);
+    const saved = JSON.parse(await file.text());
+    await changeQueue((items) => queueRuntime.importPayload(saved, items));
+    show({ title: "Cópia trazida", message: "Repetidas foram juntadas." });
+  } catch (_error) {
+    show({
+      kind: "error",
+      title: "Não foi possível ler o arquivo",
+      message: "Escolha uma cópia baixada por esta extensão.",
+    });
   } finally {
     queueImportFile.value = "";
   }
 });
+
+/* ---------------------------------------------------------------- who analyzes projects */
+
+const PROVIDER_HELP = {
+  sotuhire: "Usa a IA e as permissões que você escolheu no SotuHire. Com ele fechado, a análise sai por regras.",
+  local: "Sempre o mesmo resultado para a mesma página. Não usa chave nem serviço externo.",
+  gemini: "Os dados públicos do projeto vão para o Google, com a sua chave.",
+  openai: "Os dados públicos do projeto vão para a OpenAI, com a sua chave.",
+};
+const isExternal = () => ["gemini", "openai"].includes(aiProvider.value);
+
+async function refreshAiStatus() {
+  const status = await backgroundRequest({ type: "SOTUHIRE_AI_STATUS" });
+  providerConfiguration = status.providers || {};
+  aiProvider.value = status.provider || aiProvider.value;
+  rememberKey.checked = Boolean(providerConfiguration[aiProvider.value]?.persistent);
+  paintProvider();
+}
+
+function paintProvider() {
+  const key = providerConfiguration[aiProvider.value] || {};
+  byId("external-key-settings").hidden = !isExternal();
+  byId("model-field").hidden = !isExternal();
+  byId("provider-help").textContent = t(PROVIDER_HELP[aiProvider.value]);
+  if (key.keyUrl) byId("provider-key-link").href = key.keyUrl;
+  byId("remove-key").disabled = !key.configured;
+  byId("key-state").textContent = !key.configured
+    ? t("Nenhuma chave salva.")
+    : key.persistent
+      ? t("Chave guardada neste navegador.")
+      : t("Chave ativa até o navegador fechar.");
+  byId("provider-status").textContent = t(
+    "Análise por: {0}",
+    aiProvider.selectedOptions[0].textContent.trim() + (isExternal() && aiModel.value ? ` (${aiModel.value})` : ""),
+  );
+  byId("catalog-status").textContent = !catalog
+    ? ""
+    : catalog.warning
+      ? t(catalog.warning)
+      : catalog.refreshedAt
+        ? t("Lista oficial de {0}.", new Date(catalog.refreshedAt).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" }))
+        : "";
+  byId("version").textContent = t("Extensão {0}", chrome.runtime.getManifest().version);
+}
+
+async function loadModels(force) {
+  catalog = await backgroundRequest({
+    type: "SOTUHIRE_AI_LIST_MODELS",
+    provider: aiProvider.value,
+    force,
+  });
+  const { aiModels = {} } = await chrome.storage.local.get(["aiModels"]);
+  const selected = aiModels[aiProvider.value] || catalog.models?.[0] || "";
+  const models = [...new Set([selected, ...(catalog.models || [])].filter(Boolean))];
+  aiModel.replaceChildren(...models.map((model) => new Option(model, model)));
+  aiModel.value = selected;
+  await chrome.storage.local.set({ aiModels: { ...aiModels, [aiProvider.value]: selected } });
+  paintProvider();
+  return catalog;
+}
+
+aiProvider.addEventListener("change", async () => {
+  await chrome.storage.local.set({ aiProvider: aiProvider.value });
+  aiApiKey.value = "";
+  rememberKey.checked = Boolean(providerConfiguration[aiProvider.value]?.persistent);
+  paintProvider();
+  await loadModels(false).catch(showError);
+});
+aiModel.addEventListener("change", async () => {
+  const { aiModels = {} } = await chrome.storage.local.get(["aiModels"]);
+  await chrome.storage.local.set({
+    aiModels: { ...aiModels, [aiProvider.value]: aiModel.value },
+  });
+  paintProvider();
+});
+deepProjectAnalysis.addEventListener("change", () => {
+  chrome.storage.local.set({ deepProjectAnalysis: deepProjectAnalysis.checked });
+});
+byId("toggle-secret").addEventListener("click", ({ currentTarget }) => {
+  const shown = aiApiKey.type === "password";
+  aiApiKey.type = shown ? "text" : "password";
+  currentTarget.setAttribute("aria-pressed", String(shown));
+});
+
+/* ---------------------------------------------------------------- actions */
+
+const applicationIdentity = (item) =>
+  [queueRuntime.normalizeUrl(item.url), item.job_title.trim().toLowerCase(), item.company.trim().toLowerCase()].join("|");
+
+const storedBatch = async () =>
+  (await chrome.storage.local.get(["applicationBatch"])).applicationBatch || [];
+
+// The popup of another window may be collecting while this one sends.
+const changeBatch = (change) =>
+  navigator.locks.request("sotuhire-batch", async () => {
+    const batch = change(await storedBatch());
+    await chrome.storage.local.set({ applicationBatch: batch });
+    batchSize = batch.length;
+    paintQueue();
+    return batch;
+  });
+
+async function visibleApplications() {
+  const payload = await extract("SOTUHIRE_APPLICATIONS");
+  if (!payload.applications.length) {
+    throw new Error("Não encontrei uma lista de candidaturas nesta página.");
+  }
+  return payload;
+}
+
+async function collectPage() {
+  const { applications } = await visibleApplications();
+  let before = 0;
+  const all = await changeBatch((batch) => {
+    before = batch.length;
+    const known = new Set(batch.map(applicationIdentity));
+    return batch.concat(
+      applications.filter((item) => {
+        const identity = applicationIdentity(item);
+        return !known.has(identity) && known.add(identity);
+      }),
+    );
+  });
+  return {
+    title: say("{0} novas no lote", all.length - before),
+    message: say("O lote tem {0} candidaturas. Passe para a próxima página ou envie.", all.length),
+  };
+}
+
+const BATCH = 50;
+async function sendBatch() {
+  let waiting = await storedBatch();
+  const total = waiting.length;
+  let response;
+  // In parts, and each part leaves the batch once saved: a failure in the middle repeats nothing.
+  while (waiting.length || !response) {
+    const part = waiting.slice(0, BATCH);
+    response = await request("/capture/applications", { applications: part });
+    const saved = new Set(part.map(applicationIdentity));
+    await changeBatch((batch) => batch.filter((item) => !saved.has(applicationIdentity(item))));
+    waiting = waiting.slice(BATCH);
+  }
+  return savedOutcome(
+    total > BATCH ? { ...response, message: say("{0} candidaturas enviadas.", total) } : response,
+    { path: "/tracker", label: "Ver no Tracker" },
+  );
+}
 
 async function analyzeCurrentProject() {
   const { project } = await extract("SOTUHIRE_PROJECT");
@@ -482,195 +654,188 @@ async function analyzeCurrentProject() {
       provider: aiProvider.value,
       model: aiModel.value,
       deep: deepProjectAnalysis.checked,
+      locale: locale(),
     },
   });
   await chrome.storage.local.set({
     lastProjectAnalysis: {
-      project: payload.project,
+      url: project.url,
       report: payload.report,
       savedAt: new Date().toISOString(),
     },
   });
-  display(payload);
+  return reportOutcome(payload);
 }
 
-async function prepareApplication() {
-  const { capture } = await extract();
-  const saved = await sendOrQueue("/capture/job", capture, "Vaga para o Application Lab");
-  if (!saved.capture_id || !saved.snapshot_id) {
-    throw new Error("O Companion não devolveu os identificadores seguros da vaga.");
-  }
-  const target = new URL("/application-lab", saved.app_url || "http://127.0.0.1:5173");
-  target.searchParams.set("novo", "1");
-  target.searchParams.set("capture_id", saved.capture_id);
-  target.searchParams.set("job_snapshot_id", saved.snapshot_id);
-  await chrome.tabs.create({ url: target.toString() });
-  return {
-    message:
-      "Application Lab aberto com capture_id e job_snapshot_id. O Perfil completo não saiu do SotuHire.",
+async function saveProject() {
+  const { project } = await extract("SOTUHIRE_PROJECT");
+  const { lastProjectAnalysis } = await chrome.storage.local.get(["lastProjectAnalysis"]);
+  project.provider_used = "local";
+  project.analysis_result = {
+    ...(project.analysis_result || {}),
+    // Only the report of this very page: the last one may be about another project.
+    extension_ai_report:
+      lastProjectAnalysis?.url === project.url ? lastProjectAnalysis.report : null,
   };
+  const saved = await sendOrQueue("/capture/repo-analysis", project, "Projeto público");
+  return savedOutcome(saved, { path: "/sources#extensao", label: "Ver em Fontes e Captura" });
 }
 
-async function openResumeStudio() {
+// The app gets identifiers only: what was read never travels in the address.
+async function openVacancyIn(path, options = {}) {
   const { capture } = await extract();
-  const saved = await sendOrQueue("/capture/job", capture, "Vaga para o Resume Studio");
+  const saved = await sendOrQueue("/capture/job", capture, "Vaga");
   if (!saved.capture_id || !saved.snapshot_id) {
-    throw new Error("O Companion não devolveu os identificadores seguros da vaga.");
+    throw new Error("O SotuHire não confirmou que salvou a vaga.");
   }
-  const target = new URL("/resume-studio", saved.app_url || "http://127.0.0.1:5173");
-  target.searchParams.set("capture_id", saved.capture_id);
-  target.searchParams.set("job_snapshot_id", saved.snapshot_id);
+  const target = new URL(path, saved.app_url || APP);
+  target.search = new URLSearchParams({
+    ...options,
+    capture_id: saved.capture_id,
+    job_snapshot_id: saved.snapshot_id,
+  });
   await chrome.tabs.create({ url: target.toString() });
+  return { title: "Vaga aberta no SotuHire", message: saved.stale_reason };
+}
+
+async function saveKey() {
+  const payload = await backgroundRequest({
+    type: "SOTUHIRE_AI_SAVE_KEY",
+    provider: aiProvider.value,
+    apiKey: aiApiKey.value,
+    remember: rememberKey.checked,
+  });
+  aiApiKey.value = "";
+  await refreshAiStatus();
+  await loadModels(false);
+  return { title: "A chave funciona", message: say("{0} modelos disponíveis.", payload.models.length) };
+}
+
+async function removeKey() {
+  await backgroundRequest({ type: "SOTUHIRE_AI_REMOVE_KEY", provider: aiProvider.value });
+  aiApiKey.value = "";
+  await refreshAiStatus();
+  return { title: "Chave removida", message: "Ela não está mais neste navegador." };
+}
+
+async function contextSummary() {
+  const summary = await request("/capture/context-summary");
   return {
+    title: summary.profile_available ? "Um resumo do seu Perfil" : "Nada do seu Perfil",
     message: [
-      "Resume Studio aberto somente com capture_id e job_snapshot_id.",
-      saved.artifact_status === "stale" ? saved.stale_reason : "Snapshot atual confirmado.",
-    ]
-      .filter(Boolean)
-      .join(" "),
+      summary.profile_summary || "Preencha o Perfil no SotuHire para comparar vagas.",
+      "Currículo, contatos e dados sensíveis nunca vêm para a extensão.",
+    ],
   };
 }
 
-const act = async (action) => {
-  showResult("Processando…", "Coletando somente os dados necessários.", "…");
-  try {
-    if (action === "health") return display(await checkCompanion());
-    if (action === "pair-companion") return display(await pairLocalCompanion());
-    if (action === "compatibility") return display(await checkCompanion());
-    if (action === "context-summary")
-      return display(await request("/capture/context-summary"));
-    if (action === "refresh-models") {
-      const catalog = await loadModels(true);
-      return display({
-        message:
-          catalog.warning ||
-          `${catalog.models?.length || 0} modelos atualizados pela fonte ${catalog.source}.`,
-      });
-    }
-    if (action === "save-key") {
-      const payload = await backgroundRequest({
-        type: "SOTUHIRE_AI_SAVE_KEY",
-        provider: aiProvider.value,
-        apiKey: aiApiKey.value,
-        remember: rememberKey.checked,
-      });
-      aiApiKey.value = "";
-      await refreshAiStatus();
-      await loadModels(false);
-      return display({
-        message: `Chave validada. ${payload.models?.length || 0} modelos disponíveis.`,
-      });
-    }
-    if (action === "remove-key") {
-      await backgroundRequest({
-        type: "SOTUHIRE_AI_REMOVE_KEY",
-        provider: aiProvider.value,
-      });
-      aiApiKey.value = "";
-      await refreshAiStatus();
-      return display({
-        message: "Chave removida da sessão e do perfil do navegador.",
-      });
-    }
-    if (action === "retry-pending") return display(await retryPending());
-    if (action === "export-queue") return display(await exportPendingQueue());
-    if (action === "import-queue") return queueImportFile.click();
-    if (action === "applications") {
-      const payload = await extract("SOTUHIRE_APPLICATIONS");
-      return display(
-        await sendOrQueue(
-          "/capture/applications",
-          payload,
-          "Lote de candidaturas",
-        ),
-      );
-    }
-    if (action === "collect-page") {
-      const payload = await extract("SOTUHIRE_APPLICATIONS");
-      const saved = await chrome.storage.local.get(["applicationBatch"]);
-      const current = saved.applicationBatch || [];
-      const identities = new Set(current.map(applicationIdentity));
-      payload.applications.forEach((item) => {
-        const identity = applicationIdentity(item);
-        if (!identities.has(identity)) {
-          identities.add(identity);
-          current.push(item);
-        }
-      });
-      await chrome.storage.local.set({ applicationBatch: current });
-      return display({
-        message: `${current.length} candidaturas acumuladas no lote.`,
-      });
-    }
-    if (action === "send-batch") {
-      const saved = await chrome.storage.local.get(["applicationBatch"]);
-      const applications = saved.applicationBatch || [];
-      if (!applications.length)
-        return display({ message: "O lote está vazio." });
-      const response = await request("/capture/applications", { applications });
-      await chrome.storage.local.remove(["applicationBatch"]);
-      return display(response);
-    }
-    // awaited: a returned promise would skip the catch below and leave "Processando…" forever
-    if (action === "project-standalone") return await analyzeCurrentProject();
-    if (action.startsWith("project-")) {
-      const { project } = await extract("SOTUHIRE_PROJECT");
-      const savedAnalysis = await chrome.storage.local.get([
-        "lastProjectAnalysis",
-      ]);
-      const paths = {
-        "project-connected": "/capture/repo-analysis",
-        "project-evidence": "/capture/project",
-        "project-compare": "/capture/repo-analysis",
-        "project-memory": "/capture/project",
-        "project-profile": "/capture/project",
-      };
-      project.provider_used = "local";
-      project.analysis_result = {
-        ...(project.analysis_result || {}),
-        use_ai: aiProvider.value === "sotuhire",
-        extension_ai_report: savedAnalysis.lastProjectAnalysis?.report || null,
-      };
-      return display(
-        await sendOrQueue(paths[action], project, "Projeto público"),
-      );
-    }
-    if (action === "prepare-application") return display(await prepareApplication());
-    if (action === "resume-studio") return display(await openResumeStudio());
+const saveVacancy = async (path, body, link) => {
+  const { capture } = await extract();
+  return savedOutcome(await sendOrQueue(path, body(capture), "Vaga"), link);
+};
+const asCapture = (capture) => ({ capture });
+
+const ACTIONS = {
+  "pair-companion": pairLocalCompanion,
+  "context-summary": contextSummary,
+  "refresh-models": async () => {
+    const { warning, models } = await loadModels(true);
+    if (warning) throw new Error(warning);
+    return { title: "Lista atualizada", message: say("{0} modelos disponíveis.", models.length) };
+  },
+  "save-key": saveKey,
+  "remove-key": removeKey,
+  "retry-pending": async () => ({
+    title: "Capturas esperando envio",
+    message: (await retryPending(true)) || "Não há nada esperando.",
+  }),
+  "export-queue": exportPendingQueue,
+  applications: async () =>
+    savedOutcome(
+      await sendOrQueue("/capture/applications", await visibleApplications(), "Lista de candidaturas"),
+      { path: "/tracker", label: "Ver no Tracker" },
+    ),
+  "collect-page": collectPage,
+  "send-batch": sendBatch,
+  "project-standalone": analyzeCurrentProject,
+  "project-connected": saveProject,
+  "prepare-application": () => openVacancyIn("/application-lab", { novo: "1" }),
+  "resume-studio": () => openVacancyIn("/resume-studio"),
+  capture: () =>
+    saveVacancy("/capture/job", (capture) => capture, {
+      path: "/sources#extensao",
+      label: "Ver em Fontes e Captura",
+    }),
+  analyze: () =>
+    saveVacancy("/capture/analyze", asCapture, { path: "/sources#extensao", label: "Ver em Fontes e Captura" }),
+  tracker: () =>
+    saveVacancy("/capture/tracker", asCapture, { path: "/tracker", label: "Ver no Tracker" }),
+  "capture-public-exam": async () => {
     const { capture } = await extract();
-    if (action === "copy") {
-      await navigator.clipboard.writeText(capture.visible_text);
-      return display({ message: "Texto visível copiado." });
-    }
-    if (action === "capture-public-exam") {
-      return display(
-        await sendOrQueue(
-          "/capture/public-exam",
-          {
-            ...capture,
-            kind: "public_exam",
-            job_title: "",
-            company: "",
-          },
-          "Captura de edital",
-        ),
-      );
-    }
-    const paths = {
-      capture: "/capture/job",
-      analyze: "/capture/analyze",
-      tracker: "/capture/tracker",
-    };
-    const body =
-      action === "capture"
-        ? capture
-        : { capture, use_ai: aiProvider.value === "sotuhire" };
-    display(await sendOrQueue(paths[action], body, "Captura de vaga"));
-  } catch (error) {
-    showError(error.message);
-  }
+    const exam = { ...capture, kind: "public_exam", job_title: "", company: "" };
+    return savedOutcome(await sendOrQueue("/capture/public-exam", exam, "Edital"), {
+      path: "/sources#extensao",
+      label: "Revisar e importar",
+    });
+  },
+  copy: async () => {
+    const { capture } = await extract();
+    await navigator.clipboard.writeText(capture.visible_text);
+    return { title: "Texto copiado", message: "Cole em Oportunidades, Vaga, no SotuHire ou onde quiser." };
+  },
 };
 
+function showError(error) {
+  show(
+    error.kept
+      ? { kind: "waiting", title: "Guardada neste navegador", message: error.message }
+      : { kind: "error", title: "Não foi possível concluir", message: error.message },
+  );
+}
+
+async function act(action, button) {
+  if (action === "import-queue") return queueImportFile.click();
+  if (action === "health") return checkCompanion();
+  // Not `disabled`: that would drop the keyboard focus.
+  if (button.ariaBusy === "true") return;
+  button.ariaBusy = "true";
+  show({ kind: "busy", title: "Processando…" });
+  try {
+    show(await ACTIONS[action]());
+  } catch (error) {
+    showError(error);
+  } finally {
+    button.ariaBusy = null;
+    paintQueue();
+    paintProvider();
+  }
+}
+
 document.querySelectorAll("button[data-action]").forEach((button) => {
-  button.addEventListener("click", () => act(button.dataset.action));
+  button.addEventListener("click", () => act(button.dataset.action, button));
 });
+
+/* ---------------------------------------------------------------- start */
+
+async function initialize() {
+  const saved = await chrome.storage.local.get([
+    "aiProvider",
+    "deepProjectAnalysis",
+    "uiPreferences",
+  ]);
+  uiPreferences = { ...uiPreferences, ...(saved.uiPreferences || {}) };
+  deepProjectAnalysis.checked = Boolean(saved.deepProjectAnalysis);
+  aiProvider.value = saved.aiProvider || "sotuhire";
+  pendingItems = await storedQueue();
+  batchSize = (await storedBatch()).length;
+  applyUiPreferences();
+  await Promise.all([
+    readPage(),
+    refreshAiStatus().then(() => loadModels(false)),
+    checkCompanion().then(async () => {
+      if (connection.state === "connected") await retryPending();
+    }),
+  ]);
+}
+
+initialize().catch(showError);

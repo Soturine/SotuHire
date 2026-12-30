@@ -35,7 +35,8 @@ Perfil Universal  ──(projeção, só fatos confirmados e não sensíveis)─
 | Variante por vaga | SQLite | Resume Studio (autosave), Application Lab | exportação PDF/DOCX/JSON Resume | cópia por vaga |
 | Rascunho do Resume Studio | `localStorage` `sotuhire:resume-draft:<master>` | autosave no navegador | Resume Studio ao abrir, só se for da mesma variante e mais novo | rascunho |
 | Evidências e grafo | SQLite (Copilot v2) | revisão humana, Copilot com aprovação | Career State, NBAs | fonte da verdade |
-| Oportunidades, Radar, Tracker | `LocalStore` (JSON) e SQLite (`applications`) | captura, Radar, Tracker | Application Lab, Tracker | compatibilidade + canônico (ver [arquitetura de storage](../02-architecture/storage-repository-architecture.md)) |
+| Tracker | SQLite (`applications`) | captura, Radar, Lab, Tracker | Tracker, Application Lab, Cockpit | fonte da verdade |
+| Oportunidades, Radar, fontes, concursos | JSON local com trava entre processos | captura, Radar, fontes | Application Lab, comparação | fonte da verdade, mantida em JSON de propósito (ver [arquitetura de storage](../02-architecture/storage-repository-architecture.md)) |
 
 ## O que foi corrigido neste checkpoint
 
@@ -56,8 +57,9 @@ voluntariado e interesses.
 
 - ~~Fatos editados no Perfil depois de projetados não atualizam a entrada no Mestre.~~ Resolvido no
   CP-UX02 (seção abaixo): a diferença é listada com antes/depois e aplicada só a pedido.
-- `LocalStore` ainda é usado por Application Lab, Local API, Radar, fontes e Tracker; a retirada segue
-  a política de migração com backup e rollback e não foi feita neste ciclo.
+- ~~`LocalStore` ainda é usado por Application Lab, Local API, Radar, fontes e Tracker.~~ Retirado em
+  2026-12: os cartões antigos entram no SQLite uma vez, com cópia de segurança antes e volta testada
+  (`tests/test_legacy_tracker_cards.py`). O arquivo antigo continua no disco.
 - ~~Variantes em "última gravação vence".~~ Resolvido no CP-UX02 (seção abaixo).
 - Reimportar o mesmo arquivo gera o mesmo `master_resume_id` (`master-{hash}`) e a adoção do rascunho
   é um upsert sem versão: substitui fatos aplicados do Perfil a esse Mestre. Ficou assim para não

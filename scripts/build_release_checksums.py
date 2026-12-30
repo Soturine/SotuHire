@@ -42,7 +42,8 @@ def main() -> int:
         for path in sorted(args.assets, key=lambda item: item.name.casefold())
     ]
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\n".join(lines) + "\n", encoding="ascii")
+    # Bytes, not text: on Windows text mode writes CRLF and `sha256sum -c` then looks for "file\r".
+    args.output.write_bytes(("\n".join(lines) + "\n").encode("ascii"))
     print(f"SHA-256 checksums written: {args.output}")
     return 0
 

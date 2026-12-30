@@ -228,6 +228,7 @@ def test_ai_settings_anthropic_saves_key_backend_side_tests_and_routes(
             return "ok"
 
     monkeypatch.setattr("apps.api.services.ai_settings.AnthropicProvider", FakeAnthropicProvider)
+    monkeypatch.setattr("apps.api.services.ai_settings._installed", lambda _: True)
     client = api_client()
 
     before = client.get("/api/v1/settings/ai/providers").json()["data"]["providers"]
@@ -264,3 +265,27 @@ def test_saving_a_provider_without_a_model_uses_that_providers_default(
     for provider, expected in (("openai", "gpt-5-mini"), ("gemini", "gemini-2.5-flash")):
         saved = client.post("/api/v1/settings/ai", json={"provider": provider, "use_ai": True})
         assert saved.json()["data"]["model"] == expected, provider
+
+
+def test_saving_a_key_never_erases_the_other_providers(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    secrets = tmp_path / "secrets" / "ai-provider.local.json"
+    for provider in ("gemini", "openai"):
+        saved = client.post(
+            "/api/v1/settings/ai", json={"provider": provider, "api_key": f"synthetic-{provider}"}
+        )
+        assert saved.status_code == 200, saved.text
+    text = secrets.read_text(encoding="utf-8")
+    assert "synthetic-gemini" in text and "synthetic-openai" in text
+    assert sorted(item.name for item in secrets.parent.iterdir() if "lock" not in item.name) == [
+        secrets.name
+    ], "no copy of a key is left behind"
+
+    secrets.write_text(text[:-20], encoding="utf-8")
+    refused = client.post(
+        "/api/v1/settings/ai", json={"provider": "anthropic", "api_key": "synthetic-anthropic"}
+    )
+    assert refused.status_code == 503
+    assert "synthetic" not in refused.text
+    assert secrets.read_text(encoding="utf-8") == text[:-20]

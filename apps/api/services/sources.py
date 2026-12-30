@@ -84,7 +84,7 @@ def authenticated_browser_collect(
     if not request.authorized_use:
         raise HTTPException(
             status_code=422,
-            detail="Confirme que o uso da fonte autenticada esta autorizado antes de coletar.",
+            detail="Confirme que o uso da fonte autenticada está autorizado antes de coletar.",
         )
 
     safe_url = validate_browser_start_url(request.url)
@@ -125,15 +125,15 @@ def authenticated_assisted_capture(
 ) -> AuthenticatedAssistedCaptureResponse:
     """Save visible authenticated page text for user review without secrets."""
     if not request.user_review_required:
-        raise HTTPException(status_code=422, detail="Captura assistida exige revisao humana.")
+        raise HTTPException(status_code=422, detail="Captura assistida exige revisão humana.")
     if contains_secret_field(request.metadata):
         raise HTTPException(
             status_code=422,
-            detail="Metadata de captura nao pode conter cookies, tokens, sessao ou segredos.",
+            detail="Metadata de captura não pode conter cookies, tokens, sessão ou segredos.",
         )
     capture_text = (request.selected_text or "").strip() or request.visible_text.strip()
     if not capture_text:
-        raise HTTPException(status_code=422, detail="Envie texto visivel para revisar.")
+        raise HTTPException(status_code=422, detail="Envie texto visível para revisar.")
 
     profile_signals = _safe_profile_capture_signals(capture_text)
     capture = SourceImportService().import_authenticated_assisted_capture(
@@ -150,7 +150,7 @@ def authenticated_assisted_capture(
     )
     return AuthenticatedAssistedCaptureResponse(
         capture=capture,
-        message="Captura assistida salva na Caixa de Entrada para revisao.",
+        message="Captura assistida salva na Caixa de Entrada para revisão.",
     )
 
 
@@ -184,7 +184,7 @@ def source_import_text(request: SourceImportTextRequest) -> tuple[SourceImportRe
         SourceImportResponse(
             batch=batch,
             items=items,
-            message=f"Importacao concluida: {batch.imported} item(ns), {batch.duplicates} duplicado(s).",
+            message=f"Importação concluída: {batch.imported} item(ns), {batch.duplicates} duplicado(s).",
         ),
         warnings,
     )
@@ -206,7 +206,7 @@ def source_import_url(request: SourceImportUrlRequest) -> tuple[SourceImportResp
             message=(
                 "Link importado para a Caixa de Entrada."
                 if not warnings
-                else "A URL foi registrada com aviso para revisao manual."
+                else "A URL foi registrada com aviso para revisão manual."
             ),
         ),
         warnings,
@@ -227,7 +227,7 @@ def source_import_csv(request: SourceImportCsvRequest) -> tuple[SourceImportResp
         SourceImportResponse(
             batch=batch,
             items=items,
-            message=f"Importacao concluida: {batch.imported} itens, {batch.duplicates} duplicados, {batch.errors} erros.",
+            message=f"Importação concluída: {batch.imported} itens, {batch.duplicates} duplicados, {batch.errors} erros.",
         ),
         warnings,
     )
@@ -240,7 +240,7 @@ def source_import_json(request: SourceImportJsonRequest) -> tuple[SourceImportRe
         try:
             loaded = json.loads(request.json_text)
         except json.JSONDecodeError as exc:
-            raise HTTPException(status_code=422, detail="JSON invalido.") from exc
+            raise HTTPException(status_code=422, detail="JSON inválido.") from exc
         if not isinstance(loaded, list) or not all(isinstance(item, dict) for item in loaded):
             raise HTTPException(status_code=422, detail="JSON deve ser uma lista de objetos.")
         entries = loaded
@@ -255,7 +255,7 @@ def source_import_json(request: SourceImportJsonRequest) -> tuple[SourceImportRe
         SourceImportResponse(
             batch=batch,
             items=items,
-            message=f"Importacao concluida: {batch.imported} itens, {batch.duplicates} duplicados, {batch.errors} erros.",
+            message=f"Importação concluída: {batch.imported} itens, {batch.duplicates} duplicados, {batch.errors} erros.",
         ),
         warnings,
     )
@@ -482,8 +482,8 @@ def _source_context_metadata(*, text: str, context: CareerContext) -> SourceImpo
         profile_gaps=gaps,
         suggested_next_steps=[
             "Enviar para Match antes de salvar no Tracker.",
-            "Revisar gaps e requisitos sem evidencia.",
-            "Salvar no Radar ou Tracker somente apos revisao humana.",
+            "Revisar gaps e requisitos sem evidência.",
+            "Salvar no Radar ou Tracker somente após revisão humana.",
         ],
     )
 

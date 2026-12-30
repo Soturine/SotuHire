@@ -19,8 +19,10 @@ from modules.copilot_v2.models import (
     ProposedAction,
     ReviewStatus,
 )
+from modules.copilot_v2.profile_facts import PREFIX, as_node, filter_nodes, profile_nodes
 from modules.copilot_v2.repository import utc_now
 from modules.copilot_v2.search import SearchHit, rank
+from modules.evidence.models import EvidenceReviewStatus
 from modules.profile.service import UniversalCareerProfileService
 from modules.tracker.job_tracker import JobTracker
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -71,7 +73,20 @@ class PortfolioItemCreate(StrictRequest):
     tools: list[str] = Field(default_factory=list, max_length=100)
     evidence_refs: list[str] = Field(default_factory=list, max_length=100)
     source_refs: list[str] = Field(default_factory=list, max_length=100)
-    visibility: str = "private"
+    visibility: str = Field(default="private", pattern="^(private|exportable|public-link)$")
+
+
+class PortfolioItemUpdate(StrictRequest):
+    """What the person edits; source, review state and creation date are kept."""
+
+    title: str = Field(min_length=1, max_length=240)
+    type: PortfolioType
+    description: str = Field(default="", max_length=20_000)
+    role: str = Field(default="", max_length=240)
+    links: list[HttpUrl] = Field(default_factory=list, max_length=20)
+    skills: list[str] = Field(default_factory=list, max_length=100)
+    evidence_refs: list[str] = Field(default_factory=list, max_length=100)
+    visibility: str = Field(default="private", pattern="^(private|exportable|public-link)$")
 
 
 class ProposalCreate(StrictRequest):
@@ -115,14 +130,17 @@ def list_evidence(
     query: str = Query(default="", max_length=200),
     limit: int = Query(default=200, ge=1, le=1_000),
 ) -> ApiEnvelope[list[EvidenceNode]]:
-    return ok(
-        _repository().list_nodes(
-            review_status=review_status,
-            node_type=node_type,
-            query=query,
-            limit=limit,
-        )
+    facts = filter_nodes(
+        profile_nodes(UniversalCareerProfileService().get_profile()),
+        review_status=review_status,
+        node_type=node_type,
+        query=query,
     )
+    stored = _repository().list_nodes(
+        review_status=review_status, node_type=node_type, query=query, limit=limit
+    )
+    rows = sorted([*facts, *stored], key=lambda node: node.updated_at, reverse=True)
+    return ok(rows[:limit])
 
 
 @router.post("/evidence", status_code=201, response_model=ApiEnvelope[EvidenceNode])
@@ -146,9 +164,14 @@ def create_evidence(payload: EvidenceNodeCreate) -> ApiEnvelope[EvidenceNode]:
 @router.patch("/evidence/{node_id}/review", response_model=ApiEnvelope[EvidenceNode])
 def review_evidence(node_id: str, payload: EvidenceReviewRequest) -> ApiEnvelope[EvidenceNode]:
     try:
+        if node_id.startswith(PREFIX):
+            item = UniversalCareerProfileService().review_item(
+                node_id.removeprefix(PREFIX), EvidenceReviewStatus(payload.review_status)
+            )
+            return ok(as_node(item))
         return ok(_repository().review_node(node_id, payload.review_status))
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Evidence not found") from exc
+        raise HTTPException(status_code=404, detail="Evidência não encontrada.") from exc
 
 
 @router.get("/evidence/edges", response_model=ApiEnvelope[list[EvidenceEdge]])
@@ -162,7 +185,7 @@ def list_edges(
 def create_edge(payload: EvidenceEdgeCreate) -> ApiEnvelope[EvidenceEdge]:
     repository = _repository()
     if not repository.get_node(payload.source_id) or not repository.get_node(payload.target_id):
-        raise HTTPException(status_code=404, detail="Evidence endpoint not found")
+        raise HTTPException(status_code=404, detail="Uma das evidências da relação não existe.")
     now = utc_now()
     edge = EvidenceEdge(
         edge_id=payload.edge_id or uuid4().hex,
@@ -202,6 +225,27 @@ def create_portfolio_item(payload: PortfolioItemCreate) -> ApiEnvelope[Portfolio
         updated_at=now,
     )
     return ok(_repository().save_portfolio_item(item))
+
+
+@router.put("/portfolio/{item_id}", response_model=ApiEnvelope[PortfolioItem])
+def update_portfolio_item(item_id: str, payload: PortfolioItemUpdate) -> ApiEnvelope[PortfolioItem]:
+    repository = _repository()
+    current = repository.get_portfolio_item(item_id)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado no portfólio.")
+    changed = {name: getattr(payload, name) for name in PortfolioItemUpdate.model_fields}
+    return ok(
+        repository.save_portfolio_item(
+            current.model_copy(update={**changed, "updated_at": utc_now()})
+        )
+    )
+
+
+@router.delete("/portfolio/{item_id}", response_model=ApiEnvelope[dict[str, bool]])
+def delete_portfolio_item(item_id: str) -> ApiEnvelope[dict[str, bool]]:
+    if not _repository().delete_portfolio_item(item_id):
+        raise HTTPException(status_code=404, detail="Projeto não encontrado no portfólio.")
+    return ok({"deleted": True})
 
 
 @router.get("/approvals", response_model=ApiEnvelope[list[ProposedAction]])
@@ -256,7 +300,7 @@ def transition_plan(plan_id: str, action: str) -> ApiEnvelope[CopilotPlan]:
     try:
         return ok(_copilot().transition_plan(plan_id, action))
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Plan not found") from exc
+        raise HTTPException(status_code=404, detail="Plano não encontrado.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -299,40 +343,24 @@ def universal_search(
     """Search the person's local data, accent- and case-insensitive (see ``search.fold``).
 
     Covers evidence, portfolio, confirmed non-sensitive Profile facts and tracked applications.
-    SQLite ``LIKE`` is accent-sensitive, so records are read and matched here; the volumes are
-    those of one person's local data.
+    SQLite ``LIKE`` is accent-sensitive, so the text is matched here, over every record: a cut on
+    how many were read would hide the oldest ones without saying so.
     """
-    repository = _repository()
     profile = UniversalCareerProfileService().get_profile()
-    candidates: list[tuple[SearchHit, tuple[str, ...]]] = []
-    candidates.extend(
+    candidates: list[tuple[SearchHit, tuple[str, ...]]] = [
         (
             SearchHit(
-                "evidence",
-                node.node_id,
-                node.title,
-                node.node_type,
-                "/evidence",
-                str(node.review_status),
+                record.entity_type,
+                record.entity_id,
+                record.title,
+                record.kind,
+                f"/{record.entity_type}",
+                record.review_status,
             ),
-            (node.summary,),
+            (record.text,),
         )
-        for node in repository.list_nodes(limit=1_000)
-    )
-    candidates.extend(
-        (
-            SearchHit(
-                "portfolio",
-                item.portfolio_item_id,
-                item.title,
-                item.type,
-                "/portfolio",
-                str(item.review_status),
-            ),
-            (item.description,),
-        )
-        for item in repository.list_portfolio_items(limit=500)
-    )
+        for record in _repository().searchable()
+    ]
     candidates.extend(
         (
             SearchHit(
@@ -381,7 +409,7 @@ def _proposal_transition(operation: Any) -> Any:
     try:
         return ok(operation())
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Proposal not found") from exc
+        raise HTTPException(status_code=404, detail="Proposta não encontrada.") from exc
     except (ValueError, PermissionError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
