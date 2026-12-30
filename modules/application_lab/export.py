@@ -29,7 +29,9 @@ from modules.application_lab.canonical_document import (
 )
 from modules.application_lab.json_resume_export import json_resume
 from modules.application_lab.models import ResumeExport
+from modules.parsers.resume_parser import without_marker
 
+_NOT_IN_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 ExportFormat = Literal["json_resume", "pdf", "docx"]
 PageSize = Literal["A4", "Letter"]
 # what choosing a template changes in the file. The database lists two more ("technical",
@@ -124,30 +126,35 @@ def _render_docx(
     normal: Any = result.styles["Normal"]
     normal.font.size = Pt(11 * scale)
     normal.paragraph_format.space_after = Pt(6 * scale**3)
-    name, *contact = document.contact or [""]
+    name, *contact = map(_writable, document.contact or [""])
     if name:
         result.add_heading(name, level=0)
     if contact:
         result.add_paragraph(" | ".join(contact))
     if document.target_role:
-        result.add_paragraph(document.target_role)
+        result.add_paragraph(_writable(document.target_role))
     if document.summary:
-        result.add_paragraph(document.summary)
+        result.add_paragraph(_writable(document.summary))
     for canonical_section in document.body:
-        result.add_heading(canonical_section.title, level=1)
+        result.add_heading(_writable(canonical_section.title), level=1)
         if canonical_section.content:
-            result.add_paragraph(canonical_section.content)
+            result.add_paragraph(_writable(canonical_section.content))
         for entry in canonical_section.entries:
             heading = entry.heading
             if heading:
                 paragraph = result.add_paragraph()
-                paragraph.add_run(heading).bold = True
-            for line in _content_lines(entry):
-                result.add_paragraph(line, style="List Bullet")
-    result.core_properties.title = name or document.title
+                paragraph.add_run(_writable(heading)).bold = True
+            for line, item in _content_lines(entry):
+                result.add_paragraph(_writable(line), style="List Bullet" if item else None)
+    result.core_properties.title = name or _writable(document.title)
     result.core_properties.author = name
     result.save(output)
     return output.getvalue()
+
+
+def _writable(text: str) -> str:
+    """Without the invisible characters that text copied from a PDF may bring and XML refuses."""
+    return _NOT_IN_XML.sub("", text)
 
 
 def _render_pdf(
@@ -187,8 +194,8 @@ def _render_pdf(
     lost: dict[str, None] = {}
 
     def write(text: str, style: str, **options: Any) -> None:
-        if text.strip():
-            drawn = "".join(_drawable(char, lost) for char in text)
+        for line in filter(str.strip, text.splitlines()):  # a Paragraph would join them
+            drawn = "".join(_drawable(char, lost) for char in line)
             flow.append(Paragraph(escape(drawn), styles[style], **options))
 
     write(name, "name")
@@ -200,8 +207,11 @@ def _render_pdf(
         write(section.content, "body")
         for entry in section.entries:
             write(entry.heading, "entry")
-            for line in _content_lines(entry):
-                write(line, "bullet", bulletText="•")
+            for line, item in _content_lines(entry):
+                if item:
+                    write(line, "bullet", bulletText="•")
+                else:
+                    write(line, "body")
     SimpleDocTemplate(
         output,
         pagesize=A4 if page_size == "A4" else LETTER,
@@ -253,10 +263,17 @@ def _drawable(char: str, lost: dict[str, None]) -> str:
     return ""
 
 
-def _content_lines(entry: CanonicalDocumentEntry) -> list[str]:
-    """Each line the person wrote, without the marker they typed: the document adds its own."""
-    lines = (line.strip().lstrip("•*-–").strip() for line in entry.content.splitlines())
-    return [line for line in lines if line]
+def _content_lines(entry: CanonicalDocumentEntry) -> list[tuple[str, bool]]:
+    """Each line the person wrote, and whether it is an item of a list.
+
+    The marker they typed is left out: the document adds its own. When only some lines have one,
+    the others are not items: "Enfermeira — Alfa | 2021 - 2024" opens the list of what was done.
+    """
+    lines = [line.strip() for line in entry.content.splitlines() if line.strip()]
+    marked = [without_marker(line) != line for line in lines]
+    listed = marked if any(marked) else [True] * len(lines)
+    pairs = zip(map(without_marker, lines), listed, strict=True)
+    return [(line, item) for line, item in pairs if line]
 
 
 def _safe_stem(value: str) -> str:
