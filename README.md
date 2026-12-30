@@ -106,7 +106,7 @@ Não precisa saber programar. São dois programas gratuitos e um comando.
 1. Instale o [Python](https://www.python.org/downloads/) (3.11 ou mais novo) e o
    [Node.js](https://nodejs.org/) (22 ou mais novo). No Windows, marque **Add python.exe to PATH**
    ao instalar o Python.
-2. **[Baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/archive/refs/tags/v2.2.2.zip)** e
+2. **[Baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/archive/refs/tags/v2.2.3.zip)** e
    extraia.
 3. Abra a pasta que contém o arquivo `start.py`. No Windows, clique na barra de endereço da pasta,
    digite `cmd` e tecle Enter. No Linux ou no macOS, abra um terminal nela.
@@ -169,7 +169,7 @@ concessões e aprendizados.
 | Extensão | Chrome Manifest V3 |
 | Qualidade | pytest, Playwright, axe, Pyright, CodeQL |
 
-O que foi verificado na versão 2.2.2:
+O que foi verificado na versão 2.2.3:
 
 - **1.634 testes** de Python, repetidos a cada mudança no Windows e no Linux;
 - **271 execuções no navegador**, somando Chromium, Firefox e WebKit, e 11 jornadas com a API e o

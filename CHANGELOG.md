@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
+## [2.2.3] - 2026-12-30
+
+Manutenção sobre a 2.2.2: bibliotecas atualizadas, sem mudança nas telas nem nos dados. Extensão 0.11.0 e
+schema SQLite 8, sem mudança ([notas da release](docs/releases/v2.2.3.md)).
+
+### Alterado
+
+- React 19.3.1, TanStack Query 5.109, Vite 8.4.6 e as ferramentas de teste e revisão de código. O Radix
+  fica na versão atual: a nova perde o clique de quem fecha uma janela e a abre de novo logo em seguida.
+
 ## [2.2.2] - 2026-12-30
 
 Uma correção sobre a 2.2.1. Extensão 0.11.0 e schema SQLite 8, sem mudança
