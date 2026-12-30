@@ -538,16 +538,20 @@ def gemini_response_json_schema(schema: type[BaseModel]) -> dict[str, Any]:
         "writeOnly",
     }
 
-    def normalize(value: object) -> object:
+    def normalize(value: object, *, names: bool = False) -> object:
+        """`names`: the keys are field or model names, and one of them may be called "title"."""
         if isinstance(value, dict):
             normalized: dict[str, object] = {}
             for key, nested in value.items():
+                if names:
+                    normalized[key] = normalize(nested)
+                    continue
                 if key in unsupported:
                     continue
                 if key == "const":
                     normalized["enum"] = [normalize(nested)]
                     continue
-                normalized[key] = normalize(nested)
+                normalized[key] = normalize(nested, names=key in {"properties", "$defs"})
             return normalized
         if isinstance(value, list):
             return [normalize(item) for item in value]
