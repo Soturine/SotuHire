@@ -300,6 +300,12 @@ def _unify(text: str) -> str:
     return re.sub(r"['’]s?\b", "", normalized)
 
 
+def mentions_all(text: str, phrase: str) -> bool:
+    """Tell whether every meaningful word of ``phrase`` is in ``text``, plural and gender aside."""
+    words = meaningful_words(phrase)
+    return bool(words) and all(_mentions(text, word) for word in words)
+
+
 @lru_cache(maxsize=2048)
 def _line_roots(line: str) -> frozenset[str]:
     return frozenset(_root(_SAME.get(word, word)) for word in tokenize(_unify(line)))
@@ -325,4 +331,10 @@ def _root(word: str) -> str:
     return word[:-1] if len(word) > 4 and word[-1] in "aoe" else word
 
 
-__all__ = ["StatementAssessment", "assess_statement", "meaningful_words", "offers_alternatives"]
+__all__ = [
+    "StatementAssessment",
+    "assess_statement",
+    "meaningful_words",
+    "mentions_all",
+    "offers_alternatives",
+]

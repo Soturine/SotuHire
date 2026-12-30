@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, cast
 
+from modules.core.terms import contains_term
 from modules.core.text_utils import normalize_text
 from modules.portfolio.commit_analysis import analyze_commits
 from modules.portfolio.file_sampler import prioritize_paths
@@ -22,6 +23,16 @@ STACK_SIGNALS = {
     "Streamlit": ("streamlit",),
     "Tests": ("pytest", "jest", "tests/"),
 }
+
+
+def _shows(signal: str, corpus: str, files: list[str]) -> bool:
+    """Extensions and folders are read from file names; ``data.json`` is not JavaScript."""
+    names = [name.casefold() for name in files]
+    if signal.endswith("/") or signal.startswith(".github"):
+        return any(name.startswith(signal) or f"/{signal}" in name for name in names)
+    if signal.startswith("."):
+        return any(name.endswith((signal, f"{signal}x")) for name in names)
+    return contains_term(corpus, signal)
 
 
 def analyze_project(payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
@@ -46,7 +57,7 @@ def analyze_project(payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
                 *[
                     label
                     for label, signals in STACK_SIGNALS.items()
-                    if any(normalize_text(signal) in corpus for signal in signals)
+                    if any(_shows(signal, corpus, sampled) for signal in signals)
                 ],
             ]
         )
