@@ -21,11 +21,26 @@ cd SotuHire
 python start.py
 ```
 
+Without Git, download **Source code (zip)** from the
+[latest release](https://github.com/Soturine/SotuHire/releases/latest), extract it, open a terminal in the
+folder that contains `start.py` and run only the last command. On Linux and macOS, use `python3` if `python`
+does not exist.
+
 The last command installs what is missing and opens the browser, already connected. The first time
 takes a few minutes. Keep the terminal open; Ctrl+C closes SotuHire and your data stays.
 
 The app starts in the language of your browser. You can switch between English and Portuguese, and
 between light and dark, at any time.
+
+## Update
+
+First create a backup in **Privacy** and close SotuHire with Ctrl+C.
+
+- **With Git:** `git pull` and `python start.py`. Your data stays where it is.
+- **With the ZIP:** extract the new version into another folder and copy the old `data` folder into it,
+  replacing the one that came with it. Your Profile, resumes, applications and AI keys are there. If you
+  created a `.env` file, copy it too. Run `python start.py` in the new folder, and delete the old one only
+  after checking.
 
 ## Your first ten minutes
 

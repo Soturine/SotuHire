@@ -22,6 +22,24 @@ Leia:
 5. Atualize docs quando necessário.
 6. Abra PR com resumo claro.
 
+## Verificações
+
+```bash
+pip install -e ".[dev]"
+ruff check . && ruff format --check . && pyright && pytest -n auto
+mkdocs build --strict
+```
+
+```bash
+cd apps/web
+npm run lint && npm run typecheck && npm run test:unit && npm run build && npm run test:e2e
+```
+
+Com tudo rodando de verdade: `python scripts/run_real_api_e2e.py` percorre as páginas contra a API e o SQLite,
+`python scripts/verify_extension_modes.py --out report.json` abre a extensão empacotada num Chromium e
+`python scripts/dast_local_api.py --bootstrap <x>` ataca a API local. Os testes de IA usam respostas gravadas;
+chamadas reais dependem da sua chave.
+
 ## Padrão de branch
 
 ```text

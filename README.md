@@ -1,82 +1,122 @@
-# SotuHire — Copiloto de Carreira Local-First com IA, Evidências e Aprovação Humana
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+  <img src="docs/assets/logo.svg" alt="SotuHire" width="260">
+</picture>
 
-[![CI](https://github.com/Soturine/SotuHire/actions/workflows/ci.yml/badge.svg)](https://github.com/Soturine/SotuHire/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Soturine/SotuHire?label=release)](https://github.com/Soturine/SotuHire/releases/latest)
-[![License](https://img.shields.io/badge/license-Apache--2.0-00645f)](LICENSE)
+# Candidate-se com o que você pode provar
 
-O SotuHire roda no seu computador, compara cada vaga com fatos que você confirmou sobre a sua
-carreira e mostra o que tem prova, o que falta confirmar e o que você ainda não tem. Ele prepara; a
-decisão e o envio são seus.
+O SotuHire compara uma vaga com a sua experiência e mostra três coisas: o que você já prova, o que
+falta confirmar e o que você ainda não tem. Depois ajuda a preparar o currículo. É grátis, roda no
+seu computador e não cria conta.
 
-**[Site e guias](https://soturine.github.io/SotuHire/)** ·
-**[English](https://soturine.github.io/SotuHire/en/)** ·
-**[Instalar](#instalação)** ·
-**[Extensão do navegador](browser-extension/README.md)** ·
-**[Versões](https://github.com/Soturine/SotuHire/releases)**
+**[Instalar](#instalar)** · **[Site e guias](https://soturine.github.io/SotuHire/)** ·
+**[Para recrutadores](#para-recrutadores)** · **[English](https://soturine.github.io/SotuHire/en/)**
 
-![Passeio pelo SotuHire: Cockpit, Perfil, Estúdio de Currículo, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
+![Passeio pelo SotuHire: início, Perfil, Estúdio de Currículo, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
 
 <sub>Gravado do aplicativo real, com uma pessoa fictícia. [Em vídeo](docs/assets/demo/sotuhire-demo.webm).</sub>
 
-## Por que existe
+**Está recrutando?** Projeto completo em React, TypeScript, Python e FastAPI:
+[resumo de um minuto](#para-recrutadores) e
+[estudo de caso](docs/09-portfolio/portfolio-case-study.md).
 
-Quem procura trabalho repete o próprio histórico em dezenas de formulários e recebe notas que não
-explicam nada. No SotuHire você informa um fato uma vez, com a origem. Ele passa a valer no
-currículo, na comparação de vagas e no plano, e nenhuma sugestão de IA vira fato sem a sua
-confirmação.
+[![CI](https://github.com/Soturine/SotuHire/actions/workflows/ci.yml/badge.svg)](https://github.com/Soturine/SotuHire/actions/workflows/ci.yml)
+[![Versão](https://img.shields.io/github/v/release/Soturine/SotuHire?label=vers%C3%A3o)](https://github.com/Soturine/SotuHire/releases/latest)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-00645f)](LICENSE)
 
-Serve para qualquer área: tecnologia, saúde, direito, educação, pesquisa, indústria, serviços,
-concursos, primeiro emprego ou transição. GitHub é uma fonte possível, não uma exigência.
+## Como funciona
 
-## A jornada em cinco minutos
+1. **Traga o que você já tem.** Currículo, Lattes, projetos ou texto colado.
+2. **Confirme o que é verdade.** Só o que você confirma entra na conta.
+3. **Cole uma vaga.** O SotuHire lista o que ela pede e o que você prova.
+4. **Prepare o currículo.** Aceite ou recuse cada mudança e baixe em PDF ou DOCX.
+5. **Acompanhe a candidatura** até a resposta. Quem envia é sempre você.
 
-1. **Traga o que você já tem.** Currículo, Lattes, projetos ou texto colado entram como sugestão.
-2. **Confirme o que é verdade.** Só fatos confirmados contam.
-3. **Cole uma vaga**, ou salve pela extensão. O SotuHire lista o que ela pede e o que você prova.
-4. **Prepare a candidatura.** Veja cada mudança do currículo antes de aceitar e exporte em PDF ou
-   DOCX.
-5. **Acompanhe no Tracker** até a resposta. O envio é sempre seu.
+Serve para qualquer área: saúde, direito, educação, indústria, serviços, tecnologia, concursos,
+primeiro emprego ou transição.
 
-## Capacidades principais
+## Veja por dentro
 
-| | O que faz | Limite |
-| --- | --- | --- |
-| Perfil | Guarda fatos com origem e confirmação; importa texto, Lattes e JSON Resume | O que foi lido espera a sua confirmação |
-| Comparação de vagas | Match, cobertura ATS e legibilidade do arquivo, separados | A nota não prevê a decisão da empresa |
-| Comparar vagas | Duas ou mais vagas lado a lado | |
-| Estúdio de Currículo | Currículo Mestre, versões por vaga, PDF, DOCX e JSON Resume | Trocar o Mestre pede confirmação |
-| Preparar candidatura | Vaga, análise, sugestões, versão, kit e Tracker num só caminho | Texto sem prova não é aceito |
-| Radar e Fontes | Vagas e editais de fontes públicas que você ativa | Sem coleta em massa |
-| Candidaturas | Quadro por etapa, lista, tarefas e entrevistas | |
-| Portfólio | Projetos de qualquer área como evidência | |
-| Copilot | Explica o momento e propõe próximos passos | Cada proposta passa pela sua aprovação |
-| Extensão | Salva a vaga aberta, mesmo com o SotuHire fechado | Só lê a página depois do seu clique |
+**Preparar candidatura.** Uma frase sem prova no seu Perfil não pode ser aceita.
 
-## Screenshots
+![Preparar candidatura: uma mudança com prova pode ser aceita; outra, sem prova, fica bloqueada](docs/assets/screenshots/app/application-lab.png)
 
-| Cockpit de carreira | Preparar candidatura |
-| --- | --- |
-| ![Cockpit: nove fatos com prova, três a confirmar e os próximos passos](docs/assets/screenshots/app/cockpit.png) | ![Preparar candidatura: cinco etapas e as mudanças para aceitar ou recusar](docs/assets/screenshots/app/application-lab.png) |
+**Cockpit de carreira.** O que você já prova e o que fazer agora.
 
-| Estúdio de Currículo | Candidaturas |
-| --- | --- |
-| ![Estúdio: editor e prévia da página lado a lado](docs/assets/screenshots/app/resume-studio.png) | ![Quadro de candidaturas por etapa](docs/assets/screenshots/app/tracker.png) |
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/screenshots/app/mobile-cockpit.png">
+  <img src="docs/assets/screenshots/app/cockpit.png" alt="Cockpit: nove fatos com prova, três a confirmar e os próximos passos">
+</picture>
+</p>
 
-| Aprovações | Tema escuro |
-| --- | --- |
-| ![Uma proposta com o que muda, hoje e depois](docs/assets/screenshots/app/approvals.png) | ![Cockpit no tema escuro](docs/assets/screenshots/app/cockpit-dark.png) |
+**Estúdio de Currículo.** Você edita de um lado e vê a página do outro.
 
-| Extensão com a vaga lida | Análise de um repositório público |
-| --- | --- |
-| ![Popup da extensão](docs/assets/screenshots/extension/popup-main.png) | ![SotuHire Insight num repositório público](docs/assets/screenshots/extension/github-analysis-modal.png) |
+![Estúdio: editor e prévia da página lado a lado](docs/assets/screenshots/app/resume-studio.png)
 
-As telas existem em português e inglês, em tema claro e escuro, e funcionam no celular.
+<details>
+<summary><b>Ver mais telas</b>: candidaturas, aprovações, tema escuro e extensão</summary>
 
-## Instalação
+**Candidaturas**, em quadro ou em lista
 
-Você precisa de [Python 3.11 ou mais novo](https://www.python.org/downloads/),
-[Node.js 22 ou mais novo](https://nodejs.org/) e [Git](https://git-scm.com/downloads). Depois, em
-Windows, Linux ou macOS:
+![Quadro de candidaturas por etapa](docs/assets/screenshots/app/tracker.png)
+
+**Aprovações**: o que muda, antes e depois
+
+![Uma proposta com o que muda, hoje e depois](docs/assets/screenshots/app/approvals.png)
+
+**Tema escuro**
+
+![Cockpit no tema escuro](docs/assets/screenshots/app/cockpit-dark.png)
+
+**Extensão do navegador**, com a vaga lida
+
+<img src="docs/assets/screenshots/extension/popup-main.png" alt="Popup da extensão com cargo, empresa e local lidos do site" width="430">
+
+**Análise de um repositório público do GitHub**
+
+![SotuHire Insight num repositório público](docs/assets/screenshots/extension/github-analysis-modal.png)
+
+</details>
+
+## O que mais ele faz
+
+- **Compara vagas** lado a lado, sem inventar um ranking.
+- **Procura oportunidades** em fontes públicas que você escolhe, inclusive editais.
+- **Salva vagas pelo navegador** com a [extensão](browser-extension/README.md).
+- **Sugere próximos passos**, que só valem depois da sua aprovação.
+- **Usa IA se você quiser.** Tudo funciona sem ela.
+
+Está em português e inglês, com tema claro e escuro, e a tela se ajusta ao celular.
+
+## Instalar
+
+Não precisa saber programar. São dois programas gratuitos e um comando.
+
+1. Instale o [Python](https://www.python.org/downloads/) (3.11 ou mais novo) e o
+   [Node.js](https://nodejs.org/) (22 ou mais novo). No Windows, marque **Add python.exe to PATH**
+   ao instalar o Python.
+2. **[Baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/archive/refs/tags/v2.2.1.zip)** e
+   extraia.
+3. Abra a pasta que contém o arquivo `start.py`. No Windows, clique na barra de endereço da pasta,
+   digite `cmd` e tecle Enter. No Linux ou no macOS, abra um terminal nela.
+4. Digite o comando abaixo e tecle Enter:
+
+```bash
+python start.py
+```
+
+No Linux e no macOS, se `python` não existir, use `python3 start.py`.
+
+Na primeira vez ele baixa o que falta, leva alguns minutos e abre o navegador já conectado. Deixe a
+janela aberta enquanto usa; Ctrl+C fecha.
+
+**Para atualizar pelo ZIP**, feche o SotuHire e copie a pasta `data` da versão antiga para dentro da
+nova: seus dados ficam nela. [Passo a passo](docs/05-user-guide/getting-started.md#atualizar) ·
+[Algo não funcionou?](docs/05-user-guide/troubleshooting.md)
+
+<details>
+<summary>Prefere usar Git?</summary>
 
 ```bash
 git clone https://github.com/Soturine/SotuHire.git
@@ -84,124 +124,78 @@ cd SotuHire
 python start.py
 ```
 
-O último comando instala o que falta e abre o navegador já conectado. Na primeira vez leva alguns
-minutos. Ctrl+C fecha o SotuHire; os dados ficam na pasta `data/`.
+Para atualizar, `git pull` e `python start.py`. Os dados continuam no lugar.
 
-Algo não funcionou? [Resolver problemas](docs/05-user-guide/troubleshooting.md). Para salvar vagas
-pelo navegador, instale a [extensão](browser-extension/README.md).
+</details>
 
-## IA e providers
+## Seus dados e seus limites
 
-Tudo funciona sem IA. Se quiser ajuda para redigir ou explicar, escolha em **Configurações**
-Anthropic, Gemini, OpenAI ou um modelo no próprio computador (Ollama, LM Studio ou compatível).
-
-Antes de enviar algo, o SotuHire mostra a finalidade, quantos itens vão e quais dados sensíveis
-ficaram de fora. Se o provedor falhar, a resposta vem das regras locais, e a tela diz isso.
-[Como o contexto é limitado](docs/04-ai/copilot-context-and-privacy.md).
-
-## Privacidade e segurança
-
-Perfil, currículos e candidaturas ficam num banco local. Não há conta, nuvem nem telemetria. A API
-só escuta neste computador, exige uma sessão pareada e recusa pedidos de outros sites. Texto de
-vagas, PDFs e páginas é tratado como não confiável: não comanda a IA nem aprova nada.
+Perfil, currículos e candidaturas ficam no seu computador, sem nuvem e sem telemetria. Se você ligar
+uma IA externa, ela recebe só o trecho necessário, e a tela mostra antes para que é
+e quantos itens vão.
 
 O SotuHire **não**:
 
-- se candidata, se inscreve, paga ou envia mensagens por você;
-- faz login, resolve CAPTCHA ou guarda senhas e cookies de outros sites;
-- muda o Perfil ou o Currículo Mestre sem você ver;
-- inventa experiência, formação ou resultado.
+- se candidata, paga ou envia mensagens por você;
+- faz login ou guarda senhas de outros sites;
+- inventa experiência, formação ou resultado;
+- prevê a decisão de uma empresa.
 
-[Modelo de ameaças](docs/06-engineering/v2-security-threat-model.md).
+O que ainda falta: a extensão foi testada só no Chromium e não está na Chrome Web Store; PDF
+digitalizado (imagem) não é lido; o uso com leitor de tela ainda não foi avaliado.
 
-## Migração e recuperação
+## Para recrutadores
 
-Faça cópias em **Privacidade**. Chaves de IA não entram nelas, e restaurar guarda antes o estado
-atual. Bases de versões antigas são convertidas com cópia, ensaio e verificação:
+Projeto completo, do problema ao produto publicado: aplicativo web, API, extensão de navegador,
+documentação em dois idiomas e versões com notas.
 
-```bash
-python scripts/migrate_local_data.py --dry-run
-python scripts/migrate_local_data.py --apply
-python scripts/migrate_local_data.py --verify
-```
+**[Leia o estudo de caso](docs/09-portfolio/portfolio-case-study.md)**: problema, decisões,
+concessões e aprendizados.
 
-[Guia de migração](docs/06-engineering/v2-migration-and-recovery.md).
-
-## Como tudo se conecta
-
-```mermaid
-flowchart LR
-  D[Currículo, Lattes, projetos, vagas] --> C[Sugestões com origem]
-  C --> H{Você confirma}
-  H --> F[Fatos do Perfil]
-  F --> M[Match e ATS]
-  F --> R[Currículo Mestre e versões]
-  F --> P[Próximos passos]
-  P --> Q[Propostas do Copilot]
-  Q --> A{Você aprova}
-  A --> S[(SQLite, registro e desfazer)]
-```
-
-```mermaid
-flowchart TB
-  W[Páginas em React] --> F[API FastAPI em 127.0.0.1]
-  E[Extensão 0.11.0] --> L[Local Companion em 127.0.0.1]
-  L --> X
-  F --> X[Serviços e regras de domínio]
-  X --> DB[(SQLite, schema 8)]
-  X --> R[Escolha de IA]
-  R --> LP[Regras locais]
-  R --> GP[Anthropic, Gemini, OpenAI]
-  R --> OP[Ollama, LM Studio]
-```
-
-| Camada | Tecnologias |
+| | Tecnologias |
 | --- | --- |
-| Páginas | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Router e Query |
-| Núcleo | Python 3.11+, FastAPI, Pydantic, SQLite |
-| Extensão | Chrome MV3 |
-| Qualidade | Ruff, Pyright, pytest, Vitest, Playwright, axe, CodeQL, SBOM CycloneDX |
+| Páginas | React 19, TypeScript, Vite, Tailwind CSS 4 |
+| Núcleo | Python, FastAPI, Pydantic, SQLite |
+| Extensão | Chrome Manifest V3 |
+| Qualidade | pytest, Playwright, axe, Pyright, CodeQL |
 
-Três decisões que valem a leitura:
+O que foi verificado na versão 2.2.1:
+
+- **1.632 testes** de Python, repetidos a cada mudança no Windows e no Linux;
+- **262 execuções no navegador**, somando Chromium, Firefox e WebKit, e 11 jornadas com a API e o
+  banco reais;
+- **67 verificações** da extensão empacotada, num Chromium de verdade;
+- IA testada com respostas gravadas, **sem chamadas reais** a provedores.
+
+Três decisões que mostram o raciocínio:
 
 - **[Um fato tem origem e revisão](docs/02-architecture/evidence-graph.md).** Uma vaga salva nunca
   serve de prova para ela mesma.
-- **[Nada importante acontece sem aprovação](docs/02-architecture/human-approved-copilot.md).**
-  Prévia, impacto, execução, registro e desfazer; uma aprovação vale só para o que foi mostrado.
+- **[Nada importante acontece sem aprovação](docs/02-architecture/human-approved-copilot.md).** Há
+  prévia, registro e desfazer.
 - **[Sem candidatura automática](docs/02-architecture/adrs/005-no-auto-apply.md).** É uma escolha de
   produto.
 
-## Desenvolvimento, testes e documentação
-
-```bash
-pip install -e ".[dev]"
-ruff check . && ruff format --check . && pyright && pytest
-mkdocs build --strict
-cd apps/web && npm run lint && npm run typecheck && npm run test:unit && npm run build && npm run test:e2e
+```mermaid
+flowchart TB
+  W[Páginas em React] --> A[API em FastAPI e ponte da extensão, só neste computador]
+  E[Extensão do navegador] --> A
+  A --> X[Regras do produto e IA opcional]
+  X --> DB[(SQLite)]
 ```
 
-Com tudo rodando de verdade: `python scripts/verify_extension_modes.py --out report.json` abre a
-extensão empacotada num Chromium e `python scripts/dast_local_api.py --bootstrap <x>` ataca a API
-local. Os testes de IA usam respostas gravadas; chamadas reais dependem da sua chave.
+Mais fundo: [modelo de ameaças](docs/06-engineering/v2-security-threat-model.md) ·
+[auditoria, com defeitos e medições](docs/00-audit/2026-12-evolution-ledger.md) ·
+[índice da documentação](docs/documentation-index.md)
 
-- [Índice da documentação](docs/documentation-index.md)
-- [Última auditoria, com defeitos e medições](docs/00-audit/2026-12-evolution-ledger.md)
-- [Case study](docs/09-portfolio/portfolio-case-study.md)
-- [Mudanças por versão](CHANGELOG.md) · [v2.2.1](docs/releases/v2.2.1.md) · [v2.2](docs/releases/v2.2.md) · [v2.1](docs/releases/v2.1.md) · [v2.0](docs/releases/v2.0.md)
+## Contribuir
 
-### Limitações conhecidas
-
-- A documentação técnica está em português.
-- A extensão foi testada só no Chromium e não está na Chrome Web Store.
-- Acessibilidade é conferida por ferramenta e por teclado; um leitor de tela real não foi usado.
-- PDF digitalizado não é lido: não há reconhecimento de imagem.
-
-## Próximos passos
-
-Estão no [roadmap](docs/01-product/roadmap.md) e nas
-[issues](https://github.com/Soturine/SotuHire/issues).
+[Como rodar os testes e abrir um PR](docs/07-development/contributing.md) ·
+[Roadmap](docs/01-product/roadmap.md) · [Issues](https://github.com/Soturine/SotuHire/issues) ·
+[Mudanças por versão](CHANGELOG.md) ·
+[Dados de versões antigas](docs/06-engineering/v2-migration-and-recovery.md)
 
 ## Licença
 
-[Apache License 2.0](LICENSE). Para contribuir, veja [CONTRIBUTING.md](CONTRIBUTING.md). As fontes
-Atkinson Hyperlegible Next e Source Serif 4 são distribuídas sob a SIL Open Font License.
+[Apache License 2.0](LICENSE). As fontes Atkinson Hyperlegible Next e Source Serif 4 são distribuídas
+sob a SIL Open Font License.

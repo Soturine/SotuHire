@@ -40,6 +40,12 @@ health/read-only
   → iniciar aplicação
 ```
 
+```bash
+python scripts/migrate_local_data.py --dry-run
+python scripts/migrate_local_data.py --apply
+python scripts/migrate_local_data.py --verify
+```
+
 Dry-run e health devem ser read-only. Apply é explícito. Verify confere history, metadata, tabelas,
 foreign keys e integrity.
 
