@@ -220,6 +220,7 @@ def _context_from_universal_profile(
             *[f"Senioridade alvo: {seniority}" for seniority in profile.target_seniority],
             f"Contexto montado para: {purpose}.",
         ],
+        sensitive_texts=[item.title for item in items if item.sensitive],
     )
 
 

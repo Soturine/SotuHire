@@ -58,6 +58,7 @@ def format_context_for_prompt(
         ("Contratos", context.contract_types),
         ("Restricoes", context.constraints),
     ]:
+        values = values if include_sensitive else context.shareable(values)
         if values:
             lines.append(f"{label}: {', '.join(values[:8])}")
     evidence_lines = []
@@ -127,12 +128,13 @@ def context_to_memory_evidence(
 def context_brief(context: CareerContext, *, max_evidence: int = 3) -> str:
     """Return a short human-readable summary for API metadata and UI hints."""
     parts = []
-    if context.goals:
-        parts.append("objetivos: " + ", ".join(context.goals[:3]))
-    if context.domains:
-        parts.append("areas: " + ", ".join(context.domains[:3]))
-    if context.locations:
-        parts.append("locais: " + ", ".join(context.locations[:3]))
+    for label, values in (
+        ("objetivos", context.goals),
+        ("areas", context.domains),
+        ("locais", context.locations),
+    ):
+        if shown := context.shareable(values)[:3]:
+            parts.append(f"{label}: " + ", ".join(shown))
     scoped = (
         context.evidence_scope.select(context.evidence)
         if context.evidence_scope is not None

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 from modules.core.text_utils import normalize_text, unique_texts
@@ -16,6 +15,7 @@ from .models import (
     CareerContextPurpose,
     EvidenceReviewStatus,
     EvidenceScope,
+    is_sensitive_text,
 )
 
 
@@ -107,6 +107,7 @@ class CareerContextEngine:
             evidence_scope=resolved_scope,
             warnings=unique_texts(warnings),
             privacy_notes=unique_texts(privacy_notes),
+            private_texts=_private_texts(profile_context),
         )
 
     def _profile_context(
@@ -192,12 +193,22 @@ def _profile_evidence(context: ProfileContext) -> list[CareerContextEvidence]:
                 source="profile",
                 confidence="medium",
                 confirmed_by_user=False,
-                sensitive=_is_sensitive(constraint),
+                sensitive=is_sensitive_text(constraint),
                 score=0.68,
             )
             for constraint in context.constraints
         )
     return evidence
+
+
+def _private_texts(context: ProfileContext) -> list[str]:
+    items = [
+        item.title
+        for item in context.constraint_items
+        if item.sensitive
+        or is_sensitive_text(item.title, item.description or "", item.evidence or "")
+    ]
+    return unique_texts([*context.sensitive_texts, *items])
 
 
 def _evidence_from_profile_item(item: ProfileContextItem, bucket: str) -> CareerContextEvidence:
@@ -212,7 +223,7 @@ def _evidence_from_profile_item(item: ProfileContextItem, bucket: str) -> Career
         confidence=item.confidence,
         confirmed_by_user=item.confirmed_by_user,
         sensitive=item.sensitive
-        or _is_sensitive(item.title, item.description or "", item.evidence or "", source),
+        or is_sensitive_text(item.title, item.description or "", item.evidence or "", source),
         score=_profile_score(item),
         metadata={
             "bucket": bucket,
@@ -232,7 +243,7 @@ def _evidence_from_memory(item: CareerEvidence) -> CareerContextEvidence:
         source_ref=item.source_ref,
         confidence=confidence,
         confirmed_by_user=False,
-        sensitive=_is_sensitive(item.title, item.excerpt, item.source),
+        sensitive=is_sensitive_text(item.title, item.excerpt, item.source),
         score=item.relevance_score,
         metadata={
             "memory_id": item.memory_id,
@@ -437,14 +448,3 @@ def _profile_score(item: ProfileContextItem) -> float:
     if item.evidence:
         base += 0.04
     return round(min(1.0, base), 2)
-
-
-# Whole words: "rg" inside "energia", "cargo" and "organização" hid ordinary experience.
-_SENSITIVE = re.compile(
-    r"\b(?:cpf|rg|cnpj|telefones?|phones?|enderecos?|address(?:es)?|salarios?|salary|salaries"
-    r"|doencas?|diagnosticos?|deficiencias?|pcd|tokens?|cookies?|sessions?)\b"
-)
-
-
-def _is_sensitive(*parts: str) -> bool:
-    return bool(_SENSITIVE.search(normalize_text(" ".join(parts))))

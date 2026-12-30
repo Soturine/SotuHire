@@ -702,7 +702,7 @@ function RadarPage() {
                             className="mt-0.5"
                           />
                           {tx(
-                            "Usar contexto local do perfil quando existir. O contexto continua local e serve só para sugerir campos editáveis.",
+                            "Usar o contexto do Perfil para sugerir os campos. Ele só vai para a IA se “Contexto da memória local” estiver ligado em Configurações.",
                           )}
                         </label>
                         {useProfileContext && (

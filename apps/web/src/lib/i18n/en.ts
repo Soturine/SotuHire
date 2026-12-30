@@ -1102,8 +1102,8 @@ export const en: Readonly<Record<string, string>> = {
   "Transforme um pedido em texto livre em um rascunho editável. Nada é salvo automaticamente.":
     "Turn a free-text request into an editable draft. Nothing is saved automatically.",
   "O que você está procurando?": "What are you looking for?",
-  "Usar contexto local do perfil quando existir. O contexto continua local e serve só para sugerir campos editáveis.":
-    "Use the local profile context when there is one. It stays local and only helps suggest editable fields.",
+  "Usar o contexto do Perfil para sugerir os campos. Ele só vai para a IA se “Contexto da memória local” estiver ligado em Configurações.":
+    "Use the Profile context to suggest the fields. It only goes to the AI if “Local memory context” is on in Settings.",
   "Contexto do perfil aplicado": "Profile context applied",
   "Gerar sugestão": "Generate suggestion",
   IA: "AI",

@@ -518,8 +518,8 @@ def analyze_github_repo(
     if not analysis_input.candidate_profile:
         safe_context = {
             "summary": context_brief(career_context),
-            "goals": career_context.goals[:8],
-            "domains": career_context.domains[:8],
+            "goals": career_context.shareable(career_context.goals)[:8],
+            "domains": career_context.shareable(career_context.domains)[:8],
             "evidence": [
                 item.model_dump(mode="json")
                 for item in (

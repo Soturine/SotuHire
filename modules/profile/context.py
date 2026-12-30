@@ -82,4 +82,6 @@ class ProfileContext(BaseModel):
     constraints: list[str] = Field(default_factory=list)
     constraint_items: list[ProfileContextItem] = Field(default_factory=list)
     application_history_signals: list[str] = Field(default_factory=list)
+    # Titles of items marked as sensitive: the plain lists above do not carry the mark.
+    sensitive_texts: list[str] = Field(default_factory=list, exclude=True)
     reconciliation: ProfileReconciliationReport = Field(default_factory=ProfileReconciliationReport)

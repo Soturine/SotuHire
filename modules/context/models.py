@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal
@@ -11,7 +12,19 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from modules.core.text_utils import normalize_text
 from modules.evidence import EvidenceReviewStatus, EvidenceSourceLocation
+
+# Whole words: "rg" inside "energia", "cargo" and "organização" hid ordinary experience.
+_SENSITIVE = re.compile(
+    r"\b(?:cpf|rg|cnpj|telefones?|phones?|enderecos?|address(?:es)?|salarios?|salary|salaries"
+    r"|doencas?|diagnosticos?|deficiencias?|pcd|tokens?|cookies?|sessions?)\b"
+)
+
+
+def is_sensitive_text(*parts: str) -> bool:
+    """Whether a text names personal data that needs its own permission to leave the machine."""
+    return bool(_SENSITIVE.search(normalize_text(" ".join(parts))))
 
 
 class CareerContextPurpose(StrEnum):
@@ -185,6 +198,16 @@ class CareerContext(BaseModel):
     evidence_scope: EvidenceScope | None = None
     warnings: list[str] = Field(default_factory=list)
     privacy_notes: list[str] = Field(default_factory=list)
+    private_texts: list[str] = Field(default_factory=list, exclude=True)
+
+    def shareable(self, values: list[str]) -> list[str]:
+        """The values of one of the plain lists without what the person marked as sensitive."""
+        private = {normalize_text(text) for text in self.private_texts}
+        return [
+            value
+            for value in values
+            if normalize_text(value) not in private and not is_sensitive_text(value)
+        ]
 
     @model_validator(mode="after")
     def create_default_scope(self) -> CareerContext:
