@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -80,6 +81,33 @@ class ApplicationRepository:
                 "SELECT * FROM applications WHERE id = ?", (application_id,)
             ).fetchone()
         return _from_row(row) if row is not None else None
+
+    def update(
+        self,
+        application_id: str,
+        change: Callable[[ApplicationRecord], ApplicationRecord],
+    ) -> ApplicationRecord | None:
+        """Apply ``change`` to the current row inside one write transaction.
+
+        The row is read after the write lock is taken, so a concurrent edit is always visible to
+        ``change`` and never overwritten by a stale copy. Returns ``None`` when the id is unknown.
+        """
+        ensure_database(self.database_path)
+        with connect_database(self.database_path) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT * FROM applications WHERE id = ?", (application_id,)
+            ).fetchone()
+            return None if row is None else _save_record(connection, change(_from_row(row)))
+
+    def list_all(self) -> list[ApplicationRecord]:
+        """Return every record, newest first (metrics and exports must not be truncated)."""
+        ensure_database(self.database_path)
+        with connect_database(self.database_path) as connection:
+            rows = connection.execute(
+                "SELECT * FROM applications ORDER BY updated_at DESC"
+            ).fetchall()
+        return [_from_row(row) for row in rows]
 
     def list(self, *, limit: int = 500, offset: int = 0) -> list[ApplicationRecord]:
         ensure_database(self.database_path)

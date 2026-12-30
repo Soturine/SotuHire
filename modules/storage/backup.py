@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from modules.security.credentials import contains_provider_secret
 from modules.storage.database import default_data_dir
+from modules.storage.json_recovery import is_degraded_marker, replace_json_store
 from modules.storage.migrations import MigrationRunner, forget_verified_databases
 from modules.storage.migrations.versions import LATEST_SCHEMA_VERSION
 from modules.storage.safe_paths import UnsafeStorePath, ensure_within, resolve_within, safe_relative
@@ -125,7 +126,7 @@ def create_backup(
             except UnsafeStorePath:
                 manifest.excluded_files.append(relative.as_posix())
                 continue
-            if not _allowed(relative, path):
+            if not _allowed(relative, path) or is_degraded_marker(relative.name):
                 manifest.excluded_files.append(relative.as_posix())
                 continue
             if _contains_secret_material(path):
@@ -240,12 +241,18 @@ def restore_backup(
                 destination_path.parent.mkdir(parents=True, exist_ok=True)
                 destination_path.write_bytes(bundle.read(item.path))
             for item in manifest.files:
+                # Archives made before 2.2 may carry the marker of a store that was blocked.
+                if is_degraded_marker(safe_paths[item.path].name):
+                    continue
                 source_path = resolve_within(staging, safe_paths[item.path])
                 destination_path = resolve_within(target, safe_paths[item.path])
                 destination_path.parent.mkdir(parents=True, exist_ok=True)
                 temporary_path = destination_path.with_suffix(f"{destination_path.suffix}.restore")
                 shutil.copy2(source_path, temporary_path)
-                temporary_path.replace(destination_path)
+                if destination_path.suffix.casefold() in {".json", ".jsonl"}:
+                    replace_json_store(temporary_path, destination_path)
+                else:
+                    temporary_path.replace(destination_path)
                 result.files_restored += 1
         # The restored database is new content: never trust an earlier verification of that path.
         forget_verified_databases()

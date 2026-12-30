@@ -6,7 +6,9 @@ import hashlib
 import os
 import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,11 +39,17 @@ from modules.scraping.connectors.rss_feed import RssFeedConnector
 from modules.scraping.schemas import CollectionResult, ScrapedOpportunity, ScrapingSource
 from modules.sources.imports import SourceImportService, SourceOrigin
 from modules.storage.ai_runs import sanitize_error_message
-from modules.storage.json_recovery import atomic_write_json, load_json
+from modules.storage.json_recovery import (
+    atomic_write_json,
+    json_store_lock,
+    load_json,
+    serialized_write,
+)
 from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 MAX_SOURCES_PER_RUN = 10
+MAX_PARALLEL_HOSTS = 4
 MAX_RESULTS_PER_SOURCE = 50
 MAX_DESCRIPTION_CHARS = 20_000
 DEFAULT_MAX_RUNS = 200
@@ -150,6 +158,7 @@ class JobRadarService:
         """List wishlists newest first."""
         return sorted(self.store.load().wishlists, key=lambda item: item.updated_at, reverse=True)
 
+    @serialized_write
     def create_wishlist(self, wishlist: JobWishlist) -> JobWishlist:
         """Create a wishlist."""
         state = self.store.load()
@@ -159,6 +168,7 @@ class JobRadarService:
         self.store.save(state)
         return state.wishlists[-1]
 
+    @serialized_write
     def update_wishlist(self, wishlist_id: str, updates: dict[str, object]) -> JobWishlist:
         """Patch one wishlist."""
         state = self.store.load()
@@ -179,6 +189,7 @@ class JobRadarService:
         """List configured radar sources newest first."""
         return sorted(self.store.load().sources, key=lambda item: item.updated_at, reverse=True)
 
+    @serialized_write
     def create_source(self, source: RadarSource) -> RadarSource:
         """Create one radar source."""
         state = self.store.load()
@@ -190,6 +201,7 @@ class JobRadarService:
         self.store.save(state)
         return created
 
+    @serialized_write
     def update_source(self, source_id: str, updates: dict[str, object]) -> RadarSource:
         """Patch one radar source."""
         state = self.store.load()
@@ -250,37 +262,18 @@ class JobRadarService:
 
         inbox_items, _ = self.source_imports.list_imports()
         tracker_items = self.tracker.list_analyses()
-        seen_keys = {item.dedupe_key for item in state.results if item.dedupe_key}
-        new_results: list[RadarResult] = []
-        new_alerts: list[RadarAlert] = []
-
-        for source in sources:
-            result = self._collect_source(source)
-            source_index = next(
-                (i for i, item in enumerate(state.sources) if item.id == source.id), -1
+        known_keys = {item.dedupe_key for item in state.results if item.dedupe_key}
+        candidates: list[RadarResult] = []
+        collected = self._collect_sources(sources)
+        for source, result in zip(sources, collected, strict=True):
+            run.total_errors += len(result.failures)
+            errors.extend(
+                sanitize_error_message(f"{source.name}: {failure}") for failure in result.failures
             )
-            if source_index >= 0:
-                updated_source = source.model_copy(
-                    update={
-                        "last_checked_at": utc_now(),
-                        "last_error": sanitize_error_message("; ".join(result.failures[:2])),
-                        "status": "error" if result.failures else source.status,
-                        "updated_at": utc_now(),
-                    }
-                )
-                state.sources[source_index] = updated_source
-            if result.failures:
-                run.total_errors += len(result.failures)
-                errors.extend(
-                    [
-                        sanitize_error_message(f"{source.name}: {failure}")
-                        for failure in result.failures
-                    ]
-                )
             for opportunity in result.opportunities[
                 : min(source.max_results, MAX_RESULTS_PER_SOURCE)
             ]:
-                radar_result = self._result_from_opportunity(
+                candidate = self._result_from_opportunity(
                     opportunity,
                     source=source,
                     run_id=run.id,
@@ -289,72 +282,92 @@ class JobRadarService:
                     inbox_items=inbox_items,
                     tracker_items=tracker_items,
                 )
-                if radar_result.dedupe_key in seen_keys:
-                    duplicate = next(
-                        (
-                            item
-                            for item in state.results
-                            if item.dedupe_key == radar_result.dedupe_key
-                        ),
-                        None,
-                    )
-                    radar_result = radar_result.model_copy(
-                        update={
-                            "radar_status": "duplicate",
-                            "duplicate_of": duplicate.id if duplicate else "",
-                            "warnings": [
-                                *radar_result.warnings,
-                                "Resultado duplicado detectado pelo Radar.",
-                            ],
-                        }
-                    )
-                    run.total_deduped += 1
-                    run.total_found += 1
-                    new_results.append(
-                        radar_result.model_copy(
-                            update={
-                                "description": "",
-                                "normalized_text": "",
-                                "evidence": [],
-                                "metadata": {
-                                    "duplicate_reference_only": True,
-                                    "canonical_result_id": duplicate.id if duplicate else "",
-                                },
-                            }
-                        )
-                    )
-                    continue
-                seen_keys.add(radar_result.dedupe_key)
-                if use_ai and ai_enricher:
-                    radar_result = self._apply_ai_explanation(
-                        radar_result,
+                if use_ai and ai_enricher and candidate.dedupe_key not in known_keys:
+                    candidate = self._apply_ai_explanation(
+                        candidate,
                         wishlist=wishlist,
                         ai_enricher=ai_enricher,
                     )
-                state.results.append(radar_result)
-                new_results.append(radar_result)
-                run.total_found += 1
-                if _should_alert(radar_result, wishlist):
-                    alert = RadarAlert(
-                        run_id=run.id,
-                        result_id=radar_result.id,
-                        wishlist_id=wishlist.id,
-                        title=f"Nova vaga com {radar_result.radar_score}% de aderencia",
-                        message=f"{radar_result.title} em {radar_result.company or radar_result.source_name}",
-                        score=radar_result.radar_score,
-                        metadata={"source_name": radar_result.source_name},
-                    )
-                    state.alerts.append(alert)
-                    new_alerts.append(alert)
-                    run.total_alerted += 1
+                known_keys.add(candidate.dedupe_key)
+                candidates.append(candidate)
 
         run.finished_at = utc_now()
         run.duration_ms = int((time.perf_counter() - started) * 1000)
         run.warnings = warnings
         run.errors = errors
-        state.runs.append(run)
-        self.store.save(state)
+        checks = {source.id: result for source, result in zip(sources, collected, strict=True)}
+        new_results, new_alerts = self._merge_run(run, checks, candidates, wishlist)
         return run, new_results, new_alerts, warnings
+
+    def _collect_sources(self, sources: list[RadarSource]) -> list[CollectionResult]:
+        """Collect with bounded concurrency; one host is only ever read by one worker."""
+        by_host: dict[str, list[int]] = {}
+        for index, source in enumerate(sources):
+            by_host.setdefault(urlsplit(source.url).netloc.casefold(), []).append(index)
+        collected: dict[int, CollectionResult] = {}
+
+        def collect_host(indexes: list[int]) -> None:
+            for index in indexes:
+                try:
+                    collected[index] = self._collect_source(sources[index])
+                except Exception as exc:  # one broken source must not discard the others
+                    collected[index] = CollectionResult(
+                        source=_scraping_source(sources[index]), failures=[str(exc)]
+                    )
+
+        if len(by_host) <= 1:
+            for indexes in by_host.values():
+                collect_host(indexes)
+        else:
+            workers = min(MAX_PARALLEL_HOSTS, len(by_host))
+            with ThreadPoolExecutor(workers, thread_name_prefix="sotuhire-radar") as pool:
+                list(pool.map(collect_host, by_host.values()))
+        return [collected[index] for index in range(len(sources))]
+
+    def _merge_run(
+        self,
+        run: RadarRun,
+        checks: dict[str, CollectionResult],
+        candidates: list[RadarResult],
+        wishlist: JobWishlist,
+    ) -> tuple[list[RadarResult], list[RadarAlert]]:
+        """Apply a finished run to the current state, keeping edits made while it collected."""
+        new_results: list[RadarResult] = []
+        new_alerts: list[RadarAlert] = []
+        with json_store_lock(self.store.path):
+            state = self.store.load()
+            state.sources = [
+                _checked_source(source, checks[source.id]) if source.id in checks else source
+                for source in state.sources
+            ]
+            canonical = {item.dedupe_key: item.id for item in state.results if item.dedupe_key}
+            for candidate in candidates:
+                run.total_found += 1
+                if candidate.dedupe_key in canonical:
+                    run.total_deduped += 1
+                    new_results.append(_duplicate_of(candidate, canonical[candidate.dedupe_key]))
+                    continue
+                canonical[candidate.dedupe_key] = candidate.id
+                state.results.append(candidate)
+                new_results.append(candidate)
+                if not _should_alert(candidate, wishlist):
+                    continue
+                run.total_alerted += 1
+                new_alerts.append(
+                    RadarAlert(
+                        run_id=run.id,
+                        result_id=candidate.id,
+                        wishlist_id=wishlist.id,
+                        title=f"Nova vaga com {candidate.radar_score}% de aderencia",
+                        message=f"{candidate.title} em {candidate.company or candidate.source_name}",
+                        score=candidate.radar_score,
+                        metadata={"source_name": candidate.source_name},
+                    )
+                )
+            state.alerts.extend(new_alerts)
+            state.runs.append(run)
+            self.store.save(state)
+        return new_results, new_alerts
 
     def list_runs(self, *, limit: int = 50, offset: int = 0) -> list[RadarRun]:
         """List radar run history."""
@@ -390,6 +403,7 @@ class JobRadarService:
             and (not source_id or item.source_id == source_id)
         )
 
+    @serialized_write
     def update_result(
         self,
         result_id: str,
@@ -479,6 +493,7 @@ class JobRadarService:
         alerts = self.store.load().alerts
         return sum(1 for item in alerts if not unread_only or item.status == "unread")
 
+    @serialized_write
     def update_alert(
         self,
         alert_id: str,
@@ -675,6 +690,44 @@ class JobRadarService:
             if result.id == result_id:
                 return result
         raise KeyError("Resultado do Radar nao encontrado.")
+
+
+def _checked_source(source: RadarSource, result: CollectionResult) -> RadarSource:
+    """Record one check without undoing what the user changed or a planned/disabled state."""
+    metadata = dict(source.metadata)
+    status = source.status
+    if result.failures and status in {"available", "experimental"}:
+        if not result.user_assisted_capture:
+            metadata["status_before_error"] = status
+            status = "error"
+    elif not result.failures and status == "error":
+        previous = metadata.pop("status_before_error", "available")
+        status = "experimental" if previous == "experimental" else "available"
+    now = utc_now()
+    return source.model_copy(
+        update={
+            "last_checked_at": now,
+            "last_error": sanitize_error_message("; ".join(result.failures[:2])),
+            "status": status,
+            "metadata": metadata,
+            "updated_at": now,
+        }
+    )
+
+
+def _duplicate_of(result: RadarResult, canonical_id: str) -> RadarResult:
+    """Return a light reference to an already stored result."""
+    return result.model_copy(
+        update={
+            "radar_status": "duplicate",
+            "duplicate_of": canonical_id,
+            "warnings": [*result.warnings, "Resultado duplicado detectado pelo Radar."],
+            "description": "",
+            "normalized_text": "",
+            "evidence": [],
+            "metadata": {"duplicate_reference_only": True, "canonical_result_id": canonical_id},
+        }
+    )
 
 
 def _select_wishlist(

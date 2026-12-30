@@ -7,6 +7,7 @@ from pathlib import Path
 from modules.core.entity_identity import project_identity
 from modules.portfolio.schemas import ProjectAnalysisRecord
 from modules.storage.database import default_data_dir
+from modules.storage.json_recovery import atomic_write_jsonl, load_jsonl, serialized_write
 
 
 class ProjectAnalysisStore:
@@ -20,17 +21,9 @@ class ProjectAnalysisStore:
         )
 
     def list(self) -> list[ProjectAnalysisRecord]:
-        if not self.path.exists():
-            return []
-        try:
-            return [
-                ProjectAnalysisRecord.model_validate_json(line)
-                for line in self.path.read_text(encoding="utf-8").splitlines()
-                if line.strip()
-            ]
-        except (OSError, ValueError):
-            return []
+        return load_jsonl(self.path, validator=ProjectAnalysisRecord.model_validate)
 
+    @serialized_write
     def save(self, record: ProjectAnalysisRecord) -> ProjectAnalysisRecord:
         records = self.list()
         identity = project_identity(
@@ -51,11 +44,5 @@ class ProjectAnalysisStore:
                 break
         else:
             records.append(record)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(
-            "\n".join(item.model_dump_json() for item in records) + "\n",
-            encoding="utf-8",
-        )
-        temporary.replace(self.path)
+        atomic_write_jsonl(self.path, [item.model_dump(mode="json") for item in records])
         return record

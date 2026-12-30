@@ -21,6 +21,7 @@ from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.schemas.job_posting import JobPostingSchema
 from modules.scraping.client import ScrapingClient
 from modules.scraping.html_utils import parse_public_html
+from modules.storage.json_recovery import atomic_write_json, load_json, serialized_write
 from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
@@ -245,20 +246,16 @@ class SourceImportStore:
         self.path = Path(path) if path is not None else base / "sources" / "imports.json"
 
     def load(self) -> SourceImportState:
-        """Read persisted state."""
-        if not self.path.exists():
-            return SourceImportState()
-        try:
-            return SourceImportState.model_validate_json(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return SourceImportState()
+        """Read persisted state or fail explicitly after quarantine."""
+        return load_json(
+            self.path,
+            validator=SourceImportState.model_validate,
+            default_factory=SourceImportState,
+        )
 
     def save(self, state: SourceImportState) -> SourceImportState:
         """Write state atomically."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(state.model_dump_json(indent=2), encoding="utf-8")
-        temporary.replace(self.path)
+        atomic_write_json(self.path, state.model_dump(mode="json"))
         return state
 
 
@@ -544,6 +541,7 @@ class SourceImportService:
         """Return all local capture records."""
         return self.list_imports()[0]
 
+    @serialized_write
     def patch_capture(
         self,
         capture_id: str,
@@ -569,6 +567,7 @@ class SourceImportService:
                 return OpportunityInboxItem.model_validate(updated.model_dump())
         raise KeyError("Captura nao encontrada.")
 
+    @serialized_write
     def merge_duplicate(
         self,
         capture_id: str,
@@ -662,6 +661,7 @@ class SourceImportService:
         )
         return updated, saved.id
 
+    @serialized_write
     def dedupe(self) -> list[DuplicateCandidate]:
         """Recalculate duplicate candidates and persist duplicate markers."""
         state = self.store.load()
@@ -778,6 +778,7 @@ class SourceImportService:
             "by_origin": by_origin,
         }
 
+    @serialized_write
     def _save_batch(
         self,
         origin: SourceOrigin,

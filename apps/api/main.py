@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from modules.security import LocalAuthManager, RequestPolicy
+from modules.storage.json_recovery import JsonStoreError, JsonStoreUnavailableError
 
 from apps.api.config import ApiSettings
 from apps.api.middleware import LocalSecurityMiddleware
@@ -36,6 +39,8 @@ from apps.api.routes import (
 )
 from apps.api.routes import settings as settings_routes
 from apps.api.schemas.common import ApiError, ErrorEnvelope
+
+LOGGER = logging.getLogger("sotuhire.api")
 
 
 def create_app(settings: ApiSettings | None = None) -> FastAPI:
@@ -128,6 +133,23 @@ def _install_exception_handlers(app: FastAPI) -> None:
             message="Payload invalido para o contrato da API.",
             status_code=422,
             details={"errors": exc.errors()},
+            request_id=_request_id(request),
+        )
+
+    @app.exception_handler(JsonStoreError)
+    async def store_exception_handler(request: Request, exc: JsonStoreError) -> JSONResponse:
+        # The store path stays in the local log; the client gets the recovery step.
+        LOGGER.error("Local store unavailable: %s", type(exc).__name__)
+        busy = isinstance(exc, JsonStoreUnavailableError)
+        return _error_response(
+            code="store_busy" if busy else "store_needs_recovery",
+            message=(
+                "Os dados locais estão em uso por outro processo. Tente de novo em instantes."
+                if busy
+                else "Um arquivo de dados local está danificado e foi preservado em quarentena. "
+                "Nada foi sobrescrito: restaure um backup em Configurações › Dados."
+            ),
+            status_code=503,
             request_id=_request_id(request),
         )
 

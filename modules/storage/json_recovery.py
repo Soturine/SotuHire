@@ -1,21 +1,51 @@
-"""Recoverable JSON/JSONL persistence with explicit degraded state."""
+"""Recoverable JSON/JSONL persistence with explicit degraded state.
+
+Three guarantees every file-backed store relies on:
+
+* content that does not parse is quarantined and blocks writes; it is never read as "empty";
+* an I/O error (another process holding the file) is retried and then reported, not quarantined;
+* ``serialized_write`` / ``json_store_lock`` make read-modify-write exclusive across threads and
+  local processes, so two edits never silently drop one another.
+"""
 
 from __future__ import annotations
 
 import json
 import os
 import shutil
-from collections.abc import Callable, Sequence
+import sys
+import threading
+import time
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
+from functools import wraps
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Concatenate, ParamSpec, TypeVar
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from modules.storage.safe_paths import UnsafeStorePath, ensure_within, safe_component
 
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
 T = TypeVar("T")
+S = TypeVar("S")
+P = ParamSpec("P")
+R = TypeVar("R")
+
+# Windows refuses to open or replace a file while another handle is open; both clear in
+# milliseconds. The budget is bounded so a real permission problem still surfaces.
+_IO_RETRY_SECONDS = 2.0
+_LOCK_TIMEOUT_SECONDS = 15.0
+_MARKER_SUFFIX = ".degraded.json"
+
+_LOCKS_GUARD = threading.Lock()
+_LOCKS: dict[Path, _StoreLock] = {}
 
 
 def _trusted_target(path: str | Path) -> Path:
@@ -42,6 +72,19 @@ class JsonStoreWriteBlockedError(JsonStoreError):
     """Raised when degraded data would otherwise be overwritten."""
 
 
+class JsonStoreUnavailableError(JsonStoreError):
+    """Raised when a store cannot be read or locked right now; its content is untouched."""
+
+
+class _StoreLock:
+    """Reentrant per-thread lock paired with one OS lock for other local processes."""
+
+    def __init__(self) -> None:
+        self.thread_lock = threading.RLock()
+        self.depth = 0
+        self.descriptor = -1
+
+
 class JsonStoreHealth(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -64,9 +107,9 @@ def load_json(
     if not target.exists():
         return default_factory()
     try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
-        return validator(payload)
-    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        content = _read_text(target)
+        return default_factory() if content is None else validator(json.loads(content))
+    except (ValueError, TypeError) as exc:
         raise _quarantine(target, exc) from exc
 
 
@@ -81,9 +124,7 @@ def load_jsonl(
         return []
     try:
         records: list[T] = []
-        for line_number, line in enumerate(
-            target.read_text(encoding="utf-8").splitlines(), start=1
-        ):
+        for line_number, line in enumerate((_read_text(target) or "").splitlines(), start=1):
             if not line.strip():
                 continue
             try:
@@ -91,8 +132,49 @@ def load_jsonl(
             except (ValueError, TypeError) as exc:
                 raise ValueError(f"Linha JSONL inválida: {line_number}") from exc
         return records
-    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+    except (ValueError, TypeError) as exc:
         raise _quarantine(target, exc) from exc
+
+
+@contextmanager
+def json_store_lock(path: str | Path) -> Iterator[None]:
+    """Hold the store exclusively across threads and local processes (reentrant)."""
+    target = _trusted_target(path)
+    with _LOCKS_GUARD:
+        lock = _LOCKS.setdefault(target, _StoreLock())
+    if not lock.thread_lock.acquire(timeout=_LOCK_TIMEOUT_SECONDS):
+        raise JsonStoreUnavailableError(f"Store JSON ocupado: {target.name}")
+    try:
+        if lock.depth == 0:
+            lock.descriptor = _acquire_file_lock(target)
+        lock.depth += 1
+        try:
+            yield
+        finally:
+            lock.depth -= 1
+            if lock.depth == 0:
+                _release_file_lock(lock.descriptor)
+                lock.descriptor = -1
+    finally:
+        lock.thread_lock.release()
+
+
+def serialized_write(
+    method: Callable[Concatenate[S, P], R],
+) -> Callable[Concatenate[S, P], R]:
+    """Run a read-modify-write method while holding the lock of its store.
+
+    Works on a store (``self.path``) and on a service that owns one (``self.store.path``). Never
+    decorate a method that waits on the network: the lock is for local work only.
+    """
+
+    @wraps(method)
+    def locked(self: S, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        store: Any = getattr(self, "store", self)
+        with json_store_lock(store.path):
+            return method(self, *args, **kwargs)
+
+    return locked
 
 
 def atomic_write_json(path: str | Path, payload: object, *, backups: int = 3) -> Path:
@@ -116,21 +198,34 @@ def atomic_write_text(
     allow_degraded: bool = False,
 ) -> Path:
     target = _trusted_target(path)
-    if not allow_degraded:
-        _raise_if_degraded(target)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        _create_backup(target, keep=max(1, backups))
-    temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
-    try:
-        with temporary.open("w", encoding="utf-8", newline="\n") as stream:
-            stream.write(content)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, target)
-    finally:
-        temporary.unlink(missing_ok=True)
+    with json_store_lock(target):
+        if not allow_degraded:
+            _raise_if_degraded(target)
+        if target.exists():
+            _retry_io(lambda: _create_backup(target, keep=max(1, backups)))
+        temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
+        try:
+            with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            _retry_io(lambda: os.replace(temporary, target))
+        finally:
+            temporary.unlink(missing_ok=True)
     return target
+
+
+def replace_json_store(source: Path, path: str | Path) -> None:
+    """Install an already validated copy of a store and lift its degraded block."""
+    target = _trusted_target(path)
+    with json_store_lock(target):
+        _retry_io(lambda: os.replace(source, target))
+        _marker_path(target).unlink(missing_ok=True)
+
+
+def is_degraded_marker(name: str) -> bool:
+    """Tell the block marker apart from user data (it must not travel in a backup)."""
+    return name.casefold().endswith(_MARKER_SUFFIX)
 
 
 def json_store_health(path: str | Path) -> JsonStoreHealth:
@@ -183,6 +278,74 @@ def restore_json_store(
     return target
 
 
+def _retry_io(action: Callable[[], T]) -> T:
+    """Repeat an action refused by a short-lived handle; other errors pass through."""
+    deadline = time.monotonic() + _IO_RETRY_SECONDS
+    delay = 0.002
+    while True:
+        try:
+            return action()
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 0.05)
+
+
+def _read_text(path: Path) -> str | None:
+    """Return the content, ``None`` when it vanished, or report it as unavailable."""
+    try:
+        return _retry_io(lambda: path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise JsonStoreUnavailableError(
+            f"Store JSON indisponível para leitura: {path.name}"
+        ) from exc
+
+
+def _acquire_file_lock(target: Path) -> int:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Dot-prefixed, so backups and exports skip it. It stays on disk: removing it would let two
+    # processes lock different inodes.
+    descriptor = os.open(target.with_name(f".{target.name}.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    deadline = time.monotonic() + _LOCK_TIMEOUT_SECONDS
+    try:
+        while not _try_lock(descriptor):
+            if time.monotonic() >= deadline:
+                raise JsonStoreUnavailableError(
+                    f"Store JSON em uso por outro processo: {target.name}"
+                )
+            time.sleep(0.01)
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
+def _try_lock(descriptor: int) -> bool:
+    try:
+        if sys.platform == "win32":
+            os.lseek(descriptor, 0, os.SEEK_SET)
+            msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+def _release_file_lock(descriptor: int) -> None:
+    try:
+        if sys.platform == "win32":
+            os.lseek(descriptor, 0, os.SEEK_SET)
+            msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+        else:
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+    finally:
+        os.close(descriptor)
+
+
 def _quarantine(path: Path, error: BaseException) -> JsonStoreCorruptionError:
     quarantine_path: Path | None = None
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -212,7 +375,7 @@ def _raise_if_degraded(path: Path) -> None:
 
 
 def _marker_path(path: Path) -> Path:
-    return path.with_name(f"{path.name}.degraded.json")
+    return path.with_name(f"{path.name}{_MARKER_SUFFIX}")
 
 
 def _create_backup(path: Path, *, keep: int) -> None:
@@ -271,12 +434,17 @@ __all__ = [
     "JsonStoreCorruptionError",
     "JsonStoreError",
     "JsonStoreHealth",
+    "JsonStoreUnavailableError",
     "JsonStoreWriteBlockedError",
     "atomic_write_json",
     "atomic_write_jsonl",
     "atomic_write_text",
+    "is_degraded_marker",
     "json_store_health",
+    "json_store_lock",
     "load_json",
     "load_jsonl",
+    "replace_json_store",
     "restore_json_store",
+    "serialized_write",
 ]

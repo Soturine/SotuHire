@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from modules.core.entity_identity import merge_source_refs, public_exam_identity
 from modules.core.text_utils import normalize_text
+from modules.storage.json_recovery import atomic_write_json, load_json, serialized_write
 from modules.storage.snapshots import PublicExamSnapshot, SnapshotStore
 
 from .models import ExamNotice, ExamRequirement, ExamRole, ExamSubject, utc_now
@@ -31,20 +32,16 @@ class PublicExamStore:
         self.path = Path(path) if path is not None else base / "public_exams" / "notices.json"
 
     def load_state(self) -> PublicExamState:
-        """Load state, tolerating missing or invalid JSON."""
-        if not self.path.exists():
-            return PublicExamState()
-        try:
-            return PublicExamState.model_validate_json(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return PublicExamState()
+        """Load state, or fail explicitly after quarantining invalid JSON."""
+        return load_json(
+            self.path,
+            validator=PublicExamState.model_validate,
+            default_factory=PublicExamState,
+        )
 
     def save_state(self, state: PublicExamState) -> PublicExamState:
         """Persist state atomically."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(state.model_dump_json(indent=2), encoding="utf-8")
-        temporary.replace(self.path)
+        atomic_write_json(self.path, state.model_dump(mode="json"))
         return state
 
     def list_notices(self) -> list[ExamNotice]:
@@ -62,6 +59,7 @@ class PublicExamStore:
             None,
         )
 
+    @serialized_write
     def save_notice(self, notice: ExamNotice) -> ExamNotice:
         """Insert or replace one reviewed notice."""
         state = self.load_state()
@@ -165,6 +163,7 @@ class PublicExamStore:
                 )
             )
 
+    @serialized_write
     def delete_notice(self, notice_id: str) -> bool:
         """Delete one notice; return whether anything changed."""
         state = self.load_state()

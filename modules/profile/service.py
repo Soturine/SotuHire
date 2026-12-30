@@ -18,6 +18,7 @@ from modules.profile.models import (
     utc_now,
 )
 from modules.profile.store import UniversalCareerProfileStore
+from modules.storage.json_recovery import serialized_write
 
 
 class UniversalCareerProfileService:
@@ -30,6 +31,7 @@ class UniversalCareerProfileService:
         """Return the active profile, creating a default when needed."""
         return self.store.load_active()
 
+    @serialized_write
     def update_profile(self, updates: dict[str, object]) -> UniversalCareerProfile:
         """Update profile-level fields."""
         profile = self.get_profile()
@@ -54,6 +56,7 @@ class UniversalCareerProfileService:
         updated = UniversalCareerProfile.model_validate(data)
         return self._save_with_summaries(updated)
 
+    @serialized_write
     def add_item(self, item: ProfileItem, *, confirmed_by_user: bool = True) -> ProfileItem:
         """Add one reviewed item to the profile."""
         profile = self.get_profile()
@@ -77,6 +80,7 @@ class UniversalCareerProfileService:
         self._save_with_summaries(profile)
         return item
 
+    @serialized_write
     def patch_item(self, item_id: str, updates: dict[str, object]) -> ProfileItem:
         """Patch one item and mark manual edits as confirmed."""
         profile = self.get_profile()
@@ -102,6 +106,7 @@ class UniversalCareerProfileService:
                 return updated
         raise KeyError("Item de perfil nao encontrado.")
 
+    @serialized_write
     def delete_item(self, item_id: str) -> UniversalCareerProfile:
         """Remove one profile item from the local profile."""
         profile = self.get_profile()

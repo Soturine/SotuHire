@@ -26,6 +26,7 @@ from modules.radar.schedule_store import RadarScheduleStore
 from modules.radar.scheduler_lease import SchedulerLeaseStore
 from modules.radar.service import JobRadarService
 from modules.storage.ai_runs import sanitize_error_message
+from modules.storage.json_recovery import serialized_write
 
 SchedulerAiEnricher = Callable[[RadarResult, JobWishlist], dict[str, object]]
 
@@ -60,6 +61,7 @@ class ScheduledRadarService:
                 return schedule
         raise KeyError("Agendamento nao encontrado.")
 
+    @serialized_write
     def create_schedule(self, schedule: RadarSchedule) -> RadarSchedule:
         """Create a schedule and compute next run."""
         state = self.store.load()
@@ -75,6 +77,7 @@ class ScheduledRadarService:
         self.store.save(state)
         return created
 
+    @serialized_write
     def update_schedule(self, schedule_id: str, updates: dict[str, object]) -> RadarSchedule:
         """Patch one schedule."""
         state = self.store.load()
@@ -331,6 +334,7 @@ class ScheduledRadarService:
         self._persist_run(schedule, skipped)
         return skipped
 
+    @serialized_write
     def _persist_run(self, schedule: RadarSchedule, run: RadarScheduledRun) -> None:
         state = self.store.load()
         state.scheduled_runs.append(run)

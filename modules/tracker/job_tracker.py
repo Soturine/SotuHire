@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from modules.core.collection_method import CollectionMethod
@@ -10,10 +13,16 @@ from modules.memory import CareerMemory, MemoryStore
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.schemas.resume_tailor import ResumeTailorOutput
 from modules.storage.applications import ApplicationRecord, ApplicationRepository
+from modules.storage.json_recovery import JsonStoreError
 from modules.storage.local_store import LocalStore
 from modules.storage.models import StoredAnalysis, utc_now
 from modules.storage.snapshots import AnalysisSnapshot, JobSnapshot, ResumeSnapshot, SnapshotStore
 from modules.tracker.status import JobStatus
+
+LOGGER = logging.getLogger("sotuhire.tracker")
+
+# Only these stages may be recomputed by an analysis; every later one was set by the person.
+_PRE_APPLICATION = frozenset({JobStatus.FOUND, JobStatus.ANALYZED, JobStatus.GOOD_FIT})
 
 
 class JobTracker:
@@ -52,6 +61,10 @@ class JobTracker:
         existing = self._find_duplicate(job_title, company, source_url)
         if existing is not None:
             previous_status = existing.status
+            status = existing.status
+            if status in _PRE_APPLICATION:
+                status = JobStatus.GOOD_FIT if analysis.should_apply() else JobStatus.ANALYZED
+            now = utc_now()
             candidate = existing.model_copy(
                 update={
                     "job_title": job_title or existing.job_title,
@@ -73,12 +86,11 @@ class JobTracker:
                     "tailor": tailor or existing.tailor,
                     "notes": notes or existing.notes,
                     "privacy_acknowledged": privacy_acknowledged or existing.privacy_acknowledged,
-                    "status": (
-                        JobStatus.APPLIED
-                        if existing.status == JobStatus.APPLIED
-                        else (JobStatus.GOOD_FIT if analysis.should_apply() else JobStatus.ANALYZED)
+                    "status": status,
+                    "stage_history": _with_stage(
+                        existing.stage_history, previous_status, status, now
                     ),
-                    "updated_at": utc_now(),
+                    "updated_at": now,
                     "source_capture_id": source_capture_id or existing.source_capture_id,
                 },
             )
@@ -94,14 +106,16 @@ class JobTracker:
                 existing_job_snapshot_id=existing_job_snapshot_id,
                 existing_resume_snapshot_id=existing_resume_snapshot_id,
             )
-            self.memory.remember_analysis(
+            self._remember(
+                self.memory.remember_analysis,
                 analysis,
                 job_title=saved.job_title,
                 company=saved.company,
                 source_id=saved.id,
             )
             if saved.status != previous_status:
-                self.memory.remember_tracker_event(
+                self._remember(
+                    self.memory.remember_tracker_event,
                     record_id=saved.id,
                     status=saved.status.value,
                     job_title=saved.job_title,
@@ -137,20 +151,23 @@ class JobTracker:
             existing_job_snapshot_id=existing_job_snapshot_id,
             existing_resume_snapshot_id=existing_resume_snapshot_id,
         )
-        self.memory.remember_analysis(
+        self._remember(
+            self.memory.remember_analysis,
             analysis,
             job_title=job_title,
             company=company,
             source_id=saved.id,
         )
-        self.memory.remember_opportunity(
+        self._remember(
+            self.memory.remember_opportunity,
             title=job_title,
             company=company,
             source_id=saved.id,
             details=notes,
             tags=[modality, seniority, analysis.recommendation],
         )
-        self.memory.remember_tracker_event(
+        self._remember(
+            self.memory.remember_tracker_event,
             record_id=saved.id,
             status=saved.status.value,
             job_title=job_title,
@@ -160,23 +177,23 @@ class JobTracker:
 
     def change_status(self, record_id: str, status: JobStatus | str) -> StoredAnalysis:
         """Change a record status after validating the target state."""
-        record = self._get_record(record_id)
-        if record is None:
-            raise KeyError(f"Analise nao encontrada: {record_id}")
-        record.status = JobStatus(status)
-        record.updated_at = utc_now()
-        record.stage_history = [
-            *record.stage_history,
-            {"status": record.status.value, "at": record.updated_at.isoformat()},
-        ]
-        self._persist_application(record)
-        saved = record
-        self.memory.remember_tracker_event(
-            record_id=saved.id,
-            status=saved.status.value,
-            job_title=saved.job_title,
-            company=saved.company,
-        )
+        target = JobStatus(status)
+        previous: list[JobStatus] = []
+
+        def move(record: StoredAnalysis) -> StoredAnalysis:
+            previous.append(record.status)
+            now = utc_now()
+            return record.model_copy(
+                update={
+                    "status": target,
+                    "updated_at": now,
+                    "stage_history": _with_stage(record.stage_history, record.status, target, now),
+                }
+            )
+
+        saved = self._change_record(record_id, move)
+        if previous[-1] != target:
+            self._remember_stage(saved)
         return saved
 
     def add_existing_application(
@@ -202,11 +219,13 @@ class JobTracker:
         )
         existing = self._find_duplicate(job_title, company, source_url)
         if existing is not None:
-            status_changed = existing.status != JobStatus.APPLIED
+            # An interview, offer or rejection already implies the application; never step back.
+            advances = existing.status in {*_PRE_APPLICATION, JobStatus.ARCHIVED}
+            status = JobStatus.APPLIED if advances else existing.status
             applied_at = existing.applied_at or utc_now()
             saved = existing.model_copy(
                 update={
-                    "status": JobStatus.APPLIED,
+                    "status": status,
                     "source_url": existing.source_url or source_url,
                     "source_urls": _merge_sources(
                         existing.source_urls or [existing.source_url], source_url
@@ -220,20 +239,14 @@ class JobTracker:
                     "updated_at": utc_now(),
                     "applied_at": applied_at,
                     "source_capture_id": source_capture_id or existing.source_capture_id,
-                    "stage_history": [
-                        *existing.stage_history,
-                        {"status": JobStatus.APPLIED.value, "at": applied_at.isoformat()},
-                    ],
+                    "stage_history": _with_stage(
+                        existing.stage_history, existing.status, status, applied_at
+                    ),
                 },
             )
             saved = self._persist_reliable_state(saved)
-            if status_changed:
-                self.memory.remember_tracker_event(
-                    record_id=saved.id,
-                    status=saved.status.value,
-                    job_title=saved.job_title,
-                    company=saved.company,
-                )
+            if saved.status != existing.status:
+                self._remember_stage(saved)
             return saved
         applied_at = utc_now()
         record = StoredAnalysis(
@@ -256,7 +269,8 @@ class JobTracker:
         )
         saved = record
         saved = self._persist_reliable_state(saved)
-        self.memory.remember_opportunity(
+        self._remember(
+            self.memory.remember_opportunity,
             title=job_title,
             company=company,
             source="existing_application",
@@ -264,7 +278,8 @@ class JobTracker:
             details=saved.notes,
             tags=["applied"],
         )
-        self.memory.remember_tracker_event(
+        self._remember(
+            self.memory.remember_tracker_event,
             record_id=saved.id,
             status=JobStatus.APPLIED.value,
             job_title=job_title,
@@ -275,18 +290,60 @@ class JobTracker:
     def list_analyses(self) -> list[StoredAnalysis]:
         """Return SQLite truth, with read-only legacy fallback before migration."""
         records = [
-            _stored_from_application(item) for item in self.applications.list() if item.payload
+            _stored_from_application(item) for item in self.applications.list_all() if item.payload
         ]
         validated = [item for item in records if item is not None]
         return validated if validated else self.store.list_analyses()
 
     def update_notes(self, record_id: str, notes: str) -> StoredAnalysis:
-        record = self._get_record(record_id)
-        if record is None:
+        return self._change_record(
+            record_id,
+            lambda record: record.model_copy(update={"notes": notes, "updated_at": utc_now()}),
+        )
+
+    def get(self, record_id: str) -> StoredAnalysis | None:
+        """Return one card from SQLite, or from the legacy file before migration."""
+        return self._get_record(record_id)
+
+    def _change_record(
+        self, record_id: str, change: Callable[[StoredAnalysis], StoredAnalysis]
+    ) -> StoredAnalysis:
+        """Apply a change to the current card, keeping fields other modules own."""
+
+        def apply(current: ApplicationRecord) -> ApplicationRecord:
+            stored = _stored_from_application(current)
+            if stored is None:
+                raise KeyError(f"Analise nao encontrada: {record_id}")
+            return _application_from_stored(change(stored), current)
+
+        saved = self.applications.update(record_id, apply)
+        if saved is not None:
+            result = _stored_from_application(saved)
+            if result is None:  # pragma: no cover - it was valid inside the transaction
+                raise KeyError(f"Analise nao encontrada: {record_id}")
+            return result
+        legacy = self.store.get(record_id)
+        if legacy is None:
             raise KeyError(f"Analise nao encontrada: {record_id}")
-        updated = record.model_copy(update={"notes": notes, "updated_at": utc_now()})
+        updated = change(legacy)
         self._persist_application(updated)
         return updated
+
+    def _remember_stage(self, record: StoredAnalysis) -> None:
+        self._remember(
+            self.memory.remember_tracker_event,
+            record_id=record.id,
+            status=record.status.value,
+            job_title=record.job_title,
+            company=record.company,
+        )
+
+    def _remember(self, event: Callable[..., object], *args: Any, **details: Any) -> None:
+        """Mirror a committed card into career memory; the card stays valid if that fails."""
+        try:
+            event(*args, **details)
+        except JsonStoreError as exc:
+            LOGGER.warning("Card saved without its memory event: %s", type(exc).__name__)
 
     def _persist_reliable_state(
         self,
@@ -410,31 +467,11 @@ class JobTracker:
         return linked
 
     def _persist_application(self, record: StoredAnalysis) -> None:
-        self.applications.save(
-            ApplicationRecord(
-                id=record.id,
-                job_snapshot_id=record.job_snapshot_id,
-                resume_snapshot_id=record.resume_snapshot_id,
-                tailored_resume_snapshot_id=record.tailored_resume_snapshot_id,
-                match_analysis_snapshot_id=record.match_analysis_snapshot_id,
-                ats_analysis_snapshot_id=record.ats_analysis_snapshot_id,
-                source_capture_id=record.source_capture_id,
-                job_title=record.job_title,
-                organization=record.company,
-                source_url=record.source_url,
-                status=record.status.value,
-                applied_at=record.applied_at,
-                stage_history=record.stage_history,
-                contact_history=record.contact_history,
-                interview_notes=record.interview_notes,
-                follow_up_at=record.follow_up_at,
-                outcome=record.outcome,
-                outcome_reason=record.outcome_reason,
-                payload=record.model_dump(mode="json"),
-                created_at=record.created_at,
-                updated_at=record.updated_at,
-            )
+        saved = self.applications.update(
+            record.id, lambda current: _application_from_stored(record, current)
         )
+        if saved is None:
+            self.applications.save(_application_from_stored(record))
 
     def _find_duplicate(
         self,
@@ -467,6 +504,44 @@ class JobTracker:
 def _require_privacy(record: StoredAnalysis) -> None:
     if not record.privacy_acknowledged:
         raise ValueError("Confirme o aviso de privacidade antes de salvar.")
+
+
+def _with_stage(
+    history: list[dict[str, str]], previous: JobStatus, current: JobStatus, at: datetime
+) -> list[dict[str, str]]:
+    if previous == current:
+        return history
+    return [*history, {"status": current.value, "at": at.isoformat()}]
+
+
+def _application_from_stored(
+    record: StoredAnalysis, current: ApplicationRecord | None = None
+) -> ApplicationRecord:
+    """Project a card onto its row, preserving Lab links and payload keys it does not own."""
+    base = current or ApplicationRecord(id=record.id, created_at=record.created_at)
+    return base.model_copy(
+        update={
+            "job_snapshot_id": record.job_snapshot_id,
+            "resume_snapshot_id": record.resume_snapshot_id,
+            "tailored_resume_snapshot_id": record.tailored_resume_snapshot_id,
+            "match_analysis_snapshot_id": record.match_analysis_snapshot_id,
+            "ats_analysis_snapshot_id": record.ats_analysis_snapshot_id,
+            "source_capture_id": record.source_capture_id,
+            "job_title": record.job_title,
+            "organization": record.company,
+            "source_url": record.source_url,
+            "status": record.status.value,
+            "applied_at": record.applied_at,
+            "stage_history": record.stage_history,
+            "contact_history": record.contact_history,
+            "interview_notes": record.interview_notes,
+            "follow_up_at": record.follow_up_at,
+            "outcome": record.outcome,
+            "outcome_reason": record.outcome_reason,
+            "payload": {**base.payload, **record.model_dump(mode="json")},
+            "updated_at": record.updated_at,
+        }
+    )
 
 
 def _stored_from_application(record: ApplicationRecord) -> StoredAnalysis | None:

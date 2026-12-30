@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
@@ -11,6 +10,7 @@ from modules.core.opportunity_identity import same_opportunity
 from modules.scraping.dedupe import opportunity_identity
 from modules.scraping.schemas import ScrapedOpportunity
 from modules.storage.database import default_data_dir
+from modules.storage.json_recovery import atomic_write_json, load_json, serialized_write
 
 
 class StoreSummary(BaseModel):
@@ -30,14 +30,9 @@ class OpportunityStore:
         )
 
     def list(self) -> list[ScrapedOpportunity]:
-        if not self.path.exists():
-            return []
-        try:
-            payload = json.loads(self.path.read_text(encoding="utf-8"))
-            return [ScrapedOpportunity.model_validate(item) for item in payload]
-        except (OSError, ValueError):
-            return []
+        return load_json(self.path, validator=_opportunities, default_factory=lambda: [])
 
+    @serialized_write
     def save_many(self, incoming: list[ScrapedOpportunity]) -> StoreSummary:
         current = self.list()
         indexes: dict[str, int] = {}
@@ -81,14 +76,10 @@ class OpportunityStore:
         return summary
 
     def _write(self, opportunities: list[ScrapedOpportunity]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(
-            json.dumps(
-                [item.model_dump(mode="json") for item in opportunities],
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        temporary.replace(self.path)
+        atomic_write_json(self.path, [item.model_dump(mode="json") for item in opportunities])
+
+
+def _opportunities(payload: object) -> list[ScrapedOpportunity]:
+    if not isinstance(payload, list):
+        raise ValueError("Oportunidades locais devem conter uma lista JSON.")
+    return [ScrapedOpportunity.model_validate(item) for item in payload]

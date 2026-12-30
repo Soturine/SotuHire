@@ -196,7 +196,7 @@ class TrackerService:
         return build_career_analytics(self.tracker.list_analyses())
 
     def _get(self, record_id: str) -> StoredAnalysis:
-        record = self.tracker.store.get(record_id)
+        record = self.tracker.get(record_id)
         if record is None:
             raise KeyError(f"Analise nao encontrada: {record_id}")
         return record

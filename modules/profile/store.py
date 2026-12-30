@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from modules.profile.models import UniversalCareerProfile, UniversalCareerProfileState
-from modules.storage.json_recovery import atomic_write_json, load_json
+from modules.storage.json_recovery import atomic_write_json, load_json, serialized_write
 
 
 class UniversalCareerProfileStore:
@@ -35,6 +35,7 @@ class UniversalCareerProfileStore:
         atomic_write_json(self.path, state.model_dump(mode="json"))
         return state
 
+    @serialized_write
     def load_active(self) -> UniversalCareerProfile:
         """Return the active profile."""
         state = self.load_state()
@@ -48,6 +49,7 @@ class UniversalCareerProfileStore:
             self.save_state(state)
         return profile
 
+    @serialized_write
     def save_active(self, profile: UniversalCareerProfile) -> UniversalCareerProfile:
         """Save the active profile inside the state document."""
         state = self.load_state()

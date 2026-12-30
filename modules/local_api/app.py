@@ -74,7 +74,12 @@ from modules.storage import (
     ResumeSnapshot,
     SnapshotStore,
 )
-from modules.storage.json_recovery import atomic_write_jsonl, load_jsonl
+from modules.storage.json_recovery import (
+    atomic_write_json,
+    atomic_write_jsonl,
+    load_jsonl,
+    serialized_write,
+)
 from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
@@ -146,6 +151,7 @@ class CompanionCaptureStore:
     def get(self, capture_id: str) -> CompanionCaptureRecord | None:
         return next((record for record in self.list() if record.id == capture_id), None)
 
+    @serialized_write
     def save(self, record: CompanionCaptureRecord) -> CompanionCaptureRecord:
         records = self.list()
         record = record.model_copy(update={"updated_at": utc_now()})
@@ -244,11 +250,7 @@ class LocalCompanionService:
         )
 
     def save_active_context(self, context: CompanionAnalysisContext) -> Path:
-        self.context_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.context_path.with_suffix(".tmp")
-        temporary.write_text(context.model_dump_json(), encoding="utf-8")
-        temporary.replace(self.context_path)
-        return self.context_path
+        return atomic_write_json(self.context_path, context.model_dump(mode="json"))
 
     def capture_job(self, payload: BrowserCapturePayload) -> CompanionResponse:
         clean = sanitize_capture(payload)
