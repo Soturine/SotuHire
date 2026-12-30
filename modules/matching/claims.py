@@ -34,8 +34,6 @@ LEVELS = {
     "fluent": 4,
     "fluency": 4,
     "nativo": 5,
-    "nativa": 5,
-    "native": 5,
     "basica": 1,
     "intermediaria": 2,
 }
@@ -221,6 +219,7 @@ _DOES_VERB = (
 )
 _AROUND_SPEAKS = re.compile(
     rf"^(?:experiencia|conhecimentos?|atuacao|vivencia|trabalho) (?:d[ao]s?) (?:minha |meu )?{_AROUND}\b"
+    r"|^quem \w+.* eh (?!eu\b)"
     rf"|^(?:experience|knowledge|work) of (?:the |my )?{_AROUND}\b"
     rf"|^(?:the |my |our )?{_AROUND}['s]* (?:experience|knowledge)\b"
     rf"|^(?:[oa]s?|minhas?|meus?|noss[oa]s?|outr[oa]s?|the|my|our|other) (?:other |outr[oa]s? )?{_AROUND}"
@@ -270,7 +269,8 @@ _DENIAL = re.compile(
     r"ingressar|migrar|me formar)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
     r"planejo|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
     r"(?:i )?will (?:take|start|begin|be|get|learn)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
-    r"(?:want|would like|hope|plan|hoping|wish) to|(?:interested|interest) in|"
+    r"(?:want|would like|hope|plan|hoping|planning|wish|dream(?:ing)?) (?:to|of)|(?:meu|o meu) sonho e?h?\b|"
+    r"my dream is|(?:dei|pedi|demos) baixa|(?:interested|interest) in|"
     r"(?:still|currently) learning|aprendendo)\b|"
     r"^learning (?!(?:and|disab\w+|develop\w+|manage\w+|support|experience|specialist|design\w*|center|"
     r"centre|platform|technolog\w+|outcomes|analytics|environment)\b)"
@@ -587,7 +587,9 @@ def _read(piece: str) -> list[Segment]:
     denial = _DENIAL.search(piece)
     if denial:
         before, after = piece[: denial.start()].strip(" :"), piece[denial.end() :].strip()
-        if before and _has_subject(after):
+        # "Payroll was the one thing I never touched": what is denied came first.
+        inverted = re.search(r"\w (?:que(?: eu)?|eu|that(?: i)?|which i|i)$", before)
+        if before and not inverted and _has_subject(after):
             return [*_read(before), Segment(piece[denial.start() :], "denied")]
         return [Segment(piece, "denied")]
     without = _WITHOUT.search(piece)

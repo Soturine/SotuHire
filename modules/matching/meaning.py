@@ -2,8 +2,10 @@
 
 A model may say that "Camareira em hotel" answers "Hotelaria". It never decides: it names a line,
 and the same rules that read denials, other people, levels, codes, degrees and periods judge that
-line again. What passes is shown as "may be the same, confirm it", never as proven, and a
-requirement the rules already answered is not asked about.
+line again. What passes is shown as "may be the same, confirm it", never as proven.
+
+The same reading can also raise a doubt about what the rules call proven: "payroll was the one
+thing I never touched" names payroll. The doubt asks the person to check; it erases nothing.
 """
 
 from __future__ import annotations
@@ -28,6 +30,10 @@ from modules.matching.statement_evidence import asks_practice, assess_statement,
 SAME_BY_MEANING = (
     "A IA entendeu esta linha como a mesma coisa com outras palavras. Só você sabe: confirme."
 )
+COURSE_BY_MEANING = (
+    "A IA entendeu esta linha como um curso sobre isso; a vaga pede experiência. Confirme."
+)
+_DOUBT = "As palavras estão no currículo, mas a IA entendeu que {}. Confira a linha."
 
 
 class MeaningReader(Protocol):
@@ -55,8 +61,8 @@ def add_meaning(
     lines: dict[EvidenceSource, list[str]],
     reader: MeaningReader,
 ) -> list[RequirementMatch]:
-    """Ask about the open requirements only, and keep what the rules accept."""
-    asked = [match.requirement.requirement_text for match in matches if is_open(match)]
+    """Ask about what is open or called proven, and keep only what the rules accept."""
+    asked = [m.requirement.requirement_text for m in matches if is_open(m) or _may_doubt(m)]
     where: dict[str, EvidenceSource] = {}
     for source, texts in lines.items():
         for text in texts:
@@ -65,12 +71,62 @@ def add_meaning(
     if not asked or not where:
         return matches
     readings = reader.read(asked, list(where))
-    return [
-        _with_reading(match, readings.get(match.requirement.requirement_text), where)
-        if is_open(match)
-        else match
-        for match in matches
-    ]
+    read = []
+    for match in matches:
+        found = readings.get(match.requirement.requirement_text)
+        if is_open(match):
+            match = _with_reading(match, found, where)
+        elif found is not None and _may_doubt(match):
+            match = _with_doubt(match, *found)
+        read.append(match)
+    return read
+
+
+def _may_doubt(match: RequirementMatch) -> bool:
+    return match.match_status == "met" and bool(match.candidate_evidence)
+
+
+def _with_doubt(
+    match: RequirementMatch, reading: RequirementReading, line: str
+) -> RequirementMatch:
+    """Turn a proven answer into "check it" when the line proving it reads as not the person's."""
+    shown = [item for item in match.candidate_evidence if item.evidence_text]
+    if any(_text(item.evidence_text) not in _text(line) for item in shown):
+        return match  # proven by another line too
+    reason = _doubt(reading)
+    if not reason:
+        return match
+    return match.model_copy(
+        update={
+            "match_status": "partial",
+            "basis": "meaning",
+            "confidence": 0.4,
+            "gap_severity": "medium" if match.requirement.importance == "required" else "low",
+            "safe_action": "Confirmar o que a linha diz antes de afirmar no currículo.",
+            "note": reason,
+            "candidate_evidence": [
+                item.model_copy(update={"evidence_text": line, "strength": "weak"})
+                for item in match.candidate_evidence[:1]
+            ],
+        }
+    )
+
+
+def _doubt(reading: RequirementReading) -> str:
+    if reading.link == "denied":
+        return _DOUBT.format("você não tem ou não faz isso")
+    # The words already link the two; who and when are read from the line whatever the link says.
+    if reading.who == "someone_else":
+        return _DOUBT.format("isso é de outra pessoa")
+    if reading.when in {"planned", "in_progress"}:
+        return _DOUBT.format("isso ainda não aconteceu ou não terminou")
+    if reading.when == "expired":
+        return _DOUBT.format("isso não vale mais")
+    return ""
+
+
+def _text(value: str) -> str:
+    return " ".join(plain(value).split())
 
 
 def _with_reading(
@@ -84,6 +140,7 @@ def _with_reading(
     if not supports(match.requirement.requirement_text, line, reading):
         return match
     source = where[line]
+    note = COURSE_BY_MEANING if reading.depth == "training_only" else SAME_BY_MEANING
     return match.model_copy(
         update={
             "match_status": "partial",
@@ -103,7 +160,7 @@ def _with_reading(
             "confidence": 0.45,
             "gap_severity": "medium" if match.requirement.importance == "required" else "low",
             "safe_action": "Confirmar se é a mesma coisa antes de afirmar no currículo.",
-            "note": SAME_BY_MEANING,
+            "note": note,
         }
     )
 
@@ -112,15 +169,15 @@ def supports(requirement: str, line: str, reading: RequirementReading) -> bool:
     """The model says it is the same thing; the rules check everything that would undo it."""
     if reading.link not in {"same", "equivalent"} or reading.who != "candidate":
         return False
-    if reading.when != "done_or_current" or reading.depth != "practice":
+    if reading.when != "done_or_current" or reading.depth == "limited":
         return False
     claim = read_claims(line)
     if not claim.segments or any(item.standing != "affirmed" for item in claim.segments):
         return False  # part of the line is denied, planned or about someone else
     if any(item.limited for item in claim.segments) and not accepts_limited(requirement):
         return False
-    if asks_practice(requirement) and claim.only_a_course:
-        return False
+    if asks_practice(requirement) and claim.only_a_course and reading.depth == "practice":
+        return False  # the model took a course for experience
     asked = education_asked(requirement)
     if asked and not any(item.degree() >= asked for item in claim.segments):
         return False
@@ -136,4 +193,11 @@ def supports(requirement: str, line: str, reading: RequirementReading) -> bool:
     return not assess_statement(requirement, [line]).denied
 
 
-__all__ = ["SAME_BY_MEANING", "MeaningReader", "add_meaning", "is_open", "supports"]
+__all__ = [
+    "COURSE_BY_MEANING",
+    "SAME_BY_MEANING",
+    "MeaningReader",
+    "add_meaning",
+    "is_open",
+    "supports",
+]

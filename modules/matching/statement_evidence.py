@@ -45,7 +45,10 @@ _FILLER = frozenset(
         "afins",
         "an",
         "and",
+        "anterior",
+        "anteriores",
         "any",
+        "background",
         "are",
         "as",
         "at",
@@ -120,13 +123,17 @@ _FILLER = frozenset(
         "pelo",
         "por",
         "previa",
+        "previous",
+        "prior",
         "previo",
         "proficiency",
         "proficiencia",
         "proven",
         "related",
         "required",
+        "segmento",
         "ser",
+        "setor",
         "similar",
         "similares",
         "skill",
@@ -161,6 +168,7 @@ _SAME = {
     "spanish": "espanhol",
     "certificado": "certificacao",
     "certified": "certification",
+    "contabeis": "contabilidade",
 }
 # The same work, said by the thing, by the action or by who does it. Only one direction for people:
 # a nurse has worked in nursing, but working in nursing does not make someone a nurse.
@@ -240,11 +248,15 @@ _DONE_BY = {
 }
 _DOES = {person: work for work, people in _DONE_BY.items() for person in people.split()}
 # "Secretária de advogados", "notas para o contador": the role belongs to somebody else.
+_BOSSES = frozenset(
+    {"gerente", "diretor", "diretora", "coordenador", "coordenadora", "supervisor", "supervisora"}
+    | {"chefe", "manager", "director", "coordinator"}
+)
 _SOMEONE_ELSES_ROLE = re.compile(
     r"(?<!cargo )(?<!funcao )(?<!experiencia )(?<!trabalho )(?<!atuacao )(?<!vaga )(?<!carreira )"
     r"(?<!formacao )(?<!curso )(?<!servico )(?<!anos )(?<!work )(?<!experience )"
     rf"\b(?:d[eoa]s?|para(?: [oa]s?)?|a[os]{{1,2}}|of(?: the| an?)?|for(?: the| an?)?|to(?: the| an?)?) "
-    rf"(?:{'|'.join(sorted(_DOES, key=len, reverse=True))})s?\b"
+    rf"(?:{'|'.join(sorted({*_DOES, *_BOSSES}, key=len, reverse=True))})s?\b"
     r"|\bcontador[ae]?s? de (?=historias?\b|causos\b|contos\b|piadas\b)"
 )
 # "Coordenei cinco analistas" is managing a team, whatever the job of the people is called.
@@ -630,7 +642,7 @@ def meaningful_words(text: str) -> list[str]:
 
 
 def _mentions(text: str, word: str) -> bool:
-    if word in _DOES or word in _DONE_BY:
+    if word in _DOES or word in _DONE_BY or word in _BOSSES:
         text = _SOMEONE_ELSES_ROLE.sub(" ", text)
     return _root(word) in _roots(text) or contains_term(text, word)
 
