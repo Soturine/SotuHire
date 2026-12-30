@@ -10,7 +10,9 @@ from typing import Literal
 from modules.storage.backup import (
     BackupManifest,
     BackupResult,
+    archive_warnings,
     create_backup,
+    listed_exclusions,
     restore_backup,
 )
 from modules.storage.database import default_data_dir
@@ -109,6 +111,7 @@ def restore_data(payload: DataRestoreRequest) -> DataRestoreResponse:
         pre_restore_backup_name=(
             result.pre_restore_backup.name if result.pre_restore_backup is not None else ""
         ),
+        excluded_files=result.excluded_files,
         warnings=result.warnings,
         message=(
             "Backup validado. Nenhum dado foi alterado."
@@ -135,6 +138,8 @@ def _archive_response(
         size=archive.stat().st_size,
         files_count=len(resolved_manifest.files),
         download_url=f"/api/v1/data/backups/{archive.name}",
+        excluded_files=listed_exclusions(resolved_manifest),
+        warnings=archive_warnings(resolved_manifest),
     )
 
 

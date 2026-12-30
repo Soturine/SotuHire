@@ -26,7 +26,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from modules.storage.safe_paths import UnsafeStorePath, ensure_within, safe_component
+from modules.storage.safe_paths import UnsafeStorePath, ensure_within, resolved, safe_component
 
 if sys.platform == "win32":
     import msvcrt
@@ -204,7 +204,7 @@ def atomic_write_text(
         if not allow_degraded:
             _raise_if_degraded(target)
         if backups > 0 and target.exists():
-            _retry_io(lambda: _create_backup(target, keep=backups))
+            retry_io(lambda: _create_backup(target, keep=backups))
         temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
         try:
             if private:  # readable by the owner only from its first byte
@@ -213,7 +213,7 @@ def atomic_write_text(
                 stream.write(content)
                 stream.flush()
                 os.fsync(stream.fileno())
-            _retry_io(lambda: os.replace(temporary, target))
+            retry_io(lambda: os.replace(temporary, target))
         finally:
             temporary.unlink(missing_ok=True)
     return target
@@ -223,8 +223,36 @@ def replace_json_store(source: Path, path: str | Path) -> None:
     """Install an already validated copy of a store and lift its degraded block."""
     target = _trusted_target(path)
     with json_store_lock(target):
-        _retry_io(lambda: os.replace(source, target))
+        retry_io(lambda: os.replace(source, target))
         _marker_path(target).unlink(missing_ok=True)
+
+
+def put_back_json_store(
+    path: str | Path, content: bytes | None, *, marker: bytes | None = None
+) -> None:
+    """Undo ``replace_json_store``: the previous bytes and block, or no file when there was none."""
+    target = _trusted_target(path)
+    with json_store_lock(target):
+        for item, previous in ((_marker_path(target), marker), (target, content)):
+            if previous is None:
+                retry_io(lambda item=item: item.unlink(missing_ok=True))
+                continue
+            temporary = item.with_name(f".{item.name}.{uuid4().hex}.tmp")
+            try:
+                temporary.write_bytes(previous)
+                retry_io(lambda item=item, source=temporary: os.replace(source, item))
+            finally:
+                temporary.unlink(missing_ok=True)
+
+
+def degraded_marker_name(store_name: str) -> str:
+    """The file that blocks a store after its content was quarantined."""
+    return f"{store_name}{_MARKER_SUFFIX}"
+
+
+def degraded_store_name(marker_name: str) -> str:
+    """The store a degraded marker belongs to."""
+    return marker_name[: -len(_MARKER_SUFFIX)]
 
 
 def is_degraded_marker(name: str) -> bool:
@@ -282,7 +310,7 @@ def restore_json_store(
     return target
 
 
-def _retry_io(action: Callable[[], T]) -> T:
+def retry_io(action: Callable[[], T]) -> T:
     """Repeat an action refused by a short-lived handle; other errors pass through."""
     deadline = time.monotonic() + _IO_RETRY_SECONDS
     delay = 0.002
@@ -299,7 +327,7 @@ def _retry_io(action: Callable[[], T]) -> T:
 def _read_text(path: Path) -> str | None:
     """Return the content, ``None`` when it vanished, or report it as unavailable."""
     try:
-        return _retry_io(lambda: path.read_text(encoding="utf-8"))
+        return retry_io(lambda: path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
     except OSError as exc:
@@ -379,7 +407,7 @@ def _raise_if_degraded(path: Path) -> None:
 
 
 def _marker_path(path: Path) -> Path:
-    return path.with_name(f"{path.name}{_MARKER_SUFFIX}")
+    return path.with_name(degraded_marker_name(path.name))
 
 
 def _create_backup(path: Path, *, keep: int) -> None:
@@ -403,7 +431,7 @@ def _backup_files(path: Path) -> list[Path]:
             if candidate.is_file()
             and candidate.name.startswith(prefix)
             and candidate.name.endswith(".bak")
-            and ensure_within(backup_dir, candidate) == candidate.resolve()
+            and ensure_within(backup_dir, candidate) == resolved(candidate)
         ),
         reverse=True,
     )
@@ -443,12 +471,16 @@ __all__ = [
     "atomic_write_json",
     "atomic_write_jsonl",
     "atomic_write_text",
+    "degraded_marker_name",
+    "degraded_store_name",
     "is_degraded_marker",
     "json_store_health",
     "json_store_lock",
     "load_json",
     "load_jsonl",
+    "put_back_json_store",
     "replace_json_store",
     "restore_json_store",
+    "retry_io",
     "serialized_write",
 ]

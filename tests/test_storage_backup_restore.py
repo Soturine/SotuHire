@@ -32,19 +32,21 @@ def test_backup_restore_excludes_secrets_and_validates_checksums(tmp_path):
         names = set(bundle.namelist())
         assert "profile/profiles.json" in names
         assert "sotuhire.db" in names
-        assert "accidental.json" not in names
         assert not any("secret" in name.casefold() for name in names)
         assert "material-que-nao-deve-sair" not in "".join(
             bundle.read(name).decode("utf-8", errors="ignore") for name in names
         )
-        assert "accidental.json" in backup.manifest.excluded_files
+        # The file stays, without the key: leaving it out cost people their whole Profile.
+        assert json.loads(bundle.read("accidental.json")) == {"api_key": "[REDACTED]"}
+        assert "material-longo" not in bundle.read("accidental.json").decode("utf-8")
+        assert backup.manifest.redacted_files == ["accidental.json"]
 
     dry_run = restore_backup(backup.archive_path, destination=tmp_path / "restore", dry_run=True)
-    assert dry_run.files_validated == 2
+    assert dry_run.files_validated == 3
     assert dry_run.files_restored == 0
 
     restored = restore_backup(backup.archive_path, destination=tmp_path / "restore", dry_run=False)
-    assert restored.files_restored == 2
+    assert restored.files_restored == 3
     assert (tmp_path / "restore" / "sotuhire.db").exists()
     assert (tmp_path / "restore" / "profile" / "profiles.json").exists()
 

@@ -7423,6 +7423,12 @@
      "download_url": {
       "type": "string"
      },
+     "excluded_files": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
      "files_count": {
       "type": "integer"
      },
@@ -7438,6 +7444,12 @@
      },
      "size": {
       "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
      }
     },
     "required": [
@@ -7568,6 +7580,12 @@
      },
      "dry_run": {
       "type": "boolean"
+     },
+     "excluded_files": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
      },
      "files_restored": {
       "type": "integer"

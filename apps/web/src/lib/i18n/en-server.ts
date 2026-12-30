@@ -1080,4 +1080,21 @@ export const enServer: Readonly<Record<string, string>> = {
   "Esta lista é um lembrete: nada é enviado por você.":
     "This list is a reminder: nothing is sent for you.",
   Contato: "Contact",
+  "Dados que ficaram fora desta cópia: {0}.": "Data left out of this copy: {0}.",
+  "Encontrei o que parece ser uma chave de acesso e troquei por [REDACTED] só na cópia: {0}.":
+    "I found what looks like an access key and replaced it with [REDACTED] in the copy only: {0}.",
+  "A cópia de segurança feita antes ficou sem: {0}.":
+    "The safety copy made first does not have: {0}.",
+  "A restauração parou por um erro. A pasta continua vazia, como estava.":
+    "The restore stopped because of an error. The folder is still empty, as it was.",
+  "A restauração parou no meio e parte dos dados pode estar misturada. Restaure a cópia de segurança feita antes: {0}.":
+    "The restore stopped halfway and part of the data may be mixed. Restore the safety copy made first: {0}.",
+  "Outro programa está usando os dados locais e a restauração parou. Tudo voltou a ser como estava. A cópia de segurança feita antes é {0}.":
+    "Another program is using the local data and the restore stopped. Everything is back as it was. The safety copy made first is {0}.",
+  "A restauração parou por um erro. Tudo voltou a ser como estava. A cópia de segurança feita antes é {0}.":
+    "The restore stopped because of an error. Everything is back as it was. The safety copy made first is {0}.",
+  "Não consegui fazer a cópia de segurança antes de restaurar. Nada foi alterado.":
+    "I could not make the safety copy before restoring. Nothing was changed.",
+  "O backup mais recente não tem este arquivo de dados. Crie outro backup.":
+    "The latest backup does not have this data file. Create another backup.",
 };

@@ -46,6 +46,8 @@ class DataArchiveResponse(BaseModel):
     size: int
     files_count: int
     download_url: str
+    excluded_files: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class DataArchivesResponse(BaseModel):
@@ -88,5 +90,6 @@ class DataRestoreResponse(BaseModel):
     files_validated: int
     files_restored: int
     pre_restore_backup_name: str = ""
+    excluded_files: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     message: str

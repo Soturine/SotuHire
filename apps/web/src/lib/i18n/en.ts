@@ -3032,4 +3032,5 @@ export const en: Readonly<Record<string, string>> = {
   "Remover “{0}” do portfólio?": "Remove “{0}” from the portfolio?",
   "As evidências ligadas a ele continuam no seu Perfil.":
     "The evidence tied to it stays in your Profile.",
+  "Fora desta cópia ({0})": "Not in this copy ({0})",
 };

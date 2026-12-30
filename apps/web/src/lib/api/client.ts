@@ -3907,6 +3907,8 @@ function normalizeDataArchive(value: unknown): DataArchive {
     size: asNumber(raw.size, 0),
     files_count: asNumber(raw.files_count, 0),
     download_url: asString(raw.download_url),
+    excluded_files: stringList(raw.excluded_files),
+    warnings: stringList(raw.warnings),
   };
 }
 
@@ -3918,6 +3920,7 @@ function normalizeDataRestore(value: unknown): DataRestoreResult {
     files_validated: asNumber(raw.files_validated, 0),
     files_restored: asNumber(raw.files_restored, 0),
     pre_restore_backup_name: asString(raw.pre_restore_backup_name),
+    excluded_files: stringList(raw.excluded_files),
     warnings: stringList(raw.warnings),
     message: asString(raw.message),
   };
@@ -3933,6 +3936,8 @@ function mockDataArchive(kind: DataArchive["kind"]): DataArchive {
     size: 18432,
     files_count: 4,
     download_url: "",
+    excluded_files: [],
+    warnings: [],
   };
 }
 
@@ -3955,6 +3960,7 @@ function mockDataRestore(payload: DataRestorePayload): DataRestoreResult {
     files_validated: 4,
     files_restored: applied ? 4 : 0,
     pre_restore_backup_name: applied ? "sotuhire-data-backup-before-restore-demo.zip" : "",
+    excluded_files: [],
     warnings: [],
     message: applied
       ? tx("Restauração de demonstração concluída.")
