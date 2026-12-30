@@ -214,11 +214,11 @@ Execução local sobre a versão 2.2.0. O resultado do CI fica na página do PR 
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes Python no Windows 3.12 | 1.624 aprovados, 5 pulados (chave de provedor ou sinal de outro sistema) |
+| Testes Python no Windows 3.12 | 1.632 aprovados, 5 pulados (chave de provedor ou sinal de outro sistema) |
 | Testes Python no Linux, 3.11 e 3.13 | aprovados; ver o CI para o commit final |
 | Pyright, Ruff, ESLint, TypeScript | sem erro |
 | Vitest | 70 aprovados |
-| E2E em Chromium, Firefox e WebKit | aprovado; um teste do menu falhava 1 vez em 20 no Firefox por clicar durante a animação, corrigido e repetido 60 vezes |
+| E2E em Chromium, Firefox e WebKit | aprovado; um teste do menu falhava 1 vez em 20 no Firefox por clicar durante a animação, corrigido e repetido 60 vezes; outro, que abre seis telas, estourava 30 s no Firefox com a máquina cheia e passou a ter 90 s, como o teste irmão |
 | Jornadas contra a API e o SQLite reais | 11 de 11 |
 | Extensão empacotada, num Chromium real | 67 de 67 |
 | Sondas de segurança na API local em execução | 28 de 28 |
@@ -226,6 +226,14 @@ Execução local sobre a versão 2.2.0. O resultado do CI fica na página do PR 
 | Instalação limpa | Windows e Debian |
 | Provedores de IA com chamada real | `NOT_RUN_REAL_PROVIDER` |
 | Leitor de tela real | `NOT_RUN` |
+
+**O que o primeiro CI do PR encontrou.** Três defeitos que a execução local não mostrava:
+
+- o leitor de requisitos, novo nesta versão, travava com mil espaços seguidos numa linha (CodeQL). Passou a
+  custo linear: vinte mil caracteres repetidos são lidos em segundos, com teste para sete caracteres;
+- a verificação do pacote da extensão importava o app e falhava sem as bibliotecas instaladas;
+- a verificação dos modos da extensão abria o painel em inglês no Linux, porque lá o navegador lê o idioma de
+  uma variável do sistema. Era só a verificação; o painel estava certo.
 
 **Risco que fica.** A aderência é feita por regras; frases fora do comum podem ser lidas errado, e por isso
 cada resposta mostra a linha em que se apoia. O endereço único em `127.0.0.1` troca a sessão de quem usava
