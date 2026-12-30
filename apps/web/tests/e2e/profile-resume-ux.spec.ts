@@ -21,8 +21,11 @@ test("first visit takes two steps and leads straight to a starting path", async 
   await dialog.getByRole("link", { name: /Confirme seu perfil/ }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The address changes before the page does: a reload in between is cancelled by the navigation.
+  const title = page.getByRole("heading", { name: "Perfil", exact: true });
+  await expect(title).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Perfil", exact: true })).toBeVisible();
+  await expect(title).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
