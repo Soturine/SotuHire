@@ -12,7 +12,15 @@ export async function navTo(page: Page, name: string | RegExp) {
     .locator(":scope > ul > li")
     .filter({ has: page.locator("a", { hasText: name }) });
   const closed = section.locator('button[aria-expanded="false"]');
-  if (await closed.count()) await closed.first().click();
+  if (await closed.count()) {
+    await closed.first().click();
+    // The group slides open: a click in its first frames lands where the link no longer is.
+    await section.evaluate((group) =>
+      Promise.allSettled(
+        group.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      ),
+    );
+  }
   await nav.getByRole("link", { name }).first().click();
 }
 
