@@ -50,6 +50,7 @@ from pathlib import Path
 os.environ.setdefault("PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS", "1")
 
 from playwright.sync_api import BrowserContext, Page, sync_playwright  # noqa: E402
+from playwright.sync_api import Error as PlaywrightError
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "apps" / "web"
@@ -372,14 +373,18 @@ class Popup:
         self.page.click(f"button[data-action='{action}']:not([hidden])")
         deadline = time.time() + timeout
         text = ""
-        while time.time() < deadline:
-            if self.page.is_closed():
-                return {"text": "(popup closed after opening a tab)", "error": False}
-            text = self.page.inner_text("#result")
-            if "Processando" not in text and text.strip():
-                break
-            time.sleep(0.2)
-        kind = self.page.get_attribute("#result", "class") or ""
+        try:
+            while time.time() < deadline:
+                text = self.page.inner_text("#result")
+                if "Processando" not in text and text.strip():
+                    break
+                time.sleep(0.2)
+            kind = self.page.get_attribute("#result", "class") or ""
+        except PlaywrightError:
+            # The popup closes by itself when its action opens a tab, even in the middle of a read.
+            if not self.page.is_closed():
+                raise
+            return {"text": "(popup closed after opening a tab)", "error": False}
         return {"text": text.strip(), "error": "error" in kind, "kept": "waiting" in kind}
 
     def shot(self, name: str) -> None:
@@ -1199,6 +1204,9 @@ def main() -> int:
     report["failed"] = failed
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"ok": report["ok"], "failed": failed}, ensure_ascii=False, indent=2))
+    for name in failed:
+        mode, step = name.split(": ", 1)
+        print(f"{name} -> {json.dumps(report['modes'][mode][step], ensure_ascii=False)[:800]}")
     return 0 if report["ok"] else 1
 
 
