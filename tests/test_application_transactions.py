@@ -6,6 +6,7 @@ import pytest
 from modules.storage.applications import ApplicationRecord, ApplicationRepository
 from modules.storage.database import connect_database
 from modules.storage.migrations import ensure_database
+from modules.tracker.job_tracker import attach_preparation
 
 
 def _session(database) -> None:
@@ -29,6 +30,7 @@ def test_lab_unit_of_work_rolls_back_card_outcome_session_and_key(tmp_path) -> N
             ApplicationRecord(id="application-failing", job_snapshot_id="missing-snapshot"),
             session_id="session-transaction",
             idempotency_key="failing-operation",
+            onto=attach_preparation,
         )
 
     with connect_database(database) as connection:
@@ -57,6 +59,7 @@ def test_lab_unit_of_work_is_idempotent_under_concurrency(tmp_path) -> None:
                 record,
                 session_id="session-transaction",
                 idempotency_key="stable-operation-key",
+                onto=attach_preparation,
             )
             .id
         )

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -15,6 +15,7 @@ import {
   Link2,
   Loader2,
   MonitorUp,
+  Plus,
   Redo2,
   TriangleAlert,
   Undo2,
@@ -24,8 +25,10 @@ import { AppShell } from "@/components/app-shell";
 import { Field, controlClass, textareaClass } from "@/components/field";
 import {
   approximatePageCount,
+  contactText,
   createResumeEditorState,
   resumeEditorReducer,
+  withContact,
 } from "@/components/resume-editor-state";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -46,11 +49,14 @@ import type {
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { templateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
 
 type ResumeStudioSearch = {
   capture_id?: string;
   job_snapshot_id?: string;
+  /** Which resume to open; the latest one when absent. */
+  curriculo?: string;
 };
 
 export const Route = createFileRoute("/resume-studio")({
@@ -58,9 +64,13 @@ export const Route = createFileRoute("/resume-studio")({
     capture_id: typeof search.capture_id === "string" ? search.capture_id : undefined,
     job_snapshot_id:
       typeof search.job_snapshot_id === "string" ? search.job_snapshot_id : undefined,
+    curriculo: typeof search.curriculo === "string" ? search.curriculo : undefined,
   }),
   head: () => ({ meta: [{ title: tx("Estúdio de Currículo — SotuHire") }] }),
-  component: ResumeStudioPage,
+  component: function Studio() {
+    // each resume has its own editor state, history and saved version
+    return <ResumeStudioPage key={Route.useSearch().curriculo} />;
+  },
 });
 
 type StudioView = "editor" | "preview" | "diff";
@@ -80,6 +90,7 @@ function ResumeStudioPage() {
   const { mode, baseUrl } = useApiMode();
   const queryClient = useQueryClient();
   const search = Route.useSearch();
+  const navigate = useNavigate();
   const masterQ = useQuery({
     queryKey: ["resume-studio-master", mode, baseUrl],
     queryFn: () => api.resumeStudioMaster(),
@@ -108,7 +119,9 @@ function ResumeStudioPage() {
   useEffect(() => {
     if (loaded || !masterQ.data?.resume || !variantsQ.data) return;
     const storageKey = draftKey(masterQ.data.resume.master_resume_id);
-    const stored = variantsQ.data.items[0];
+    const stored =
+      variantsQ.data.items.find((item) => item.resume_variant_id === search.curriculo) ??
+      variantsQ.data.items[0];
     const server = stored ?? variantFromMaster(masterQ.data.resume);
     serverVersion.current = stored?.updated_at ?? null;
     const { variant: selected, restoredDraft } = pickDraft(readDraft(storageKey), server);
@@ -120,7 +133,7 @@ function ResumeStudioPage() {
     // A restored draft is newer than the stored copy: keep it dirty so autosave stores it.
     dispatch({ type: "replace", variant: selected, dirty: restoredDraft });
     setLoaded(true);
-  }, [loaded, masterQ.data, variantsQ.data]);
+  }, [loaded, masterQ.data, search.curriculo, variantsQ.data]);
 
   const persist = (variant: ResumeVariant, expected: string | null) =>
     serverVersion.current
@@ -191,8 +204,14 @@ function ResumeStudioPage() {
   }, [autosave, conflict, loaded, state.dirty, state.present]);
 
   const exportMutation = useMutation({
-    mutationFn: (format: ResumeExportFormat) =>
-      api.resumeStudioExport(state.present.resume_variant_id, format, templateId, pageSize),
+    mutationFn: async (format: ResumeExportFormat) => {
+      // the file is made from the stored copy: store what is on screen first
+      if (state.dirty || !serverVersion.current) {
+        window.clearTimeout(autosaveTimer.current);
+        settle(await persist(state.present, serverVersion.current));
+      }
+      return api.resumeStudioExport(state.present.resume_variant_id, format, templateId, pageSize);
+    },
     onSuccess: (result) => {
       try {
         downloadResumeExport(result);
@@ -208,8 +227,24 @@ function ResumeStudioPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const shareContact = useMutation({
+    mutationFn: (master: MasterResume) =>
+      api.resumeStudioSaveMaster(
+        {
+          ...master,
+          sections: withContact(master.sections, contactText(state.present.sections)),
+        },
+        master,
+      ),
+    onSuccess: (result) => {
+      queryClient.setQueryData(["resume-studio-master", mode, baseUrl], result);
+      toast.success(tx("Os próximos currículos já nascem com este contato."));
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const validation = useMemo(() => validateVariant(state.present), [state.present]);
-  const pages = approximatePageCount(state.present, pageSize);
+  const pages = approximatePageCount(state.present, pageSize, templateId === "compact");
   const saveState: SaveState = conflict
     ? "conflict"
     : autosave.isPending
@@ -272,6 +307,8 @@ function ResumeStudioPage() {
           <StudioHeader
             master={masterQ.data.resume}
             variant={state.present}
+            others={variantsQ.data?.items ?? []}
+            onOpen={(curriculo) => void navigate({ to: ".", search: { curriculo }, replace: true })}
             pages={pages}
             pageSize={pageSize}
             warnings={validation.length}
@@ -301,17 +338,38 @@ function ResumeStudioPage() {
                 }
               />
               {view === "editor" ? (
-                <ResumeEditor variant={state.present} dispatch={dispatch} validation={validation} />
+                <ResumeEditor
+                  variant={state.present}
+                  dispatch={dispatch}
+                  validation={validation}
+                  onShareContact={
+                    contactText(state.present.sections) &&
+                    contactText(state.present.sections) !==
+                      contactText(masterQ.data.resume.sections)
+                      ? () => shareContact.mutate(masterQ.data.resume)
+                      : undefined
+                  }
+                />
               ) : view === "diff" ? (
                 <VariantDiff variant={state.present} />
               ) : (
                 <div className="xl:hidden">
-                  <ResumePreview variant={state.present} pageSize={pageSize} pages={pages} />
+                  <ResumePreview
+                    variant={state.present}
+                    pageSize={pageSize}
+                    pages={pages}
+                    compact={templateId === "compact"}
+                  />
                 </div>
               )}
             </div>
             <div className={cn("min-w-0", view === "preview" ? "block" : "hidden xl:block")}>
-              <ResumePreview variant={state.present} pageSize={pageSize} pages={pages} />
+              <ResumePreview
+                variant={state.present}
+                pageSize={pageSize}
+                pages={pages}
+                compact={templateId === "compact"}
+              />
             </div>
           </div>
 
@@ -415,15 +473,22 @@ function ConflictNotice({
   );
 }
 
+const masterTitle = (master: MasterResume) =>
+  master.title === "Currículo Mestre" ? tx("Currículo Mestre") : master.title;
+
 function StudioHeader({
   master,
   variant,
+  others,
+  onOpen,
   pages,
   pageSize,
   warnings,
 }: {
   master: MasterResume;
   variant: ResumeVariant;
+  others: ResumeVariant[];
+  onOpen: (resumeVariantId: string) => void;
   pages: number;
   pageSize: "A4" | "Letter";
   warnings: number;
@@ -436,10 +501,9 @@ function StudioHeader({
   return (
     <section className="grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-[1fr_auto] md:items-center md:p-6">
       <div className="min-w-0">
-        <p className="eyebrow text-accent-strong">{tx("Variante ativa")}</p>
-        <h2 className="mt-1.5 truncate text-xl font-semibold tracking-tight">{variant.title}</h2>
+        <h2 className="truncate text-xl font-semibold tracking-tight">{variant.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {tx`Derivada de “${master.title}”`}
+          {tx`Derivada de “${masterTitle(master)}”`}
           {variant.target_role ? (
             <>
               {" "}
@@ -448,6 +512,22 @@ function StudioHeader({
           ) : null}
           {tx(". Remover daqui nunca remove do Mestre.")}
         </p>
+        {others.length > 1 && (
+          <label className="mt-3 flex max-w-md flex-wrap items-center gap-2 text-sm">
+            {tx("Abrir outro currículo")}
+            <select
+              value={variant.resume_variant_id}
+              onChange={(event) => onOpen(event.target.value)}
+              className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-card px-2.5"
+            >
+              {others.map((item) => (
+                <option key={item.resume_variant_id} value={item.resume_variant_id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <dl className="grid grid-cols-3 gap-2">
         {facts.map((fact) => (
@@ -578,10 +658,9 @@ function StudioToolbar({
           className="h-8 rounded-lg border bg-card px-2 text-xs"
         >
           {templates.map((template) => (
-            <option
-              key={template.template_id}
-              value={template.template_id}
-            >{tx`${template.name} · ATS-safe`}</option>
+            <option key={template.template_id} value={template.template_id}>
+              {templateLabel(template)}
+            </option>
           ))}
         </select>
         <select
@@ -606,15 +685,51 @@ function ResumeEditor({
   variant,
   dispatch,
   validation,
+  onShareContact,
 }: {
   variant: ResumeVariant;
   dispatch: React.Dispatch<Parameters<typeof resumeEditorReducer>[1]>;
   validation: string[];
+  /** Absent when the Master Resume already has this contact. */
+  onShareContact: (() => void) | undefined;
 }) {
+  // typed freely: normalizing on each key would eat the line break being typed
+  const contact = variant.sections.filter((section) => section.section_type === "contact");
+  const typed =
+    contact.length === 1 && !contact[0]!.entries.length
+      ? contact[0]!.content
+      : contactText(variant.sections);
+  const body = variant.sections.filter((section) => section.section_type !== "contact");
   return (
     <div className="space-y-4">
       <div className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
-        <Field label={tx("Nome da variante")}>
+        <div className="space-y-2 sm:col-span-2">
+          <Field
+            label={tx("Nome e contato")}
+            hint={tx(
+              "O nome na primeira linha. Depois e-mail, telefone, cidade e links, um por linha.",
+            )}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                rows={4}
+                value={typed}
+                onChange={(event) => dispatch({ type: "edit-contact", value: event.target.value })}
+                className={cn(textareaClass, "min-h-28")}
+              />
+            )}
+          </Field>
+          {onShareContact && (
+            <Button size="sm" variant="outline" onClick={onShareContact}>
+              {tx("Usar também nos próximos currículos")}
+            </Button>
+          )}
+        </div>
+        <Field
+          label={tx("Nome deste currículo")}
+          hint={tx("Só para você e para o nome do arquivo. Não aparece no documento.")}
+        >
           {(control) => (
             <input
               {...control}
@@ -654,12 +769,12 @@ function ResumeEditor({
           </ul>
         </div>
       )}
-      {variant.sections.map((section, sectionIndex) => (
+      {body.map((section, sectionIndex) => (
         <EditorSection
           key={section.section_id}
           section={section}
           index={sectionIndex}
-          total={variant.sections.length}
+          total={body.length}
           dispatch={dispatch}
         />
       ))}
@@ -716,6 +831,8 @@ function EditorSection({
   dispatch: React.Dispatch<Parameters<typeof resumeEditorReducer>[1]>;
 }) {
   const toggleId = useId();
+  // most sections are only their entries: an empty box above each one asked for nothing
+  const [opened, setOpened] = useState(Boolean(section.content) || !section.entries.length);
   return (
     <article
       className={cn(
@@ -726,7 +843,9 @@ function EditorSection({
       <header className="flex flex-wrap items-center gap-2 border-b bg-surface/60 px-4 py-3">
         <div className="mr-auto min-w-0">
           <h3 className="text-sm font-semibold">{section.title}</h3>
-          <p className="text-xs text-muted-foreground">{tx`${section.entries.length} entrada(s)${section.enabled ? "" : tx(" · fora do currículo exportado")}`}</p>
+          <p className="text-xs text-muted-foreground">
+            {section.enabled ? null : tx("Fora do currículo exportado")}
+          </p>
         </div>
         <MoveButtons
           label={section.title}
@@ -748,22 +867,28 @@ function EditorSection({
         </span>
       </header>
       <div className="space-y-4 p-4">
-        <Field label={tx("Texto da seção")} optional>
-          {(control) => (
-            <textarea
-              {...control}
-              value={section.content}
-              onChange={(event) =>
-                dispatch({
-                  type: "edit-section",
-                  sectionId: section.section_id,
-                  content: event.target.value,
-                })
-              }
-              className={cn(textareaClass, "min-h-20")}
-            />
-          )}
-        </Field>
+        {opened ? (
+          <Field label={tx("Texto da seção")} optional>
+            {(control) => (
+              <textarea
+                {...control}
+                value={section.content}
+                onChange={(event) =>
+                  dispatch({
+                    type: "edit-section",
+                    sectionId: section.section_id,
+                    content: event.target.value,
+                  })
+                }
+                className={cn(textareaClass, "min-h-20")}
+              />
+            )}
+          </Field>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => setOpened(true)}>
+            <Plus aria-hidden /> {tx("Texto de abertura da seção")}
+          </Button>
+        )}
         {section.entries.map((entry, entryIndex) => (
           <div key={entry.entry_id} className="rounded-lg border bg-surface p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -786,7 +911,7 @@ function EditorSection({
                 ) : (
                   <CircleDot aria-hidden className="h-3 w-3" />
                 )}
-                {entry.confirmed_by_user ? "confirmada" : tx("revisão pendente")}
+                {entry.confirmed_by_user ? tx("confirmada") : tx("revisão pendente")}
               </span>
               <MoveButtons
                 label={entry.title}
@@ -833,11 +958,14 @@ function ResumePreview({
   variant,
   pageSize,
   pages,
+  compact,
 }: {
   variant: ResumeVariant;
   pageSize: "A4" | "Letter";
   pages: number;
+  compact: boolean;
 }) {
+  const [name, ...reach] = contactText(variant.sections).split("\n");
   return (
     <div className="rounded-xl bg-surface-muted p-3 xl:sticky xl:top-56 md:p-5">
       <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
@@ -848,22 +976,23 @@ function ResumePreview({
       </div>
       <article
         className={cn(
-          "resume-print-preview mx-auto overflow-hidden rounded-sm bg-white p-8 text-slate-900 shadow-[var(--shadow-elevated)] ring-1 ring-black/5",
+          "resume-print-preview mx-auto break-words rounded-sm bg-white text-slate-900 shadow-[var(--shadow-elevated)] ring-1 ring-black/5",
           pageSize === "A4" ? "aspect-[210/297]" : "aspect-[8.5/11]",
+          // the same 10% the exported file shrinks by
+          compact ? "p-7 [&>*]:[zoom:0.9]" : "p-8",
         )}
       >
-        <header className="border-b-2 border-slate-900 pb-4">
-          <h2 className="font-serif text-2xl font-bold">{variant.title}</h2>
-          <p className="mt-1 text-sm text-slate-600">{variant.target_role}</p>
+        <header>
+          <h2 className="text-2xl font-bold">{name || tx("Seu nome")}</h2>
+          {reach.length > 0 && <p className="mt-1 text-xs">{reach.join(" | ")}</p>}
+          <p className="mt-1 text-sm">{variant.target_role}</p>
         </header>
         <div className="mt-5 space-y-5">
           {variant.sections
-            .filter((section) => section.enabled)
+            .filter((section) => section.enabled && section.section_type !== "contact")
             .map((section) => (
               <section key={section.section_id} className="break-inside-avoid">
-                <h3 className="border-b border-slate-300 pb-1 text-xs font-bold">
-                  {section.title}
-                </h3>
+                <h3 className="text-sm font-bold">{section.title}</h3>
                 {section.content && <p className="mt-2 text-xs leading-5">{section.content}</p>}
                 <div className="mt-2 space-y-2">
                   {section.entries
@@ -874,7 +1003,9 @@ function ResumePreview({
                         {entry.subtitle && (
                           <p className="text-xs text-slate-600">{entry.subtitle}</p>
                         )}
-                        <p className="mt-1 text-xs leading-4">{entry.content}</p>
+                        <p className="mt-1 whitespace-pre-line text-xs leading-4">
+                          {entry.content}
+                        </p>
                       </div>
                     ))}
                 </div>
@@ -924,7 +1055,7 @@ function variantFromMaster(master: MasterResume): ResumeVariant {
     resume_variant_id: crypto.randomUUID().replaceAll("-", ""),
     master_resume_id: master.master_resume_id,
     job_snapshot_id: "",
-    title: tx`${master.title} — Variante`,
+    title: tx("Meu currículo"),
     target_role: master.target_role,
     sections: structuredClone(master.sections),
     source_profile_item_ids: master.source_profile_item_ids,
@@ -954,6 +1085,8 @@ function emptyVariant(): ResumeVariant {
 
 function validateVariant(variant: ResumeVariant): string[] {
   const warnings: string[] = [];
+  if (!contactText(variant.sections))
+    warnings.push(tx("Escreva seu nome e contato: é como a empresa chega até você."));
   if (!variant.title.trim()) warnings.push(tx("A variante precisa de um título."));
   if (!variant.target_role.trim()) warnings.push(tx("Defina o cargo-alvo."));
   if (!variant.sections.some((section) => section.enabled))

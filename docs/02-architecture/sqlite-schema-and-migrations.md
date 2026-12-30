@@ -194,7 +194,7 @@ Os testes automatizados exercitam criação, idempotência, FKs e imutabilidade 
 
 A migration 5 adiciona `application_lab_sessions`, `application_readiness_reports`, `application_suggestions`, `master_resumes`, `resume_sections`, `resume_entries`, `resume_variants`, `resume_variant_changes`, `resume_templates`, `resume_exports`, `application_kits`, `application_kit_items`, `application_action_plans` e `application_action_items`. Também adiciona links do Lab à candidatura e diagnósticos estruturados de provider.
 
-Há foreign keys, índices de sessão/mestre/vaga/status, timestamps e checks de estado. Quatro templates ATS-safe são semeados idempotentemente. O runner continua transacional e registra schema version 5.
+Há foreign keys, índices de sessão/mestre/vaga/status, timestamps e checks de estado. Quatro templates são semeados idempotentemente; a API oferece os dois que mudam o arquivo (clássico e compacto). O runner continua transacional e registra schema version 5.
 
 Para validar esta migration, use sempre diretório e banco temporários explícitos; nunca omita `--data-dir` em um ambiente que contenha dados pessoais.
 

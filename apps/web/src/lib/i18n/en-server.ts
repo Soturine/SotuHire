@@ -334,7 +334,6 @@ export const enServer: Readonly<Record<string, string>> = {
   "Sugestão não encontrada.": "Suggestion not found.",
   "Execute a análise antes de criar o Application Kit.":
     "Run the analysis before creating the Application Kit.",
-  "Sem evidência confirmada selecionada.": "No confirmed evidence selected.",
   "Crie o Application Kit antes de revisar seus itens.":
     "Create the Application Kit before reviewing its items.",
   "Item do Application Kit não encontrado.": "Application Kit item not found.",
@@ -346,8 +345,6 @@ export const enServer: Readonly<Record<string, string>> = {
   "Execute a análise antes de salvar no Tracker.": "Run the analysis before saving to the Tracker.",
   "Bundle de análise ausente; execute a análise novamente.":
     "The analysis bundle is missing; run the analysis again.",
-  "Criado pelo Application Lab; revisar antes de qualquer candidatura.":
-    "Created by the Application Lab; review before any application.",
   "Selecione um Currículo Mestre.": "Select a Master Resume.",
   "Selecione uma vaga antes de continuar.": "Select a job before continuing.",
   "Snapshot da vaga não encontrado.": "Job snapshot not found.",
@@ -355,20 +352,12 @@ export const enServer: Readonly<Record<string, string>> = {
   "Sugestão {0} não contém texto aplicável.": "Suggestion {0} has no text to apply.",
   "Sugestão {0} preservada no diff, mas o texto-base mudou.":
     "Suggestion {0} was kept in the changes, but the base text is different now.",
-  "Revisar fatos; confirmar anexos; conferir destinatário; registrar envio manual no Tracker.":
-    "Review the facts; confirm attachments; check the recipient; record the manual send in the Tracker.",
-  "Headline baseada somente no título da oportunidade; revise.":
-    "Headline based only on the opportunity title; review it.",
-  "Checklist não executa nem envia a candidatura.":
-    "The checklist does not perform or send the application.",
   "Texto-base não localizado; revisão manual necessária.":
     "Base text not found; review it by hand.",
   "Gap priorizado pelo relatório determinístico de prontidão.":
     "Gap prioritized by the deterministic readiness report.",
   "A análise falhou sem alterar sugestões já revisadas.":
     "The analysis failed without changing suggestions already reviewed.",
-  "Tornar a evidência confirmada mais explícita sem acrescentar fatos.":
-    "Make the confirmed evidence more explicit without adding facts.",
   "Currículo muito curto para demonstrar evidências suficientes.":
     "The resume is too short to show enough evidence.",
   "Formatação em colunas ou tabelas pode dificultar a leitura por ATS.":
@@ -1053,4 +1042,21 @@ export const enServer: Readonly<Record<string, string>> = {
   "Snapshots distintos possuem conteúdo idêntico.": "Different snapshots have identical content.",
   "Uma das vagas escolhidas não está mais salva.": "One of the chosen jobs is no longer saved.",
   "Escolha vagas diferentes para comparar.": "Choose different jobs to compare.",
+  "A vaga pede {0}. Está confirmado no seu Perfil, mas não aparece no currículo.":
+    "The role asks for {0}. It is confirmed in your Profile but the resume does not show it.",
+  "A vaga pede {0} e o currículo mostra só uma parte. Detalhe no Perfil o que você já fez.":
+    "The role asks for {0} and the resume shows only part of it. Describe in your Profile what you have done.",
+  "A vaga pede {0} e nada confirmado no seu Perfil mostra isso. Se você tem, adicione ao Perfil. Se não tem, não escreva.":
+    "The role asks for {0} and nothing confirmed in your Profile shows it. If you have it, add it to your Profile. If you do not, leave it out.",
+  Requisitos: "Requirements",
+  "Sem fato confirmado no currículo para escrever este texto.":
+    "The resume has no confirmed fact to write this text from.",
+  "O anúncio também pede {0}, que o seu currículo não mostra.":
+    "The ad also asks for {0}, which your resume does not show.",
+  "Escreva o que atrai você nesta vaga: o SotuHire não inventa motivação.":
+    "Write what draws you to this role: SotuHire does not make up motivation.",
+  "Nenhum projeto confirmado neste currículo.": "This resume has no confirmed project.",
+  "Esta lista é um lembrete: nada é enviado por você.":
+    "This list is a reminder: nothing is sent for you.",
+  Contato: "Contact",
 };

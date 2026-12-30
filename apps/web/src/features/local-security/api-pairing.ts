@@ -54,6 +54,10 @@ export async function pairedApiFetch(
   const target = apiVersion === "v2" ? normalized.replace(/\/api\/v1$/, "/api/v2") : normalized;
   // the exchange started when the app opened: asking before it ends would only be refused
   await stateFor(normalized).pairingPromise?.catch(() => undefined);
+  // the code lives only in memory: after a reload, ask for it before a write that would be refused
+  if (MUTATING_METHODS.has(methodOf(init)) && !stateFor(normalized).csrfToken) {
+    await refreshCsrf(normalized).catch(() => false);
+  }
   // Each renewal makes the previous code worthless, here and in other tabs, so requests that fail
   // together share one renewal, and a request sent with an old code first tries the current one.
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -145,13 +149,15 @@ async function renewCsrf(baseUrl: string): Promise<boolean> {
   return true;
 }
 
+const methodOf = (init: RequestInit) => String(init.method || "GET").toUpperCase();
+
 async function fetchWithSession(
   baseUrl: string,
   target: string,
   path: string,
   init: RequestInit,
 ): Promise<Response> {
-  const method = String(init.method || "GET").toUpperCase();
+  const method = methodOf(init);
   const csrfToken = stateFor(baseUrl).csrfToken;
   return fetch(`${target.replace(/\/+$/, "")}${path}`, {
     ...init,

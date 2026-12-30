@@ -1,58 +1,53 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("Application Lab completes the guided human-approved journey", async ({ page }) => {
+const stage = (page: Page, name: RegExp) =>
+  page.getByRole("navigation", { name: "Etapas da preparação" }).getByRole("button", { name });
+
+test("a vacancy becomes a resume, texts and a Tracker card, each change approved", async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   await page.goto("/application-lab?novo=1&capture_id=capture-demo");
   await expect(page.getByTestId("application-lab-start")).toBeVisible();
   await expect(page.getByText("Vaga recebida da extensão.")).toBeVisible();
-  await expect(page.getByText("O mestre nunca é alterado por uma sugestão do Lab.")).toBeVisible();
-  await page.getByRole("button", { name: "Iniciar preparação" }).click();
+  await page.getByRole("button", { name: /Comparar com o meu currículo|Começar de novo/ }).click();
 
-  await expect(page.getByText(/Sessão/).first()).toBeVisible();
-  await page.getByRole("button", { name: "Análise", exact: true }).click();
-  await expect(page.getByTestId("readiness-report")).toBeVisible();
+  // one click compares: no empty steps to walk through first
   await expect(page.getByTestId("application-analysis-bundle")).toBeVisible();
-  await expect(page.getByText("Match", { exact: true })).toBeVisible();
-  await expect(page.getByText("ATS", { exact: true })).toBeVisible();
-  await expect(page.getByText(/requisito\(s\) unknown/)).toBeVisible();
-  await expect(page.getByText("Uma análise consolidada em três perspectivas")).toBeVisible();
-  await expect(page.getByText(/não é probabilidade de entrevista/i).first()).toBeVisible();
+  await expect(page).toHaveURL(/sessao=.+#analise$/);
+  await page.getByText("Como chegamos aqui").click();
+  await expect(page.getByText(/Nenhum número aqui é chance de entrevista/)).toBeVisible();
 
-  await page.getByRole("button", { name: /Melhorias$/ }).click();
-  // target the evidence-backed suggestion by content, not by position: the list also holds an
-  // unsupported claim whose "Aceitar" is (rightly) disabled
+  await stage(page, /Currículo para a vaga/).click();
+  // chosen by content, not position: the list also holds a claim without evidence
   const backed = page
-    .getByRole("article")
-    .filter({ hasText: "Tornar a evidência confirmada mais explícita" });
-  await backed.getByRole("button", { name: "Aceitar", exact: true }).click();
-  await expect(backed.getByText("Aceita", { exact: true })).toBeVisible();
-  await backed.getByRole("button", { name: "Desfazer decisão" }).click();
-  await expect(backed.getByText("Pendente", { exact: true })).toBeVisible();
-  await backed.getByRole("button", { name: "Aceitar", exact: true }).click();
-
-  await page.getByRole("button", { name: /Variante$/ }).click();
-  await page.getByRole("button", { name: "Criar variante" }).click();
-  await expect(page.getByText("Variante — Analista de Qualidade")).toBeVisible();
-  await expect(page.getByText("Antes", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Depois", { exact: true }).first()).toBeVisible();
-
-  await page.getByRole("button", { name: /Kit de candidatura$/ }).click();
-  await page.getByRole("button", { name: "Criar kit" }).click();
-  await expect(page.getByText("professional summary")).toBeVisible();
-  await expect(page.getByTestId("application-kit-review")).toContainText("8 item(ns)");
-
-  await page.getByRole("button", { name: /Plano de ação$/ }).click();
-  await page.getByRole("button", { name: "Criar plano de 7 dias" }).click();
-  await expect(page.getByText("Confirmar experiência com ISO 9001")).toBeVisible();
-
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("button", { name: "Aceitar", exact: true, disabled: false }) })
+    .first();
+  await expect(backed).toBeVisible();
+  const reason = (await backed.getAttribute("aria-label"))!;
+  const change = page.getByRole("listitem", { name: reason, exact: true });
+  await change.getByRole("button", { name: "Aceitar", exact: true }).click();
+  await expect(change.getByText("Aceita", { exact: true })).toBeVisible();
+  await change.getByRole("button", { name: "Desfazer decisão" }).click();
+  await change.getByRole("button", { name: "Aceitar", exact: true }).click();
+  await expect(change.getByText("Aceita", { exact: true })).toBeVisible();
   await page
-    .getByRole("button", { name: /Salvar no Tracker$/ })
-    .first()
+    .getByRole("button", { name: /^(Criar currículo|Refazer com as decisões atuais)$/ })
     .click();
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Salvar no Tracker", exact: true }).last().click();
-  await expect(page.getByText("Candidatura salva", { exact: true })).toBeVisible();
-  await expect(page.getByText(/snapshots/i).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar PDF" })).toBeVisible();
+
+  await stage(page, /Textos/).click();
+  await page.getByRole("button", { name: /^(Criar rascunhos|Refazer rascunhos)$/ }).click();
+  const texts = page.getByTestId("application-kit-review");
+  await expect(texts).toBeVisible();
+  await texts.getByRole("button", { name: "Aprovar" }).first().click();
+  await expect(texts.getByText("Aprovado", { exact: true })).toBeVisible();
+
+  await stage(page, /Tracker/).click();
+  await page.getByRole("button", { name: "Salvar no Tracker" }).click();
+  await expect(page.getByRole("heading", { name: "Candidatura salva" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir Tracker" })).toBeVisible();
 });
 
 test("Resume Studio edits, reorders, previews and exports without changing the master", async ({
@@ -61,12 +56,18 @@ test("Resume Studio edits, reorders, previews and exports without changing the m
   await page.goto("/resume-studio");
   await expect(page.getByTestId("resume-studio")).toBeVisible();
   await expect(page.getByText(/Derivada de/)).toBeVisible();
-  const title = page.getByLabel("Nome da variante");
+  const title = page.getByLabel("Nome deste currículo");
   await title.fill("Variante fictícia E2E");
   await page.getByRole("button", { name: "Desfazer" }).click();
-  await expect(title).toHaveValue("Variante — Analista de Qualidade");
+  await expect(title).toHaveValue("Analista de Qualidade — Empresa Fictícia Aurora");
   await page.getByRole("button", { name: "Refazer" }).click();
   await expect(title).toHaveValue("Variante fictícia E2E");
+
+  // the document opens with the person, never with the name they gave this file
+  await page.getByLabel("Nome e contato").fill("Ana Exemplo\nana@example.com");
+  const paper = page.locator(".resume-print-preview").last();
+  await expect(paper.getByRole("heading", { level: 2 })).toHaveText("Ana Exemplo");
+  await expect(paper).not.toContainText("Variante fictícia E2E");
 
   await page.getByRole("button", { name: /Mover Competências para cima/ }).click();
   await page.getByRole("button", { name: "Visualizar" }).click();
@@ -95,7 +96,9 @@ test("new workflow remains usable on mobile and at 200% zoom", async ({ page }) 
   await page.evaluate(() => {
     document.documentElement.style.zoom = "2";
   });
-  await expect(page.getByRole("button", { name: "Iniciar preparação" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Comparar com o meu currículo|Começar de novo/ }),
+  ).toBeVisible();
   await expect(page.locator("body")).not.toHaveCSS("overflow-x", "scroll");
 
   await page.goto("/resume-studio");
@@ -136,10 +139,6 @@ test("a link to a vacancy that is not saved here says so instead of showing it a
 
 test("a resumed preparation keeps its own vacancy, whatever the link says", async ({ page }) => {
   await page.goto("/application-lab?job_snapshot_id=unknown-snapshot");
-  await page
-    .getByRole("button", { name: /^4\b.*Vaga|Vaga$/ })
-    .first()
-    .click();
-  const job = page.getByTestId("lab-job");
-  await expect(job.getByRole("combobox")).toHaveValue("job-snapshot-demo");
+  await stage(page, /Vaga e currículo/).click();
+  await expect(page.getByTestId("lab-job")).toContainText("Analista de Qualidade");
 });

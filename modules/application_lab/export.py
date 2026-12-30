@@ -7,13 +7,19 @@ import hashlib
 import io
 import json
 import re
-import textwrap
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal
+from xml.sax.saxutils import escape
 
 from docx import Document
-from docx.shared import Inches
+from docx.shared import Inches, Pt
 from reportlab.lib.pagesizes import A4, LETTER
-from reportlab.pdfgen import canvas
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Flowable, Paragraph, SimpleDocTemplate, Spacer
 
 from modules.application_lab.canonical_document import (
     CanonicalDocumentEntry,
@@ -31,6 +37,13 @@ from modules.schemas.json_resume import (
 
 ExportFormat = Literal["json_resume", "pdf", "docx"]
 PageSize = Literal["A4", "Letter"]
+# what choosing a template changes in the file. The database lists two more ("technical",
+# "academic") that never changed anything; they are accepted for old exports and not offered.
+_SCALE = {"classic": 1.0, "compact": 0.9}
+OFFERED_TEMPLATES = frozenset(_SCALE)
+_FONT, _FONT_BOLD = "AtkinsonHyperlegibleNext-Regular", "AtkinsonHyperlegibleNext-Bold"
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_PHONE = re.compile(r"\+?\(?\d[\d ().-]{7,}\d")
 
 
 def prepare_resume_export(
@@ -42,6 +55,7 @@ def prepare_resume_export(
 ) -> tuple[ResumeExport, dict[str, Any]]:
     """Render one canonical document to JSON Resume, PDF or DOCX entirely locally."""
     canonical = canonical_document(resume)
+    scale = _SCALE.get(template_id, 1.0)
     stem = _safe_stem(canonical.title or "curriculo")
     if export_format == "json_resume":
         payload = _json_resume(canonical).model_dump(mode="json", exclude_none=True, by_alias=True)
@@ -55,12 +69,12 @@ def prepare_resume_export(
         media_type = "application/json"
         response_payload = payload
     elif export_format == "docx":
-        encoded = _render_docx(canonical)
+        encoded = _render_docx(canonical, page_size=page_size, scale=scale)
         file_name = f"{stem}.docx"
         media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         response_payload = _binary_payload(encoded, media_type, page_size, canonical)
     else:
-        encoded = _render_pdf(canonical, page_size=page_size)
+        encoded = _render_pdf(canonical, page_size=page_size, scale=scale)
         file_name = f"{stem}.pdf"
         media_type = "application/pdf"
         response_payload = _binary_payload(encoded, media_type, page_size, canonical)
@@ -97,9 +111,17 @@ def _binary_payload(
 
 
 def _json_resume(document: CanonicalProfessionalDocument) -> JSONResume:
+    name, *reach = document.contact or [""]
+    email = next((found[0] for line in reach if (found := _EMAIL.search(line))), "")
+    phone = next(
+        (found[0].strip() for line in reach if (found := _PHONE.search(_EMAIL.sub("", line)))), ""
+    )
     basics = {
         key: value
         for key, value in {
+            "name": name,
+            "email": email,
+            "phone": phone,
             "label": document.target_role,
             "summary": document.summary,
         }.items()
@@ -120,7 +142,7 @@ def _json_resume(document: CanonicalProfessionalDocument) -> JSONResume:
         "professional_registrations": [],
     }
     evidence: list[CareerEvidence] = []
-    for section in document.sections:
+    for section in document.body:
         bucket = _section_bucket(section)
         for entry in section.entries:
             if not entry.confirmed_by_user:
@@ -164,85 +186,125 @@ def _json_resume(document: CanonicalProfessionalDocument) -> JSONResume:
     )
 
 
-def _render_docx(document: CanonicalProfessionalDocument) -> bytes:
+def _render_docx(
+    document: CanonicalProfessionalDocument, *, page_size: PageSize, scale: float
+) -> bytes:
     output = io.BytesIO()
     result = Document()
     section = result.sections[0]
-    section.top_margin = Inches(0.65)
-    section.bottom_margin = Inches(0.65)
-    section.left_margin = Inches(0.75)
-    section.right_margin = Inches(0.75)
-    result.add_heading(document.title, level=0)
+    width, height = A4 if page_size == "A4" else LETTER
+    section.page_width, section.page_height = Pt(width), Pt(height)
+    section.top_margin = section.bottom_margin = Inches(0.65 * scale)
+    section.left_margin = section.right_margin = Inches(0.75 * scale)
+    normal: Any = result.styles["Normal"]
+    normal.font.size = Pt(11 * scale)
+    normal.paragraph_format.space_after = Pt(6 * scale**3)
+    name, *contact = document.contact or [""]
+    if name:
+        result.add_heading(name, level=0)
+    if contact:
+        result.add_paragraph(" | ".join(contact))
     if document.target_role:
         result.add_paragraph(document.target_role)
     if document.summary:
         result.add_paragraph(document.summary)
-    for canonical_section in document.sections:
+    for canonical_section in document.body:
         result.add_heading(canonical_section.title, level=1)
         if canonical_section.content:
             result.add_paragraph(canonical_section.content)
         for entry in canonical_section.entries:
-            heading = " — ".join(value for value in (entry.title, entry.subtitle) if value)
+            heading = _entry_heading(entry)
             if heading:
                 paragraph = result.add_paragraph()
                 paragraph.add_run(heading).bold = True
-            if entry.content:
-                result.add_paragraph(entry.content, style="List Bullet")
-            dates = " – ".join(value for value in (entry.start_date, entry.end_date) if value)
-            if dates:
-                result.add_paragraph(dates)
+            for line in _content_lines(entry):
+                result.add_paragraph(line, style="List Bullet")
+    result.core_properties.title = name or document.title
+    result.core_properties.author = name
     result.save(output)
     return output.getvalue()
 
 
-def _render_pdf(document: CanonicalProfessionalDocument, *, page_size: PageSize) -> bytes:
+def _render_pdf(
+    document: CanonicalProfessionalDocument, *, page_size: PageSize, scale: float
+) -> bytes:
+    """One column of real text, in reading order, so any resume reader can follow it."""
+    _register_fonts()
     output = io.BytesIO()
-    dimensions = A4 if page_size == "A4" else LETTER
-    result = canvas.Canvas(output, pagesize=dimensions, pageCompression=1, invariant=1)
-    result.setAuthor("")
-    result.setCreator("SotuHire")
-    result.setTitle(document.title)
-    lines = _pdf_lines(document)
-    per_page = 49 if page_size == "A4" else 46
-    for offset in range(0, max(1, len(lines)), per_page):
-        page_lines = lines[offset : offset + per_page]
-        text = result.beginText(50, dimensions[1] - 45)
-        text.setFont("Helvetica", 10)
-        text.setLeading(13)
-        for line in page_lines:
-            text.textLine(line)
-        result.drawText(text)
-        result.showPage()
-    result.save()
+    name, *contact = document.contact or [""]
+    body = ParagraphStyle(
+        "body", fontName=_FONT, fontSize=10 * scale, leading=14 * scale, spaceAfter=3 * scale
+    )
+    styles = {
+        "name": ParagraphStyle(
+            "name", body, fontName=_FONT_BOLD, fontSize=19 * scale, leading=24 * scale
+        ),
+        "heading": ParagraphStyle(
+            "heading",
+            body,
+            fontName=_FONT_BOLD,
+            fontSize=12 * scale,
+            leading=16 * scale,
+            spaceBefore=11 * scale,
+            spaceAfter=4 * scale,
+            keepWithNext=1,
+        ),
+        "entry": ParagraphStyle(
+            "entry", body, fontName=_FONT_BOLD, spaceBefore=4, spaceAfter=1, keepWithNext=1
+        ),
+        "bullet": ParagraphStyle("bullet", body, leftIndent=11, bulletIndent=1),
+        "body": body,
+    }
+    flow: list[Flowable] = []
+
+    def write(text: str, style: str, **options: Any) -> None:
+        if text.strip():
+            flow.append(Paragraph(escape(text), styles[style], **options))
+
+    write(name, "name")
+    write(" | ".join(contact), "body")
+    write(document.target_role, "body")
+    write(document.summary, "body")
+    for section in document.body:
+        write(section.title, "heading")
+        write(section.content, "body")
+        for entry in section.entries:
+            write(_entry_heading(entry), "entry")
+            for line in _content_lines(entry):
+                write(line, "bullet", bulletText="•")
+    SimpleDocTemplate(
+        output,
+        pagesize=A4 if page_size == "A4" else LETTER,
+        leftMargin=50 * scale,
+        rightMargin=50 * scale,
+        topMargin=45 * scale,
+        bottomMargin=45 * scale,
+        title=name or document.title,
+        author=name,
+        creator="SotuHire",
+        invariant=1,
+    ).build(flow or [Spacer(1, 1)])
     return output.getvalue()
 
 
-def _pdf_lines(document: CanonicalProfessionalDocument) -> list[str]:
-    values: list[tuple[str, str]] = [(document.title.upper(), "title")]
-    if document.target_role:
-        values.append((document.target_role, "body"))
-    if document.summary:
-        values.append((document.summary, "body"))
-    for section in document.sections:
-        values.append((section.title.upper(), "heading"))
-        if section.content:
-            values.append((section.content, "body"))
-        for entry in section.entries:
-            label = " — ".join(value for value in (entry.title, entry.subtitle) if value)
-            if label:
-                values.append((label, "entry"))
-            if entry.content:
-                values.append((f"• {entry.content}", "body"))
-            dates = " – ".join(value for value in (entry.start_date, entry.end_date) if value)
-            if dates:
-                values.append((dates, "body"))
-    lines: list[str] = []
-    for value, kind in values:
-        width = 72 if kind in {"body", "entry"} else 64
-        lines.extend(textwrap.wrap(value, width=width, replace_whitespace=True) or [""])
-        if kind in {"title", "heading"}:
-            lines.append("")
-    return lines
+@lru_cache(maxsize=1)
+def _register_fonts() -> None:
+    """Embed an open Unicode font: the built-in ones lose the bullet and most accents abroad."""
+    folder = Path(__file__).parent / "fonts"
+    for name in (_FONT, _FONT_BOLD):
+        pdfmetrics.registerFont(TTFont(name, str(folder / f"{name}.ttf")))
+
+
+def _entry_heading(entry: CanonicalDocumentEntry) -> str:
+    label = " — ".join(value for value in (entry.title, entry.subtitle) if value)
+    dates = " – ".join(value for value in (entry.start_date, entry.end_date) if value)
+    return " | ".join(value for value in (label, dates) if value)
+
+
+def _content_lines(entry: CanonicalDocumentEntry) -> list[str]:
+    """Each line the person wrote, without the marker they typed: the document adds its own."""
+    lines = (line.strip().lstrip("•*-–").strip() for line in entry.content.splitlines())
+    return [line for line in lines if line]
 
 
 def _section_bucket(section: CanonicalDocumentSection) -> str:
@@ -333,11 +395,13 @@ def _entry_payload(entry: CanonicalDocumentEntry, bucket: str) -> dict[str, Any]
 
 
 def _safe_stem(value: str) -> str:
-    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", value.strip()).strip("-.")
+    plain = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    cleaned = re.sub(r"[^a-zA-Z0-9._]+", "-", plain).strip("-.")
     return cleaned[:80] or "curriculo"
 
 
 __all__ = [
+    "OFFERED_TEMPLATES",
     "ExportFormat",
     "PageSize",
     "prepare_resume_export",

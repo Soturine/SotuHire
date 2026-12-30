@@ -125,7 +125,7 @@ test.describe("real local API", () => {
     await page.getByTestId("master-from-profile").click();
     await expect(page.getByTestId("resume-studio")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("resume-studio")).toContainText(fact);
-    await page.getByLabel("Nome da variante").fill("Variante sintética E2E");
+    await page.getByLabel("Nome deste currículo").fill("Variante sintética E2E");
     await expect(page.getByRole("status").filter({ hasText: /^Salvo/ })).toBeVisible({
       timeout: 10_000,
     });

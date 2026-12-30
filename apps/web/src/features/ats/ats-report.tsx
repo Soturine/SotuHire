@@ -165,7 +165,7 @@ function AdherenceRow({ item }: { item: AdherenceItem }) {
       </span>
       <div className="min-w-0 space-y-1 text-sm">
         <p className="font-medium">{item.requirement}</p>
-        {item.evidence && (
+        {item.evidence && item.evidence.toLowerCase() !== item.requirement.toLowerCase() && (
           <p className="border-l-2 border-accent/40 pl-3 text-muted-foreground">{item.evidence}</p>
         )}
         {item.note && <p className="text-muted-foreground">{item.note}</p>}

@@ -813,6 +813,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         undefined,
         {
           items: [mockLabSession],
+          jobs: mockLabJobs,
           pagination: { limit, offset, total: 1, has_more: false },
         },
       ),

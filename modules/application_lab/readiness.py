@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any, Literal
 
+from modules.application_lab.job_text import job_snapshot_text, stated_requirements
 from modules.application_lab.models import (
     ApplicationReadinessReport,
     MasterResume,
     ReadinessDimension,
     ReadinessPerspective,
 )
+from modules.ats.report import AdherenceReport
 from modules.core.text_utils import normalize_text
 from modules.evidence import EvidenceReviewStatus
 from modules.storage.snapshots import JobSnapshot
@@ -88,20 +89,22 @@ def build_readiness_report(
     session_id: str,
     master_resume: MasterResume,
     job_snapshot: JobSnapshot,
+    *,
+    adherence: AdherenceReport | None = None,
 ) -> ApplicationReadinessReport:
     """Calculate a transparent score; AI never chooses or modifies the score."""
     resume_text = _resume_text(master_resume)
-    job_text = " ".join(
-        [
-            job_snapshot.title,
-            job_snapshot.description,
-            job_snapshot.raw_text,
-            _stringify(job_snapshot.structured_data),
-        ]
-    )
+    job_text = job_snapshot_text(job_snapshot)
     section_map = _sections(master_resume)
-    requirements = _requirements(job_snapshot)
-    requirement_hits = [item for item in requirements if _requirement_present(item, resume_text)]
+    if adherence is not None and adherence.items:
+        # one reading of the ad for the whole analysis, so the counts never disagree
+        requirements = [item.requirement for item in adherence.items]
+        requirement_hits = [item.requirement for item in adherence.items if item.status == "met"]
+    else:
+        requirements = stated_requirements(job_snapshot)
+        requirement_hits = [
+            item for item in requirements if _requirement_present(item, resume_text)
+        ]
     requirement_coverage_value = len(requirement_hits) / len(requirements) if requirements else None
     requirement_coverage = requirement_coverage_value or 0.0
     evidence_total, evidence_confirmed = _evidence_counts(master_resume)
@@ -298,35 +301,6 @@ def _section_coverage(section_map: dict[str, list[Any]], key: str) -> float:
     )
 
 
-def _requirements(job: JobSnapshot) -> list[str]:
-    data = job.structured_data
-    values: list[str] = []
-    for key in (
-        "requirements",
-        "required_skills",
-        "mandatory_requirements",
-        "qualifications",
-        "preferred_requirements",
-    ):
-        nested = data.get(key)
-        if isinstance(nested, list):
-            values.extend(_requirement_text(item) for item in nested)
-        elif isinstance(nested, str):
-            values.extend(re.split(r"[\n;•]+", nested))
-    return list(dict.fromkeys(value.strip() for value in values if value and value.strip()))
-
-
-def _requirement_text(value: object) -> str:
-    if isinstance(value, str):
-        return value
-    if isinstance(value, dict):
-        for key in ("name", "requirement", "description", "skill"):
-            nested = value.get(key)
-            if isinstance(nested, str) and nested.strip():
-                return nested
-    return ""
-
-
 def _requirement_present(requirement: str, resume_text: str) -> bool:
     normalized = normalize_text(requirement)
     if normalized and normalized in resume_text:
@@ -337,7 +311,13 @@ def _requirement_present(requirement: str, resume_text: str) -> bool:
 
 
 def _evidence_counts(resume: MasterResume) -> tuple[int, int]:
-    entries = [entry for section in resume.sections for entry in section.entries if entry.enabled]
+    entries = [
+        entry
+        for section in resume.sections
+        if section.section_type != "contact"
+        for entry in section.entries
+        if entry.enabled
+    ]
     confirmed = sum(entry.review_status == EvidenceReviewStatus.CONFIRMED for entry in entries)
     return len(entries), confirmed
 
@@ -398,7 +378,7 @@ def _blockers(
     blockers = [
         f"{item.label}: informação ausente"
         for item in dimensions.values()
-        if item.status == "missing" and item.weight >= 0.08
+        if item.status == "missing" and item.weight >= 0.08 and item.dimension != "requirements"
     ]
     missing_requirements = [item for item in requirements if item not in hits]
     blockers.extend(f"Requisito sem evidência: {item}" for item in missing_requirements[:5])
@@ -408,6 +388,8 @@ def _blockers(
 def _unsupported_claim_risks(resume: MasterResume) -> list[str]:
     risks: list[str] = []
     for section in resume.sections:
+        if section.section_type == "contact":
+            continue
         for entry in section.entries:
             if (
                 entry.enabled
@@ -458,14 +440,6 @@ def _perspectives(
             findings=unsupported[:3] or ["Não foram detectadas afirmações habilitadas sem origem."],
         ),
     }
-
-
-def _stringify(value: object) -> str:
-    if isinstance(value, dict):
-        return " ".join(f"{key} {_stringify(nested)}" for key, nested in value.items())
-    if isinstance(value, list):
-        return " ".join(_stringify(item) for item in value)
-    return str(value or "")
 
 
 __all__ = ["DIMENSION_WEIGHTS", "build_readiness_report"]

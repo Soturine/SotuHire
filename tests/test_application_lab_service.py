@@ -14,8 +14,10 @@ from modules.application_lab.models import (
     ResumeSection,
 )
 from modules.application_lab.service import ApplicationLabService
+from modules.context import CareerContextEngine
 from modules.context.models import CareerContext, CareerContextPurpose
 from modules.professional_assets import ProfessionalAssetRepository
+from modules.profile import ProfileItem, UniversalCareerProfileService
 from modules.storage.applications import ApplicationRepository
 from modules.storage.database import connect_database
 from modules.storage.snapshots import JobSnapshot, SnapshotStore
@@ -77,15 +79,24 @@ def _job(store: SnapshotStore, identifier: str = "job-lab") -> JobSnapshot:
     )
 
 
-def _service(tmp_path) -> ApplicationLabService:
+def _service(tmp_path, *, context_engine=None) -> ApplicationLabService:
     return ApplicationLabService(
         tmp_path / "sotuhire.db",
-        context_engine=EmptyContextEngine(),  # type: ignore[arg-type]
+        context_engine=context_engine or EmptyContextEngine(),  # type: ignore[arg-type]
     )
 
 
-def test_full_application_lab_journey_links_snapshots_and_tracker(tmp_path) -> None:
-    service = _service(tmp_path)
+def _with_a_profile_fact(tmp_path, monkeypatch) -> ApplicationLabService:
+    """The Profile holds something the ad asks for and the resume does not show."""
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    UniversalCareerProfileService().add_item(
+        ProfileItem(type="certification", title="Lean Six Sigma"), confirmed_by_user=True
+    )
+    return _service(tmp_path, context_engine=CareerContextEngine())
+
+
+def test_full_application_lab_journey_links_snapshots_and_tracker(tmp_path, monkeypatch) -> None:
+    service = _with_a_profile_fact(tmp_path, monkeypatch)
     master = service.repository.save_master_resume(_master())
     job = _job(service.snapshots)
     session = service.create_session(
@@ -95,7 +106,6 @@ def test_full_application_lab_journey_links_snapshots_and_tracker(tmp_path) -> N
             master_resume_id=master.master_resume_id,
             job_id=job.opportunity_id,
             job_snapshot_id=job.snapshot_id,
-            selected_context_refs=["fixture://experience"],
         )
     )
 
@@ -216,8 +226,10 @@ def test_full_application_lab_journey_links_snapshots_and_tracker(tmp_path) -> N
     assert service.snapshots.get_job(application.job_snapshot_id) == job
 
 
-def test_input_change_invalidates_dependents_but_keeps_review_decisions(tmp_path) -> None:
-    service = _service(tmp_path)
+def test_input_change_invalidates_dependents_but_keeps_review_decisions(
+    tmp_path, monkeypatch
+) -> None:
+    service = _with_a_profile_fact(tmp_path, monkeypatch)
     first_master = service.repository.save_master_resume(_master())
     second_master = service.repository.save_master_resume(_master("master-second"))
     job = _job(service.snapshots)

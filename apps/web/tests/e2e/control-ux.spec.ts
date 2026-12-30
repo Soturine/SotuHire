@@ -105,18 +105,18 @@ test("lab tells advice apart from changes, and a change without evidence cannot 
   page,
 }) => {
   await page.goto("/application-lab?novo=1");
-  await page.getByRole("button", { name: "Iniciar preparação" }).click();
-  await expect(page.getByText("Sessão salva neste computador")).toBeVisible();
-  await page.getByRole("button", { name: /Melhorias$/ }).click();
-  const advice = page
-    .getByRole("article")
-    .filter({ hasText: "Orientação: não altera o currículo" });
-  await expect(advice.getByRole("button", { name: "Entendi" })).toBeVisible();
-  await expect(advice).not.toContainText("não pode virar fato");
-  const change = page.getByRole("article").filter({ hasText: "Antes" }).first();
-  await expect(change.getByRole("button", { name: "Aceitar", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: /Comparar com o meu currículo|Começar de novo/ }).click();
+  await page
+    .getByRole("button", { name: /Currículo para a vaga/ })
+    .first()
+    .click();
+  const change = page.getByRole("listitem").filter({ hasText: "Aceitar" });
+  await expect(change.first().getByRole("button", { name: "Aceitar", exact: true })).toBeEnabled();
   // a new claim without confirmed evidence: the interlock is visible, not only enforced by the API
-  const claim = page.getByRole("article").filter({ hasText: "ISO 9001 na unidade" });
-  await expect(claim).toContainText("Sem evidência — não pode virar fato");
+  const claim = change.filter({ hasText: "Nada confirmado no seu Perfil sustenta este texto" });
   await expect(claim.getByRole("button", { name: "Aceitar", exact: true })).toBeDisabled();
+  // advice has nothing to accept: it says what is missing
+  await expect(
+    page.getByRole("heading", { name: "O que a vaga pede e você ainda não mostra" }),
+  ).toBeVisible();
 });

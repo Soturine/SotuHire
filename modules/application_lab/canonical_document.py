@@ -74,9 +74,35 @@ class CanonicalProfessionalDocument(BaseModel):
         object.__setattr__(self, "content_hash", digest)
         return self
 
+    @property
+    def contact(self) -> list[str]:
+        """Name first, then how to reach the person, one item per line."""
+        lines = [
+            line.strip()
+            for section in self.sections
+            if section.section_type == "contact"
+            for text in (
+                section.content,
+                *(
+                    value
+                    for entry in section.entries
+                    for value in (entry.title, entry.subtitle, entry.content)
+                ),
+            )
+            for line in text.splitlines()
+            if line.strip()
+        ]
+        return list(dict.fromkeys(lines))
+
+    @property
+    def body(self) -> tuple[CanonicalDocumentSection, ...]:
+        """The sections an employer reads, without the contact that opens the page."""
+        return tuple(item for item in self.sections if item.section_type != "contact")
+
     def plain_text(self) -> str:
-        lines = [self.title, self.target_role, self.summary]
-        for section in self.sections:
+        """What the exported resume says; ``title`` is our label for the file, not part of it."""
+        lines = [*self.contact, self.target_role, self.summary]
+        for section in self.body:
             lines.extend([section.title, section.content])
             for entry in section.entries:
                 lines.extend([entry.title, entry.subtitle, entry.content])

@@ -106,3 +106,6 @@ review_required = true
 
 [tool.setuptools.packages.find]
 include = ["apps*", "modules*"]
+
+[tool.setuptools.package-data]
+"modules.application_lab" = ["fonts/*"]

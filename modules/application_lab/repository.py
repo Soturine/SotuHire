@@ -766,7 +766,7 @@ class ApplicationLabRepository:
         with connect_database(self.database_path) as connection:
             rows = connection.execute(
                 """SELECT * FROM application_suggestions WHERE session_id = ?
-                ORDER BY created_at, suggestion_id""",
+                ORDER BY created_at, rowid""",
                 (session_id,),
             ).fetchall()
         return [_suggestion_from_row(row) for row in rows]
@@ -863,7 +863,7 @@ class ApplicationLabRepository:
                 return None
             items = connection.execute(
                 """SELECT * FROM application_kit_items WHERE application_kit_id = ?
-                ORDER BY created_at, item_id""",
+                ORDER BY created_at, rowid""",
                 (application_kit_id,),
             ).fetchall()
         return ApplicationKit(

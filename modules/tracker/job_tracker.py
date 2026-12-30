@@ -520,6 +520,61 @@ def _with_stage(
     return [*history, {"status": current.value, "at": at.isoformat()}]
 
 
+_PREPARATION_LINKS = (
+    "application_lab_session_id",
+    "readiness_report_id",
+    "resume_variant_id",
+    "application_kit_id",
+    "action_plan_id",
+    "lab_analysis_snapshot_id",
+    "readiness_analysis_snapshot_id",
+    "tailor_analysis_snapshot_id",
+    "analysis_bundle_id",
+    "application_kit_snapshot_id",
+    "dependency_hash",
+)
+
+
+def attach_preparation(
+    current: ApplicationRecord, prepared: ApplicationRecord
+) -> ApplicationRecord:
+    """Give an existing card the analysis and documents of a preparation.
+
+    What the person did with the card stays: its notes, dates, contacts, outcome and any stage
+    from the application on.
+    """
+    links = {name: getattr(prepared, name) for name in _PREPARATION_LINKS}
+    card = _stored_from_application(current)
+    fresh = _stored_from_application(prepared)
+    if card is None or fresh is None:
+        return prepared.model_copy(update={"created_at": current.created_at})
+    status = fresh.status if card.status in PRE_APPLICATION else card.status
+    merged = card.model_copy(
+        update={
+            "analysis": fresh.analysis,
+            "requirements": fresh.requirements or card.requirements,
+            "job_snapshot_id": fresh.job_snapshot_id,
+            "resume_snapshot_id": fresh.resume_snapshot_id,
+            "match_analysis_snapshot_id": fresh.match_analysis_snapshot_id,
+            "ats_analysis_snapshot_id": fresh.ats_analysis_snapshot_id,
+            "source_capture_id": card.source_capture_id or fresh.source_capture_id,
+            "status": status,
+            "stage_history": _with_stage(card.stage_history, card.status, status, fresh.updated_at),
+            "updated_at": fresh.updated_at,
+        }
+    )
+    base = current.model_copy(
+        update={
+            **links,
+            "payload": {
+                **current.payload,
+                "application_lab": prepared.payload.get("application_lab", {}),
+            },
+        }
+    )
+    return _application_from_stored(merged, base)
+
+
 def _application_from_stored(
     record: StoredAnalysis, current: ApplicationRecord | None = None
 ) -> ApplicationRecord:

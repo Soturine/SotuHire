@@ -628,6 +628,7 @@ test("API Real radar empty state does not show demo radar results silently", asy
 });
 
 test("public UI does not contain common mojibake sequences", async ({ page }) => {
+  test.slow(); // opens every core screen in turn
   const mojibakePattern =
     /\u00c3[\u0080-\u00bf\u0160\u0161\u2018-\u201d\u2020-\u2022]|\u00c2|\u00e2\u20ac/;
 

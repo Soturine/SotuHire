@@ -579,6 +579,7 @@ class LocalCompanionService:
             job_text=record.capture.description or record.capture.visible_text,
             resume_text=self._load_context().resume_text,
             source_capture_id=record.id,
+            existing_job_snapshot_id=record.snapshot_id,
             trace={
                 "provider_requested": str(summary.get("provider", "local")),
                 "provider_used": str(summary.get("provider", "local")),

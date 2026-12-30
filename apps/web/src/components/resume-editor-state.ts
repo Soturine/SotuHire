@@ -1,4 +1,5 @@
 import type { ResumeSection, ResumeVariant } from "@/lib/api/types";
+import { tx } from "@/lib/i18n/tx";
 
 export interface ResumeEditorState {
   past: ResumeVariant[];
@@ -10,6 +11,7 @@ export interface ResumeEditorState {
 export type ResumeEditorAction =
   | { type: "replace"; variant: ResumeVariant; dirty?: boolean }
   | { type: "edit-meta"; field: "title" | "target_role"; value: string }
+  | { type: "edit-contact"; value: string }
   | { type: "edit-section"; sectionId: string; content: string }
   | { type: "toggle-section"; sectionId: string }
   | { type: "move-section"; sectionId: string; direction: -1 | 1 }
@@ -54,6 +56,8 @@ export function resumeEditorReducer(
   let variant = structuredClone(state.present);
   if (action.type === "edit-meta") {
     variant = { ...variant, [action.field]: action.value };
+  } else if (action.type === "edit-contact") {
+    variant.sections = withContact(variant.sections, action.value);
   } else if (action.type === "edit-section") {
     variant.sections = variant.sections.map((section) =>
       section.section_id === action.sectionId
@@ -100,7 +104,11 @@ export function resumeEditorReducer(
   };
 }
 
-export function approximatePageCount(variant: ResumeVariant, pageSize: "A4" | "Letter"): number {
+export function approximatePageCount(
+  variant: ResumeVariant,
+  pageSize: "A4" | "Letter",
+  compact = false,
+): number {
   const characters = variant.sections
     .filter((section) => section.enabled)
     .reduce(
@@ -113,8 +121,40 @@ export function approximatePageCount(variant: ResumeVariant, pageSize: "A4" | "L
           .reduce((entryTotal, entry) => entryTotal + entry.title.length + entry.content.length, 0),
       variant.title.length + variant.target_role.length,
     );
-  const capacity = pageSize === "A4" ? 3_200 : 3_400;
+  const capacity = (pageSize === "A4" ? 3_200 : 3_400) * (compact ? 1.25 : 1);
   return Math.max(1, Math.ceil(characters / capacity));
+}
+
+/** Name on the first line, then how to reach the person: what opens the exported resume. */
+export function contactText(sections: ResumeSection[]): string {
+  const lines = sections
+    .filter((section) => section.section_type === "contact" && section.enabled)
+    .flatMap((section) => [
+      section.content,
+      ...section.entries.flatMap((entry) => [entry.title, entry.subtitle, entry.content]),
+    ])
+    .flatMap((text) => text.split("\n"))
+    .filter((line) => line.trim());
+  return [...new Set(lines)].join("\n");
+}
+
+export function withContact(sections: ResumeSection[], value: string): ResumeSection[] {
+  const now = new Date().toISOString();
+  const current = sections.find((section) => section.section_type === "contact");
+  return [
+    {
+      section_id: current?.section_id ?? crypto.randomUUID().replaceAll("-", ""),
+      section_type: "contact",
+      title: current?.title ?? tx("Contato"),
+      position: 0,
+      enabled: true,
+      content: value,
+      entries: [],
+      created_at: current?.created_at ?? now,
+      updated_at: now,
+    },
+    ...sections.filter((section) => section.section_type !== "contact"),
+  ];
 }
 
 function move<T>(items: T[], id: string, key: keyof T, direction: -1 | 1): T[] {
@@ -129,7 +169,11 @@ function move<T>(items: T[], id: string, key: keyof T, direction: -1 | 1): T[] {
 function normalizePositions(variant: ResumeVariant): ResumeVariant {
   return {
     ...variant,
-    sections: variant.sections.map((section, sectionPosition): ResumeSection => ({
+    // the contact opens the document, wherever an import left it
+    sections: [
+      ...variant.sections.filter((section) => section.section_type === "contact"),
+      ...variant.sections.filter((section) => section.section_type !== "contact"),
+    ].map((section, sectionPosition): ResumeSection => ({
       ...section,
       position: sectionPosition,
       entries: section.entries.map((entry, entryPosition) => ({

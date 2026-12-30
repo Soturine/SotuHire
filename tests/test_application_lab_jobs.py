@@ -22,7 +22,7 @@ def test_saved_vacancies_are_listed_once_by_name_without_their_text(
                 organization="Empresa Fictícia",
                 description=text,
                 raw_text=text,
-                source_url="https://vagas.example.com/1?utm_source=x",
+                source_url=f"https://vagas.example.com/{opportunity}?utm_source=x",
                 captured_at=start + timedelta(days=day),
             )
         )

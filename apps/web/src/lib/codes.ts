@@ -101,8 +101,21 @@ const SUGGESTION: Record<string, string> = {
   claim: tx("afirmação"),
   coverage: tx("requisito da vaga"),
   edited: tx("texto alterado"),
+  profile_fact: tx("fato do Perfil"),
   project_description: tx("descrição de projeto"),
   summary: tx("resumo"),
+};
+
+/** The texts of an application, by the name a person would call them. */
+const KIT_TEXT: Record<string, string> = {
+  headline: tx("Título profissional"),
+  professional_summary: tx("Resumo profissional"),
+  about_section: tx("Sobre você (LinkedIn)"),
+  recruiter_message: tx("Mensagem para quem recruta"),
+  cover_letter: tx("Carta de apresentação"),
+  why_this_role: tx("Por que esta vaga"),
+  project_highlight: tx("Projeto em destaque"),
+  manual_checklist: tx("Antes de enviar"),
 };
 
 /** How a vacancy got here, shown when its site is not known. */
@@ -145,6 +158,7 @@ export const visibilityLabel = read(VISIBILITY);
 export const portfolioTypeLabel = read(PORTFOLIO);
 export const actionLabel = read(ACTION);
 /** What a suggestion or a change touches, to go after the name of the section. */
+export const kitTextLabel = read(KIT_TEXT);
 export const suggestionLabel = read(SUGGESTION);
 /** A site address stays as it is; only the known codes become words. */
 export const collectionLabel = (name: string) => COLLECTION[name] ?? name;
@@ -156,3 +170,11 @@ export function valueLabel(field: string, value: string): string {
   if (field === "status" || field === "review_status") return stateLabel(value);
   return value;
 }
+
+const TEMPLATE: Record<string, string> = {
+  classic: tx("Clássico"),
+  compact: tx("Compacto"),
+};
+
+export const templateLabel = (template: { template_id: string; name: string }): string =>
+  TEMPLATE[template.template_id] ?? template.name;

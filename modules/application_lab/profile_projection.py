@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from modules.application_lab.kit_texts import text_language
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection
 from modules.profile.json_resume import section_for_item
 from modules.profile.models import ProfileItem, UniversalCareerProfile
@@ -30,6 +31,20 @@ SECTION_LAYOUT: tuple[tuple[str, str, str], ...] = (
     ("interests", "interests", "Interesses"),
 )
 _LAYOUT = {source: (section_type, title) for source, section_type, title in SECTION_LAYOUT}
+# a resume whose facts are in English reads wrong under Portuguese headings
+_ENGLISH_TITLE = {
+    "contact": "Contact",
+    "experience": "Experience",
+    "education": "Education",
+    "projects": "Projects",
+    "certifications": "Certifications and licenses",
+    "skills": "Skills",
+    "languages": "Languages",
+    "publications": "Publications",
+    "awards": "Awards",
+    "volunteer": "Volunteering",
+    "interests": "Interests",
+}
 
 
 def projectable_items(profile: UniversalCareerProfile) -> list[ProfileItem]:
@@ -44,7 +59,13 @@ def projectable_items(profile: UniversalCareerProfile) -> list[ProfileItem]:
 def master_resume_from_profile(profile: UniversalCareerProfile) -> MasterResume:
     """Build a new Master Resume from the confirmed facts of the profile."""
     items = projectable_items(profile)
-    sections = _sections(items)
+    english = _in_english(" ".join(fact_text(item) for item in items))
+    sections = [*_contact(profile), *_sections(items)]
+    if english:
+        for section in sections:
+            section.title = _ENGLISH_TITLE[section.section_type]
+    for position, section in enumerate(sections):
+        section.position = position
     skipped = [item for item in profile.items if not item.confirmed_by_user and not item.sensitive]
     warnings = (
         [
@@ -65,6 +86,25 @@ def master_resume_from_profile(profile: UniversalCareerProfile) -> MasterResume:
         sections=sections,
         validation_warnings=warnings,
     )
+
+
+def _contact(profile: UniversalCareerProfile) -> list[ResumeSection]:
+    """The name and the contact the Profile knows, as the block that opens the resume."""
+    basics = profile.interoperability.json_resume_basics
+    lines = [
+        profile.display_name or "",
+        *(str(basics.get(key) or "") for key in ("email", "phone", "url")),
+    ]
+    content = "\n".join(line.strip() for line in lines if line.strip())
+    if not content:
+        return []
+    return [
+        ResumeSection(
+            section_type="contact",
+            title="Contato",
+            entries=[ResumeEntry(entry_type="contact", content=content, confirmed_by_user=True)],
+        )
+    ]
 
 
 def _projected_item_ids(master: MasterResume) -> set[str]:
@@ -177,17 +217,9 @@ def apply_profile_updates(
     if not to_add:
         return master
     sections = [section.model_copy(deep=True) for section in master.sections]
-    by_type = {section.section_type: section for section in sections}
     now = datetime.now(UTC)
     for item in to_add:
-        section_type, title = _LAYOUT[section_for_item(item)]
-        section = by_type.get(section_type)
-        if section is None:
-            section = ResumeSection(section_type=section_type, title=title, position=len(sections))
-            sections.append(section)
-            by_type[section_type] = section
-        section.entries.append(_entry(item, position=len(section.entries)))
-        section.updated_at = now
+        add_fact(sections, item)
     return master.model_copy(
         update={
             "sections": sections,
@@ -197,6 +229,54 @@ def apply_profile_updates(
             "updated_at": now,
         }
     )
+
+
+def add_fact(sections: list[ResumeSection], item: ProfileItem, text: str = "") -> ResumeSection:
+    """Add one Profile fact to its section, creating it when absent.
+
+    ``text`` is what the person approved: the title on the first line, the description below it.
+    """
+    section_type = _LAYOUT[section_for_item(item)][0]
+    section = next((item for item in sections if item.section_type == section_type), None)
+    if section is None:
+        section = ResumeSection(
+            section_type=section_type,
+            title=section_title(item, sections),
+            position=len(sections),
+        )
+        sections.append(section)
+    entry = _entry(item, position=len(section.entries))
+    if text.strip():
+        head, _, body = text.strip().partition("\n")
+        entry.title, entry.content = head.strip(), body.strip()
+    section.entries.append(entry)
+    section.updated_at = datetime.now(UTC)
+    return section
+
+
+def fact_text(item: ProfileItem) -> str:
+    """The text ``add_fact`` takes back after the person reviews it."""
+    entry = _entry(item, position=0)
+    return "\n".join(value for value in (entry.title, entry.content) if value)
+
+
+def section_title(item: ProfileItem, sections: list[ResumeSection]) -> str:
+    """The heading a fact goes under in this resume, in the language the resume is written in."""
+    section_type, title = _LAYOUT[section_for_item(item)]
+    current = next((one.title for one in sections if one.section_type == section_type), "")
+    if current:
+        return current
+    written = " ".join(
+        text
+        for section in sections
+        for entry in section.entries
+        for text in (entry.title, entry.content)
+    )
+    return _ENGLISH_TITLE[section_type] if _in_english(written) else title
+
+
+def _in_english(text: str) -> bool:
+    return text_language(text) == "en"
 
 
 def _sections(items: list[ProfileItem]) -> list[ResumeSection]:
@@ -236,10 +316,13 @@ def _entry(item: ProfileItem, *, position: int) -> ResumeEntry:
 
 __all__ = [
     "SECTION_LAYOUT",
+    "add_fact",
     "apply_profile_updates",
+    "fact_text",
     "master_resume_from_profile",
     "profile_changes",
     "profile_updates",
     "projectable_items",
     "refresh_profile_facts",
+    "section_title",
 ]

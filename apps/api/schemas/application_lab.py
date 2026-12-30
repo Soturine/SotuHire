@@ -57,11 +57,6 @@ class ApplicationLabSessionUpdateRequest(LabApiModel):
     request_id: str = Field(default="", max_length=120)
 
 
-class ApplicationLabSessionPage(LabApiModel):
-    items: list[ApplicationLabSession]
-    pagination: PaginationMeta
-
-
 class ApplicationLabJob(LabApiModel):
     """What a person needs to recognize a saved vacancy; its text stays on the server."""
 
@@ -71,6 +66,14 @@ class ApplicationLabJob(LabApiModel):
     location: str = ""
     source_domain: str = ""
     captured_at: datetime
+
+
+class ApplicationLabSessionPage(LabApiModel):
+    items: list[ApplicationLabSession]
+    jobs: list[ApplicationLabJob] = Field(
+        default_factory=list, description="The vacancies these sessions are about."
+    )
+    pagination: PaginationMeta
 
 
 class ApplicationLabJobsResponse(LabApiModel):
@@ -101,6 +104,7 @@ class JobComparisonResponse(LabApiModel):
 
 class ApplicationLabSessionDetail(LabApiModel):
     session: ApplicationLabSession
+    job: ApplicationLabJob | None = None
     analysis_bundle: ApplicationAnalysisBundle | None = None
     report: ApplicationReadinessReport | None = None
     suggestions: list[ApplicationSuggestion] = Field(default_factory=list)

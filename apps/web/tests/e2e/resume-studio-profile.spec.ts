@@ -203,7 +203,7 @@ test("a variant saved elsewhere stops autosave and the person chooses which vers
   const patches: Array<Record<string, unknown>> = [];
   await mockVariantConflict(page, patches);
   await page.goto("/resume-studio");
-  const title = page.getByLabel("Nome da variante");
+  const title = page.getByLabel("Nome deste currículo");
   await expect(title).toHaveValue("Variante salva em outra aba");
 
   await title.fill("Minha versão local");
@@ -230,7 +230,7 @@ test("loading the saved version discards the local edit", async ({ page }) => {
   const patches: Array<Record<string, unknown>> = [];
   await mockVariantConflict(page, patches);
   await page.goto("/resume-studio");
-  const title = page.getByLabel("Nome da variante");
+  const title = page.getByLabel("Nome deste currículo");
   await title.fill("Edição que vai ser descartada");
   const conflict = page.getByTestId("variant-conflict");
   await conflict.getByRole("button", { name: "Carregar a versão salva" }).click();

@@ -5244,6 +5244,16 @@
      "analysis_snapshot_ids": {
       "type": "object"
      },
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationLabJob"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "kit": {
       "anyOf": [
        {
@@ -5489,6 +5499,16 @@
        }
       ]
      },
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationLabJob"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "kit": {
       "anyOf": [
        {
@@ -5539,6 +5559,12 @@
      "items": {
       "items": {
        "$ref": "#/components/schemas/ApplicationLabSession"
+      },
+      "type": "array"
+     },
+     "jobs": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationLabJob"
       },
       "type": "array"
      },

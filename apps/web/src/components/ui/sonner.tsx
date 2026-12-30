@@ -5,7 +5,23 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      className="toaster group"
+      className="toaster group font-sans!"
+      style={
+        {
+          "--success-text": "var(--success-strong)",
+          "--error-text": "var(--destructive-strong)",
+          "--warning-text": "var(--warning-strong)",
+          "--success-bg": "var(--card)",
+          "--error-bg": "var(--card)",
+          "--warning-bg": "var(--card)",
+          "--info-bg": "var(--card)",
+          "--info-text": "var(--foreground)",
+          "--success-border": "var(--border)",
+          "--error-border": "var(--border)",
+          "--warning-border": "var(--border)",
+          "--info-border": "var(--border)",
+        } as React.CSSProperties
+      }
       toastOptions={{
         classNames: {
           toast:

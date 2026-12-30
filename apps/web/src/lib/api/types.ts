@@ -1836,6 +1836,7 @@ export interface ApplicationLabSession {
 
 export interface ApplicationLabDetail {
   session: ApplicationLabSession;
+  job?: ApplicationLabJob | null;
   analysis_bundle: ApplicationAnalysisBundle | null;
   report: ApplicationReadinessReport | null;
   suggestions: ApplicationSuggestion[];
@@ -1888,6 +1889,7 @@ export interface ApplicationLabJobsResult {
 
 export interface ApplicationLabSessionsResult {
   items: ApplicationLabSession[];
+  jobs?: ApplicationLabJob[];
   pagination: PaginationMeta;
 }
 
