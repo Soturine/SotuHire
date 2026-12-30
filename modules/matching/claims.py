@@ -39,7 +39,12 @@ LEVELS = {
 LANGUAGE_SKILL = re.compile(
     r"\b(?:leitura|escrita|conversacao|fala|compreensao|reading|writing|speaking|listening)\b"
 )
-DURATION = re.compile(r"\d+\s*\+?\s*(?:anos?|meses|years?|months?|yrs?)\b|\banos de\b|\byears of\b")
+DURATION = re.compile(
+    r"(?:\b(?:ha |por )?(?:mais de|pelo menos|(?:no )?minimo(?: de)?|ao menos|at least|more than|over|"
+    r"minimum(?: of)?) )?\b(?:\d+|uma?|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|doze|"
+    r"quinze|vinte|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty)"
+    r"(?:\s*\(\w+\))?\s*\+?\s*(?:anos?|mes(?:es)?|years?|months?|yrs?)\b|\banos de\b|\byears of\b"
+)
 
 _DEGREES: list[tuple[int, re.Pattern[str]]] = [
     (7, re.compile(r"\b(?:doutorado|doutor[a]? em|ph\.?d|doctorate)\b")),

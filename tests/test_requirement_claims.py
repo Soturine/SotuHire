@@ -10,6 +10,8 @@ import pytest
 from modules.ai.structured_job_extractor import extract_structured_job_local
 from modules.ai.structured_resume_extractor import extract_structured_resume_local
 from modules.matching.engine import analyze_match_v2
+from modules.matching.statement_evidence import assess_statement
+from modules.parsers.job_requirements import job_terms
 
 
 def status(resume: str, requirement: str, *, facts: list[str] | None = None) -> tuple[str, str]:
@@ -115,3 +117,22 @@ def test_confirmed_facts_follow_the_same_rule() -> None:
     for requirement in ("NR-35", "Ensino superior completo", "Inglês avançado"):
         assert status("Resumo\nAtendimento", requirement, facts=facts)[0] != "met"
     assert status("Resumo\nAtendimento", "NR-10", facts=facts)[0] == "met"
+
+
+@pytest.mark.parametrize(
+    "requirement",
+    [
+        "Experiência de cinco anos em enfermagem",
+        "Há mais de 5 anos em enfermagem",
+        "Mínimo de 5 (cinco) anos em enfermagem",
+        "Pelo menos um ano em enfermagem",
+    ],
+)
+def test_a_time_asked_in_words_is_a_time(requirement: str) -> None:
+    """The line proves the subject; how long is for the person to confirm, never a missing word."""
+    assert assess_statement(requirement, ["Enfermagem assistencial"]).status == "partial"
+
+
+def test_an_ad_in_prose_is_not_reduced_to_its_verbs() -> None:
+    ad = "Precisamos de vendedor. Não é necessário experiência. Exigimos pontualidade."
+    assert job_terms(ad) == ["vendedor", "pontualidade"]
