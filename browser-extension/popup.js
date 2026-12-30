@@ -589,6 +589,16 @@ const applicationIdentity = (item) =>
 const storedBatch = async () =>
   (await chrome.storage.local.get(["applicationBatch"])).applicationBatch || [];
 
+// The popup of another window may be collecting while this one sends.
+const changeBatch = (change) =>
+  navigator.locks.request("sotuhire-batch", async () => {
+    const batch = change(await storedBatch());
+    await chrome.storage.local.set({ applicationBatch: batch });
+    batchSize = batch.length;
+    paintQueue();
+    return batch;
+  });
+
 async function visibleApplications() {
   const payload = await extract("SOTUHIRE_APPLICATIONS");
   if (!payload.applications.length) {
@@ -598,19 +608,20 @@ async function visibleApplications() {
 }
 
 async function collectPage() {
-  const batch = await storedBatch();
-  const known = new Set(batch.map(applicationIdentity));
   const { applications } = await visibleApplications();
-  const added = applications.filter((item) => {
-    const identity = applicationIdentity(item);
-    return !known.has(identity) && known.add(identity);
+  let before = 0;
+  const all = await changeBatch((batch) => {
+    before = batch.length;
+    const known = new Set(batch.map(applicationIdentity));
+    return batch.concat(
+      applications.filter((item) => {
+        const identity = applicationIdentity(item);
+        return !known.has(identity) && known.add(identity);
+      }),
+    );
   });
-  const all = [...batch, ...added];
-  await chrome.storage.local.set({ applicationBatch: all });
-  batchSize = all.length;
-  paintQueue();
   return {
-    title: say("{0} novas no lote", added.length),
+    title: say("{0} novas no lote", all.length - before),
     message: say("O lote tem {0} candidaturas. Passe para a próxima página ou envie.", all.length),
   };
 }
@@ -622,11 +633,11 @@ async function sendBatch() {
   let response;
   // In parts, and each part leaves the batch once saved: a failure in the middle repeats nothing.
   while (waiting.length || !response) {
-    response = await request("/capture/applications", { applications: waiting.slice(0, BATCH) });
+    const part = waiting.slice(0, BATCH);
+    response = await request("/capture/applications", { applications: part });
+    const saved = new Set(part.map(applicationIdentity));
+    await changeBatch((batch) => batch.filter((item) => !saved.has(applicationIdentity(item))));
     waiting = waiting.slice(BATCH);
-    await chrome.storage.local.set({ applicationBatch: waiting });
-    batchSize = waiting.length;
-    paintQueue();
   }
   return savedOutcome(
     total > BATCH ? { ...response, message: say("{0} candidaturas enviadas.", total) } : response,

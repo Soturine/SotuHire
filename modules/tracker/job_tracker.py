@@ -527,7 +527,7 @@ def _require_privacy(record: StoredAnalysis) -> None:
 
 def _with_note(existing: str, note: str) -> str:
     """Add what the person wrote now to what they had written; never replace it."""
-    if not note or note in existing:
+    if not note or set(note.splitlines()) <= set(existing.splitlines()):
         return existing
     return f"{existing.rstrip()}\n{note}" if existing.strip() else note
 
@@ -541,6 +541,8 @@ def _keep_newer_edits(
         for name in StoredAnalysis.model_fields
         if name != "updated_at" and getattr(now, name) != getattr(read, name)
     }
+    if "notes" in edited and change.notes.startswith(read.notes):
+        edited["notes"] = _with_note(now.notes, change.notes.removeprefix(read.notes).strip())
     return change.model_copy(update=edited)
 
 

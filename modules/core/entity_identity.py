@@ -12,10 +12,19 @@ from modules.core.text_utils import normalize_text
 TRACKING_QUERY_KEYS = {
     "fbclid",
     "gclid",
+    "gh_src",
+    "jobboardsource",
+    "lever-origin",
+    "lever-source",
     "mc_cid",
     "mc_eid",
+    "ref_",
     "referrer",
+    "refid",
+    "tk",
     "tracking",
+    "tracking_id",
+    "trackingid",
     "trk",
     "utm_campaign",
     "utm_content",
@@ -24,7 +33,8 @@ TRACKING_QUERY_KEYS = {
     "utm_term",
 }
 # "?ref=newsletter" says where the visit came from; "?ref=48213" is the record itself.
-AMBIGUOUS_QUERY_KEYS = {"ref", "source"}
+AMBIGUOUS_QUERY_KEYS = {"from", "ref", "source"}
+_RECORD_ID = re.compile(r"\d{5}|^[a-z]{0,4}[-_]?\d+$", re.IGNORECASE)
 DOI_PATTERN = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)", re.I)
 ORCID_PATTERN = re.compile(r"(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", re.I)
 
@@ -38,7 +48,7 @@ def normalize_entity_url(url: str) -> str:
     cleaned = str(url or "").strip()
     if not cleaned:
         return ""
-    parts = urlsplit(cleaned)
+    parts = urlsplit(_vacancy_page(cleaned))
     query = urlencode(
         sorted(
             (key, value)
@@ -51,9 +61,26 @@ def normalize_entity_url(url: str) -> str:
     return urlunsplit((parts.scheme.casefold(), parts.netloc.casefold(), path, query, route))
 
 
+def _vacancy_page(url: str) -> str:
+    """LinkedIn and Indeed open one vacancy in several addresses; the number in them is the same."""
+    parts = urlsplit(url)
+    host = parts.netloc.casefold()
+    query = {key.casefold(): value for key, value in parse_qsl(parts.query)}
+    if re.search(r"(?:^|\.)linkedin\.com$", host):
+        view = re.search(r"^/jobs/view/(?:[^/]*-)?(\d{6,})/?$", parts.path)
+        number = view[1] if view else query.get("currentjobid", "")
+        if number.isdigit():
+            return f"https://www.linkedin.com/jobs/view/{number}"
+    if re.search(r"(?:^|\.)indeed\.com(?:\.\w+)?$", host):
+        key = query.get("jk") or query.get("vjk")
+        if key:
+            return f"https://{host}/viewjob?jk={key}"
+    return url
+
+
 def _is_tracking(key: str, value: str) -> bool:
     if key in AMBIGUOUS_QUERY_KEYS:
-        return not re.search(r"\d{2}|^\d+$", value)
+        return not _RECORD_ID.search(value)
     return key in TRACKING_QUERY_KEYS or key.startswith("utm_")
 
 

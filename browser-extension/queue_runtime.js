@@ -4,19 +4,26 @@
   const TRACKING_PARAMETERS = new Set([
     "fbclid",
     "gclid",
+    "gh_src",
+    "jobboardsource",
+    "lever-origin",
+    "lever-source",
     "mc_cid",
     "mc_eid",
     "ref_",
     "referrer",
+    "refid",
+    "tk",
     "tracking",
     "tracking_id",
     "trackingid",
+    "trk",
   ]);
   // "?ref=newsletter" says where the visit came from; "?ref=48213" is the vacancy itself.
-  const AMBIGUOUS_PARAMETERS = new Set(["ref", "source"]);
+  const AMBIGUOUS_PARAMETERS = new Set(["from", "ref", "source"]);
   const isTracking = (key, value) =>
     AMBIGUOUS_PARAMETERS.has(key)
-      ? !/\d{2}|^\d+$/.test(value)
+      ? !/\d{5}|^[a-z]{0,4}[-_]?\d+$/i.test(value)
       : key.startsWith("utm_") || TRACKING_PARAMETERS.has(key);
   const SECRET_FIELD =
     /(api.?key|authorization|access.?token|refresh.?token|token|cookie|secret|password|passphrase|private.?key|credential)/i;
@@ -26,9 +33,24 @@
   ];
   const MODERN_GEMINI_CANDIDATE = /AQ\.[0-9A-Za-z_-]{24,128}/g;
 
+  // LinkedIn and Indeed open one vacancy in several addresses; the number in them is the same.
+  const vacancyPage = (url) => {
+    const query = new Map([...url.searchParams].map(([key, value]) => [key.toLowerCase(), value]));
+    if (/(^|\.)linkedin\.com$/.test(url.hostname)) {
+      const number =
+        url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,})\/?$/)?.[1] || query.get("currentjobid");
+      if (/^\d+$/.test(number || "")) return new URL(`https://www.linkedin.com/jobs/view/${number}`);
+    }
+    if (/(^|\.)indeed\.com(\.\w+)?$/.test(url.hostname)) {
+      const key = query.get("jk") || query.get("vjk");
+      if (key) return new URL(`https://${url.hostname}/viewjob?jk=${encodeURIComponent(key)}`);
+    }
+    return url;
+  };
+
   const normalizeUrl = (value) => {
     try {
-      const parsed = new URL(value);
+      const parsed = vacancyPage(new URL(value));
       for (const key of [...parsed.searchParams.keys()]) {
         if (isTracking(key.toLowerCase(), parsed.searchParams.get(key) || "")) {
           parsed.searchParams.delete(key);

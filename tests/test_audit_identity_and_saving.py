@@ -5,7 +5,11 @@ Cases from the independent audit of 2026-12-30.
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from modules.core.entity_identity import normalize_entity_url
@@ -202,3 +206,88 @@ def test_a_card_that_shows_the_language_does_not_prove_its_level() -> None:
     )
     assert _has_candidate_evidence([record], "Inglês")
     assert not _has_candidate_evidence([record], "Inglês fluente")
+
+
+_ONE_VACANCY = [
+    (
+        "https://www.linkedin.com/jobs/view/4100000001/?refId=aa&trackingId=b1",
+        "https://br.linkedin.com/jobs/view/analista-de-dados-at-acme-4100000001?trk=x",
+        "https://www.linkedin.com/jobs/search/?currentJobId=4100000001&keywords=dados",
+    ),
+    (
+        "https://acme.gupy.io/jobs/9000001",
+        "https://acme.gupy.io/jobs/9000001?jobBoardSource=gupy_public_page",
+    ),
+    (
+        "https://br.indeed.com/viewjob?jk=ab12&from=serp&tk=1h9",
+        "https://br.indeed.com/jobs?q=dados&vjk=ab12",
+    ),
+    ("https://acme.example/jobs/1", "https://acme.example/jobs/1?source=google2024"),
+]
+
+
+@pytest.mark.parametrize("addresses", _ONE_VACANCY)
+def test_the_ways_a_portal_opens_one_vacancy_are_one_card(data, addresses) -> None:
+    assert len({normalize_entity_url(address) for address in addresses}) == 1
+    script = (
+        "require('./browser-extension/queue_runtime.js');"
+        "process.stdout.write(JSON.stringify(JSON.parse(process.argv[1])"
+        ".map(SotuHireQueue.normalizeUrl)));"
+    )
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is not installed")
+    ran = subprocess.run(
+        [node, "-e", script, json.dumps(addresses)],
+        cwd=Path(__file__).parents[1], capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    assert len(set(json.loads(ran.stdout))) == 1
+
+
+def test_a_number_in_the_address_still_names_the_vacancy() -> None:
+    base = "https://acme.example/vaga"
+    for key in ("ref", "source", "from"):
+        for one, other in (("48213", "48214"), ("job-12", "job-13"), ("7", "8")):
+            assert normalize_entity_url(f"{base}?{key}={one}") != normalize_entity_url(
+                f"{base}?{key}={other}"
+            )
+
+
+def _notes(tracker: JobTracker, card_id: str) -> str:
+    card = tracker.get(card_id)
+    assert card is not None
+    return card.notes
+
+
+def _save_vacancy(tracker: JobTracker, **changes) -> StoredAnalysis:
+    analysis = JobAnalysisSchema(
+        match_score=0, ats_score=0, opportunity_fit_score=0, risk_score=0,
+        recommendation="save_for_later",
+    )  # fmt: skip
+    return tracker.add_analysis(
+        analysis, job_title="Analista", company="Acme", source_url="https://acme.example/1",
+        privacy_acknowledged=True, **changes,
+    )  # fmt: skip
+
+
+def test_a_note_is_dropped_only_when_it_is_already_there(data) -> None:
+    tracker = JobTracker(data)
+    card = _save_vacancy(tracker, notes="Retornar dia 10")
+    _save_vacancy(tracker, notes="Retornar dia 1")
+    _save_vacancy(tracker, notes="Retornar dia 10")
+    assert _notes(tracker, card.id) == "Retornar dia 10\nRetornar dia 1"
+
+
+def test_two_notes_written_at_the_same_time_are_both_kept(data, monkeypatch) -> None:
+    tracker = JobTracker(data)
+    card = _save_vacancy(tracker)
+    find = tracker.find_same
+
+    def find_while_another_window_writes(*args):
+        found = find(*args)
+        JobTracker(data).update_notes(card.id, "Entrevista na terça")
+        return found
+
+    monkeypatch.setattr(tracker, "find_same", find_while_another_window_writes)
+    _save_vacancy(tracker, notes="Salário 2400")
+    assert _notes(tracker, card.id) == "Entrevista na terça\nSalário 2400"
