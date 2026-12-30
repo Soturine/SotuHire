@@ -210,7 +210,10 @@ acessíveis têm testes no E2E. `NOT_RUN`: NVDA, VoiceOver e avaliação com pes
 
 ## Prontidão da 2.2.0
 
-Execução local sobre a versão 2.2.0. O resultado do CI fica na página do PR e da release.
+Publicada em 2026-12-30: [release v2.2.0](https://github.com/Soturine/SotuHire/releases/tag/v2.2.0), no commit
+`030774b`, com o CI, o CodeQL e o site verdes nesse commit. O ZIP do código da release foi instalado num Debian
+limpo, sem Git, em 41 s, e os arquivos anexados foram baixados e conferidos com `SHA256SUMS`. O site foi aberto
+página por página depois do deploy: 333 páginas e 480 links, sem erro. A tabela é da execução local.
 
 | Verificação | Resultado |
 | --- | --- |
