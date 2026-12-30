@@ -42,7 +42,7 @@ class OmittedText(BaseModel):
 
     page: int
     text: str
-    reason: Literal["repeated_header_or_footer", "page_number"]
+    reason: Literal["repeated_header_or_footer", "page_number", "hidden_text"]
 
 
 class DocumentReadability(BaseModel):

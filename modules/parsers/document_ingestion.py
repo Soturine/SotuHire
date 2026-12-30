@@ -33,6 +33,61 @@ MAX_COMPRESSION_RATIO = 250
 
 # Elements whose text is never kept and whose presence counts as active content.
 _ACTIVE_TAGS = frozenset({"script", "style", "noscript", "iframe", "object", "embed"})
+# Elements a browser starts and ends on a line of their own.
+_BLOCK_TAGS = frozenset(
+    [
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "body",
+        "br",
+        "caption",
+        "center",
+        "dd",
+        "details",
+        "dialog",
+        "div",
+        "dl",
+        "dt",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "head",
+        "header",
+        "hr",
+        "html",
+        "legend",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "option",
+        "p",
+        "pre",
+        "section",
+        "summary",
+        "table",
+        "tbody",
+        "td",
+        "tfoot",
+        "th",
+        "thead",
+        "title",
+        "tr",
+        "ul",
+    ]
+)
+MAX_LINKS = 100
+_UTF16_MARKS = (b"\xff\xfe", b"\xfe\xff")
 
 
 class DocumentPage(BaseModel):
@@ -206,6 +261,8 @@ def _type_from_filename(filename: str) -> DocumentType:
 
 
 def _sniff_type(content: bytes) -> DocumentType | None:
+    if content.startswith(_UTF16_MARKS):
+        return None  # Notepad's "Unicode": text, although every other byte is zero
     prefix = content[:4096].lstrip()
     if prefix.startswith(b"%PDF-"):
         return "pdf"
@@ -240,6 +297,7 @@ def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
         extraction = _Extraction([docx.text], "ooxml")
         extraction.findings = docx.findings
         extraction.links = docx.links
+        extraction.omitted = docx.omitted
         if external:
             extraction.find(
                 "external_relations",
@@ -248,15 +306,15 @@ def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
             )
         return extraction
 
-    decoded, replaced = _decode(content)
+    decoded, broken = _decode(content)
     decoded = decoded.replace("\r\n", "\n").replace("\r", "\n")
     structured_data: dict[str, Any] = {}
-    active_content = 0
+    page: _VisibleTextParser | None = None
     if document_type == "html":
-        parser = _VisibleTextParser()
-        parser.feed(decoded)
-        decoded, method = "\n".join(parser.parts), "html.parser"
-        active_content = parser.active_content_count
+        page = _VisibleTextParser()
+        page.feed(decoded)
+        page.close()
+        decoded, method = "\n".join(page.lines), "html.parser"
     elif document_type == "json":
         decoded, structured_data = _extract_json_resume(decoded)
         method = "json_resume"
@@ -264,11 +322,19 @@ def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
         method = "text"
     extraction = _Extraction([decoded], method)
     extraction.structured_data = structured_data
-    if replaced:
+    if broken:
+        extraction.find("replaced_characters", "problem", broken)
+    if page is None:
+        return extraction
+    extraction.links = list(dict.fromkeys(page.links))[:MAX_LINKS]
+    if page.cut:
         extraction.find(
-            "replaced_characters", "problem", "Caracteres inválidos foram substituídos."
+            "page_not_read",
+            "problem",
+            "O fim do arquivo não foi lido: um trecho de script ou objeto do HTML não foi fechado. "
+            "Abra a página no navegador e salve em PDF.",
         )
-    if active_content:
+    if page.active_content_count:
         extraction.find(
             "active_content",
             "attention",
@@ -277,14 +343,26 @@ def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
     return extraction
 
 
-def _decode(content: bytes) -> tuple[str, bool]:
-    """UTF-8, or the encoding Windows editors still save Portuguese text in."""
-    for encoding in ("utf-8-sig", "cp1252"):
+def _decode(content: bytes) -> tuple[str, str]:
+    """The text, and what is wrong with it. UTF-8, or what Windows editors save Portuguese in."""
+    encodings = ("utf-16",) if content.startswith(_UTF16_MARKS) else ("utf-8-sig", "cp1252")
+    for encoding in encodings:
         try:
-            return content.decode(encoding), False
+            text = content.decode(encoding)
         except UnicodeDecodeError:
             continue
-    return content.decode("utf-8", errors="replace"), True
+        letters = sum(char.isalpha() for char in text)
+        strange = sum(char.isalpha() and not char.isascii() for char in text)
+        if encoding == "cp1252" and strange > 0.4 * letters:
+            # Any bytes are cp1252: Cyrillic or Greek text comes out as "Èâàí" instead of failing.
+            return text, (
+                "O arquivo não está em UTF-8 e as letras saíram trocadas. Salve-o de novo com a "
+                "codificação UTF-8."
+            )
+        return text, ""
+    return content.decode(encodings[0], errors="replace"), (
+        "Caracteres inválidos foram substituídos."
+    )
 
 
 def _visible_form(link: str) -> str:
@@ -442,31 +520,72 @@ def _sections_from_blocks(blocks: list[str]) -> list[DocumentSection]:
 
 
 class _VisibleTextParser(HTMLParser):
+    """The lines a browser would show: a line ends at a block, not at every ``<b>`` or ``<a>``."""
+
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.parts: list[str] = []
-        self._ignored_depth = 0
+        self.lines: list[str] = []
+        self.links: list[str] = []
         self.active_content_count = 0
+        self._ignored: list[str] = []  # active elements still open
+        self._line: list[str] = []
+        self._bullet = ""
+        self._preformatted = 0
+
+    @property
+    def cut(self) -> bool:
+        """An active element was never closed, and everything after it was left out."""
+        return bool(self._ignored)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in _ACTIVE_TAGS:
-            self._ignored_depth += 1
             self.active_content_count += 1
+            if tag != "embed":  # it has no content and no end tag
+                self._ignored.append(tag)
         self.active_content_count += sum(
             1
             for name, value in attrs
             if name.casefold().startswith("on")
             or (value or "").casefold().startswith("javascript:")
         )
+        if self._ignored:
+            return
+        href = (dict(attrs).get("href") or "").strip() if tag == "a" else ""
+        if href.casefold().startswith(("http://", "https://", "mailto:")):
+            self.links.append(href)
+        if tag in _BLOCK_TAGS:
+            self._end_line()
+        if tag == "li":
+            self._bullet = "• "
+        self._preformatted += tag == "pre"
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in _ACTIVE_TAGS:
-            self._ignored_depth = max(0, self._ignored_depth - 1)
+        if tag in self._ignored:
+            del self._ignored[self._ignored.index(tag) :]
+        elif not self._ignored and tag in _BLOCK_TAGS:
+            self._end_line()
+            if tag == "li":
+                self._bullet = ""
+            self._preformatted = max(0, self._preformatted - (tag == "pre"))
 
     def handle_data(self, data: str) -> None:
-        cleaned = data.strip()
-        if cleaned and not self._ignored_depth:
-            self.parts.append(cleaned)
+        if self._ignored:
+            return
+        first, *rest = data.split("\n") if self._preformatted else [data]
+        self._line.append(first)
+        for line in rest:
+            self._end_line()
+            self._line.append(line)
+
+    def close(self) -> None:
+        super().close()  # hands over the text after the last tag
+        self._end_line()
+
+    def _end_line(self) -> None:
+        if text := " ".join("".join(self._line).split()):
+            self.lines.append(self._bullet + text)
+            self._bullet = ""
+        self._line = []
 
 
 __all__ = [

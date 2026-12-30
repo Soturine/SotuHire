@@ -12021,7 +12021,8 @@
      "reason": {
       "enum": [
        "repeated_header_or_footer",
-       "page_number"
+       "page_number",
+       "hidden_text"
       ],
       "type": "string"
      },

@@ -157,6 +157,8 @@ export const en: Readonly<Record<string, string>> = {
   "{0} linha(s) deixadas de fora de propósito": "{0} line(s) left out on purpose",
   "Página {0} · {1}:": "Page {0} · {1}:",
   "número de página": "page number",
+  "texto oculto no Word, que não aparece na página":
+    "hidden text in Word, which does not show on the page",
   "cabeçalho ou rodapé repetido": "repeated header or footer",
   "{0} link(s) no arquivo": "{0} link(s) in the file",
   "Seu arquivo": "Your file",

@@ -641,6 +641,10 @@ export const enServer: Readonly<Record<string, string>> = {
     "The extracted text is over the local safety limit.",
   "Nenhum texto legível foi extraído; revise o arquivo original.":
     "No readable text was extracted; check the original file.",
+  "O arquivo não está em UTF-8 e as letras saíram trocadas. Salve-o de novo com a codificação UTF-8.":
+    "The file is not in UTF-8 and its letters came out wrong. Save it again with the UTF-8 encoding.",
+  "O fim do arquivo não foi lido: um trecho de script ou objeto do HTML não foi fechado. Abra a página no navegador e salve em PDF.":
+    "The end of the file was not read: a script or object in the HTML was never closed. Open the page in a browser and save it as a PDF.",
   "Relações externas do DOCX foram ignoradas; nenhuma rede foi acessada.":
     "External DOCX relationships were ignored; no network was accessed.",
   "JSON não atende ao contrato JSON Resume aceito.":
@@ -650,8 +654,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "DOCX inválido ou corrompido.": "Invalid or corrupted DOCX.",
   "O contato está só no cabeçalho ou rodapé. Aqui ele foi lido, mas alguns leitores ignoram essa área; repita-o no corpo.":
     "The contact details are only in the header or footer. They were read here, but some readers ignore that area; repeat them in the body.",
-  "Há tabela. Aqui ela foi lida linha a linha; outros leitores podem trocar a ordem das células.":
-    "There is a table. It was read line by line here; other readers may swap the order of the cells.",
+  "Há tabela. Aqui ela foi lida linha a linha, ou célula a célula quando serve de moldura; outros leitores podem trocar a ordem.":
+    "There is a table. It was read line by line here, or cell by cell when it only frames the text; other readers may swap the order.",
   "Há caixa de texto. Aqui ela foi lida; muitos leitores a ignoram.":
     "There is a text box. It was read here; many readers ignore it.",
   "{0} imagem(ns). Texto dentro de imagem não é lido.":
