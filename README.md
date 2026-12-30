@@ -39,7 +39,12 @@ primeiro emprego ou transição.
 
 **Preparar candidatura.** Uma frase sem prova no seu Perfil não pode ser aceita.
 
-![Preparar candidatura: uma mudança com prova pode ser aceita; outra, sem prova, fica bloqueada](docs/assets/screenshots/app/application-lab.png)
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/screenshots/app/mobile-application-lab.png">
+  <img src="docs/assets/screenshots/app/application-lab.png" alt="Preparar candidatura: uma mudança com prova pode ser aceita; outra, sem prova, fica bloqueada">
+</picture>
+</p>
 
 **Cockpit de carreira.** O que você já prova e o que fazer agora.
 
@@ -50,9 +55,14 @@ primeiro emprego ou transição.
 </picture>
 </p>
 
-**Estúdio de Currículo.** Você edita de um lado e vê a página do outro.
+**Estúdio de Currículo.** Você edita e vê a página como ela vai sair.
 
-![Estúdio: editor e prévia da página lado a lado](docs/assets/screenshots/app/resume-studio.png)
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/screenshots/app/mobile-resume-studio.png">
+  <img src="docs/assets/screenshots/app/resume-studio.png" alt="Estúdio de Currículo: a página do currículo como ela sai no arquivo">
+</picture>
+</p>
 
 <details>
 <summary><b>Ver mais telas</b>: candidaturas, aprovações, tema escuro e extensão</summary>
