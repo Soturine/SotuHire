@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     options = _options(argv)
     running: list[tuple[str, subprocess.Popen]] = []
     # Closing the window or ending the task must not leave the services holding the ports.
-    for name in ("SIGTERM", "SIGBREAK"):
+    for name in ("SIGTERM", "SIGBREAK", "SIGHUP"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), signal.default_int_handler)
     try:

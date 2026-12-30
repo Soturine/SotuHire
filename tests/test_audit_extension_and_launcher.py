@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import signal
 import socket
 import subprocess
 import sys
@@ -263,3 +264,27 @@ def test_no_journey_found_is_a_failure(monkeypatch: pytest.MonkeyPatch, tmp_path
     monkeypatch.setattr(run_real_api_e2e.shutil, "which", lambda _: "npx")
     monkeypatch.setattr(sys, "argv", ["run_real_api_e2e.py"])
     assert run_real_api_e2e.main() == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="closing a terminal is SIGHUP only on POSIX")
+def test_closing_the_terminal_ends_the_services() -> None:
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    script = (
+        "import sys, start; from pathlib import Path;"
+        "start._check_tools = lambda **_: None;"
+        "start._prepare_python = lambda **_: sys.executable;"
+        f"start._services = lambda _: [('API', {port}, ['{{python}}', '-m', 'http.server',"
+        f" '{port}', '--bind', '127.0.0.1'], Path('docs'))];"
+        "sys.exit(start.main(['--api-only', '--no-browser']))"
+    )
+    launcher = subprocess.Popen(
+        [sys.executable, "-u", "-c", script], stdout=subprocess.PIPE, text=True
+    )
+    assert launcher.stdout is not None
+    assert any("Ctrl+C" in line for line in launcher.stdout)
+    launcher.send_signal(signal.Signals["SIGHUP"])
+    assert launcher.wait(timeout=20) == 0
+    with socket.socket() as again:
+        assert again.connect_ex(("127.0.0.1", port)) != 0
