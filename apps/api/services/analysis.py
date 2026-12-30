@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import time
 from contextlib import suppress
@@ -12,10 +13,17 @@ from fastapi import HTTPException
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.schemas.analysis_insights import AtsAiReviewOutput, ResumeTailorAiOutput
 from modules.ai.structured_analysis import analyze_structured
-from modules.ai.structured_job_extractor import extract_structured_job
-from modules.ai.structured_resume_extractor import extract_structured_resume
+from modules.ai.structured_job_extractor import (
+    extract_structured_job,
+    extract_structured_job_local,
+)
+from modules.ai.structured_resume_extractor import (
+    extract_structured_resume,
+    extract_structured_resume_local,
+)
 from modules.ai.task_registry import default_ai_task_registry
 from modules.ats.match_keywords import review_keywords_with_match
+from modules.ats.report import AtsReport, build_adherence_report, build_structure_report
 from modules.context import (
     CareerContext,
     CareerContextEngine,
@@ -30,6 +38,8 @@ from modules.core.entity_identity import content_fingerprint
 from modules.core.text_utils import normalize_text
 from modules.github_analyzer.analyzer_service import analyze_github_repository
 from modules.github_analyzer.exceptions import GitHubAnalyzerError
+from modules.matching.engine import analyze_match_v2
+from modules.parsers.document_ingestion import LocalDocumentIngestionPipeline
 from modules.parsers.job_description_parser import parse_job_description
 from modules.parsers.resume_parser import parse_resume_text
 from modules.resume_tailor.tailor_rules import build_safe_tailor_output
@@ -48,6 +58,8 @@ from apps.api.schemas.analysis import (
     MatchAnalyzeResponse,
     ResumeExtractRequest,
     ResumeExtractResponse,
+    ResumeFileReadRequest,
+    ResumeFileReadResponse,
     ResumeTailorRequest,
     ResumeTailorResponse,
 )
@@ -252,6 +264,7 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
         analysis = match_response.analysis
         warnings.extend(match_warnings)
     keywords = _unique(request.job_keywords)
+    report = _ats_report(request)
     if not keywords and request.job_text.strip():
         keywords = parse_job_description(request.job_text).ats_keywords
     if not keywords:
@@ -328,6 +341,7 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
     return (
         AtsAnalyzeResponse(
             ats_score=analysis.ats_score,
+            report=report,
             present=review.present,
             missing_but_safe_to_add_if_true=review.missing_but_safe_to_add_if_true,
             missing_without_evidence=review.missing_without_evidence,
@@ -355,6 +369,54 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
             ),
         ),
         warnings,
+    )
+
+
+def _ats_report(request: AtsAnalyzeRequest) -> AtsReport:
+    """Review locally: the answers about the document never depend on an AI provider."""
+    if not request.resume_text.strip():
+        return AtsReport()
+    structure = build_structure_report(request.resume_text)
+    if not request.job_text.strip():
+        return AtsReport(structure=structure)
+    resume = extract_structured_resume_local(request.resume_text).output
+    job = extract_structured_job_local(request.job_text).output
+    confirmed = [
+        f"{item.title}: {item.content}" if item.content else item.title
+        for item in _build_career_context(CareerContextPurpose.ATS, query=request.job_text).evidence
+        if item.confirmed_by_user and not item.sensitive
+    ]
+    in_resume = analyze_match_v2(resume=resume, job=job, resume_text=request.resume_text)
+    with_profile = (
+        analyze_match_v2(
+            resume=resume, job=job, resume_text=request.resume_text, profile_items=confirmed
+        )
+        if confirmed
+        else in_resume
+    )
+    return AtsReport(
+        structure=structure,
+        adherence=build_adherence_report(in_resume, with_profile, job_text=request.job_text),
+    )
+
+
+def read_resume_file(request: ResumeFileReadRequest) -> tuple[ResumeFileReadResponse, list[str]]:
+    """Extract a file in memory for review; nothing is written to the database."""
+    try:
+        content = base64.b64decode(request.content_base64, validate=True)
+        document = LocalDocumentIngestionPipeline().ingest(request.file_name, content)
+    except ValueError as exc:  # binascii.Error included
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return (
+        ResumeFileReadResponse(
+            file_name=request.file_name,
+            document_type=document.document_type,
+            status=document.status,
+            pages=document.pages,
+            section_titles=[section.title for section in document.sections if section.title],
+            readability=document.readability,
+        ),
+        document.warnings,
     )
 
 

@@ -98,6 +98,104 @@
     ],
     "type": "object"
    },
+   "AdherenceCount": {
+    "properties": {
+     "assessed": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "met": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "missing": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "not_assessed": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "partial": {
+      "minimum": 0.0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "assessed",
+     "met",
+     "missing",
+     "not_assessed",
+     "partial"
+    ],
+    "type": "object"
+   },
+   "AdherenceItem": {
+    "properties": {
+     "evidence": {
+      "type": "string"
+     },
+     "importance": {
+      "enum": [
+       "required",
+       "preferred"
+      ],
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "requirement": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "met",
+       "in_profile",
+       "partial",
+       "missing",
+       "unknown",
+       "not_applicable"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "importance",
+     "requirement",
+     "status"
+    ],
+    "type": "object"
+   },
+   "AdherenceReport": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AdherenceItem"
+      },
+      "type": "array"
+     },
+     "preferred": {
+      "$ref": "#/components/schemas/AdherenceCount"
+     },
+     "required": {
+      "$ref": "#/components/schemas/AdherenceCount"
+     },
+     "source": {
+      "enum": [
+       "requirements_section",
+       "whole_text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "preferred",
+     "required",
+     "source"
+    ],
+    "type": "object"
+   },
    "AiFeedback": {
     "properties": {
      "comment": {
@@ -3446,6 +3544,29 @@
     ],
     "type": "object"
    },
+   "ApiEnvelope_ResumeFileReadResponse_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/ResumeFileReadResponse"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "type": "object"
+   },
    "ApiEnvelope_ResumeIngestionResponse_": {
     "properties": {
      "data": {
@@ -5987,6 +6108,9 @@
      "provider_used": {
       "type": "string"
      },
+     "report": {
+      "$ref": "#/components/schemas/AtsReport"
+     },
      "request_id": {
       "type": "string"
      },
@@ -6037,6 +6161,34 @@
     "required": [
      "ats_score"
     ],
+    "type": "object"
+   },
+   "AtsReport": {
+    "properties": {
+     "adherence": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AdherenceReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "structure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StructureReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "version": {
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "AuthenticatedAssistedCaptureRequest": {
@@ -17887,6 +18039,61 @@
     ],
     "type": "object"
    },
+   "ResumeFileReadRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "content_base64": {
+      "maxLength": 14000000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "content_base64",
+     "file_name"
+    ],
+    "type": "object"
+   },
+   "ResumeFileReadResponse": {
+    "properties": {
+     "document_type": {
+      "type": "string"
+     },
+     "file_name": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentPage"
+      },
+      "type": "array"
+     },
+     "readability": {
+      "$ref": "#/components/schemas/DocumentReadability"
+     },
+     "section_titles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_type",
+     "file_name",
+     "readability",
+     "status"
+    ],
+    "type": "object"
+   },
    "ResumeIngestionRequest": {
     "additionalProperties": false,
     "properties": {
@@ -19467,6 +19674,67 @@
     },
     "required": [
      "analysis"
+    ],
+    "type": "object"
+   },
+   "StructureCheck": {
+    "properties": {
+     "action": {
+      "type": "string"
+     },
+     "code": {
+      "enum": [
+       "contact",
+       "sections",
+       "experience",
+       "dates",
+       "results",
+       "length",
+       "long_paragraphs",
+       "repetition",
+       "unusual_characters"
+      ],
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "ok",
+       "attention",
+       "problem"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message",
+     "status"
+    ],
+    "type": "object"
+   },
+   "StructureReport": {
+    "properties": {
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/StructureCheck"
+      },
+      "type": "array"
+     },
+     "passed": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "total": {
+      "minimum": 0.0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "passed",
+     "total"
     ],
     "type": "object"
    },
@@ -23516,6 +23784,30 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiEnvelope_ResumeExtractResponse_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/resume/read-file": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResumeFileReadRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_ResumeFileReadResponse_"
         }
        }
       }

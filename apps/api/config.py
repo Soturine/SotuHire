@@ -33,7 +33,8 @@ class ApiSettings:
     installation_token: str = ""
     pairing_bootstrap: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     auth_path: Path = Path("data/security/local-auth.json")
-    max_body_bytes: int = 12 * 1024 * 1024
+    # A 10 MiB document, the limit the import screen states, takes 13.4 MiB in base64.
+    max_body_bytes: int = 14 * 1024 * 1024
     max_batch_items: int = 100
     max_json_depth: int = 16
     request_timeout_seconds: float = 30.0
