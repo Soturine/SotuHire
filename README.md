@@ -187,7 +187,7 @@ local. Os testes de IA usam respostas gravadas; chamadas reais dependem da sua c
 - [Índice da documentação](docs/documentation-index.md)
 - [Última auditoria, com defeitos e medições](docs/00-audit/2026-12-evolution-ledger.md)
 - [Case study](docs/09-portfolio/portfolio-case-study.md)
-- [Mudanças por versão](CHANGELOG.md) · [v2.2](docs/releases/v2.2.md) · [v2.1](docs/releases/v2.1.md) · [v2.0](docs/releases/v2.0.md)
+- [Mudanças por versão](CHANGELOG.md) · [v2.2.1](docs/releases/v2.2.1.md) · [v2.2](docs/releases/v2.2.md) · [v2.1](docs/releases/v2.1.md) · [v2.0](docs/releases/v2.0.md)
 
 ### Limitações conhecidas
 
