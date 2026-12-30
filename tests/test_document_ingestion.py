@@ -93,7 +93,9 @@ def test_ingestion_rejects_spoofed_paths_mime_and_encrypted_pdf():
 def test_image_only_pdf_is_reviewable_without_hidden_ocr():
     result = LocalDocumentIngestionPipeline().ingest("scan.pdf", _pdf_bytes(rectangle=True))
 
-    assert result.status == "needs_review"
+    # Nothing was read: not an empty resume to approve.
+    assert result.status == "rejected"
+    assert result.sections == []
     assert any("OCR não é executado" in warning for warning in result.warnings)
 
 

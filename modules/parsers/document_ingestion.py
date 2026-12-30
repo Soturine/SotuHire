@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
 import io
 import json
 import zipfile
@@ -14,10 +13,15 @@ from typing import Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from modules.parsers.docx_text import read_docx
+from modules.parsers.pdf_text import read_pdf
+from modules.parsers.readability import DocumentReadability, OmittedText, ReadabilityFinding
+from modules.parsers.resume_parser import split_entries, split_sections
 from modules.schemas.json_resume import JSONResume
 
 DocumentType = Literal["pdf", "docx", "html", "txt", "json"]
-IngestionStatus = Literal["accepted", "needs_review"]
+# rejected: nothing could be read. The file is not an empty resume, and is never adopted as one.
+IngestionStatus = Literal["accepted", "needs_review", "rejected"]
 
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 MAX_EXTRACTED_CHARACTERS = 2_000_000
@@ -38,11 +42,23 @@ class DocumentPage(BaseModel):
     text: str = ""
 
 
+class DocumentEntry(BaseModel):
+    """One item to review, and the pages it was read from."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    content: str
+    pages: list[int] = Field(default_factory=list)
+
+
 class DocumentSection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str
     content: str
+    kind: str = ""  # a section of modules.parsers.resume_parser.SECTION_ALIASES, or "header"
+    pages: list[int] = Field(default_factory=list)
+    entries: list[DocumentEntry] = Field(default_factory=list)
 
 
 class DocumentProvenance(BaseModel):
@@ -69,6 +85,22 @@ class IngestedDocument(BaseModel):
     source_hash: str
     warnings: list[str] = Field(default_factory=list)
     provenance: list[DocumentProvenance] = Field(default_factory=list)
+    readability: DocumentReadability
+
+
+class _Extraction:
+    def __init__(self, pages: list[str], method: str) -> None:
+        self.pages = [
+            DocumentPage(number=number, text=text) for number, text in enumerate(pages, 1)
+        ]
+        self.method = method
+        self.findings: list[ReadabilityFinding] = []
+        self.links: list[str] = []
+        self.omitted: list[OmittedText] = []
+        self.structured_data: dict[str, Any] = {}
+
+    def find(self, code: Any, severity: Any, message: str) -> None:
+        self.findings.append(ReadabilityFinding(code=code, severity=severity, message=message))
 
 
 class DocumentIngestionPipeline(Protocol):
@@ -106,18 +138,37 @@ class LocalDocumentIngestionPipeline:
         ):
             raise ValueError("Conteúdo do arquivo não corresponde à extensão declarada.")
         digest = hashlib.sha256(content).hexdigest()
-        pages, method, warnings, structured_data = _extract(content, resolved_type)
-        extracted_size = sum(len(page.text) for page in pages)
-        if extracted_size > MAX_EXTRACTED_CHARACTERS:
+        extraction = _extract(content, resolved_type)
+        pages = extraction.pages
+        if sum(len(page.text) for page in pages) > MAX_EXTRACTED_CHARACTERS:
             raise ValueError("Texto extraído excede o limite local de segurança.")
+        text = "\n".join(page.text for page in pages)
+        words = len(text.split())
+        if not words:
+            extraction.find(
+                "no_text",
+                "problem",
+                "Nenhum texto legível foi extraído; revise o arquivo original.",
+            )
+        hidden = [link for link in extraction.links if _visible_form(link) not in text]
+        if hidden:
+            extraction.find(
+                "hidden_links",
+                "info",
+                f"{len(hidden)} link(s) só aparecem ao clicar. Escreva o endereço por extenso se "
+                "ele for importante.",
+            )
         blocks = _blocks(page.text for page in pages)
-        status: IngestionStatus = "needs_review" if warnings else "accepted"
+        warnings = [item.message for item in extraction.findings if item.severity != "info"]
+        status: IngestionStatus = (
+            "rejected" if not words else "needs_review" if warnings else "accepted"
+        )
         media_type = _media_type(resolved_type)
         provenance = [
             DocumentProvenance(
                 source="local_upload",
                 source_ref=f"ingest://{digest}/page/{page.number}",
-                extraction_method=method,
+                extraction_method=extraction.method,
                 location={"file_name": safe_name, "page": page.number},
             )
             for page in pages
@@ -130,11 +181,20 @@ class LocalDocumentIngestionPipeline:
             status=status,
             text_blocks=blocks,
             pages=pages,
-            sections=_sections(blocks),
-            structured_data=structured_data,
+            sections=_sections(pages, blocks),
+            structured_data=extraction.structured_data,
             source_hash=digest,
             warnings=warnings,
             provenance=provenance,
+            readability=DocumentReadability(
+                parser=extraction.method,
+                pages_total=len(pages),
+                pages_with_text=sum(bool(page.text.strip()) for page in pages),
+                words=words,
+                links=extraction.links,
+                omitted=extraction.omitted,
+                findings=extraction.findings,
+            ),
         )
 
 
@@ -166,58 +226,72 @@ def _sniff_type(content: bytes) -> DocumentType | None:
     return None
 
 
-def _extract(
-    content: bytes,
-    document_type: DocumentType,
-) -> tuple[list[DocumentPage], str, list[str], dict[str, Any]]:
+def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
     if document_type == "pdf":
-        pypdf = importlib.import_module("pypdf")
-        document = pypdf.PdfReader(io.BytesIO(content))
-        if document.is_encrypted:
-            raise ValueError("PDF criptografado ou protegido por senha não é aceito.")
-        if len(document.pages) > MAX_PDF_PAGES:
-            raise ValueError("PDF excede o limite de 200 páginas.")
-        pages = [
-            DocumentPage(number=index + 1, text=page.extract_text() or "")
-            for index, page in enumerate(document.pages)
-        ]
-        warnings = _empty_warning(pages)
-        if warnings:
-            warnings.append("PDF possivelmente baseado em imagem; OCR não é executado.")
-        return pages, "pypdf_text", warnings, {}
+        pdf = read_pdf(content, max_pages=MAX_PDF_PAGES, max_characters=MAX_EXTRACTED_CHARACTERS)
+        extraction = _Extraction(pdf.pages, pdf.parser)
+        extraction.findings = pdf.findings
+        extraction.links = pdf.links
+        extraction.omitted = pdf.omitted
+        return extraction
     if document_type == "docx":
-        zip_warnings = _validate_docx_container(content)
-        document_module = importlib.import_module("docx")
-        document = document_module.Document(io.BytesIO(content))
-        paragraphs = [paragraph.text for paragraph in document.paragraphs]
-        table_rows = [
-            " | ".join(cell.text for cell in row.cells)
-            for table in document.tables
-            for row in table.rows
-        ]
-        pages = [DocumentPage(number=1, text="\n".join([*paragraphs, *table_rows]))]
-        return pages, "python-docx", [*zip_warnings, *_empty_warning(pages)], {}
+        external = _validate_docx_container(content)
+        docx = read_docx(content)
+        extraction = _Extraction([docx.text], "ooxml")
+        extraction.findings = docx.findings
+        extraction.links = docx.links
+        if external:
+            extraction.find(
+                "external_relations",
+                "attention",
+                "Relações externas do DOCX foram ignoradas; nenhuma rede foi acessada.",
+            )
+        return extraction
 
-    decoded = content.decode("utf-8", errors="replace")
-    warnings = ["Caracteres inválidos foram substituídos."] if "�" in decoded else []
+    decoded, replaced = _decode(content)
     structured_data: dict[str, Any] = {}
+    active_content = 0
     if document_type == "html":
         parser = _VisibleTextParser()
         parser.feed(decoded)
-        decoded = "\n".join(parser.parts)
-        method = "html.parser_visible_text"
-        if parser.active_content_count:
-            warnings.append("Conteúdo ativo HTML foi removido durante a ingestão.")
+        decoded, method = "\n".join(parser.parts), "html.parser"
+        active_content = parser.active_content_count
     elif document_type == "json":
         decoded, structured_data = _extract_json_resume(decoded)
         method = "json_resume"
     else:
-        method = "utf-8"
-    pages = [DocumentPage(number=1, text=decoded)]
-    return pages, method, [*warnings, *_empty_warning(pages)], structured_data
+        method = "text"
+    extraction = _Extraction([decoded], method)
+    extraction.structured_data = structured_data
+    if replaced:
+        extraction.find(
+            "replaced_characters", "problem", "Caracteres inválidos foram substituídos."
+        )
+    if active_content:
+        extraction.find(
+            "active_content",
+            "attention",
+            "Conteúdo ativo HTML foi removido durante a ingestão.",
+        )
+    return extraction
 
 
-def _validate_docx_container(content: bytes) -> list[str]:
+def _decode(content: bytes) -> tuple[str, bool]:
+    """UTF-8, or the encoding Windows editors still save Portuguese text in."""
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return content.decode(encoding), False
+        except UnicodeDecodeError:
+            continue
+    return content.decode("utf-8", errors="replace"), True
+
+
+def _visible_form(link: str) -> str:
+    return link.split("://", 1)[-1].removeprefix("mailto:").removeprefix("www.").rstrip("/")
+
+
+def _validate_docx_container(content: bytes) -> bool:
+    """Refuse an unsafe container; return whether it points to anything outside itself."""
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             entries = archive.infolist()
@@ -234,13 +308,11 @@ def _validate_docx_container(content: bytes) -> list[str]:
                     and item.file_size / item.compress_size > MAX_COMPRESSION_RATIO
                 ):
                     raise ValueError("DOCX apresenta razão de compressão insegura.")
-            warnings: list[str] = []
-            relation_names = [name for name in archive.namelist() if name.endswith(".rels")]
-            if any(b'TargetMode="External"' in archive.read(name) for name in relation_names):
-                warnings.append(
-                    "Relações externas do DOCX foram ignoradas; nenhuma rede foi acessada."
-                )
-            return warnings
+            return any(
+                _external_relation(archive.read(name))
+                for name in archive.namelist()
+                if name.endswith(".rels")
+            )
     except zipfile.BadZipFile as exc:
         raise ValueError("DOCX inválido.") from exc
 
@@ -294,10 +366,12 @@ def _media_type(document_type: DocumentType) -> str:
     }[document_type]
 
 
-def _empty_warning(pages: list[DocumentPage]) -> list[str]:
-    if any(page.text.strip() for page in pages):
-        return []
-    return ["Nenhum texto legível foi extraído; revise o arquivo original."]
+def _external_relation(relations: bytes) -> bool:
+    """A hyperlink is a visible address, not something that would be fetched."""
+    return any(
+        b'TargetMode="External"' in item and b"/hyperlink" not in item
+        for item in relations.split(b"<Relationship ")
+    )
 
 
 def _blocks(texts: Iterable[str]) -> list[str]:
@@ -310,7 +384,41 @@ def _blocks(texts: Iterable[str]) -> list[str]:
     return blocks
 
 
-def _sections(blocks: list[str]) -> list[DocumentSection]:
+def _sections(pages: list[DocumentPage], blocks: list[str]) -> list[DocumentSection]:
+    """Sections under recognized headings, or under short standalone lines when there is none."""
+    lines = [
+        (page.number, line.strip())
+        for page in pages
+        for line in page.text.split("\n")
+        if line.strip()
+    ]
+    found = split_sections([line for _, line in lines])
+    if len(found) == 1:
+        return _sections_from_blocks(blocks)
+    sections: list[DocumentSection] = []
+    for section in found:
+        entries = [
+            DocumentEntry(
+                content="\n".join(section.lines[position] for position in positions),
+                pages=sorted({lines[section.origins[position]][0] for position in positions}),
+            )
+            for positions in split_entries(section)
+        ]
+        if not entries:
+            continue
+        sections.append(
+            DocumentSection(
+                title=section.title or "Identificação e contato",
+                kind=section.name,
+                content="\n\n".join(entry.content for entry in entries),
+                pages=sorted({number for entry in entries for number in entry.pages}),
+                entries=entries,
+            )
+        )
+    return sections
+
+
+def _sections_from_blocks(blocks: list[str]) -> list[DocumentSection]:
     sections: list[DocumentSection] = []
     current_title = "Conteúdo"
     current: list[str] = []

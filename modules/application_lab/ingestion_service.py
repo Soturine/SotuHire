@@ -11,6 +11,25 @@ from modules.parsers.document_ingestion import IngestedDocument, LocalDocumentIn
 from modules.storage.database import connect_database, default_database_path
 from modules.storage.migrations import ensure_database
 
+# Section kinds of the document parser, as the sections the editor and the templates know.
+_SECTION_TYPES = {
+    "header": "contact",
+    "contact": "contact",
+    "summary": "summary",
+    "experiences": "experience",
+    "education": "education",
+    "projects": "projects",
+    "courses": "certifications",
+    "certifications": "certifications",
+    "skills": "skills",
+    "soft_skills": "skills",
+    "languages": "languages",
+    "links": "contact",
+    "publications": "publications",
+    "awards": "awards",
+    "volunteer": "volunteer",
+}
+
 
 class ResumeIngestionService:
     def __init__(self, database_path: str | Path | None = None) -> None:
@@ -22,22 +41,33 @@ class ResumeIngestionService:
     def ingest(self, filename: str, content: bytes) -> tuple[IngestedDocument, MasterResume]:
         """Extract locally, persist provenance and return an unconfirmed editor draft."""
         document = self.pipeline.ingest(filename, content)
-        source_refs = [item.source_ref for item in document.provenance]
+        refs = {item.location["page"]: item.source_ref for item in document.provenance}
+        source_refs = list(refs.values())
         sections = [
             ResumeSection(
-                section_type="imported",
+                section_type=_SECTION_TYPES.get(section.kind, "imported"),
                 title=section.title,
+                position=position,
                 entries=[
                     ResumeEntry(
                         entry_type="imported_block",
-                        title=section.title,
+                        content=entry.content,
+                        position=index,
+                        source_refs=[refs[page] for page in entry.pages if page in refs],
+                        confirmed_by_user=False,
+                    )
+                    for index, entry in enumerate(section.entries)
+                ]
+                or [
+                    ResumeEntry(
+                        entry_type="imported_block",
                         content=section.content,
                         source_refs=source_refs,
                         confirmed_by_user=False,
                     )
                 ],
             )
-            for section in document.sections
+            for position, section in enumerate(document.sections)
         ]
         if not sections and document.text_blocks:
             sections = [
@@ -85,7 +115,9 @@ class ResumeIngestionService:
                 (ingestion_id, document_id, file_name, media_type, byte_size, content_hash,
                  status, provenance, extraction_result, warnings, created_at)
                 VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(ingestion_id) DO NOTHING""",
+                ON CONFLICT(ingestion_id) DO UPDATE SET
+                    status = excluded.status, provenance = excluded.provenance,
+                    extraction_result = excluded.extraction_result, warnings = excluded.warnings""",
                 (
                     document.document_id,
                     str(document.provenance[0].location.get("file_name", ""))

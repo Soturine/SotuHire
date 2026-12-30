@@ -7375,6 +7375,23 @@
     },
     "type": "object"
    },
+   "DocumentEntry": {
+    "properties": {
+     "content": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "content"
+    ],
+    "type": "object"
+   },
    "DocumentPage": {
     "properties": {
      "number": {
@@ -7412,10 +7429,69 @@
     ],
     "type": "object"
    },
+   "DocumentReadability": {
+    "properties": {
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/ReadabilityFinding"
+      },
+      "type": "array"
+     },
+     "links": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "omitted": {
+      "items": {
+       "$ref": "#/components/schemas/OmittedText"
+      },
+      "type": "array"
+     },
+     "pages_total": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "pages_with_text": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "parser": {
+      "type": "string"
+     },
+     "words": {
+      "minimum": 0.0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "pages_total",
+     "pages_with_text",
+     "parser",
+     "words"
+    ],
+    "type": "object"
+   },
    "DocumentSection": {
     "properties": {
      "content": {
       "type": "string"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentEntry"
+      },
+      "type": "array"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
      },
      "title": {
       "type": "string"
@@ -9623,6 +9699,9 @@
       },
       "type": "array"
      },
+     "readability": {
+      "$ref": "#/components/schemas/DocumentReadability"
+     },
      "sections": {
       "items": {
        "$ref": "#/components/schemas/DocumentSection"
@@ -9635,7 +9714,8 @@
      "status": {
       "enum": [
        "accepted",
-       "needs_review"
+       "needs_review",
+       "rejected"
       ],
       "type": "string"
      },
@@ -9660,6 +9740,7 @@
      "document_id",
      "document_type",
      "media_type",
+     "readability",
      "source_hash",
      "status"
     ],
@@ -11614,6 +11695,29 @@
       "type": "integer"
      }
     },
+    "type": "object"
+   },
+   "OmittedText": {
+    "properties": {
+     "page": {
+      "type": "integer"
+     },
+     "reason": {
+      "enum": [
+       "repeated_header_or_footer",
+       "page_number"
+      ],
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "reason",
+     "text"
+    ],
     "type": "object"
    },
    "OpportunityCandidate": {
@@ -17124,6 +17228,51 @@
       "type": "array"
      }
     },
+    "type": "object"
+   },
+   "ReadabilityFinding": {
+    "properties": {
+     "code": {
+      "enum": [
+       "no_text",
+       "page_is_image",
+       "page_not_read",
+       "columns_read_separately",
+       "columns_unconfirmed",
+       "table",
+       "contact_outside_body",
+       "text_box",
+       "images",
+       "hidden_links",
+       "replaced_characters",
+       "external_relations",
+       "active_content"
+      ],
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "pages": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     },
+     "severity": {
+      "enum": [
+       "problem",
+       "attention",
+       "info"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message",
+     "severity"
+    ],
     "type": "object"
    },
    "ReadinessDimension": {

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import importlib
-import io
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -41,6 +39,7 @@ class ResumeSection:
     name: str
     title: str
     lines: list[str]
+    origins: list[int] = field(default_factory=list)  # index of each line in the parsed input
 
 
 SECTION_ALIASES = {
@@ -52,6 +51,9 @@ SECTION_ALIASES = {
         "resumo",
         "resumo profissional",
         "summary",
+        "professional summary",
+        "about me",
+        "sobre mim",
         "profile",
     },
     "education": {
@@ -67,6 +69,9 @@ SECTION_ALIASES = {
     "experiences": {
         "atuacao profissional",
         "employment",
+        "employment history",
+        "experience",
+        "professional experience",
         "experiencia",
         "experiencia profissional",
         "experiencia profissional e tecnica",
@@ -88,12 +93,20 @@ SECTION_ALIASES = {
         "projects",
     },
     "courses": {"cursos", "cursos complementares", "cursos livres"},
-    "certifications": {"certificacoes", "certificados", "certifications"},
+    "certifications": {
+        "certificacoes",
+        "certificacoes e registros",
+        "certificados",
+        "certifications",
+        "licenses and certifications",
+        "registro profissional",
+    },
     "skills": {
         "competencias",
         "competencias tecnicas",
         "habilidades",
         "skills",
+        "technical skills",
         "skills tecnicas",
         "stack",
         "stack tecnica",
@@ -102,6 +115,10 @@ SECTION_ALIASES = {
     "soft_skills": {"competencias comportamentais", "soft skills", "softskills"},
     "languages": {"idiomas", "languages"},
     "links": {"links", "redes", "redes sociais"},
+    "contact": {"contato", "contatos", "dados pessoais", "contact", "contact information"},
+    "publications": {"publicacoes", "producao academica", "producao cientifica", "publications"},
+    "awards": {"premios", "premiacoes", "awards", "honors and awards"},
+    "volunteer": {"voluntariado", "trabalho voluntario", "volunteering", "volunteer experience"},
 }
 ROLE_TERMS = {
     "analista",
@@ -223,9 +240,39 @@ def detected_sections(text: str) -> set[str]:
     return {section for section in found if section}
 
 
-def _split_sections(lines: list[str]) -> list[ResumeSection]:
+def split_entries(section: ResumeSection) -> list[list[int]]:
+    """Positions, within ``section.lines``, of each item a person would review separately."""
+    starts_entry = {
+        "experiences": _starts_experience,
+        "projects": _starts_project,
+        "education": _starts_education,
+        "courses": _starts_course,
+        "certifications": _starts_course,
+    }.get(section.name)
+    entries: list[list[int]] = []
+    for position, line in enumerate(section.lines):
+        if not line.strip():
+            continue
+        dated = section.name == "experiences" and _names_a_period(line)
+        if not entries or dated or (starts_entry is not None and starts_entry(line)):
+            entries.append([])
+            # "Analista de Qualidade" on the line above "Aurora, 2021 - 2024" is the same job.
+            if dated and len(entries) > 1 and len(entries[-2]) > 1:
+                above = section.lines[entries[-2][-1]].strip()
+                if len(above) <= 60 and above[0].isalnum() and above[-1] not in ".;:,":
+                    entries[-1].append(entries[-2].pop())
+        entries[-1].append(position)
+    return entries
+
+
+def _names_a_period(line: str) -> bool:
+    return len(line) <= 120 and bool(PERIOD_PATTERN.search(normalize_text(line)))
+
+
+def split_sections(lines: list[str]) -> list[ResumeSection]:
+    """Every input line lands in exactly one section, in order; headings become titles."""
     sections = [ResumeSection(name="header", title="", lines=[])]
-    for line in lines:
+    for index, line in enumerate(lines):
         detected, title, trailing = _section_marker(line)
         if (
             detected
@@ -234,13 +281,16 @@ def _split_sections(lines: list[str]) -> list[ResumeSection]:
             and normalize_text(title) in PROJECT_DETAIL_LABELS
         ):
             sections[-1].lines.append(line)
+            sections[-1].origins.append(index)
             continue
         if detected:
             sections.append(ResumeSection(name=detected, title=title, lines=[]))
             if trailing:
                 sections[-1].lines.append(trailing)
+                sections[-1].origins.append(index)
             continue
         sections[-1].lines.append(line)
+        sections[-1].origins.append(index)
     return sections
 
 
@@ -503,7 +553,7 @@ def parse_resume_text(text: str, source_type: str = "text") -> ResumeProfileSche
         return ResumeProfileSchema(source_type=source_type)
 
     lines = [line.strip() for line in clean_text.splitlines() if line.strip()]
-    sections = _split_sections(lines)
+    sections = split_sections(lines)
     links = _detect_links(clean_text)
     experience_lines = _section_lines(sections, "experiences")
     project_lines = _section_lines(sections, "projects")
@@ -565,37 +615,13 @@ def parse_resume_text(text: str, source_type: str = "text") -> ResumeProfileSche
     )
 
 
-def _extract_pdf_text(content: bytes) -> str:
-    try:
-        pypdf = importlib.import_module("pypdf")
-    except ImportError as exc:
-        raise RuntimeError("Instale pypdf para ler currículos PDF.") from exc
-
-    document = pypdf.PdfReader(io.BytesIO(content))
-    if document.is_encrypted:
-        raise ValueError("PDF criptografado ou protegido por senha não é aceito.")
-    return "\n".join(page.extract_text() or "" for page in document.pages)
-
-
-def _extract_docx_text(content: bytes) -> str:
-    try:
-        document_module = importlib.import_module("docx")
-    except ImportError as exc:
-        raise RuntimeError("Instale python-docx para ler currículos DOCX.") from exc
-
-    document = document_module.Document(io.BytesIO(content))
-    return "\n".join(paragraph.text for paragraph in document.paragraphs)
-
-
 def parse_resume_file(filename: str, content: bytes) -> ResumeProfileSchema:
     """Parse a TXT, PDF, or DOCX resume supplied as bytes."""
+    from modules.parsers.document_ingestion import LocalDocumentIngestionPipeline
+
     suffix = Path(filename).suffix.lower()
-    if suffix == ".txt":
-        text = content.decode("utf-8", errors="replace")
-    elif suffix == ".pdf":
-        text = _extract_pdf_text(content)
-    elif suffix == ".docx":
-        text = _extract_docx_text(content)
-    else:
+    if suffix not in {".txt", ".pdf", ".docx"}:
         raise ValueError("Formato não suportado. Use TXT, PDF ou DOCX.")
+    document = LocalDocumentIngestionPipeline().ingest(Path(filename).name, content)
+    text = "\n".join(page.text for page in document.pages)
     return parse_resume_text(text, source_type=suffix.lstrip("."))
