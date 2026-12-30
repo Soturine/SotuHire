@@ -14,6 +14,7 @@ import type {
   TrackerRequirements,
   TrackerSources,
 } from "@/lib/api/types";
+import { tx } from "@/lib/i18n/tx";
 
 export const mockHealth: Health = {
   status: "ok",
@@ -67,34 +68,34 @@ export const mockAiSettings: AiSettings = {
 
 export const mockResume: ResumeProfile = {
   id: "profile_demo_backend_001",
-  name: "Pessoa Fictícia",
-  headline: "Desenvolvedora Backend Python",
-  location: "Remoto · Brasil",
+  name: tx("Pessoa Fictícia"),
+  headline: tx("Desenvolvedora Backend Python"),
+  location: tx("Remoto · Brasil"),
   seniority: "pleno",
-  summary: "Perfil fictício com experiência em APIs, testes e integrações.",
-  skills: ["Python", "FastAPI", "SQL", "Pytest", "APIs REST", "Git"],
+  summary: tx("Perfil fictício com experiência em APIs, testes e integrações."),
+  skills: ["Python", "FastAPI", "SQL", "Pytest", tx("APIs REST"), "Git"],
   experience: [
     {
-      role: "Desenvolvedor Backend",
-      company: "Empresa Exemplo Alpha",
+      role: tx("Desenvolvedor Backend"),
+      company: tx("Empresa Exemplo Alpha"),
       period: "2022 — 2026",
       highlights: [
-        "Construiu APIs internas com Python e testes automatizados.",
-        "Participou de revisões de código e monitoramento de erros.",
+        tx("Construiu APIs internas com Python e testes automatizados."),
+        tx("Participou de revisões de código e monitoramento de erros."),
       ],
     },
   ],
   education: [
     {
-      name: "Tecnologia em Análise e Desenvolvimento de Sistemas",
-      institution: "Faculdade Fictícia Central",
+      name: tx("Tecnologia em Análise e Desenvolvimento de Sistemas"),
+      institution: tx("Faculdade Fictícia Central"),
       status: "completed",
     },
   ],
   projects: [
     {
       name: "fictitious-api-lab",
-      description: "API de estudo com FastAPI, SQL e testes.",
+      description: tx("API de estudo com FastAPI, SQL e testes."),
       links: ["https://github.com/example/fictitious-api-lab"],
     },
   ],
@@ -102,18 +103,18 @@ export const mockResume: ResumeProfile = {
 
 export const mockJob: JobPosting = {
   id: "job_demo_backend_001",
-  title: "Desenvolvedor Backend Python",
-  company: "Empresa Fictícia Delta",
+  title: tx("Desenvolvedor Backend Python"),
+  company: tx("Empresa Fictícia Delta"),
   source: "LinkedIn",
   modality: "remote",
   seniority: "pleno",
   domain: "technology",
-  required_skills: ["Python", "FastAPI", "SQL", "Testes automatizados"],
+  required_skills: ["Python", "FastAPI", "SQL", tx("Testes automatizados")],
   preferred_skills: ["Docker", "Cloud", "CI/CD"],
   responsibilities: [
-    "Desenvolver APIs REST.",
-    "Escrever testes automatizados.",
-    "Apoiar melhorias de observabilidade.",
+    tx("Desenvolver APIs REST."),
+    tx("Escrever testes automatizados."),
+    tx("Apoiar melhorias de observabilidade."),
   ],
 };
 
@@ -132,54 +133,54 @@ export const mockMatch: MatchAnalysis = {
       name: "Python",
       category: "required_skill",
       evidence: [
-        "Currículo cita Python em experiência backend.",
-        "Repositório fictitious-api-lab usa Python.",
+        tx("Currículo cita Python em experiência backend."),
+        tx("Repositório fictitious-api-lab usa Python."),
       ],
     },
     {
       name: "FastAPI",
       category: "required_skill",
-      evidence: ["Projeto fictitious-api-lab cita FastAPI."],
+      evidence: [tx("Projeto fictitious-api-lab cita FastAPI.")],
     },
     {
-      name: "Testes automatizados",
+      name: tx("Testes automatizados"),
       category: "required_skill",
-      evidence: ["Currículo cita Pytest e revisões de qualidade."],
+      evidence: [tx("Currículo cita Pytest e revisões de qualidade.")],
     },
   ],
   partial_requirements: [
     {
       name: "Docker",
       category: "preferred_skill",
-      reason: "A vaga pede Docker, mas o currículo fictício não evidencia experiência direta.",
+      reason: tx("A vaga pede Docker, mas o currículo fictício não mostra experiência direta."),
     },
   ],
   missing_requirements: [
     {
       name: "Cloud",
       category: "preferred_skill",
-      reason: "Nenhuma evidência explícita encontrada.",
+      reason: tx("Nenhuma evidência explícita encontrada."),
     },
   ],
   critical_gaps: [],
   transferable_skills: [
-    "Experiência com APIs pode apoiar onboarding em serviços cloud.",
-    "Testes automatizados ajudam a demonstrar maturidade de engenharia.",
+    tx("Experiência com APIs pode apoiar onboarding em serviços cloud."),
+    tx("Testes automatizados ajudam a demonstrar maturidade de engenharia."),
   ],
   safe_actions: [
-    "Se tiver experiência real com Docker, descreva onde usou e qual problema resolveu.",
-    "Não declare Cloud sem projeto, curso, certificação ou uso real verificável.",
+    tx("Se tiver experiência real com Docker, descreva onde usou e qual problema resolveu."),
+    tx("Não declare Cloud sem projeto, curso, certificação ou uso real verificável."),
   ],
 };
 
 export const mockAts: AtsReview = {
   ats_score: 74,
-  present: ["Python", "FastAPI", "SQL", "Pytest", "APIs REST"],
+  present: ["Python", "FastAPI", "SQL", "Pytest", tx("APIs REST")],
   missing_but_safe_to_add_if_true: ["Docker", "CI/CD"],
   missing_without_evidence: ["Cloud", "Kubernetes"],
   warnings: [
-    "Adicionar Docker somente se houver experiência real.",
-    "Não declarar Kubernetes sem evidência.",
+    tx("Adicionar Docker somente se houver experiência real."),
+    tx("Não declarar Kubernetes sem evidência."),
   ],
   report: {
     version: "ats-report-1",
@@ -190,22 +191,24 @@ export const mockAts: AtsReview = {
         {
           code: "contact",
           status: "problem",
-          message: "Não encontrei e-mail nem telefone no texto.",
-          action: "Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.",
+          message: tx("Não encontrei e-mail nem telefone no texto."),
+          action: tx(
+            "Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.",
+          ),
         },
         {
           code: "length",
           status: "attention",
-          message: "54 palavras: pouco texto para avaliar.",
-          action: "Descreva o que você fez em cada experiência, curso ou projeto.",
+          message: tx("54 palavras: pouco texto para avaliar."),
+          action: tx("Descreva o que você fez em cada experiência, curso ou projeto."),
         },
         ...[
-          ["sections", "3 seções com título reconhecível."],
-          ["experience", "Há experiência ou projetos em seção própria."],
-          ["dates", "1 de 1 experiências têm período."],
-          ["long_paragraphs", "Nenhum parágrafo com mais de 80 palavras."],
-          ["repetition", "Nenhuma palavra repetida em excesso."],
-          ["unusual_characters", "Nenhum ícone ou símbolo ilegível no texto."],
+          ["sections", tx("3 seções com título reconhecível.")],
+          ["experience", tx("Há experiência ou projetos em seção própria.")],
+          ["dates", tx("1 de 1 experiências têm período.")],
+          ["long_paragraphs", tx("Nenhum parágrafo com mais de 80 palavras.")],
+          ["repetition", tx("Nenhuma palavra repetida em excesso.")],
+          ["unusual_characters", tx("Nenhum ícone ou símbolo ilegível no texto.")],
         ].map(([code, message]) => ({ code, message, status: "ok" as const, action: "" })),
       ],
     },
@@ -214,19 +217,19 @@ export const mockAts: AtsReview = {
       required: { met: 5, partial: 0, missing: 0, assessed: 5, not_assessed: 0 },
       preferred: { met: 0, partial: 0, missing: 4, assessed: 4, not_assessed: 0 },
       items: [
-        ...["Python", "FastAPI", "SQL", "Pytest", "APIs REST"].map((requirement) => ({
+        ...["Python", "FastAPI", "SQL", "Pytest", tx("APIs REST")].map((requirement) => ({
           requirement,
           importance: "required" as const,
           status: "met" as const,
-          evidence: "Python, FastAPI, SQL, Pytest, APIs REST, Git",
+          evidence: tx("Python, FastAPI, SQL, Pytest, APIs REST, Git"),
           note: "",
         })),
         {
           requirement: "Docker",
           importance: "preferred",
           status: "in_profile",
-          evidence: "Projeto fictício com imagens Docker",
-          note: "Está confirmado no seu Perfil, mas o currículo não mostra.",
+          evidence: tx("Projeto fictício com imagens Docker"),
+          note: tx("Está confirmado no seu Perfil, mas o currículo não mostra."),
         },
         ...["AWS", "GCP", "CI/CD"].map((requirement) => ({
           requirement,
@@ -251,34 +254,39 @@ export const mockReadability: DocumentReadability = {
     {
       code: "demo",
       severity: "info",
-      message: "Dados de exemplo: o arquivo não foi enviado nem lido.",
+      message: tx("Dados de exemplo: o arquivo não foi enviado nem lido."),
       pages: [],
     },
   ],
 };
 
 export const mockTailor: ResumeTailor = {
-  safe_keywords: ["Python", "FastAPI", "SQL", "Pytest", "APIs REST"],
+  safe_keywords: ["Python", "FastAPI", "SQL", "Pytest", tx("APIs REST")],
   suggested_bullets: [
-    "Desenvolveu APIs REST em Python com FastAPI, SQL e testes automatizados.",
-    "Apoiou melhorias de qualidade com Pytest, revisão de código e monitoramento de erros.",
-    "Manteve documentação técnica para facilitar manutenção e onboarding.",
+    tx("Desenvolveu APIs REST em Python com FastAPI, SQL e testes automatizados."),
+    tx("Apoiou melhorias de qualidade com Pytest, revisão de código e monitoramento de erros."),
+    tx("Manteve documentação técnica para facilitar manutenção e onboarding."),
   ],
   conditional_suggestions: [
     {
       keyword: "Docker",
-      text: "Se tiver experiência real, cite ambiente, imagem, compose ou pipeline em que usou Docker.",
+      text: tx(
+        "Se tiver experiência real, cite ambiente, imagem, compose ou pipeline em que usou Docker.",
+      ),
     },
-    { keyword: "CI/CD", text: "Se tiver participado de pipelines, descreva ferramenta e impacto." },
+    {
+      keyword: "CI/CD",
+      text: tx("Se tiver participado de pipelines, descreva ferramenta e impacto."),
+    },
   ],
   warnings: [
-    "Não inventar Cloud, Kubernetes, certificações ou cargos.",
-    "Validar manualmente cada bullet antes de usar em candidatura real.",
+    tx("Não inventar Cloud, Kubernetes, certificações ou cargos."),
+    tx("Validar manualmente cada bullet antes de usar em candidatura real."),
   ],
   evidence_used: [
-    "Currículo fictício",
-    "Repositório público fictício",
-    "Descrição de vaga fictícia",
+    tx("Currículo fictício"),
+    tx("Repositório público fictício"),
+    tx("Descrição de vaga fictícia"),
   ],
 };
 
@@ -297,23 +305,23 @@ export const mockGithub: GithubReport = {
     { name: "Dockerfile", percent: 4 },
   ],
   positive_signals: [
-    "README com instalação e exemplos.",
-    "Testes automatizados com Pytest.",
-    "Estrutura clara de API e camada de serviços.",
+    tx("README com instalação e exemplos."),
+    tx("Testes automatizados com Pytest."),
+    tx("Estrutura clara de API e camada de serviços."),
   ],
-  risks: ["Docker aparece no repositório, mas não no currículo fictício."],
+  risks: [tx("Docker aparece no repositório, mas não no currículo fictício.")],
   portfolio_suggestions: [
-    "Adicionar screenshot ou diagrama simples da arquitetura.",
-    "Explicar tradeoffs técnicos no README.",
+    tx("Adicionar screenshot ou diagrama simples da arquitetura."),
+    tx("Explicar tradeoffs técnicos no README."),
   ],
 };
 
 export const mockJobs: TrackerJob[] = [
   {
     id: "job_demo_001",
-    title: "Desenvolvedor Backend Python",
-    company: "Empresa Fictícia Delta",
-    source: "Radar · Feed publico",
+    title: tx("Desenvolvedor Backend Python"),
+    company: tx("Empresa Fictícia Delta"),
+    source: tx("Radar · Feed público"),
     status: "applied",
     match_score: 78,
     ats_score: 74,
@@ -323,32 +331,32 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_002",
-    title: "Engenheiro de APIs",
-    company: "Produto Exemplo Beta",
+    title: tx("Engenheiro de APIs"),
+    company: tx("Produto Exemplo Beta"),
     source: "Gupy",
     status: "interview",
     match_score: 84,
     ats_score: 79,
     created_at: "2026-06-04",
     updated_at: "2026-06-12",
-    requirements: ["Python", "SQL", "Testes"],
+    requirements: ["Python", "SQL", tx("Testes")],
   },
   {
     id: "job_demo_003",
-    title: "Desenvolvedor de Plataforma",
-    company: "Serviço Fictício Orion",
-    source: "Página de carreira",
+    title: tx("Desenvolvedor de Plataforma"),
+    company: tx("Serviço Fictício Orion"),
+    source: tx("Página de carreira"),
     status: "good_fit",
     match_score: 69,
     ats_score: 65,
     created_at: "2026-06-10",
     updated_at: "2026-06-10",
-    requirements: ["APIs", "Cloud", "Observabilidade"],
+    requirements: ["APIs", "Cloud", tx("Observabilidade")],
   },
   {
     id: "job_demo_004",
-    title: "Engenheiro Python Sênior",
-    company: "Fictícia Cloud Co.",
+    title: tx("Engenheiro Python Sênior"),
+    company: tx("Fictícia Cloud Co."),
     source: "LinkedIn",
     status: "analyzed",
     match_score: 72,
@@ -359,8 +367,8 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_005",
-    title: "Desenvolvedor Backend",
-    company: "Startup Fictícia Nova",
+    title: tx("Desenvolvedor Backend"),
+    company: tx("Startup Fictícia Nova"),
     source: "Gupy",
     status: "found",
     match_score: 63,
@@ -371,9 +379,9 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_006",
-    title: "Engenheiro Backend",
-    company: "Fictícia Healthtech",
-    source: "Página de carreira",
+    title: tx("Engenheiro Backend"),
+    company: tx("Fictícia Healthtech"),
+    source: tx("Página de carreira"),
     status: "offer",
     match_score: 91,
     ats_score: 88,
@@ -383,8 +391,8 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_007",
-    title: "Backend Jr.",
-    company: "Fictícia EdTech",
+    title: tx("Backend Jr."),
+    company: tx("Fictícia EdTech"),
     source: "LinkedIn",
     status: "rejected",
     match_score: 55,
@@ -395,8 +403,8 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_008",
-    title: "Engenheiro de Dados",
-    company: "Fictícia Analytics",
+    title: tx("Engenheiro de Dados"),
+    company: tx("Fictícia Analytics"),
     source: "LinkedIn",
     status: "follow_up",
     match_score: 70,
@@ -407,8 +415,8 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_009",
-    title: "Engenheiro DevOps",
-    company: "Fictícia Infra",
+    title: tx("Engenheiro DevOps"),
+    company: tx("Fictícia Infra"),
     source: "Gupy",
     status: "technical_test",
     match_score: 66,
@@ -419,8 +427,8 @@ export const mockJobs: TrackerJob[] = [
   },
   {
     id: "job_demo_010",
-    title: "Backend (Fintech)",
-    company: "Fictícia Pay",
+    title: tx("Backend (Fintech)"),
+    company: tx("Fictícia Pay"),
     source: "LinkedIn",
     status: "message_sent",
     match_score: 73,
@@ -452,11 +460,11 @@ export const mockMetrics: TrackerMetrics = {
 
 export const mockFunnel: TrackerFunnel = {
   stages: [
-    { status: "saved", label: "Salvas", count: 18 },
-    { status: "applied", label: "Aplicadas", count: 9 },
-    { status: "response", label: "Com resposta", count: 3 },
-    { status: "interview", label: "Entrevistas", count: 2 },
-    { status: "offer", label: "Oferta", count: 1 },
+    { status: "saved", label: tx("Salvas"), count: 18 },
+    { status: "applied", label: tx("Aplicadas"), count: 9 },
+    { status: "response", label: tx("Com resposta"), count: 3 },
+    { status: "interview", label: tx("Entrevistas"), count: 2 },
+    { status: "offer", label: tx("Oferta"), count: 1 },
   ],
   conversion_rates: [
     { from: "saved", to: "applied", rate: 0.5 },
@@ -472,7 +480,7 @@ export const mockRequirements: TrackerRequirements = {
     {
       name: "FastAPI",
       count: 8,
-      sources: ["LinkedIn", "Página de carreira"],
+      sources: ["LinkedIn", tx("Página de carreira")],
       candidate_has_evidence: true,
     },
     { name: "Docker", count: 7, sources: ["Gupy", "LinkedIn"], candidate_has_evidence: false },
@@ -485,26 +493,28 @@ export const mockRequirements: TrackerRequirements = {
       name: "Docker",
       count: 7,
       severity: "medium",
-      safe_action: "Se tiver experiência real, evidencie no currículo.",
+      safe_action: tx("Se tiver experiência real, evidencie no currículo."),
     },
     {
       name: "Cloud",
       count: 6,
       severity: "medium",
-      safe_action: "Tratar como gap real até existir projeto, curso ou experiência verificável.",
+      safe_action: tx(
+        "Tratar como gap real até existir projeto, curso ou experiência verificável.",
+      ),
     },
     {
       name: "Kubernetes",
       count: 4,
       severity: "high",
-      safe_action: "Não declarar sem evidência prática.",
+      safe_action: tx("Não declarar sem evidência prática."),
     },
   ],
   requirements_by_source: [
     { source: "LinkedIn", requirement: "Python", count: 6 },
     { source: "LinkedIn", requirement: "Docker", count: 4 },
     { source: "Gupy", requirement: "SQL", count: 5 },
-    { source: "Página de carreira", requirement: "FastAPI", count: 3 },
+    { source: tx("Página de carreira"), requirement: "FastAPI", count: 3 },
   ],
   trend_over_time: [
     { month: "2026-04", requirement: "Docker", count: 3 },
@@ -529,15 +539,15 @@ export const mockSources: TrackerSources = {
       applied: 3,
       interviews: 1,
       average_match: 69,
-      top_requirements: ["SQL", "FastAPI", "Testes"],
+      top_requirements: ["SQL", "FastAPI", tx("Testes")],
     },
     {
-      name: "Página de carreira",
+      name: tx("Página de carreira"),
       saved: 5,
       applied: 2,
       interviews: 0,
       average_match: 73,
-      top_requirements: ["APIs", "Cloud", "Observabilidade"],
+      top_requirements: ["APIs", "Cloud", tx("Observabilidade")],
     },
   ],
 };

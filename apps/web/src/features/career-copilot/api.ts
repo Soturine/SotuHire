@@ -2,6 +2,7 @@ import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { ApiHttpError } from "@/lib/api/client";
 import type { ApiMode } from "@/lib/api/mode";
 import { normalize } from "@/lib/search";
+import { tx } from "@/lib/i18n/tx";
 
 export interface NextBestAction {
   action_id: string;
@@ -105,13 +106,17 @@ interface Envelope<T> {
 }
 
 const demoState: CareerState = {
-  profile_summary: "12 evidências confirmadas e 3 para revisar.",
-  career_goals: ["Engenharia de dados com impacto público"],
+  profile_summary: tx("12 evidências confirmadas e 3 para revisar."),
+  career_goals: [tx("Engenharia de dados com impacto público")],
   current_focus: ["INTERVIEW_PREP_DUE", "PROFILE_REVIEW_REQUIRED"],
-  confirmed_strengths: ["Python", "Pesquisa aplicada", "Comunicação técnica"],
-  evidence_gaps: ["Resultado do Projeto Aurora", "Publicação em revisão", "Mentoria voluntária"],
-  portfolio_gaps: ["Transformar o Projeto Aurora em case study"],
-  academic_strengths: ["Iniciação científica", "Análise de dados"],
+  confirmed_strengths: ["Python", tx("Pesquisa aplicada"), tx("Comunicação técnica")],
+  evidence_gaps: [
+    tx("Resultado do Projeto Aurora"),
+    tx("Publicação em revisão"),
+    tx("Mentoria voluntária"),
+  ],
+  portfolio_gaps: [tx("Transformar o Projeto Aurora em case study")],
+  academic_strengths: [tx("Iniciação científica"), tx("Análise de dados")],
   active_applications: 4,
   upcoming_interviews: 1,
   pending_followups: 2,
@@ -126,9 +131,9 @@ const demoState: CareerState = {
       type: "INTERVIEW_PREP_DUE",
       priority: 90,
       urgency: "high",
-      reason: "Há entrevista agendada nos próximos sete dias.",
+      reason: tx("Há entrevista agendada nos próximos sete dias."),
       evidence_refs: ["project-demo"],
-      impact: "Cria espaço para preparação baseada em evidências.",
+      impact: tx("Cria espaço para preparação baseada em evidências."),
       estimated_effort: "30–60 min",
       blocking: true,
     },
@@ -137,9 +142,9 @@ const demoState: CareerState = {
       type: "PROFILE_REVIEW_REQUIRED",
       priority: 82,
       urgency: "high",
-      reason: "3 evidências aguardam confirmação.",
+      reason: tx("3 evidências aguardam confirmação."),
       evidence_refs: ["evidence-demo"],
-      impact: "Melhora a cobertura sem transformar inferência em fato.",
+      impact: tx("Melhora a cobertura sem transformar inferência em fato."),
       estimated_effort: "10–20 min",
       blocking: false,
     },
@@ -153,8 +158,8 @@ const demoEvidence: EvidenceNode[] = [
   {
     node_id: "project-demo",
     node_type: "project",
-    title: "Projeto Aurora",
-    summary: "Pipeline fictício de dados públicos.",
+    title: tx("Projeto Aurora"),
+    summary: tx("Pipeline fictício de dados públicos."),
     source_refs: ["manual:demo"],
     review_status: "confirmed",
     confidence: 1,
@@ -164,8 +169,8 @@ const demoEvidence: EvidenceNode[] = [
   {
     node_id: "skill-demo",
     node_type: "skill",
-    title: "Python",
-    summary: "Associada ao Projeto Aurora.",
+    title: tx("Python"),
+    summary: tx("Associada ao Projeto Aurora."),
     source_refs: ["portfolio:demo"],
     review_status: "confirmed",
     confidence: 1,
@@ -175,8 +180,8 @@ const demoEvidence: EvidenceNode[] = [
   {
     node_id: "evidence-demo",
     node_type: "publication",
-    title: "Resumo para congresso",
-    summary: "Extração candidata; requer confirmação.",
+    title: tx("Resumo para congresso"),
+    summary: tx("Extração candidata; requer confirmação."),
     source_refs: ["document:demo"],
     review_status: "candidate",
     confidence: 0.72,
@@ -188,10 +193,10 @@ const demoEvidence: EvidenceNode[] = [
 const demoPortfolio: PortfolioItem[] = [
   {
     portfolio_item_id: "portfolio-demo",
-    title: "Projeto Aurora",
+    title: tx("Projeto Aurora"),
     type: "data",
-    description: "Case fictício de integração de dados com proveniência.",
-    role: "Engenharia de dados",
+    description: tx("Case fictício de integração de dados com proveniência."),
+    role: tx("Engenharia de dados"),
     links: ["https://example.org/demo"],
     skills: ["Python", "SQL"],
     tools: ["FastAPI"],
@@ -205,16 +210,16 @@ const demoApprovals: ProposedAction[] = [
   {
     proposal_id: "proposal-demo",
     action_type: "create_task",
-    title: "Preparar entrevista técnica",
-    description: "Cria uma tarefa local somente após aprovação.",
-    reason: "Entrevista fictícia em três dias.",
+    title: tx("Preparar entrevista técnica"),
+    description: tx("Cria uma tarefa local somente após aprovação."),
+    reason: tx("Entrevista fictícia em três dias."),
     evidence_refs: ["project-demo"],
     affected_entities: ["career_tasks"],
     before_snapshot: {},
-    after_preview: { title: "Preparar entrevista técnica", priority: "high" },
+    after_preview: { title: tx("Preparar entrevista técnica"), priority: "high" },
     risk: "low",
     reversible: true,
-    undo_strategy: "Remover a tarefa criada",
+    undo_strategy: tx("Remover a tarefa criada"),
     status: "proposed",
     created_at: "2026-08-10T12:00:00Z",
   },
@@ -224,20 +229,20 @@ const demoApprovals: ProposedAction[] = [
 const demoPlan = (intent: string): CopilotPlan => ({
   plan_id: "plan-demo",
   intent,
-  title: "Plano de exemplo",
+  title: tx("Plano de exemplo"),
   status: "active",
-  context_summary: { recognized: true, goals: ["interview"], topic: "exemplo fictício" },
+  context_summary: { recognized: true, goals: ["interview"], topic: tx("exemplo fictício") },
   steps: [
     [
       "INTERVIEW_PREP_DUE",
-      "Há entrevista agendada nos próximos sete dias.",
-      "Cria espaço para preparação baseada em evidências.",
+      tx("Há entrevista agendada nos próximos sete dias."),
+      tx("Cria espaço para preparação baseada em evidências."),
       "/interviews",
     ],
     [
       "interview_job",
-      "Reler a vaga e as lacunas",
-      "As perguntas costumam mirar no que o currículo não mostra.",
+      tx("Reler a vaga e as lacunas"),
+      tx("As perguntas costumam mirar no que o currículo não mostra."),
       "/match",
     ],
   ].map(([action_type, title, why, route], index) => ({
@@ -283,7 +288,7 @@ function demoCreateProposal(payload: {
     after_preview: payload.input,
     risk: "low",
     reversible: true,
-    undo_strategy: "Remover a tarefa criada",
+    undo_strategy: tx("Remover a tarefa criada"),
     status: "proposed",
     created_at: new Date().toISOString(),
   };
@@ -301,11 +306,11 @@ async function demoTransition(proposalId: string, action: ApprovalAction) {
   const item = [...demoCreated, ...demoApprovals].find(
     (candidate) => candidate.proposal_id === proposalId,
   );
-  if (!item) throw new Error("Proposta não encontrada.");
+  if (!item) throw new Error(tx("Proposta não encontrada."));
   const current = demoDecisions.get(proposalId) ?? item.status;
   const rule = DEMO_TRANSITIONS[action];
   if (!rule.from.includes(current) || (action === "undo" && !item.reversible))
-    throw new Error(`Transição inválida: ${current} → ${rule.to}.`);
+    throw new Error(tx`Transição inválida: ${current} → ${rule.to}.`);
   demoDecisions.set(proposalId, rule.to);
   return { ...item, status: rule.to };
 }
@@ -322,7 +327,7 @@ async function request<T>(baseUrl: string, path: string, init?: RequestInit): Pr
     // Keep the status: callers and the retry policy tell "not found" from "server down".
     throw new ApiHttpError(response.status, envelope.error?.message || `HTTP ${response.status}`);
   }
-  if (!envelope.ok) throw new Error(envelope.error?.message || "Resposta inválida da API.");
+  if (!envelope.ok) throw new Error(envelope.error?.message || tx("Resposta inválida da API."));
   return envelope.data;
 }
 

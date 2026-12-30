@@ -9,16 +9,17 @@ import {
   Monitor,
   type LucideIcon,
 } from "lucide-react";
+import { tx } from "@/lib/i18n/tx";
 
 export type SourceStatus = "available" | "demo" | "planned" | "future" | "extension" | "api";
 
 export const SOURCE_STATUS_LABEL: Record<SourceStatus, string> = {
-  available: "Disponível",
-  demo: "Demo",
-  planned: "Planejado",
-  future: "Futuro",
-  extension: "Requer extensão local",
-  api: "Requer API oficial",
+  available: tx("Disponível"),
+  demo: tx("Demo"),
+  planned: tx("Planejado"),
+  future: tx("Futuro"),
+  extension: tx("Requer extensão local"),
+  api: tx("Requer API oficial"),
 };
 
 export type SourceCard = {
@@ -36,64 +37,67 @@ export type SourceCard = {
 export const SOURCE_CARDS: SourceCard[] = [
   {
     id: "paste",
-    title: "Colar vaga manualmente",
-    description: "Cole o texto da vaga para análise imediata.",
-    cta: "Colar vaga",
+    title: tx("Colar vaga manualmente"),
+    description: tx("Cole o texto da vaga para análise imediata."),
+    cta: tx("Colar vaga"),
     status: "available",
     icon: ClipboardPaste,
     to: "/job",
   },
   {
     id: "link",
-    title: "Colar link da vaga",
-    description: "Salve o link junto da vaga para referência e rastreamento.",
-    cta: "Adicionar link",
+    title: tx("Colar link da vaga"),
+    description: tx("Salve o link junto da vaga para referência e rastreamento."),
+    cta: tx("Adicionar link"),
     status: "available",
     icon: Link2,
     to: "/job",
   },
   {
     id: "import",
-    title: "Importar CSV/JSON",
-    description: "Importe listas de vagas exportadas manualmente.",
-    cta: "Importar arquivo",
+    title: tx("Importar CSV/JSON"),
+    description: tx("Importe listas de vagas exportadas manualmente."),
+    cta: tx("Importar arquivo"),
     status: "available",
     icon: FileSpreadsheet,
   },
   {
     id: "authenticated-browser",
-    title: "Navegador autenticado autorizado",
-    description:
+    title: tx("Navegador autenticado autorizado"),
+    description: tx(
       "Use o Chromium dedicado do SotuHire para uma sessão autorizada, com login manual e limites explícitos.",
-    cta: "Ver fluxo local",
+    ),
+    cta: tx("Ver fluxo local"),
     status: "available",
     icon: Monitor,
     anchor: "#authenticated-browser",
   },
   {
     id: "extension",
-    title: "Captura assistida via extensão",
-    description:
+    title: tx("Captura assistida via extensão"),
+    description: tx(
       "Use a extensão/local companion para capturar informações visíveis da página, com ação manual do usuário.",
-    cta: "Ver extensão",
+    ),
+    cta: tx("Ver extensão"),
     status: "extension",
     icon: Puzzle,
   },
   {
     id: "radar",
-    title: "Radar de vagas públicas",
-    description:
+    title: tx("Radar de vagas públicas"),
+    description: tx(
       "Buscar oportunidades em fontes públicas e páginas abertas, respeitando limites e regras.",
-    cta: "Configurar radar",
+    ),
+    cta: tx("Configurar radar"),
     status: "available",
     icon: Radar,
     to: "/radar",
   },
   {
     id: "apis",
-    title: "APIs oficiais e integrações",
-    description: "Conectar integrações oficiais quando disponíveis.",
-    cta: "Ver integrações",
+    title: tx("APIs oficiais e integrações"),
+    description: tx("Conectar integrações oficiais quando disponíveis."),
+    cta: tx("Ver integrações"),
     status: "api",
     icon: Plug,
     disabled: true,
@@ -101,9 +105,9 @@ export const SOURCE_CARDS: SourceCard[] = [
 ];
 
 export const SOURCE_FLOW = [
-  "Capturar ou importar vaga",
-  "Extrair requisitos",
-  "Comparar com currículo",
-  "Salvar em Candidaturas",
-  "Acompanhar métricas em Inteligência",
+  tx("Capturar ou importar vaga"),
+  tx("Extrair requisitos"),
+  tx("Comparar com currículo"),
+  tx("Salvar em Candidaturas"),
+  tx("Acompanhar métricas em Inteligência"),
 ];

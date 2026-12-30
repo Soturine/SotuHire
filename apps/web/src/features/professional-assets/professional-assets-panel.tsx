@@ -12,25 +12,26 @@ import type {
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 const TYPE_LABELS: Record<ProfessionalAssetType, string> = {
-  resume_master: "Currículo Mestre",
-  resume_variant: "Variante de currículo",
-  cover_letter: "Carta de apresentação",
-  recruiter_message: "Mensagem para recrutador",
-  professional_bio: "Bio profissional",
-  about_section: "Seção Sobre",
-  portfolio_summary: "Resumo de portfólio",
-  project_highlight: "Destaque de projeto",
-  application_kit: "Kit de candidatura",
+  resume_master: tx("Currículo Mestre"),
+  resume_variant: tx("Variante de currículo"),
+  cover_letter: tx("Carta de apresentação"),
+  recruiter_message: tx("Mensagem para recrutador"),
+  professional_bio: tx("Bio profissional"),
+  about_section: tx("Seção Sobre"),
+  portfolio_summary: tx("Resumo de portfólio"),
+  project_highlight: tx("Destaque de projeto"),
+  application_kit: tx("Kit de candidatura"),
 };
 
 const STATUS_LABELS: Record<ProfessionalAssetStatus, string> = {
-  draft: "Rascunho",
-  review: "Em revisão",
-  confirmed: "Confirmado",
-  archived: "Arquivado",
-  stale: "Desatualizado",
+  draft: tx("Rascunho"),
+  review: tx("Em revisão"),
+  confirmed: tx("Confirmado"),
+  archived: tx("Arquivado"),
+  stale: tx("Desatualizado"),
 };
 
 export function ProfessionalAssetsPanel() {
@@ -70,7 +71,7 @@ export function ProfessionalAssetsPanel() {
   }
 
   function notify(message: string): void {
-    toast.success(mode === "demo" ? `DEMO: ${message} Nenhum dado real foi alterado.` : message);
+    toast.success(mode === "demo" ? tx`DEMO: ${message} Nenhum dado real foi alterado.` : message);
   }
 
   async function save(asset: ProfessionalAsset): Promise<void> {
@@ -79,7 +80,7 @@ export function ProfessionalAssetsPanel() {
       const result = await api.professionalAssetUpdate(asset.asset_id, draft);
       cache(result.asset);
       setEditing(null);
-      notify("Ativo atualizado.");
+      notify(tx("Ativo atualizado."));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
@@ -95,7 +96,7 @@ export function ProfessionalAssetsPanel() {
     try {
       const result = await api.professionalAssetChangeStatus(asset.asset_id, status);
       cache(result.asset);
-      notify(`Status alterado para ${STATUS_LABELS[status].toLowerCase()}.`);
+      notify(tx`Status alterado para ${STATUS_LABELS[status].toLowerCase()}.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
@@ -108,7 +109,7 @@ export function ProfessionalAssetsPanel() {
     const copyAsset: ProfessionalAsset = {
       ...asset,
       asset_id: crypto.randomUUID().replaceAll("-", ""),
-      title: `${asset.title} · cópia`,
+      title: tx`${asset.title} · cópia`,
       status: "draft",
       review_status: "candidate",
       created_at: now,
@@ -120,7 +121,7 @@ export function ProfessionalAssetsPanel() {
     try {
       const result = await api.professionalAssetCreate(copyAsset);
       cache(result.asset, true);
-      notify("Cópia independente criada como rascunho.");
+      notify(tx("Cópia independente criada como rascunho."));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
@@ -136,12 +137,13 @@ export function ProfessionalAssetsPanel() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong">
-            Professional Assets
+            {tx("Professional Assets")}
           </p>
-          <h2 className="mt-1 text-display text-lg">Biblioteca reutilizável</h2>
+          <h2 className="mt-1 text-display text-lg">{tx("Biblioteca reutilizável")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Rascunhos e textos confirmados preservam origem, escopo de evidência e estado de
-            revisão.
+            {tx(
+              "Rascunhos e textos confirmados preservam origem, escopo de evidência e estado de revisão.",
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -149,9 +151,9 @@ export function ProfessionalAssetsPanel() {
             value={typeFilter}
             onChange={(event) => setTypeFilter(event.target.value as ProfessionalAssetType | "all")}
             className="h-9 rounded-md border bg-background px-2 text-xs"
-            aria-label="Filtrar por tipo"
+            aria-label={tx("Filtrar por tipo")}
           >
-            <option value="all">Todos os tipos</option>
+            <option value="all">{tx("Todos os tipos")}</option>
             {Object.entries(TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -164,9 +166,9 @@ export function ProfessionalAssetsPanel() {
               setStatusFilter(event.target.value as ProfessionalAssetStatus | "active")
             }
             className="h-9 rounded-md border bg-background px-2 text-xs"
-            aria-label="Filtrar por status"
+            aria-label={tx("Filtrar por status")}
           >
-            <option value="active">Ativos</option>
+            <option value="active">{tx("Ativos")}</option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -178,12 +180,12 @@ export function ProfessionalAssetsPanel() {
 
       {mode === "demo" && (
         <p className="mt-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs">
-          <strong>DEMO:</strong> a biblioteca abaixo usa somente conteúdo fictício.
+          <strong>{tx("DEMO:")}</strong> {tx("a biblioteca abaixo usa somente conteúdo fictício.")}
         </p>
       )}
 
       {query.isLoading ? (
-        <LoadingState className="py-8" label="Carregando ativos locais…" />
+        <LoadingState className="py-8" label={tx("Carregando ativos locais…")} />
       ) : query.isError ? (
         <div className="mt-4">
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
@@ -191,8 +193,8 @@ export function ProfessionalAssetsPanel() {
       ) : items.length === 0 ? (
         <div className="mt-4">
           <EmptyState
-            title="Nenhum ativo neste filtro"
-            description="Gere um kit no Application Lab ou altere os filtros da biblioteca."
+            title={tx("Nenhum ativo neste filtro")}
+            description={tx("Gere um kit no Application Lab ou altere os filtros da biblioteca.")}
           />
         </div>
       ) : (
@@ -231,7 +233,7 @@ export function ProfessionalAssetsPanel() {
                         setDraft((current) => ({ ...current, title: event.target.value }))
                       }
                       className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-                      aria-label="Título do ativo"
+                      aria-label={tx("Título do ativo")}
                     />
                     <textarea
                       value={draft.content}
@@ -239,7 +241,7 @@ export function ProfessionalAssetsPanel() {
                         setDraft((current) => ({ ...current, content: event.target.value }))
                       }
                       className="min-h-32 w-full rounded-md border bg-background p-3 text-sm leading-6"
-                      aria-label="Conteúdo do ativo"
+                      aria-label={tx("Conteúdo do ativo")}
                     />
                   </div>
                 ) : (
@@ -247,8 +249,8 @@ export function ProfessionalAssetsPanel() {
                 )}
 
                 <p className="mt-3 text-xs text-muted-foreground">
-                  {asset.source_refs.length + asset.evidence_ids.length} referência(s) · escopo{" "}
-                  <code>{asset.evidence_scope_id || "não definido"}</code>
+                  {tx`${asset.source_refs.length + asset.evidence_ids.length} referência(s) · escopo`}{" "}
+                  <code>{asset.evidence_scope_id || tx("não definido")}</code>
                 </p>
                 {asset.stale_reason && (
                   <p className="mt-2 text-xs text-warning-strong">{asset.stale_reason}</p>
@@ -268,14 +270,14 @@ export function ProfessionalAssetsPanel() {
                         ) : (
                           <Check className="h-3.5 w-3.5" />
                         )}
-                        Salvar
+                        {tx("Salvar")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditing(null)}
                         className="rounded-md border px-2.5 py-1.5 text-xs"
                       >
-                        Cancelar
+                        {tx("Cancelar")}
                       </button>
                     </>
                   ) : (
@@ -289,7 +291,7 @@ export function ProfessionalAssetsPanel() {
                         disabled={isBusy}
                         className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                       >
-                        <Pencil className="h-3.5 w-3.5" /> Editar
+                        <Pencil className="h-3.5 w-3.5" /> {tx("Editar")}
                       </button>
                       <button
                         type="button"
@@ -297,7 +299,7 @@ export function ProfessionalAssetsPanel() {
                         disabled={isBusy}
                         className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                       >
-                        <Copy className="h-3.5 w-3.5" /> Duplicar
+                        <Copy className="h-3.5 w-3.5" /> {tx("Duplicar")}
                       </button>
                       {asset.status !== "confirmed" && asset.status !== "archived" && (
                         <button
@@ -306,7 +308,7 @@ export function ProfessionalAssetsPanel() {
                           disabled={isBusy}
                           className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                         >
-                          <Check className="h-3.5 w-3.5" /> Confirmar
+                          <Check className="h-3.5 w-3.5" /> {tx("Confirmar")}
                         </button>
                       )}
                       {asset.status === "confirmed" && (
@@ -315,11 +317,11 @@ export function ProfessionalAssetsPanel() {
                           onClick={() =>
                             navigator.clipboard
                               .writeText(asset.content)
-                              .then(() => notify("Texto confirmado copiado."))
+                              .then(() => notify(tx("Texto confirmado copiado.")))
                           }
                           className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted"
                         >
-                          <ClipboardCopy className="h-3.5 w-3.5" /> Copiar
+                          <ClipboardCopy className="h-3.5 w-3.5" /> {tx("Copiar")}
                         </button>
                       )}
                       {asset.status === "archived" || asset.status === "stale" ? (
@@ -329,7 +331,7 @@ export function ProfessionalAssetsPanel() {
                           disabled={isBusy}
                           className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" /> Voltar à revisão
+                          <RotateCcw className="h-3.5 w-3.5" /> {tx("Voltar à revisão")}
                         </button>
                       ) : (
                         <button
@@ -338,7 +340,7 @@ export function ProfessionalAssetsPanel() {
                           disabled={isBusy}
                           className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                         >
-                          <Archive className="h-3.5 w-3.5" /> Arquivar
+                          <Archive className="h-3.5 w-3.5" /> {tx("Arquivar")}
                         </button>
                       )}
                     </>

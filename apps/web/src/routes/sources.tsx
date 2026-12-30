@@ -43,15 +43,17 @@ import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { isGitHubWebUrl } from "@/lib/security/url";
 import { TextField } from "@/components/field";
+import { pageLocale, tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/sources")({
   head: () => ({
     meta: [
-      { title: "Fontes e Captura — SotuHire" },
+      { title: tx("Fontes e Captura — SotuHire") },
       {
         name: "description",
-        content:
+        content: tx(
           "Importe, cole ou capture vagas com controle do usuário. Local-first, sem automação de contas de terceiros.",
+        ),
       },
     ],
   }),
@@ -59,26 +61,26 @@ export const Route = createFileRoute("/sources")({
 });
 
 const RELATED: { to: string; label: string }[] = [
-  { to: "/job", label: "Vaga" },
-  { to: "/match", label: "Análise de Compatibilidade" },
-  { to: "/tracker", label: "Candidaturas" },
-  { to: "/intelligence", label: "Inteligência" },
+  { to: "/job", label: tx("Vaga") },
+  { to: "/match", label: tx("Análise de Compatibilidade") },
+  { to: "/tracker", label: tx("Candidaturas") },
+  { to: "/intelligence", label: tx("Inteligência") },
 ];
 
 const AUTH_BROWSER_STEPS = [
-  "Instalar as dependencias opcionais de scraping local.",
-  "Abrir o Streamlit local e selecionar Navegador autenticado autorizado.",
-  "Abrir Chromium dedicado, fazer login manualmente e testar CDP.",
-  "Confirmar uso autorizado, limites e referencia de autorizacao.",
-  "Coletar somente itens visiveis permitidos, sem candidatura automatica.",
+  tx("Instalar as dependências opcionais de scraping local."),
+  tx("Abrir o Streamlit local e selecionar Navegador autenticado autorizado."),
+  tx("Abrir Chromium dedicado, fazer login manualmente e testar CDP."),
+  tx("Confirmar uso autorizado, limites e referência de autorização."),
+  tx("Coletar somente itens visíveis permitidos, sem candidatura automática."),
 ];
 
 const AUTH_BROWSER_LIMITS = [
-  "Nao automatiza login.",
-  "Interrompe em CAPTCHA, checkpoint ou nova tela de autenticacao.",
-  "Nao envia candidatura e nao clica em auto apply.",
-  "Usa perfil local dedicado em %LOCALAPPDATA%\\SotuHire.",
-  "Requer autorizacao explicita antes da coleta.",
+  tx("Não automatiza login."),
+  tx("Interrompe em CAPTCHA, checkpoint ou nova tela de autenticação."),
+  tx("Não envia candidatura e não clica em auto apply."),
+  tx("Usa perfil local dedicado em %LOCALAPPDATA%\\SotuHire."),
+  tx("Requer autorização explícita antes da coleta."),
 ];
 
 type FilePreview = {
@@ -105,30 +107,32 @@ const MAX_IMPORT_FILE_BYTES = 512_000;
 function SourcesPage() {
   return (
     <AppShell
-      title="Fontes e Captura"
-      description="Importe, cole ou capture vagas com controle do usuário. O SotuHire organiza e analisa sem automatizar ações em contas de terceiros."
+      title={tx("Fontes e Captura")}
+      description={tx(
+        "Importe, cole ou capture vagas com controle do usuário. O SotuHire organiza e analisa sem automatizar ações em contas de terceiros.",
+      )}
     >
       <div className="space-y-6">
         <div className="flex items-start gap-3 rounded-xl border border-warning/40 bg-highlight/40 px-4 py-3">
           <ShieldAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-strong" />
           <p className="text-sm">
-            <strong className="font-semibold">Aviso de segurança.</strong>{" "}
+            <strong className="font-semibold">{tx("Aviso de segurança.")}</strong>{" "}
             <span className="text-muted-foreground">
-              O SotuHire não automatiza login, candidatura ou ações em contas de terceiros. A
-              captura assistida depende de ação manual do usuário e serve apenas para organizar e
-              analisar informações visíveis.
+              {tx(
+                "O SotuHire não automatiza login, candidatura ou ações em contas de terceiros. A captura assistida depende de ação manual do usuário e serve apenas para organizar e analisar informações visíveis.",
+              )}
             </span>
           </p>
         </div>
 
-        <nav aria-label="Seções de Fontes e Captura" className="flex flex-wrap gap-1.5">
+        <nav aria-label={tx("Seções de Fontes e Captura")} className="flex flex-wrap gap-1.5">
           {(
             [
-              ["#opportunity-inbox", "Caixa de entrada"],
-              ["#source-kinds", "Tipos de fonte"],
-              ["#local-extension", "Extensão"],
-              ["#authenticated-browser", "Navegador autorizado"],
-              ["#source-flow", "Fluxo"],
+              ["#opportunity-inbox", tx("Caixa de entrada")],
+              ["#source-kinds", tx("Tipos de fonte")],
+              ["#local-extension", tx("Extensão")],
+              ["#authenticated-browser", tx("Navegador autorizado")],
+              ["#source-flow", tx("Fluxo")],
             ] as const
           ).map(([href, label]) => (
             <a
@@ -146,10 +150,12 @@ function SourcesPage() {
           title={
             <span className="flex items-center gap-2">
               <Database className="h-4 w-4 text-accent-strong" />
-              Caixa de Entrada de Oportunidades
+              {tx("Caixa de Entrada de Oportunidades")}
             </span>
           }
-          description="Importe texto, link, CSV ou JSON e revise tudo antes de enviar para Vaga, Compatibilidade ou Candidaturas."
+          description={tx(
+            "Importe texto, link, CSV ou JSON e revise tudo antes de enviar para Vaga, Compatibilidade ou Candidaturas.",
+          )}
         >
           <OpportunityInboxPanel />
         </SectionCard>
@@ -165,10 +171,12 @@ function SourcesPage() {
           title={
             <span className="flex items-center gap-2">
               <PlugZap className="h-4 w-4 text-accent-strong" />
-              Extensão Local
+              {tx("Extensão Local")}
             </span>
           }
-          description="Capturas já enviadas pela extensão assistiva para a Local Companion API."
+          description={tx(
+            "Capturas já enviadas pela extensão assistiva para a Local Companion API.",
+          )}
         >
           <LocalExtensionPanel />
         </SectionCard>
@@ -178,32 +186,32 @@ function SourcesPage() {
           title={
             <span className="flex items-center gap-2">
               <Monitor className="h-4 w-4 text-accent-strong" />
-              Navegador autenticado autorizado
+              {tx("Navegador autenticado autorizado")}
             </span>
           }
-          description="Fluxo existente do SotuHire local para fontes autorizadas que exigem sessao humana. O frontend moderno mostra o caminho e os limites; a execucao permanece no app local/backend."
+          description={tx(
+            "Fluxo existente do SotuHire local para fontes autorizadas que exigem sessão humana. O frontend moderno mostra o caminho e os limites; a execução permanece no app local/backend.",
+          )}
         >
           <AuthenticatedBrowserPanel />
         </SectionCard>
 
         <div id="source-flow" className="grid scroll-mt-40 gap-6 lg:grid-cols-3">
-          <SectionCard className="lg:col-span-2" title="Fluxo recomendado">
+          <SectionCard className="lg:col-span-2" title={tx("Fluxo recomendado")}>
             <ol className="grid gap-3 sm:grid-cols-5">
               {SOURCE_FLOW.map((step, i) => (
                 <li
                   key={step}
                   className="relative rounded-lg border border-border bg-muted/30 p-3 text-xs"
                 >
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">
-                    Etapa {i + 1}
-                  </div>
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">{tx`Etapa ${i + 1}`}</div>
                   <div className="font-medium leading-snug">{step}</div>
                 </li>
               ))}
             </ol>
           </SectionCard>
 
-          <SectionCard title="Conecta com">
+          <SectionCard title={tx("Conecta com")}>
             <ul className="space-y-1.5">
               {RELATED.map((r) => (
                 <li key={r.to}>
@@ -228,21 +236,22 @@ const SAMPLE_CSV = `cargo,empresa,link,local,descricao,fonte,status,observacoes
 Analista de Dados,Empresa Exemplo,https://example.com/jobs/123,Remoto,"Python, SQL e dashboards",CSV Manual,nova,"vaga ficticia"
 Desenvolvedor Backend,Tech Exemplo,https://example.com/jobs/456,Hibrido,"APIs, testes e bancos de dados",CSV Manual,nova,"vaga ficticia"`;
 
-const SAMPLE_TEXT =
-  "Cargo: Analista de Dados\nEmpresa: Empresa Exemplo\nLocalizacao: Remoto\nRequisitos: Python, SQL e dashboards.";
+const SAMPLE_TEXT = tx(
+  "Cargo: Analista de Dados\nEmpresa: Empresa Exemplo\nLocalizacao: Remoto\nRequisitos: Python, SQL e dashboards.",
+);
 const SAMPLE_URL = "https://example.com/jobs/123";
 
 const SAMPLE_JSON = JSON.stringify(
   [
     {
-      cargo: "Analista de Dados",
-      empresa: "Empresa Exemplo",
+      cargo: tx("Analista de Dados"),
+      empresa: tx("Empresa Exemplo"),
       link: "https://example.com/jobs/123",
-      local: "Remoto",
-      descricao: "Python, SQL e dashboards.",
-      fonte: "JSON Manual",
+      local: tx("Remoto"),
+      descricao: tx("Python, SQL e dashboards."),
+      fonte: tx("JSON Manual"),
       status: "nova",
-      observacoes: "vaga ficticia",
+      observacoes: tx("vaga fictícia"),
     },
   ],
   null,
@@ -304,60 +313,61 @@ function OpportunityInboxPanel() {
     mutationFn: () =>
       api.sourceImportText({
         text,
-        source_name: "Texto manual",
-        title: "Analista de Dados",
-        company: "Empresa Exemplo",
+        source_name: tx("Texto manual"),
+        title: tx("Analista de Dados"),
+        company: tx("Empresa Exemplo"),
         url,
         use_ai: useAiImport,
       }),
     onSuccess: (data) => {
-      toast.success(data.message || "Importacao concluida.");
+      toast.success(data.message || tx("Importação concluída."));
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel importar texto."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível importar texto.")),
   });
 
   const importUrl = useMutation({
-    mutationFn: () => api.sourceImportUrl({ url, source_name: "Link manual", use_ai: useAiImport }),
+    mutationFn: () =>
+      api.sourceImportUrl({ url, source_name: tx("Link manual"), use_ai: useAiImport }),
     onSuccess: (data) => {
-      toast.success(data.message || "Link registrado.");
+      toast.success(data.message || tx("Link registrado."));
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel importar link."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível importar link.")),
   });
 
   const importCsv = useMutation({
     mutationFn: (input?: string) =>
       api.sourceImportCsv({
         csv_text: input ?? csvText,
-        source_name: "CSV Manual",
+        source_name: tx("CSV Manual"),
         use_ai: useAiImport,
       }),
     onSuccess: (data) => {
-      toast.success(data.message || "CSV importado.");
+      toast.success(data.message || tx("CSV importado."));
       setFilePreview(null);
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel importar CSV."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível importar CSV.")),
   });
 
   const importJson = useMutation({
     mutationFn: (input?: string) =>
       api.sourceImportJson({
         json_text: input ?? jsonText,
-        source_name: "JSON Manual",
+        source_name: tx("JSON Manual"),
         use_ai: useAiImport,
       }),
     onSuccess: (data) => {
-      toast.success(data.message || "JSON importado.");
+      toast.success(data.message || tx("JSON importado."));
       setFilePreview(null);
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel importar JSON."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível importar JSON.")),
   });
 
   const patchCapture = useMutation({
@@ -373,25 +383,27 @@ function OpportunityInboxPanel() {
       duplicate_of?: string;
     }) => api.sourcePatchCapture(id, { status, notes, duplicate_of }),
     onSuccess: (data) => {
-      toast.success(data.message || "Item atualizado.");
+      toast.success(data.message || tx("Item atualizado."));
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel atualizar item."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível atualizar item.")),
   });
 
   const mergeCapture = useMutation({
     mutationFn: ({ id, duplicateOf }: { id: string; duplicateOf: string }) =>
       api.sourceMergeCapture(id, {
         duplicate_of: duplicateOf,
-        notes: "Mescla confirmada pela Caixa de Entrada; histórico preservado.",
+        notes: tx("Mescla confirmada pela Caixa de Entrada; histórico preservado."),
       }),
     onSuccess: (data) => {
-      toast.success(data.message || "Duplicata mesclada.");
+      toast.success(data.message || tx("Duplicata mesclada."));
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel mesclar duplicata."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível mesclar duplicata."),
+      ),
   });
 
   const exportInbox = useMutation({
@@ -403,40 +415,44 @@ function OpportunityInboxPanel() {
         data.content,
         data.format === "json" ? "application/json" : "text/csv",
       );
-      toast.success(`Exportação concluída: ${data.item_count} item(ns).`);
+      toast.success(tx`Exportação concluída: ${data.item_count} item(ns).`);
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Não foi possível exportar."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível exportar.")),
   });
 
   const importJob = useMutation({
     mutationFn: (id: string) => api.sourceImportCaptureJob(id),
     onSuccess: (data) => {
-      toast.success(data.message || "Item enviado para Vaga.");
+      toast.success(data.message || tx("Item enviado para Vaga."));
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel enviar para Vaga."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível enviar para Vaga."),
+      ),
   });
 
   const saveTracker = useMutation({
     mutationFn: (id: string) => api.sourceSaveCaptureTracker(id),
     onSuccess: (data) => {
-      toast.success(data.message || "Item salvo em Candidaturas.");
+      toast.success(data.message || tx("Item salvo em Candidaturas."));
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel salvar no tracker."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível salvar no tracker."),
+      ),
   });
 
   const dedupe = useMutation({
     mutationFn: () => api.sourceDedupe(),
     onSuccess: (data) => {
-      toast.success(`${data.duplicates.length} possiveis duplicatas encontradas.`);
+      toast.success(tx`${data.duplicates.length} possíveis duplicatas encontradas.`);
       refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel deduplicar."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível deduplicar.")),
   });
 
   const items = useMemo(() => inboxQ.data?.items ?? [], [inboxQ.data?.items]);
@@ -489,7 +505,7 @@ function OpportunityInboxPanel() {
         name: file.name,
         text: "",
         rows: [],
-        error: "Formato inválido. Selecione um arquivo .csv ou .json.",
+        error: tx("Formato inválido. Selecione um arquivo .csv ou .json."),
       });
       return;
     }
@@ -499,7 +515,7 @@ function OpportunityInboxPanel() {
         name: file.name,
         text: "",
         rows: [],
-        error: "Arquivo muito grande para importação local. Limite: 512 KB.",
+        error: tx("Arquivo muito grande para importação local. Limite: 512 KB."),
       });
       return;
     }
@@ -537,10 +553,10 @@ function OpportunityInboxPanel() {
       <ul className="grid grid-cols-2 overflow-hidden rounded-xl border bg-surface-muted/60 sm:grid-cols-4 sm:divide-x">
         {(
           [
-            ["Itens", statsQ.data?.total ?? (statsQ.isError ? undefined : items.length), ""],
-            ["Duplicadas", statsQ.data?.duplicates, "text-warning-strong"],
-            ["Salvas no Tracker", statsQ.data?.saved_to_tracker, "text-accent-strong"],
-            ["Erros", statsQ.data?.errors, "text-destructive-strong"],
+            [tx("Itens"), statsQ.data?.total ?? (statsQ.isError ? undefined : items.length), ""],
+            [tx("Duplicadas"), statsQ.data?.duplicates, "text-warning-strong"],
+            [tx("Salvas no Tracker"), statsQ.data?.saved_to_tracker, "text-accent-strong"],
+            [tx("Erros"), statsQ.data?.errors, "text-destructive-strong"],
           ] as const
         ).map(([label, value, tone]) => (
           <li key={label} className="px-4 py-3">
@@ -558,11 +574,11 @@ function OpportunityInboxPanel() {
             data-testid="demo-data-badge"
             className="rounded-md border border-warning/30 bg-warning/10 px-2 py-1 font-medium text-warning-strong"
           >
-            Dados de demonstração
+            {tx("Dados de demonstração")}
           </span>
         ) : (
           <span className="rounded-md border border-success/30 bg-success/10 px-2 py-1 font-medium text-success-strong">
-            API Real conectada à base local
+            {tx("API Real conectada à base local")}
           </span>
         )}
         <label className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
@@ -572,7 +588,7 @@ function OpportunityInboxPanel() {
             onChange={(event) => setUseAiImport(event.target.checked)}
             data-testid="source-use-ai-import"
           />
-          Usar IA nas importações se o provider estiver configurado
+          {tx("Usar IA nas importações se o provider estiver configurado")}
         </label>
       </div>
 
@@ -580,10 +596,10 @@ function OpportunityInboxPanel() {
         <div className="rounded-lg border border-border bg-background p-3">
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Upload className="h-3.5 w-3.5" />
-            Importar texto ou link
+            {tx("Importar texto ou link")}
           </div>
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-            <TextField label="Link opcional" value={url} onChange={setUrl} />
+            <TextField label={tx("Link opcional")} value={url} onChange={setUrl} />
             <button
               type="button"
               onClick={() => importUrl.mutate()}
@@ -591,13 +607,13 @@ function OpportunityInboxPanel() {
               data-testid="source-import-url"
               className="self-end rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
             >
-              Importar link
+              {tx("Importar link")}
             </button>
           </div>
           <textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
-            aria-label="Texto da vaga para importar"
+            aria-label={tx("Texto da vaga para importar")}
             className="mt-3 min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <button
@@ -607,21 +623,21 @@ function OpportunityInboxPanel() {
             data-testid="source-import-text"
             className="mt-2 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
-            Importar texto
+            {tx("Importar texto")}
           </button>
         </div>
 
         <div className="rounded-lg border border-border bg-background p-3">
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Database className="h-3.5 w-3.5" />
-            Importar CSV/JSON
+            {tx("Importar CSV/JSON")}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <textarea
                 value={csvText}
                 onChange={(event) => setCsvText(event.target.value)}
-                aria-label="Conteúdo CSV de oportunidades"
+                aria-label={tx("Conteúdo CSV de oportunidades")}
                 data-testid="source-csv-input"
                 className="min-h-32 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[11px] outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
               />
@@ -632,14 +648,14 @@ function OpportunityInboxPanel() {
                 data-testid="source-import-csv"
                 className="mt-2 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
               >
-                Importar CSV
+                {tx("Importar CSV")}
               </button>
             </div>
             <div>
               <textarea
                 value={jsonText}
                 onChange={(event) => setJsonText(event.target.value)}
-                aria-label="Conteúdo JSON de oportunidades"
+                aria-label={tx("Conteúdo JSON de oportunidades")}
                 data-testid="source-json-input"
                 className="min-h-32 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[11px] outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
               />
@@ -650,7 +666,7 @@ function OpportunityInboxPanel() {
                 data-testid="source-import-json"
                 className="mt-2 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
               >
-                Importar JSON
+                {tx("Importar JSON")}
               </button>
             </div>
           </div>
@@ -667,9 +683,9 @@ function OpportunityInboxPanel() {
             className="mt-3 rounded-lg border border-dashed border-border bg-muted/20 p-3"
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-medium">Upload com preview</span>
+              <span className="font-medium">{tx("Upload com preview")}</span>
               <label className="cursor-pointer rounded-md border border-input bg-background px-2.5 py-1 hover:bg-muted">
-                Selecionar arquivo CSV
+                {tx("Selecionar arquivo CSV")}
                 <input
                   type="file"
                   accept=".csv,text/csv"
@@ -679,7 +695,7 @@ function OpportunityInboxPanel() {
                 />
               </label>
               <label className="cursor-pointer rounded-md border border-input bg-background px-2.5 py-1 hover:bg-muted">
-                Selecionar arquivo JSON
+                {tx("Selecionar arquivo JSON")}
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -688,7 +704,7 @@ function OpportunityInboxPanel() {
                   onChange={(event) => handleSelectedFile(event, "json")}
                 />
               </label>
-              <span className="text-muted-foreground">ou arraste um arquivo aqui</span>
+              <span className="text-muted-foreground">{tx("ou arraste um arquivo aqui")}</span>
             </div>
 
             {filePreview && (
@@ -699,9 +715,7 @@ function OpportunityInboxPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold">{filePreview.name}</div>
-                    <div className="text-muted-foreground">
-                      Preview antes de confirmar · {filePreview.kind.toUpperCase()}
-                    </div>
+                    <div className="text-muted-foreground">{tx`Preview antes de confirmar · ${filePreview.kind.toUpperCase()}`}</div>
                   </div>
                   <div className="flex gap-1.5">
                     <button
@@ -711,7 +725,7 @@ function OpportunityInboxPanel() {
                       data-testid="source-upload-confirm"
                       className="rounded-md bg-primary px-2.5 py-1 font-medium text-primary-foreground disabled:opacity-50"
                     >
-                      Confirmar importação
+                      {tx("Confirmar importação")}
                     </button>
                     <button
                       type="button"
@@ -719,7 +733,7 @@ function OpportunityInboxPanel() {
                       data-testid="source-upload-cancel"
                       className="rounded-md border border-input bg-background px-2.5 py-1 font-medium hover:bg-muted"
                     >
-                      Cancelar
+                      {tx("Cancelar")}
                     </button>
                   </div>
                 </div>
@@ -743,36 +757,36 @@ function OpportunityInboxPanel() {
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar cargo, empresa, link, tag ou origem"
-          aria-label="Buscar oportunidades capturadas"
+          placeholder={tx("Buscar cargo, empresa, link, tag ou origem")}
+          aria-label={tx("Buscar oportunidades capturadas")}
           className="min-w-[220px] flex-1 rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
         />
         <select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
-          aria-label="Filtrar por status"
+          aria-label={tx("Filtrar por status")}
           className="rounded-md border border-input bg-background px-3 py-2 text-xs"
         >
-          <option value="all">Todas</option>
-          <option value="new">Novas</option>
-          <option value="imported_to_job">Importadas</option>
-          <option value="saved_to_tracker">Salvas</option>
-          <option value="duplicate">Duplicadas</option>
-          <option value="archived">Arquivadas</option>
-          <option value="error">Com erro</option>
+          <option value="all">{tx("Todas")}</option>
+          <option value="new">{tx("Novas")}</option>
+          <option value="imported_to_job">{tx("Importadas")}</option>
+          <option value="saved_to_tracker">{tx("Salvas")}</option>
+          <option value="duplicate">{tx("Duplicadas")}</option>
+          <option value="archived">{tx("Arquivadas")}</option>
+          <option value="error">{tx("Com erro")}</option>
         </select>
         <select
           value={originFilter}
           onChange={(event) => setOriginFilter(event.target.value as typeof originFilter)}
-          aria-label="Filtrar por origem"
+          aria-label={tx("Filtrar por origem")}
           className="rounded-md border border-input bg-background px-3 py-2 text-xs"
         >
-          <option value="all">Toda origem</option>
-          <option value="manual_text">Texto manual</option>
-          <option value="manual_url">Link manual</option>
+          <option value="all">{tx("Toda origem")}</option>
+          <option value="manual_text">{tx("Texto manual")}</option>
+          <option value="manual_url">{tx("Link manual")}</option>
           <option value="csv_import">CSV</option>
           <option value="json_import">JSON</option>
-          <option value="extension_capture">Extensao</option>
+          <option value="extension_capture">{tx("Extensão")}</option>
         </select>
         <button
           type="button"
@@ -781,13 +795,13 @@ function OpportunityInboxPanel() {
           data-testid="source-run-dedupe"
           className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
-          Deduplicar
+          {tx("Deduplicar")}
         </button>
         <select
           value={exportFormat}
           onChange={(event) => setExportFormat(event.target.value as "csv" | "json")}
           className="rounded-md border border-input bg-background px-3 py-2 text-xs"
-          aria-label="Formato de exportação"
+          aria-label={tx("Formato de exportação")}
         >
           <option value="csv">CSV</option>
           <option value="json">JSON</option>
@@ -800,7 +814,7 @@ function OpportunityInboxPanel() {
           className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
           <Download className="h-3.5 w-3.5" />
-          Exportar todos
+          {tx("Exportar todos")}
         </button>
         <button
           type="button"
@@ -809,7 +823,7 @@ function OpportunityInboxPanel() {
           data-testid="source-export-filtered"
           className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
-          Exportar filtrados
+          {tx("Exportar filtrados")}
         </button>
         <button
           type="button"
@@ -818,13 +832,13 @@ function OpportunityInboxPanel() {
           data-testid="source-export-selected"
           className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
-          Exportar selecionados
+          {tx("Exportar selecionados")}
         </button>
       </div>
 
       {inboxQ.isLoading ? (
         <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          Carregando caixa de entrada...
+          {tx("Carregando caixa de entrada...")}
         </div>
       ) : filtered.length === 0 ? (
         <div
@@ -832,8 +846,12 @@ function OpportunityInboxPanel() {
           className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-sm text-muted-foreground"
         >
           {mode === "real" && items.length === 0
-            ? "API Real sem oportunidades locais. Cole uma vaga, adicione um link ou importe um CSV/JSON."
-            : "Você ainda não importou vagas. Cole uma vaga, adicione um link ou importe um CSV/JSON."}
+            ? tx(
+                "API Real sem oportunidades locais. Cole uma vaga, adicione um link ou importe um CSV/JSON.",
+              )
+            : tx(
+                "Você ainda não importou vagas. Cole uma vaga, adicione um link ou importe um CSV/JSON.",
+              )}
         </div>
       ) : (
         <ul className="grid gap-2">
@@ -864,7 +882,7 @@ function OpportunityInboxPanel() {
                 patchCapture.mutate({
                   id: item.id,
                   status: "reviewed",
-                  notes: "Marcada como não duplicata pelo usuário.",
+                  notes: tx("Marcada como não duplicata pelo usuário."),
                 })
               }
             />
@@ -906,17 +924,18 @@ function SourceDirectoryPanel({
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Database className="h-3.5 w-3.5" />
-            Diretório de Fontes
+            {tx("Diretório de Fontes")}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Organização segura de fontes públicas, oficiais e manuais. Nada aqui faz login
-            automático, bypass ou candidatura automática.
+            {tx(
+              "Organização segura de fontes públicas, oficiais e manuais. Nada aqui faz login automático, bypass ou candidatura automática.",
+            )}
           </p>
         </div>
         <input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Buscar fonte, tipo ou status"
+          placeholder={tx("Buscar fonte, tipo ou status")}
           data-testid="source-directory-search"
           className="min-w-[220px] rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
         />
@@ -930,7 +949,7 @@ function SourceDirectoryPanel({
 
       {loading ? (
         <div className="mt-3 rounded-md border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-          Carregando diretório...
+          {tx("Carregando diretório...")}
         </div>
       ) : (
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -947,22 +966,22 @@ function SourceDirectoryPanel({
               </div>
               <dl className="mt-2 grid gap-1 text-muted-foreground">
                 <div className="flex gap-1">
-                  <dt className="font-medium text-foreground">Tipo:</dt>
+                  <dt className="font-medium text-foreground">{tx("Tipo:")}</dt>
                   <dd>{sourceDirectoryKind(source.kind)}</dd>
                 </div>
                 <div className="flex gap-1">
-                  <dt className="font-medium text-foreground">URL base:</dt>
-                  <dd className="truncate">{source.base_url || "Definida pelo usuário"}</dd>
+                  <dt className="font-medium text-foreground">{tx("URL base:")}</dt>
+                  <dd className="truncate">{source.base_url || tx("Definida pelo usuário")}</dd>
                 </div>
                 <div className="flex gap-1">
-                  <dt className="font-medium text-foreground">Última verificação:</dt>
-                  <dd>{source.last_checked_at || "Ainda não verificada"}</dd>
+                  <dt className="font-medium text-foreground">{tx("Última verificação:")}</dt>
+                  <dd>{source.last_checked_at || tx("Ainda não verificada")}</dd>
                 </div>
               </dl>
               <p className="mt-2 text-muted-foreground">{source.observation}</p>
               {source.requires_manual_review && (
                 <span className="mt-2 inline-flex rounded-md bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning-strong">
-                  Revisão manual necessária
+                  {tx("Revisão manual necessária")}
                 </span>
               )}
             </div>
@@ -1005,7 +1024,7 @@ function OpportunityInboxRow({
   const duplicateExplanation =
     typeof metadata.duplicate_explanation === "string"
       ? metadata.duplicate_explanation
-      : "Critério local: URL normalizada, empresa+cargo ou descrição semelhante.";
+      : tx("Critério local: URL normalizada, empresa+cargo ou descrição semelhante.");
   return (
     <li
       data-testid="source-inbox-row"
@@ -1021,7 +1040,7 @@ function OpportunityInboxRow({
             onChange={(event) => onSelect(event.target.checked)}
             data-testid="source-select-item"
           />
-          Selecionar
+          {tx("Selecionar")}
         </label>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -1038,7 +1057,8 @@ function OpportunityInboxRow({
             </span>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {item.company || "Empresa nao detectada"} · {item.location || "Local nao informado"}
+            {item.company || tx("Empresa não detectada")} ·{" "}
+            {item.location || tx("Local não informado")}
           </p>
           {duplicate && (
             <div
@@ -1046,48 +1066,48 @@ function OpportunityInboxRow({
               className="mt-2 rounded-md border border-warning/30 bg-warning/5 p-3 text-xs"
             >
               <div className="font-semibold text-warning-strong">
-                Esta vaga parece duplicada de outra oportunidade já salva.
+                {tx("Esta vaga parece duplicada de outra oportunidade já salva.")}
               </div>
               <div className="mt-2 grid gap-2 md:grid-cols-2">
                 <div className="rounded-md bg-background/70 p-2">
                   <div className="text-[10px] font-semibold uppercase text-muted-foreground">
-                    Item novo
+                    {tx("Item novo")}
                   </div>
                   <div className="font-medium">{item.title}</div>
                   <div className="text-muted-foreground">
-                    {item.company || "Empresa não detectada"} · {sourceOriginLabel(item.origin)}
+                    {item.company || tx("Empresa não detectada")} · {sourceOriginLabel(item.origin)}
                   </div>
                 </div>
                 <div className="rounded-md bg-background/70 p-2">
                   <div className="text-[10px] font-semibold uppercase text-muted-foreground">
-                    Item existente
+                    {tx("Item existente")}
                   </div>
                   <div className="font-medium">
-                    {duplicateTarget?.title || item.duplicate_of || "Não localizado"}
+                    {duplicateTarget?.title || item.duplicate_of || tx("Não localizado")}
                   </div>
                   <div className="text-muted-foreground">
-                    {duplicateTarget?.company || "Histórico preservado"} ·{" "}
-                    {duplicateTarget ? sourceOriginLabel(duplicateTarget.origin) : "origem local"}
+                    {duplicateTarget?.company || tx("Histórico preservado")} ·{" "}
+                    {duplicateTarget
+                      ? sourceOriginLabel(duplicateTarget.origin)
+                      : tx("origem local")}
                   </div>
                 </div>
               </div>
               <div className="mt-2 grid gap-2 md:grid-cols-3">
                 <div>
-                  <div className="font-medium">Critério de deduplicação</div>
+                  <div className="font-medium">{tx("Critério de deduplicação")}</div>
                   <p className="text-muted-foreground">{duplicateExplanation}</p>
                 </div>
                 <div>
-                  <div className="font-medium">Campos diferentes</div>
+                  <div className="font-medium">{tx("Campos diferentes")}</div>
                   <p className="text-muted-foreground">
-                    {differentFields(item, duplicateTarget).join(", ") || "Nenhum campo crítico."}
+                    {differentFields(item, duplicateTarget).join(", ") ||
+                      tx("Nenhum campo crítico.")}
                   </p>
                 </div>
                 <div>
-                  <div className="font-medium">Histórico de origem</div>
-                  <p className="text-muted-foreground">
-                    Novo: {sourceOriginLabel(item.origin)} · Existente:{" "}
-                    {duplicateTarget ? sourceOriginLabel(duplicateTarget.origin) : "não encontrado"}
-                  </p>
+                  <div className="font-medium">{tx("Histórico de origem")}</div>
+                  <p className="text-muted-foreground">{tx`Novo: ${sourceOriginLabel(item.origin)} · Existente: ${duplicateTarget ? sourceOriginLabel(duplicateTarget.origin) : tx("não encontrado")}`}</p>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -1099,7 +1119,7 @@ function OpportunityInboxRow({
                   className="inline-flex items-center gap-1 rounded-md bg-warning px-2.5 py-1 text-[11px] font-medium text-warning-foreground disabled:opacity-50"
                 >
                   <Merge className="h-3 w-3" />
-                  Mesclar
+                  {tx("Mesclar")}
                 </button>
                 <button
                   type="button"
@@ -1108,7 +1128,7 @@ function OpportunityInboxRow({
                   data-testid="source-keep-separate"
                   className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
                 >
-                  Manter separado
+                  {tx("Manter separado")}
                 </button>
                 <button
                   type="button"
@@ -1116,7 +1136,7 @@ function OpportunityInboxRow({
                   disabled={busy}
                   className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
                 >
-                  Arquivar novo
+                  {tx("Arquivar novo")}
                 </button>
                 <button
                   type="button"
@@ -1125,7 +1145,7 @@ function OpportunityInboxRow({
                   data-testid="source-not-duplicate"
                   className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
                 >
-                  Marcar como não duplicata
+                  {tx("Marcar como não duplicata")}
                 </button>
               </div>
             </div>
@@ -1158,7 +1178,7 @@ function OpportunityInboxRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <ArrowRight className="h-3 w-3" />
-            Importar para Vaga
+            {tx("Importar para Vaga")}
           </button>
           <button
             type="button"
@@ -1168,7 +1188,7 @@ function OpportunityInboxRow({
             className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             <Save className="h-3 w-3" />
-            Salvar em Candidaturas
+            {tx("Salvar em Candidaturas")}
           </button>
           <button
             type="button"
@@ -1176,7 +1196,7 @@ function OpportunityInboxRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
           >
             <Copy className="h-3 w-3" />
-            Copiar link
+            {tx("Copiar link")}
           </button>
           <button
             type="button"
@@ -1186,7 +1206,7 @@ function OpportunityInboxRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <Archive className="h-3 w-3" />
-            Arquivar
+            {tx("Arquivar")}
           </button>
           <button
             type="button"
@@ -1195,7 +1215,7 @@ function OpportunityInboxRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <XCircle className="h-3 w-3" />
-            Ignorar
+            {tx("Ignorar")}
           </button>
         </div>
       </div>
@@ -1205,52 +1225,52 @@ function OpportunityInboxRow({
 
 function sourceOriginLabel(origin: SourceOrigin): string {
   const labels: Record<SourceOrigin, string> = {
-    manual_text: "Texto manual",
-    manual_url: "Link manual",
+    manual_text: tx("Texto manual"),
+    manual_url: tx("Link manual"),
     csv_import: "CSV",
     json_import: "JSON",
-    extension_capture: "Extensão Local",
-    companion_capture: "Companion",
-    authenticated_assisted_capture: "Captura assistida autenticada",
-    public_source: "Fonte pública",
-    public_feed: "Feed público",
-    official_api_future: "API oficial futura",
+    extension_capture: tx("Extensão Local"),
+    companion_capture: tx("Companion"),
+    authenticated_assisted_capture: tx("Captura assistida autenticada"),
+    public_source: tx("Fonte pública"),
+    public_feed: tx("Feed público"),
+    official_api_future: tx("API oficial futura"),
   };
   return labels[origin];
 }
 
 function captureStatusLabel(status: SourceCaptureStatus): string {
   const labels: Record<SourceCaptureStatus, string> = {
-    new: "Nova",
-    reviewed: "Revisada",
-    imported_to_job: "Importada",
-    saved_to_tracker: "Salva",
-    ignored: "Ignorada",
-    archived: "Arquivada",
-    duplicate: "Duplicada",
-    error: "Erro",
+    new: tx("Nova"),
+    reviewed: tx("Revisada"),
+    imported_to_job: tx("Importada"),
+    saved_to_tracker: tx("Salva"),
+    ignored: tx("Ignorada"),
+    archived: tx("Arquivada"),
+    duplicate: tx("Duplicada"),
+    error: tx("Erro"),
   };
   return labels[status];
 }
 
 function sourceDirectoryKind(kind: SourceDirectoryEntry["kind"]): string {
   const labels: Record<SourceDirectoryEntry["kind"], string> = {
-    public_career_page: "Página de carreira aberta",
-    public_feed: "Feed RSS público",
-    official_api: "API oficial",
-    recurring_csv_json: "CSV/JSON recorrente",
-    manual_link: "Link manual",
-    observed_origin: "Origem observada",
+    public_career_page: tx("Página de carreira aberta"),
+    public_feed: tx("Feed RSS público"),
+    official_api: tx("API oficial"),
+    recurring_csv_json: tx("CSV/JSON recorrente"),
+    manual_link: tx("Link manual"),
+    observed_origin: tx("Origem observada"),
   };
   return labels[kind];
 }
 
 function sourceDirectoryStatus(status: SourceDirectoryEntry["status"]): string {
   const labels: Record<SourceDirectoryEntry["status"], string> = {
-    available: "Disponível",
-    planned: "Planejado",
-    future: "Futuro",
-    manual_review: "Revisão manual",
+    available: tx("Disponível"),
+    planned: tx("Planejado"),
+    future: tx("Futuro"),
+    manual_review: tx("Revisão manual"),
   };
   return labels[status];
 }
@@ -1259,7 +1279,7 @@ function differentFields(
   item: OpportunityInboxItem,
   duplicateTarget: OpportunityInboxItem | undefined,
 ): string[] {
-  if (!duplicateTarget) return ["item existente indisponível"];
+  if (!duplicateTarget) return [tx("item existente indisponível")];
   const fields: string[] = [];
   if ((item.company || "") !== (duplicateTarget.company || "")) fields.push("empresa");
   if ((item.location || "") !== (duplicateTarget.location || "")) fields.push("local");
@@ -1276,23 +1296,23 @@ function validateFilePreview(
   kind: "csv" | "json",
   text: string,
 ): Pick<FilePreview, "rows" | "error"> {
-  if (!text.trim()) return { rows: [], error: "Arquivo vazio." };
+  if (!text.trim()) return { rows: [], error: tx("Arquivo vazio.") };
   if (kind === "json") {
     try {
       const parsed = JSON.parse(text);
       if (!Array.isArray(parsed)) {
-        return { rows: [], error: "JSON deve ser uma lista de objetos." };
+        return { rows: [], error: tx("JSON deve ser uma lista de objetos.") };
       }
       return {
         rows: parsed.slice(0, 5).map((item, index) => `${index + 1}. ${JSON.stringify(item)}`),
       };
     } catch {
-      return { rows: [], error: "JSON inválido. Revise o arquivo antes de importar." };
+      return { rows: [], error: tx("JSON inválido. Revise o arquivo antes de importar.") };
     }
   }
   const rows = text.split(/\r?\n/).filter(Boolean);
   if (rows.length < 2 || !rows[0]?.includes(",")) {
-    return { rows: [], error: "CSV inválido. Inclua cabeçalho e pelo menos uma linha." };
+    return { rows: [], error: tx("CSV inválido. Inclua cabeçalho e pelo menos uma linha.") };
   }
   return { rows: rows.slice(0, 6) };
 }
@@ -1335,24 +1355,28 @@ function LocalExtensionPanel() {
 
   const importJob = useMutation({
     mutationFn: (captureId: string) => api.extensionImportJob(captureId),
-    onSuccess: (data) => toast.success(data.message || "Captura enviada para Vaga."),
+    onSuccess: (data) => toast.success(data.message || tx("Captura enviada para Vaga.")),
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel importar a vaga."),
+      toast.error(error instanceof Error ? error.message : tx("Não foi possível importar a vaga.")),
   });
 
   const importTracker = useMutation({
     mutationFn: (captureId: string) => api.extensionImportTracker(captureId),
-    onSuccess: (data) => toast.success(data.message || "Captura salva em Candidaturas."),
+    onSuccess: (data) => toast.success(data.message || tx("Captura salva em Candidaturas.")),
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel salvar no tracker."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível salvar no tracker."),
+      ),
   });
 
   const importGithub = useMutation({
     mutationFn: (captureId: string) => api.extensionImportGithub(captureId),
-    onSuccess: (data) => toast.success(data.message || "Captura enviada para GitHub Analysis."),
+    onSuccess: (data) => toast.success(data.message || tx("Captura enviada para GitHub Analysis.")),
     onError: (error) =>
       toast.error(
-        error instanceof Error ? error.message : "Nao foi possivel enviar para GitHub Analysis.",
+        error instanceof Error
+          ? error.message
+          : tx("Não foi possível enviar para GitHub Analysis."),
       ),
   });
 
@@ -1381,10 +1405,12 @@ function LocalExtensionPanel() {
         warnings: data.warnings,
         message: data.message,
       });
-      toast.success(data.message || "Evidencias geradas para revisao.");
+      toast.success(data.message || tx("Evidências geradas para revisão."));
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel gerar evidencias."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível gerar evidências."),
+      ),
   });
 
   const addToProfile = useMutation({
@@ -1401,25 +1427,29 @@ function LocalExtensionPanel() {
         ? api.extensionProjectAddToProfile(captureId, candidateIds)
         : api.extensionCaptureAddToProfile(captureId, candidateIds),
     onSuccess: (data) => {
-      toast.success(data.message || "Itens adicionados ao Perfil.");
+      toast.success(data.message || tx("Itens adicionados ao Perfil."));
       setCandidateReview(null);
       capturesQ.refetch();
       contextQ.refetch();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel adicionar ao Perfil."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível adicionar ao Perfil."),
+      ),
   });
 
   const patchCapture = useMutation({
     mutationFn: ({ captureId, status }: { captureId: string; status: string }) =>
       api.extensionPatchCapture(captureId, status),
     onSuccess: (data) => {
-      toast.success(data.message || "Captura atualizada.");
+      toast.success(data.message || tx("Captura atualizada."));
       capturesQ.refetch();
       statusQ.refetch();
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Nao foi possivel atualizar captura."),
+      toast.error(
+        error instanceof Error ? error.message : tx("Não foi possível atualizar captura."),
+      ),
   });
 
   const [ignoredIds, setIgnoredIds] = useState<string[]>([]);
@@ -1468,34 +1498,37 @@ function LocalExtensionPanel() {
             )}
             <div>
               <div className="text-sm font-semibold">
-                {companionOffline ? "Companion offline" : "Companion conectado"}
+                {companionOffline ? tx("Companion offline") : tx("Companion conectado")}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {statusQ.data?.message ||
-                  "Leia capturas locais da extensao sem expor segredos ao frontend."}
+                  tx("Leia capturas locais da extensão sem expor segredos ao frontend.")}
               </p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <InfoTile label="Capturas" value={String(statusQ.data?.capture_count ?? 0)} />
-            <InfoTile label="API local" value={statusQ.data?.companion_url ?? "127.0.0.1:8765"} />
+            <InfoTile label={tx("Capturas")} value={String(statusQ.data?.capture_count ?? 0)} />
             <InfoTile
-              label="Última sincronização"
-              value={lastSync ? new Date(lastSync).toLocaleString("pt-BR") : "Sem capturas"}
+              label={tx("API local")}
+              value={statusQ.data?.companion_url ?? "127.0.0.1:8765"}
             />
-            <InfoTile label="Visíveis" value={String(captures.length)} />
             <InfoTile
-              label="Compatibilidade"
+              label={tx("Última sincronização")}
+              value={lastSync ? new Date(lastSync).toLocaleString(pageLocale) : "Sem capturas"}
+            />
+            <InfoTile label={tx("Visíveis")} value={String(captures.length)} />
+            <InfoTile
+              label={tx("Compatibilidade")}
               value={
                 handshakeQ.isError
-                  ? "Handshake indisponível"
+                  ? tx("Handshake indisponível")
                   : handshakeQ.data?.compatible
-                    ? "Compatível"
-                    : "Verificando"
+                    ? tx("Compatível")
+                    : tx("Verificando")
               }
             />
             <InfoTile
-              label="Versões"
+              label={tx("Versões")}
               value={
                 handshakeQ.data
                   ? `Ext ${handshakeQ.data.extension_version} · Companion ${handshakeQ.data.companion_version}`
@@ -1512,30 +1545,33 @@ function LocalExtensionPanel() {
 
         {companionOffline && (
           <div className="rounded-lg border border-dashed border-warning/40 bg-warning/5 p-3 text-xs text-muted-foreground">
-            Companion offline: rode{" "}
+            {tx("Companion offline: rode")}{" "}
             <code className="rounded bg-background px-1 py-0.5">
               .\start-sotuhire.ps1 -WithCompanion
             </code>{" "}
-            ou use o modo Demo para validar a interface com capturas fictícias.
+            {tx("ou use o modo Demo para validar a interface com capturas fictícias.")}
           </div>
         )}
 
         <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-          A extensão continua usando a Local Companion API existente. Esta tela apenas consulta e
-          importa capturas já salvas localmente.
+          {tx(
+            "A extensão continua usando a Local Companion API existente. Esta tela apenas consulta e importa capturas já salvas localmente.",
+          )}
         </div>
 
         <div className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground">
-          <div className="mb-1 font-semibold text-foreground">Contexto relacionado</div>
+          <div className="mb-1 font-semibold text-foreground">{tx("Contexto relacionado")}</div>
           {contextQ.data?.context_summary ||
-            "Perfil Universal, memoria local e capturas aparecem aqui quando houver evidencias."}
+            tx(
+              "Perfil Universal, memória local e capturas aparecem aqui quando houver evidências.",
+            )}
         </div>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Capturas recentes
+            {tx("Capturas recentes")}
           </div>
           <button
             type="button"
@@ -1545,18 +1581,19 @@ function LocalExtensionPanel() {
             }}
             className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
           >
-            Atualizar
+            {tx("Atualizar")}
           </button>
         </div>
 
         {capturesQ.isFetching ? (
           <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-            Carregando capturas locais...
+            {tx("Carregando capturas locais...")}
           </div>
         ) : captures.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            Nenhuma captura local encontrada. Use a extensão assistiva ou rode em modo Demo para ver
-            exemplos fictícios.
+            {tx(
+              "Nenhuma captura local encontrada. Use a extensão assistiva ou rode em modo Demo para ver exemplos fictícios.",
+            )}
           </div>
         ) : (
           <ul className="space-y-2">
@@ -1641,7 +1678,7 @@ function ExtensionCaptureRow({
   onIgnore: () => void;
 }) {
   const kind = capture.kind || (isGitHubWebUrl(capture.url) ? "github_repo" : "job");
-  const origin = capture.source || capture.domain || capture.company || "Fonte local";
+  const origin = capture.source || capture.domain || capture.company || tx("Fonte local");
   const date = capture.captured_at || capture.updated_at;
   const isGithub = kind === "github_repo" || isGitHubWebUrl(capture.url);
   const isPublicExam = kind === "public_exam";
@@ -1654,25 +1691,19 @@ function ExtensionCaptureRow({
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{capture.title}</div>
           <div className="mt-0.5 truncate text-xs text-muted-foreground">
-            {capture.company || capture.domain || "Fonte local"} · {capture.status}
+            {capture.company || capture.domain || tx("Fonte local")} · {capture.status}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
-            <span className="rounded-md bg-muted px-2 py-0.5">Origem: {origin}</span>
-            <span className="rounded-md bg-muted px-2 py-0.5">
-              Tipo: {isPublicExam ? "Edital/Concurso" : isGithub ? "GitHub/portfolio" : "Vaga"}
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5">
-              Perfil: {capture.profile_candidate_count ?? 0} candidato(s)
-            </span>
+            <span className="rounded-md bg-muted px-2 py-0.5">{tx`Origem: ${origin}`}</span>
+            <span className="rounded-md bg-muted px-2 py-0.5">{tx`Tipo: ${isPublicExam ? tx("Edital/Concurso") : isGithub ? tx("GitHub/portfolio") : tx("Vaga")}`}</span>
+            <span className="rounded-md bg-muted px-2 py-0.5">{tx`Perfil: ${capture.profile_candidate_count ?? 0} candidato(s)`}</span>
             {capture.snapshot_id && (
               <span className="rounded-md bg-success/10 px-2 py-0.5 text-success-strong">
-                Snapshot preservado
+                {tx("Snapshot preservado")}
               </span>
             )}
             {date && (
-              <span className="rounded-md bg-muted px-2 py-0.5">
-                Data: {new Date(date).toLocaleString("pt-BR")}
-              </span>
+              <span className="rounded-md bg-muted px-2 py-0.5">{tx`Data: ${new Date(date).toLocaleString(pageLocale)}`}</span>
             )}
           </div>
           {capture.url && (
@@ -1702,7 +1733,7 @@ function ExtensionCaptureRow({
               className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
             >
               <FlaskConical className="h-3 w-3" />
-              Preparar candidatura
+              {tx("Preparar candidatura")}
             </button>
           )}
           <button
@@ -1714,10 +1745,10 @@ function ExtensionCaptureRow({
           >
             <CheckCircle2 className="h-3 w-3" />
             {isPublicExam
-              ? "Perfil não alterado"
+              ? tx("Perfil não alterado")
               : isGithub
-                ? "Adicionar projeto ao Perfil"
-                : "Ver evidencias para Perfil"}
+                ? tx("Adicionar projeto ao Perfil")
+                : tx("Ver evidências para Perfil")}
           </button>
           <button
             type="button"
@@ -1727,7 +1758,7 @@ function ExtensionCaptureRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <ArrowRight className="h-3 w-3" />
-            Importar para Vaga
+            {tx("Importar para Vaga")}
           </button>
           {isPublicExam && (
             <button
@@ -1738,7 +1769,7 @@ function ExtensionCaptureRow({
               className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
             >
               <ArrowRight className="h-3 w-3" />
-              Importar como Edital/Concurso
+              {tx("Importar como Edital/Concurso")}
             </button>
           )}
           <button
@@ -1749,7 +1780,7 @@ function ExtensionCaptureRow({
             className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             <Save className="h-3 w-3" />
-            Salvar em Candidaturas
+            {tx("Salvar em Candidaturas")}
           </button>
           {isGithub && (
             <button
@@ -1760,7 +1791,7 @@ function ExtensionCaptureRow({
               className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
             >
               <Github className="h-3 w-3" />
-              Enviar para GitHub Analysis
+              {tx("Enviar para GitHub Analysis")}
             </button>
           )}
           <button
@@ -1771,7 +1802,7 @@ function ExtensionCaptureRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <CheckCircle2 className="h-3 w-3" />
-            Revisada
+            {tx("Revisada")}
           </button>
           <button
             type="button"
@@ -1781,7 +1812,7 @@ function ExtensionCaptureRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <Archive className="h-3 w-3" />
-            Arquivar
+            {tx("Arquivar")}
           </button>
           <button
             type="button"
@@ -1791,7 +1822,7 @@ function ExtensionCaptureRow({
             className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
           >
             <XCircle className="h-3 w-3" />
-            Ignorar
+            {tx("Ignorar")}
           </button>
         </div>
       </div>
@@ -1821,14 +1852,12 @@ function ExtensionProfileCandidatePanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold">Evidencias para o Perfil</div>
+          <div className="text-sm font-semibold">{tx("Evidências para o Perfil")}</div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {review.title} · {review.message || "Revise os candidatos antes de salvar."}
+            {review.title} · {review.message || tx("Revise os candidatos antes de salvar.")}
           </p>
           {review.contextSummary && (
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Contexto: {review.contextSummary}
-            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">{tx`Contexto: ${review.contextSummary}`}</p>
           )}
         </div>
         <button
@@ -1836,7 +1865,7 @@ function ExtensionProfileCandidatePanel({
           onClick={onClose}
           className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
         >
-          Fechar
+          {tx("Fechar")}
         </button>
       </div>
 
@@ -1869,7 +1898,7 @@ function ExtensionProfileCandidatePanel({
                   </span>
                 )}
                 <span className="mt-1 block text-[10px] text-muted-foreground">
-                  confirmed_by_user=false ate voce confirmar
+                  {tx("Não confirmados até você confirmar")}
                 </span>
               </span>
             </label>
@@ -1889,9 +1918,7 @@ function ExtensionProfileCandidatePanel({
         disabled={busy || selectedCount === 0}
         data-testid="add-extension-candidates-profile"
         className="mt-3 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-      >
-        Adicionar selecionados ao Perfil ({selectedCount})
-      </button>
+      >{tx`Adicionar selecionados ao Perfil (${selectedCount})`}</button>
     </div>
   );
 }
@@ -1905,7 +1932,7 @@ function AuthenticatedBrowserPanel() {
   const [maxItems, setMaxItems] = useState(20);
   const [maxPages, setMaxPages] = useState(3);
   const [busy, setBusy] = useState<"status" | "launch" | "collect" | "">("");
-  const [statusMessage, setStatusMessage] = useState("Aguardando teste de conexao.");
+  const [statusMessage, setStatusMessage] = useState(tx("Aguardando teste de conexão."));
   const [collected, setCollected] = useState(0);
   const [browserStatus, setBrowserStatus] = useState<AuthenticatedBrowserStatus | null>(null);
   const [lastResult, setLastResult] = useState<AuthenticatedBrowserCollectResult | null>(null);
@@ -1917,14 +1944,16 @@ function AuthenticatedBrowserPanel() {
       const status = await api.authenticatedBrowserStatus(cdpUrl);
       setBrowserStatus(status);
       setLastActionAt(formatTime());
-      setStatusMessage(status.message || (status.available ? "Conexao CDP pronta." : "Offline."));
+      setStatusMessage(
+        status.message || (status.available ? tx("Conexão CDP pronta.") : "Offline."),
+      );
       toast[status.available ? "success" : "message"](
-        status.available ? "CDP pronto" : "CDP offline",
+        status.available ? tx("CDP pronto") : tx("CDP offline"),
       );
     } catch (error) {
       setLastActionAt(formatTime());
-      setStatusMessage(error instanceof Error ? error.message : "Falha ao testar CDP.");
-      toast.error("Nao foi possivel testar o navegador.");
+      setStatusMessage(error instanceof Error ? error.message : tx("Falha ao testar CDP."));
+      toast.error(tx("Não foi possível testar o navegador."));
     } finally {
       setBusy("");
     }
@@ -1939,12 +1968,12 @@ function AuthenticatedBrowserPanel() {
       });
       setBrowserStatus(status);
       setLastActionAt(formatTime());
-      setStatusMessage(status.message || "Navegador aberto para login manual.");
-      toast.success("Navegador dedicado aberto");
+      setStatusMessage(status.message || tx("Navegador aberto para login manual."));
+      toast.success(tx("Navegador dedicado aberto"));
     } catch (error) {
       setLastActionAt(formatTime());
-      setStatusMessage(error instanceof Error ? error.message : "Falha ao abrir navegador.");
-      toast.error("Nao foi possivel abrir o navegador local.");
+      setStatusMessage(error instanceof Error ? error.message : tx("Falha ao abrir navegador."));
+      toast.error(tx("Não foi possível abrir o navegador local."));
     } finally {
       setBusy("");
     }
@@ -1952,7 +1981,7 @@ function AuthenticatedBrowserPanel() {
 
   const collectSource = async () => {
     if (!authorizedUse) {
-      toast.warning("Confirme o uso autorizado antes de coletar.");
+      toast.warning(tx("Confirme o uso autorizado antes de coletar."));
       return;
     }
     setBusy("collect");
@@ -1971,13 +2000,13 @@ function AuthenticatedBrowserPanel() {
       setLastActionAt(formatTime());
       setStatusMessage(
         result.failures[0] ||
-          `Coleta concluida: ${result.new_count} novas, ${result.updated_count} atualizadas.`,
+          tx`Coleta concluída: ${result.new_count} novas, ${result.updated_count} atualizadas.`,
       );
-      toast.success("Coleta finalizada");
+      toast.success(tx("Coleta finalizada"));
     } catch (error) {
       setLastActionAt(formatTime());
-      setStatusMessage(error instanceof Error ? error.message : "Falha na coleta autorizada.");
-      toast.error("Nao foi possivel coletar a fonte.");
+      setStatusMessage(error instanceof Error ? error.message : tx("Falha na coleta autorizada."));
+      toast.error(tx("Não foi possível coletar a fonte."));
     } finally {
       setBusy("");
     }
@@ -1987,9 +2016,9 @@ function AuthenticatedBrowserPanel() {
     <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <InfoTile label="Modo" value="AUTHENTICATED_BROWSER" />
-          <InfoTile label="CDP local" value="127.0.0.1:9222" />
-          <InfoTile label="Coletadas" value={String(collected)} />
+          <InfoTile label={tx("Modo")} value="AUTHENTICATED_BROWSER" />
+          <InfoTile label={tx("CDP local")} value="127.0.0.1:9222" />
+          <InfoTile label={tx("Coletadas")} value={String(collected)} />
         </div>
 
         <AuthenticatedStatusSummary
@@ -2001,21 +2030,33 @@ function AuthenticatedBrowserPanel() {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
-            label="URL inicial"
+            label={tx("URL inicial")}
             value={startUrl}
             onChange={setStartUrl}
             placeholder="https://www.linkedin.com/jobs/"
           />
-          <TextField label="CDP local" value={cdpUrl} onChange={setCdpUrl} />
+          <TextField label={tx("CDP local")} value={cdpUrl} onChange={setCdpUrl} />
           <TextField
-            label="Referencia da autorizacao"
+            label={tx("Referência da autorização")}
             value={authorizationReference}
             onChange={setAuthorizationReference}
-            placeholder="Ex.: uso pessoal autorizado"
+            placeholder={tx("Ex.: uso pessoal autorizado")}
           />
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Itens" value={maxItems} min={1} max={100} onChange={setMaxItems} />
-            <NumberField label="Paginas" value={maxPages} min={1} max={20} onChange={setMaxPages} />
+            <NumberField
+              label={tx("Itens")}
+              value={maxItems}
+              min={1}
+              max={100}
+              onChange={setMaxItems}
+            />
+            <NumberField
+              label={tx("Páginas")}
+              value={maxPages}
+              min={1}
+              max={20}
+              onChange={setMaxPages}
+            />
           </div>
         </div>
 
@@ -2027,7 +2068,9 @@ function AuthenticatedBrowserPanel() {
             className="mt-0.5"
           />
           <span className="leading-relaxed text-muted-foreground">
-            Confirmo que tenho autorizacao para usar esta fonte autenticada nesta sessao local.
+            {tx(
+              "Confirmo que tenho autorização para usar esta fonte autenticada nesta sessão local.",
+            )}
           </span>
         </label>
 
@@ -2038,7 +2081,7 @@ function AuthenticatedBrowserPanel() {
             disabled={Boolean(busy)}
             className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
-            {busy === "status" ? "Testando..." : "Testar CDP"}
+            {busy === "status" ? tx("Testando...") : tx("Testar CDP")}
           </button>
           <button
             type="button"
@@ -2046,7 +2089,7 @@ function AuthenticatedBrowserPanel() {
             disabled={Boolean(busy)}
             className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
-            {busy === "launch" ? "Abrindo..." : "Abrir navegador para login"}
+            {busy === "launch" ? tx("Abrindo...") : tx("Abrir navegador para login")}
           </button>
           <button
             type="button"
@@ -2054,7 +2097,7 @@ function AuthenticatedBrowserPanel() {
             disabled={Boolean(busy) || !authorizedUse}
             className="rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            {busy === "collect" ? "Coletando..." : "Coletar fonte autorizada"}
+            {busy === "collect" ? tx("Coletando...") : tx("Coletar fonte autorizada")}
           </button>
         </div>
 
@@ -2083,17 +2126,19 @@ function AuthenticatedBrowserPanel() {
         <div className="rounded-lg border border-border bg-background p-3">
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Terminal className="h-3.5 w-3.5" />
-            Comandos locais
+            {tx("Comandos locais")}
           </div>
           <div className="space-y-1.5 font-mono text-[11px]">
             <Command text='pip install -e ".[browser]"' />
-            <Command text="playwright install chromium" />
-            <Command text="python scripts/run_api.py" />
+            <Command text={"playwright install chromium"} />
+            <Command text={"python scripts/run_api.py"} />
           </div>
         </div>
 
         <div className="rounded-lg border border-success/30 bg-success/5 p-3">
-          <div className="mb-2 text-xs font-semibold text-foreground">Limites de seguranca</div>
+          <div className="mb-2 text-xs font-semibold text-foreground">
+            {tx("Limites de segurança")}
+          </div>
           <ul className="space-y-2">
             {AUTH_BROWSER_LIMITS.map((limit) => (
               <li key={limit} className="flex gap-2 text-xs text-muted-foreground">
@@ -2108,7 +2153,7 @@ function AuthenticatedBrowserPanel() {
           href="/SotuHire/data-sources/authenticated-browser-crawling/"
           className="inline-flex w-full items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted"
         >
-          Abrir doc do fluxo autenticado
+          {tx("Abrir doc do fluxo autenticado")}
         </a>
       </div>
     </div>
@@ -2135,13 +2180,13 @@ function AuthenticatedStatusSummary({
       : "border-border bg-background";
   const label = isBusy
     ? busy === "collect"
-      ? "Coletando"
-      : "Verificando"
+      ? tx("Coletando")
+      : tx("Verificando")
     : isReady
-      ? "CDP pronto"
+      ? tx("CDP pronto")
       : status
-        ? "CDP offline"
-        : "Nao testado";
+        ? tx("CDP offline")
+        : tx("Não testado");
 
   return (
     <div className={`rounded-lg border p-3 ${tone}`}>
@@ -2161,8 +2206,8 @@ function AuthenticatedStatusSummary({
         </div>
         <div className="grid gap-1 text-right text-[11px] text-muted-foreground">
           <span className="font-mono">{status?.endpoint || "http://127.0.0.1:9222"}</span>
-          <span>{status?.browser || "Chromium dedicado"}</span>
-          {lastActionAt && <span>Ultima acao: {lastActionAt}</span>}
+          <span>{status?.browser || tx("Chromium dedicado")}</span>
+          {lastActionAt && <span>{tx`Última ação: ${lastActionAt}`}</span>}
         </div>
       </div>
     </div>
@@ -2177,8 +2222,9 @@ function AuthenticatedResultSummary({
   if (!result) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-        Nenhuma coleta executada nesta sessao. Quando a coleta real terminar, os totais, falhas e
-        oportunidades retornadas aparecem aqui.
+        {tx(
+          "Nenhuma coleta executada nesta sessão. Quando a coleta real terminar, os totais, falhas e oportunidades retornadas aparecem aqui.",
+        )}
       </div>
     );
   }
@@ -2186,14 +2232,14 @@ function AuthenticatedResultSummary({
   return (
     <div className="space-y-3 rounded-lg border border-border bg-background p-3">
       <div className="grid gap-2 sm:grid-cols-3">
-        <MiniMetric label="Novas" value={result.new_count} />
-        <MiniMetric label="Atualizadas" value={result.updated_count} />
-        <MiniMetric label="Duplicadas" value={result.duplicate_count} />
+        <MiniMetric label={tx("Novas")} value={result.new_count} />
+        <MiniMetric label={tx("Atualizadas")} value={result.updated_count} />
+        <MiniMetric label={tx("Duplicadas")} value={result.duplicate_count} />
       </div>
 
       {result.failures.length > 0 && (
         <div className="rounded-md border border-warning/30 bg-warning/5 p-2 text-xs text-muted-foreground">
-          <div className="font-semibold text-foreground">Avisos da coleta</div>
+          <div className="font-semibold text-foreground">{tx("Avisos da coleta")}</div>
           <ul className="mt-1 space-y-1">
             {result.failures.map((failure) => (
               <li key={failure}>{failure}</li>
@@ -2205,7 +2251,7 @@ function AuthenticatedResultSummary({
       {result.opportunities.length > 0 ? (
         <div className="space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Oportunidades retornadas
+            {tx("Oportunidades retornadas")}
           </div>
           <ul className="space-y-2">
             {result.opportunities.slice(0, 5).map((opportunity, index) => (
@@ -2217,7 +2263,7 @@ function AuthenticatedResultSummary({
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold">{opportunity.title}</div>
                     <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                      {opportunity.company || "Empresa nao detectada"}
+                      {opportunity.company || tx("Empresa não detectada")}
                     </div>
                   </div>
                   <span className="rounded-md bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
@@ -2239,15 +2285,14 @@ function AuthenticatedResultSummary({
             ))}
           </ul>
           {result.opportunities.length > 5 && (
-            <p className="text-[11px] text-muted-foreground">
-              Mostrando 5 de {result.opportunities.length} oportunidades retornadas.
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tx`Mostrando 5 de ${result.opportunities.length} oportunidades retornadas.`}</p>
           )}
         </div>
       ) : (
         <div className="rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
-          A coleta terminou sem oportunidades retornadas. Verifique login, URL inicial, limites e
-          mensagens de aviso.
+          {tx(
+            "A coleta terminou sem oportunidades retornadas. Verifique login, URL inicial, limites e mensagens de aviso.",
+          )}
         </div>
       )}
     </div>
@@ -2313,7 +2358,7 @@ function Command({ text }: { text: string }) {
 }
 
 function formatTime() {
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(pageLocale, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

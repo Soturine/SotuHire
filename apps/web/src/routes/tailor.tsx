@@ -10,16 +10,17 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import { SAMPLE_EVIDENCE, SAMPLE_JOB } from "@/mocks/samples";
 import { toast } from "@/lib/notify";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/tailor")({
-  head: () => ({ meta: [{ title: "Ajuste de Currículo — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Ajuste de Currículo — SotuHire") }] }),
   component: TailorPage,
 });
 
 function TailorPage() {
   const api = useApi();
-  const [role, setRole] = useState("Backend Python");
-  const [company, setCompany] = useState("Empresa Fictícia");
+  const [role, setRole] = useState(tx("Backend Python"));
+  const [company, setCompany] = useState(tx("Empresa Fictícia"));
   const [jobText, setJobText] = useState("");
   const [evidence, setEvidence] = useState("");
 
@@ -37,8 +38,8 @@ function TailorPage() {
   const t = mut.data?.tailor;
 
   const runDemo = () => {
-    setRole("Backend Python");
-    setCompany("Fictícia Delta");
+    setRole(tx("Backend Python"));
+    setCompany(tx("Fictícia Delta"));
     setJobText(SAMPLE_JOB);
     setEvidence(SAMPLE_EVIDENCE);
     setTimeout(() => mut.mutate(), 50);
@@ -46,15 +47,15 @@ function TailorPage() {
 
   return (
     <AppShell
-      title="Ajuste de Currículo"
-      description="Sugestões seguras para ajustar seu currículo ao alvo — sem inventar nada."
+      title={tx("Ajuste de Currículo")}
+      description={tx("Sugestões seguras para ajustar seu currículo ao alvo — sem inventar nada.")}
       actions={
         <>
           <button
             onClick={runDemo}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
-            <PlayCircle className="h-3.5 w-3.5" /> Rodar demo
+            <PlayCircle className="h-3.5 w-3.5" /> {tx("Rodar demo")}
           </button>
           <button
             onClick={() => {
@@ -64,7 +65,7 @@ function TailorPage() {
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Limpar
+            <RotateCcw className="h-3.5 w-3.5" /> {tx("Limpar")}
           </button>
         </>
       }
@@ -73,35 +74,36 @@ function TailorPage() {
         <div className="mb-4 flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-strong" />
           <div>
-            <div className="font-medium">Anti-invenção</div>
+            <div className="font-medium">{tx("Anti-invenção")}</div>
             <div className="text-xs text-muted-foreground">
-              Todas as sugestões partem da sua evidência. Bullets condicionais aparecem com aviso
-              explícito.
+              {tx(
+                "Todas as sugestões partem da sua evidência. Bullets condicionais aparecem com aviso explícito.",
+              )}
             </div>
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Cargo alvo">
+          <Field label={tx("Cargo alvo")}>
             <input value={role} onChange={(e) => setRole(e.target.value)} className="ti" />
           </Field>
-          <Field label="Empresa alvo">
+          <Field label={tx("Empresa alvo")}>
             <input value={company} onChange={(e) => setCompany(e.target.value)} className="ti" />
           </Field>
         </div>
-        <Field label="Descrição da vaga" className="mt-3">
+        <Field label={tx("Descrição da vaga")} className="mt-3">
           <textarea
             value={jobText}
             onChange={(e) => setJobText(e.target.value)}
             className="ti h-28 resize-none font-mono text-xs"
-            placeholder="Cole a vaga…"
+            placeholder={tx("Cole a vaga…")}
           />
         </Field>
-        <Field label="Evidências (projetos, experiências, links)" className="mt-3">
+        <Field label={tx("Evidências (projetos, experiências, links)")} className="mt-3">
           <textarea
             value={evidence}
             onChange={(e) => setEvidence(e.target.value)}
             className="ti h-24 resize-none font-mono text-xs"
-            placeholder="Liste evidências reais que possam virar bullets…"
+            placeholder={tx("Liste evidências reais que possam virar bullets…")}
           />
         </Field>
         <div className="mt-4 flex justify-end">
@@ -110,14 +112,14 @@ function TailorPage() {
             disabled={mut.isPending}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
-            <Wand2 className="h-4 w-4" /> {mut.isPending ? "Gerando…" : "Gerar sugestões"}
+            <Wand2 className="h-4 w-4" /> {mut.isPending ? tx("Gerando…") : tx("Gerar sugestões")}
           </button>
         </div>
       </SectionCard>
 
       <div className="mt-8">
         {mut.isPending ? (
-          <LoadingState label="Gerando bullets seguros…" />
+          <LoadingState label={tx("Gerando bullets seguros…")} />
         ) : mut.isError ? (
           <ErrorState error={mut.error} onRetry={() => mut.mutate()} />
         ) : t ? (
@@ -125,10 +127,10 @@ function TailorPage() {
             <SectionCard
               title={
                 <span className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-accent-strong" /> Bullets seguros
+                  <Sparkles className="h-4 w-4 text-accent-strong" /> {tx("Bullets seguros")}
                 </span>
               }
-              description="Baseados na sua evidência. Pode usar à vontade."
+              description={tx("Baseados na sua evidência. Pode usar à vontade.")}
               actions={
                 mut.data ? (
                   <ProviderBadge
@@ -157,7 +159,10 @@ function TailorPage() {
             </SectionCard>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <SectionCard title="Keywords seguras" description="Confirmadas pela evidência">
+              <SectionCard
+                title={tx("Keywords seguras")}
+                description={tx("Confirmadas pela evidência")}
+              >
                 <div className="flex flex-wrap gap-1.5">
                   {t.safe_keywords.map((k) => (
                     <span
@@ -170,9 +175,14 @@ function TailorPage() {
                 </div>
               </SectionCard>
 
-              <SectionCard title="Sugestões condicionais" description="Use SOMENTE se for verdade">
+              <SectionCard
+                title={tx("Sugestões condicionais")}
+                description={tx("Use SOMENTE se for verdade")}
+              >
                 {t.conditional_suggestions.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhuma sugestão condicional.</p>
+                  <p className="text-sm text-muted-foreground">
+                    {tx("Nenhuma sugestão condicional.")}
+                  </p>
                 ) : (
                   <ul className="space-y-2">
                     {t.conditional_suggestions.map((c, i) => (
@@ -180,9 +190,7 @@ function TailorPage() {
                         key={i}
                         className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"
                       >
-                        <div className="text-xs font-medium uppercase tracking-wider text-warning-strong">
-                          se: {c.keyword}
-                        </div>
+                        <div className="text-xs font-medium uppercase tracking-wider text-warning-strong">{tx`se: ${c.keyword}`}</div>
                         <p className="mt-1">{c.text}</p>
                       </li>
                     ))}
@@ -192,7 +200,7 @@ function TailorPage() {
             </div>
 
             {mut.data?.ai_suggestions && mut.data.ai_suggestions.length > 0 && (
-              <SectionCard title="Sugestões adicionais da IA">
+              <SectionCard title={tx("Sugestões adicionais da IA")}>
                 <ul className="space-y-2 text-sm">
                   {mut.data.ai_suggestions.map((item, i) => (
                     <li key={i} className="rounded-md border border-border bg-muted/30 p-3">
@@ -204,31 +212,31 @@ function TailorPage() {
             )}
 
             <ActionableInsights
-              title="Assistente de ação para ajuste"
+              title={tx("Assistente de ação para ajuste")}
               why={[
-                "As sugestões partem da vaga alvo e das evidências informadas pelo usuário.",
-                "Bullets condicionais continuam marcados para evitar experiência inventada.",
+                tx("As sugestões partem da vaga alvo e das evidências informadas pelo usuário."),
+                tx("Bullets condicionais continuam marcados para evitar experiência inventada."),
               ]}
               evidence={t.evidence_used}
               strengths={t.safe_keywords}
               gaps={t.conditional_suggestions.map((item) => item.keyword)}
               improveFirst={[
-                "Revisar primeiro os bullets seguros que já têm evidência.",
-                "Separar sugestões condicionais e usar somente quando forem verdadeiras.",
+                tx("Revisar primeiro os bullets seguros que já têm evidência."),
+                tx("Separar sugestões condicionais e usar somente quando forem verdadeiras."),
               ]}
               suggestions={[...t.suggested_bullets, ...(mut.data?.ai_suggestions ?? [])]}
               risks={t.warnings}
               nextActions={[
-                "Revisar cada bullet antes de usar em candidatura real.",
-                "Copiar apenas sugestões que representem experiência real.",
-                "Salvar a versão final na candidatura correspondente.",
+                tx("Revisar cada bullet antes de usar em candidatura real."),
+                tx("Copiar apenas sugestões que representem experiência real."),
+                tx("Salvar a versão final na candidatura correspondente."),
               ]}
               doNotAdd={t.conditional_suggestions.map((item) => item.text)}
-              actions={[{ label: "Salvar em candidatura", to: "/tracker", icon: "save" }]}
+              actions={[{ label: tx("Salvar em candidatura"), to: "/tracker", icon: "save" }]}
             />
 
             {t.warnings.length > 0 && (
-              <SectionCard title="Avisos">
+              <SectionCard title={tx("Avisos")}>
                 <ul className="space-y-2 text-sm">
                   {t.warnings.map((w, i) => (
                     <li

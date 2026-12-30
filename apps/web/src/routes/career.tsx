@@ -9,9 +9,10 @@ import { useCareerWorkflowApi } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/career")({
-  head: () => ({ meta: [{ title: "Plano de carreira — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Plano de carreira — SotuHire") }] }),
   component: CareerPage,
 });
 
@@ -89,8 +90,8 @@ function CareerPage() {
     <AppShell title={t("route.career.title")} description={t("route.career.description")}>
       <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard
-          title="Próximas ações"
-          description="Tarefas locais e explicitamente revisáveis."
+          title={tx("Próximas ações")}
+          description={tx("Tarefas locais e explicitamente revisáveis.")}
         >
           <form
             className="grid gap-3 sm:grid-cols-[1fr_auto]"
@@ -99,15 +100,15 @@ function CareerPage() {
               saveTask.mutate();
             }}
           >
-            <TextField label="Tarefa" value={taskTitle} onChange={setTaskTitle} required />
+            <TextField label={tx("Tarefa")} value={taskTitle} onChange={setTaskTitle} required />
             <TextField
-              label="Prazo opcional"
+              label={tx("Prazo opcional")}
               value={dueAt}
               onChange={setDueAt}
               type="datetime-local"
             />
             <button className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground sm:col-span-2">
-              <Plus className="h-4 w-4" /> Adicionar tarefa
+              <Plus className="h-4 w-4" /> {tx("Adicionar tarefa")}
             </button>
           </form>
           <div className="mt-5 grid gap-2">
@@ -129,8 +130,8 @@ function CareerPage() {
                     type="button"
                     onClick={() => downloadTaskCalendar(task.task_id, task.title, task.due_at!)}
                     className="grid h-8 w-8 place-items-center rounded-md border border-input hover:bg-muted"
-                    aria-label="Baixar evento ICS"
-                    title="Baixar ICS; nenhuma agenda é alterada automaticamente"
+                    aria-label={tx("Baixar evento ICS")}
+                    title={tx("Baixar ICS; nenhuma agenda é alterada automaticamente")}
                   >
                     <Download className="h-4 w-4" />
                   </button>
@@ -141,8 +142,8 @@ function CareerPage() {
         </SectionCard>
 
         <SectionCard
-          title="Lembretes"
-          description="Salvos localmente; sem adicionar eventos automaticamente."
+          title={tx("Lembretes")}
+          description={tx("Salvos localmente; sem adicionar eventos automaticamente.")}
         >
           <form
             className="grid gap-3"
@@ -151,22 +152,27 @@ function CareerPage() {
               saveReminder.mutate();
             }}
           >
-            <TextField label="Título" value={reminderTitle} onChange={setReminderTitle} required />
             <TextField
-              label="Data e hora"
+              label={tx("Título")}
+              value={reminderTitle}
+              onChange={setReminderTitle}
+              required
+            />
+            <TextField
+              label={tx("Data e hora")}
               value={remindAt}
               onChange={setRemindAt}
               type="datetime-local"
               required
             />
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Tarefa relacionada (opcional)</span>
+              <span className="font-medium">{tx("Tarefa relacionada (opcional)")}</span>
               <select
                 value={reminderTaskId}
                 onChange={(event) => setReminderTaskId(event.target.value)}
                 className="rounded-md border border-input bg-background px-3 py-2 text-sm"
               >
-                <option value="">Nenhuma tarefa</option>
+                <option value="">{tx("Nenhuma tarefa")}</option>
                 {tasks.data?.map((task) => (
                   <option key={task.task_id} value={task.task_id}>
                     {task.title}
@@ -175,7 +181,7 @@ function CareerPage() {
               </select>
             </label>
             <button className="inline-flex items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-muted">
-              <Bell className="h-4 w-4" /> Agendar lembrete local
+              <Bell className="h-4 w-4" /> {tx("Agendar lembrete local")}
             </button>
           </form>
           <div className="mt-5 grid gap-2">
@@ -193,8 +199,10 @@ function CareerPage() {
 
         <SectionCard
           className="xl:col-span-2"
-          title="Planos de carreira"
-          description="Metas, certificações e projetos de lacuna permanecem candidatos até sua revisão."
+          title={tx("Planos de carreira")}
+          description={tx(
+            "Metas, certificações e projetos de lacuna permanecem candidatos até sua revisão.",
+          )}
         >
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -204,20 +212,22 @@ function CareerPage() {
             }}
           >
             <div className="flex-1">
-              <TextField label="Nome do plano" value={planTitle} onChange={setPlanTitle} required />
+              <TextField
+                label={tx("Nome do plano")}
+                value={planTitle}
+                onChange={setPlanTitle}
+                required
+              />
             </div>
             <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-              Criar plano
+              {tx("Criar plano")}
             </button>
           </form>
           <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {plans.data?.map((plan) => (
               <article key={plan.plan_id} className="rounded-lg border border-border p-4">
                 <strong className="text-sm">{plan.title}</strong>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {plan.status} · {plan.goals.length} meta(s) · {plan.gap_projects.length}{" "}
-                  projeto(s)
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx`${plan.status} · ${plan.goals.length} meta(s) · ${plan.gap_projects.length} projeto(s)`}</p>
               </article>
             ))}
           </div>

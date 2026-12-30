@@ -8,27 +8,16 @@ import { SectionCard } from "@/components/section-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import { toast } from "@/lib/notify";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/job")({
-  head: () => ({ meta: [{ title: "Vaga — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Vaga — SotuHire") }] }),
   component: JobPage,
 });
 
-const sample = `Cargo: Desenvolvedor Backend Python
-Empresa: Fictícia Delta
-Modalidade: Remoto · Pleno
-
-Responsabilidades
-- Desenvolver e manter APIs REST
-- Escrever testes automatizados
-- Apoiar observabilidade e monitoramento
-
-Requisitos
-Python, FastAPI, SQL, Pytest, APIs REST
-
-Diferenciais
-Docker, Cloud (AWS/GCP), CI/CD
-`;
+const sample = tx(
+  "Cargo: Desenvolvedor Backend Python\nEmpresa: Fictícia Delta\nModalidade: Remoto · Pleno\n\nResponsabilidades\n- Desenvolver e manter APIs REST\n- Escrever testes automatizados\n- Apoiar observabilidade e monitoramento\n\nRequisitos\nPython, FastAPI, SQL, Pytest, APIs REST\n\nDiferenciais\nDocker, Cloud (AWS/GCP), CI/CD\n",
+);
 
 function JobPage() {
   const api = useApi();
@@ -38,15 +27,15 @@ function JobPage() {
   const mut = useMutation({
     mutationFn: () => api.jobExtract(text, url || undefined),
     onError: (e: Error) => toast.error(e.message),
-    onSuccess: () => toast.success("Vaga extraída"),
+    onSuccess: () => toast.success(tx("Vaga extraída")),
   });
 
   const job = mut.data?.job;
 
   return (
     <AppShell
-      title="Vaga"
-      description="Cole a descrição da vaga para extrair requisitos, keywords ATS e contexto."
+      title={tx("Vaga")}
+      description={tx("Cole a descrição da vaga para extrair requisitos, keywords ATS e contexto.")}
       actions={
         <>
           <button
@@ -57,7 +46,7 @@ function JobPage() {
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
-            Rodar demo
+            {tx("Rodar demo")}
           </button>
           <button
             onClick={() => {
@@ -67,7 +56,7 @@ function JobPage() {
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
-            Limpar
+            {tx("Limpar")}
           </button>
         </>
       }
@@ -75,7 +64,7 @@ function JobPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <SectionCard
           className="lg:col-span-3"
-          title="Descrição da vaga"
+          title={tx("Descrição da vaga")}
           actions={
             <button
               onClick={() => {
@@ -84,7 +73,7 @@ function JobPage() {
               }}
               className="rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
-              Usar exemplo
+              {tx("Usar exemplo")}
             </button>
           }
         >
@@ -98,25 +87,25 @@ function JobPage() {
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Cole a descrição da vaga…"
+            placeholder={tx("Cole a descrição da vaga…")}
             className="h-72 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-            <span>{text.length} caracteres</span>
+            <span>{tx`${text.length} caracteres`}</span>
             <button
               onClick={() => mut.mutate()}
               disabled={!text.trim() || mut.isPending}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {mut.isPending ? "Extraindo…" : "Extrair vaga"}
+              {mut.isPending ? tx("Extraindo…") : tx("Extrair vaga")}
             </button>
           </div>
         </SectionCard>
 
         <SectionCard
           className="lg:col-span-2"
-          title="Vaga estruturada"
+          title={tx("Vaga estruturada")}
           actions={
             mut.data ? (
               <ProviderBadge
@@ -134,8 +123,8 @@ function JobPage() {
           ) : !job ? (
             <EmptyState
               icon={<Briefcase className="h-5 w-5" />}
-              title="Sem vaga ainda"
-              description="Cole uma descrição e clique em Extrair vaga."
+              title={tx("Sem vaga ainda")}
+              description={tx("Cole uma descrição e clique em Extrair vaga.")}
             />
           ) : (
             <div className="space-y-4 text-sm">
@@ -145,16 +134,16 @@ function JobPage() {
                   {job.company} · {job.modality} · {job.seniority}
                 </div>
               </div>
-              <SkillBlock title="Obrigatórios" items={job.required_skills} tone="primary" />
+              <SkillBlock title={tx("Obrigatórios")} items={job.required_skills} tone="primary" />
               <SkillBlock
-                title="Diferenciais"
+                title={tx("Diferenciais")}
                 items={job.preferred_skills ?? job.desired_skills ?? []}
                 tone="muted"
               />
               {job.responsibilities && (
                 <div>
                   <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Responsabilidades
+                    {tx("Responsabilidades")}
                   </div>
                   <ul className="space-y-1 text-xs text-muted-foreground">
                     {job.responsibilities.map((r, i) => (

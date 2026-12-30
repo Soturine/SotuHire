@@ -34,45 +34,32 @@ import type {
   PublicExamStudyPlanResult,
 } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/public-exams")({
   head: () => ({
     meta: [
-      { title: "Editais e Concursos - SotuHire" },
+      { title: tx("Editais e Concursos - SotuHire") },
       {
         name: "description",
-        content:
+        content: tx(
           "Fundação local-first para interpretar editais, comparar requisitos com o Perfil Profissional Universal e criar plano inicial de estudos.",
+        ),
       },
     ],
   }),
   component: PublicExamsPage,
 });
 
-const OFFICIAL_WARNING =
-  "O SotuHire ajuda a organizar e interpretar editais, mas o edital oficial sempre prevalece. Revise manualmente requisitos, datas, taxa, documentos, conteúdo programático e regras da banca.";
+const OFFICIAL_WARNING = tx(
+  "O SotuHire ajuda a organizar e interpretar editais, mas o edital oficial sempre prevalece. Revise manualmente requisitos, datas, taxa, documentos, conteúdo programático e regras da banca.",
+);
 
 const notifySuccess = (message: string) => window.setTimeout(() => toast.success(message), 0);
 const notifyError = (message: string) => window.setTimeout(() => toast.error(message), 0);
 
-const SAMPLE_NOTICE = `Edital nº 01/2026 - Concurso Público Prefeitura Exemplo
-Órgão: Prefeitura Municipal de Exemplo
-Banca organizadora: Instituto Exemplo
-Cargo: Engenheiro Civil
-Vagas: 2
-Local de prova: São José dos Campos
-Salário: R$ 6.200,00
-Taxa de inscrição: R$ 120,00
-Carga horária: 40h semanais
-Inscrições: 01/08/2026 a 20/08/2026
-Pagamento da taxa: até 21/08/2026
-Prova objetiva: 13/09/2026
-Requisitos: graduação concluída em Engenharia Civil e registro ativo no CREA.
-Documentos: documento de identidade, CPF, diploma, registro profissional e quitação eleitoral.
-Etapas: prova objetiva e prova de títulos.
-Conteúdo programático:
-Língua Portuguesa: interpretação de texto, concordância, pontuação.
-Conhecimentos Específicos: licitações, obras públicas, fiscalização de contratos, segurança do trabalho.`;
+const SAMPLE_NOTICE =
+  "Edital nº 01/2026 - Concurso Público Prefeitura Exemplo\nÓrgão: Prefeitura Municipal de Exemplo\nBanca organizadora: Instituto Exemplo\nCargo: Engenheiro Civil\nVagas: 2\nLocal de prova: São José dos Campos\nSalário: R$ 6.200,00\nTaxa de inscrição: R$ 120,00\nCarga horária: 40h semanais\nInscrições: 01/08/2026 a 20/08/2026\nPagamento da taxa: até 21/08/2026\nProva objetiva: 13/09/2026\nRequisitos: graduação concluída em Engenharia Civil e registro ativo no CREA.\nDocumentos: documento de identidade, CPF, diploma, registro profissional e quitação eleitoral.\nEtapas: prova objetiva e prova de títulos.\nConteúdo programático:\nLíngua Portuguesa: interpretação de texto, concordância, pontuação.\nConhecimentos Específicos: licitações, obras públicas, fiscalização de contratos, segurança do trabalho.";
 
 function PublicExamsPage() {
   const api = useApi();
@@ -80,7 +67,7 @@ function PublicExamsPage() {
   const qc = useQueryClient();
   const [text, setText] = useState(mode === "demo" ? SAMPLE_NOTICE : "");
   const [sourceUrl, setSourceUrl] = useState("https://example.invalid/edital-01-2026.pdf");
-  const [sourceName, setSourceName] = useState("Prefeitura Exemplo");
+  const [sourceName, setSourceName] = useState(tx("Prefeitura Exemplo"));
   const [weeklyHours, setWeeklyHours] = useState(8);
   const [useAi, setUseAi] = useState(false);
   const [draft, setDraft] = useState<PublicExamImportResult | null>(null);
@@ -111,11 +98,11 @@ function PublicExamsPage() {
         setSourceUrl(nextDraft.notice.source_url || sourceUrl);
         setSourceName(nextDraft.notice.source_name || sourceName);
         setSelectedRoleId(nextDraft.roles[0]?.role_id || nextDraft.notice.roles[0]?.role_id || "");
-        notifySuccess(data.message || "Captura importada como edital.");
+        notifySuccess(data.message || tx("Captura importada como edital."));
       })
       .catch((error) => {
         notifyError(
-          error instanceof Error ? error.message : "Não foi possível importar a captura.",
+          error instanceof Error ? error.message : tx("Não foi possível importar a captura."),
         );
       });
   }, [api, loadedCaptureId, sourceName, sourceUrl, text, useAi]);
@@ -140,10 +127,10 @@ function PublicExamsPage() {
       setAnalysis(null);
       setStudyPlan(null);
       setSelectedRoleId(data.roles[0]?.role_id || data.notice.roles[0]?.role_id || "");
-      notifySuccess("Rascunho de edital gerado. Revise antes de salvar.");
+      notifySuccess(tx("Rascunho de edital gerado. Revise antes de salvar."));
     },
     onError: (error) =>
-      notifyError(error instanceof Error ? error.message : "Falha ao analisar edital."),
+      notifyError(error instanceof Error ? error.message : tx("Falha ao analisar edital.")),
   });
 
   const confirmExam = useMutation({
@@ -151,10 +138,10 @@ function PublicExamsPage() {
     onSuccess: (data) => {
       setSavedNotice(data.notice);
       qc.invalidateQueries({ queryKey: ["public-exams"] });
-      notifySuccess(data.message || "Edital salvo localmente.");
+      notifySuccess(data.message || tx("Edital salvo localmente."));
     },
     onError: (error) =>
-      notifyError(error instanceof Error ? error.message : "Falha ao salvar edital."),
+      notifyError(error instanceof Error ? error.message : tx("Falha ao salvar edital.")),
   });
 
   const analyzeExam = useMutation({
@@ -164,10 +151,10 @@ function PublicExamsPage() {
     },
     onSuccess: (data) => {
       setAnalysis(data);
-      notifySuccess("Comparação inicial com o Perfil concluída.");
+      notifySuccess(tx("Comparação inicial com o Perfil concluída."));
     },
     onError: (error) =>
-      notifyError(error instanceof Error ? error.message : "Falha ao comparar com o Perfil."),
+      notifyError(error instanceof Error ? error.message : tx("Falha ao comparar com o Perfil.")),
   });
 
   const generatePlan = useMutation({
@@ -180,16 +167,16 @@ function PublicExamsPage() {
     },
     onSuccess: (data) => {
       setStudyPlan(data);
-      notifySuccess("Plano de estudo inicial gerado.");
+      notifySuccess(tx("Plano de estudo inicial gerado."));
     },
     onError: (error) =>
-      notifyError(error instanceof Error ? error.message : "Falha ao gerar plano de estudo."),
+      notifyError(error instanceof Error ? error.message : tx("Falha ao gerar plano de estudo.")),
   });
 
   async function ensureSaved(): Promise<ExamNotice> {
     if (savedNotice) return savedNotice;
     const notice = draft?.notice;
-    if (!notice) throw new Error("Analise um edital antes.");
+    if (!notice) throw new Error(tx("Analise um edital antes."));
     const result = await confirmExam.mutateAsync(notice);
     return result.notice;
   }
@@ -205,8 +192,10 @@ function PublicExamsPage() {
 
   return (
     <AppShell
-      title="Editais / Concursos"
-      description="Fundação para entender editais, comparar requisitos com o Perfil e planejar estudos."
+      title={tx("Editais / Concursos")}
+      description={tx(
+        "Fundação para entender editais, comparar requisitos com o Perfil e planejar estudos.",
+      )}
       actions={
         <ProviderBadge
           provider={draft?.provider_used || "local"}
@@ -224,7 +213,7 @@ function PublicExamsPage() {
             <ShieldCheck className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-sm font-semibold">Edital oficial prevalece</div>
+            <div className="text-sm font-semibold">{tx("Edital oficial prevalece")}</div>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{OFFICIAL_WARNING}</p>
           </div>
         </section>
@@ -234,10 +223,10 @@ function PublicExamsPage() {
             title={
               <span className="flex items-center gap-2">
                 <ScrollText className="h-4 w-4 text-accent-strong" />
-                Importar edital por texto
+                {tx("Importar edital por texto")}
               </span>
             }
-            description="Cole o texto do edital. O rascunho não é salvo sem confirmação."
+            description={tx("Cole o texto do edital. O rascunho não é salvo sem confirmação.")}
             actions={
               <button
                 type="button"
@@ -251,35 +240,46 @@ function PublicExamsPage() {
                 ) : (
                   <FileSearch className="h-3.5 w-3.5" />
                 )}
-                Analisar edital
+                {tx("Analisar edital")}
               </button>
             }
           >
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
               <TextArea
-                label="Texto do edital"
+                label={tx("Texto do edital")}
                 value={text}
                 onChange={setText}
                 testId="public-exams-textarea"
-                placeholder="Cole o texto oficial do edital ou chamada pública."
+                placeholder={tx("Cole o texto oficial do edital ou chamada pública.")}
               />
               <div className="space-y-3">
-                <TextField label="URL oficial opcional" value={sourceUrl} onChange={setSourceUrl} />
-                <TextField label="Fonte" value={sourceName} onChange={setSourceName} />
+                <TextField
+                  label={tx("URL oficial opcional")}
+                  value={sourceUrl}
+                  onChange={setSourceUrl}
+                />
+                <TextField label={tx("Fonte")} value={sourceName} onChange={setSourceName} />
                 <label className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
                   <input
                     type="checkbox"
                     checked={useAi}
                     onChange={(event) => setUseAi(event.target.checked)}
                   />
-                  Usar IA/Gemini se configurada
+                  {tx("Usar IA/Gemini se configurada")}
                 </label>
-                <NumberField label="Horas semanais" value={weeklyHours} onChange={setWeeklyHours} />
+                <NumberField
+                  label={tx("Horas semanais")}
+                  value={weeklyHours}
+                  onChange={setWeeklyHours}
+                />
               </div>
             </div>
           </SectionCard>
 
-          <SectionCard title="Editais salvos" description="Rascunhos confirmados localmente.">
+          <SectionCard
+            title={tx("Editais salvos")}
+            description={tx("Rascunhos confirmados localmente.")}
+          >
             <div className="space-y-3">
               {(noticesQ.data?.notices ?? []).slice(0, 5).map((item) => (
                 <button
@@ -296,15 +296,15 @@ function PublicExamsPage() {
                 >
                   <div className="font-semibold">{item.title}</div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {item.organization || "Órgão a revisar"} ·{" "}
-                    {item.exam_board || "Banca a revisar"}
+                    {item.organization || tx("Órgão a revisar")} ·{" "}
+                    {item.exam_board || tx("Banca a revisar")}
                   </div>
                 </button>
               ))}
               {!noticesQ.isLoading && !(noticesQ.data?.notices.length ?? 0) && (
                 <EmptyState
-                  title="Nenhum edital salvo"
-                  description="Analise e salve um edital revisado para acompanhar localmente."
+                  title={tx("Nenhum edital salvo")}
+                  description={tx("Analise e salve um edital revisado para acompanhar localmente.")}
                 />
               )}
             </div>
@@ -314,27 +314,31 @@ function PublicExamsPage() {
         {notice && (
           <>
             <section className="grid gap-3 md:grid-cols-4">
-              <InfoTile icon={Scale} label="Órgão" value={notice.organization || "A revisar"} />
+              <InfoTile
+                icon={Scale}
+                label={tx("Órgão")}
+                value={notice.organization || "A revisar"}
+              />
               <InfoTile
                 icon={GraduationCap}
-                label="Banca"
+                label={tx("Banca")}
                 value={notice.exam_board || "A revisar"}
               />
               <InfoTile
                 icon={WalletCards}
-                label="Taxa"
+                label={tx("Taxa")}
                 value={notice.registration_fee || "A revisar"}
               />
               <InfoTile
                 icon={CalendarDays}
-                label="Prova"
+                label={tx("Prova")}
                 value={notice.timeline.exam_date || "A revisar"}
               />
             </section>
 
             <SectionCard
-              title="Rascunho extraído"
-              description="Revise campos, cargos, requisitos e datas antes de salvar."
+              title={tx("Rascunho extraído")}
+              description={tx("Revise campos, cargos, requisitos e datas antes de salvar.")}
               actions={
                 <button
                   type="button"
@@ -344,7 +348,7 @@ function PublicExamsPage() {
                   className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  Salvar edital revisado
+                  {tx("Salvar edital revisado")}
                 </button>
               }
             >
@@ -353,8 +357,8 @@ function PublicExamsPage() {
                   <div>
                     <h2 className="text-lg font-semibold">{notice.title}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {notice.notice_number || "Número a revisar"} ·{" "}
-                      {notice.source_name || "Fonte manual"}
+                      {notice.notice_number || tx("Número a revisar")} ·{" "}
+                      {notice.source_name || tx("Fonte manual")}
                     </p>
                   </div>
                   <RoleSelector
@@ -372,7 +376,7 @@ function PublicExamsPage() {
             </SectionCard>
 
             <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
-              <SectionCard title="Requisitos e documentos">
+              <SectionCard title={tx("Requisitos e documentos")}>
                 <RequirementList
                   requirements={[
                     ...(selectedRole?.requirements ?? []),
@@ -380,12 +384,12 @@ function PublicExamsPage() {
                   ]}
                 />
                 <div className="mt-4">
-                  <h3 className="mb-2 text-sm font-semibold">Checklist de documentos</h3>
-                  <ChipList items={notice.documents} empty="Documentos não detectados." />
+                  <h3 className="mb-2 text-sm font-semibold">{tx("Checklist de documentos")}</h3>
+                  <ChipList items={notice.documents} empty={tx("Documentos não detectados.")} />
                 </div>
               </SectionCard>
 
-              <SectionCard title="Conteúdo programático">
+              <SectionCard title={tx("Conteúdo programático")}>
                 <SubjectList
                   subjects={selectedRole?.subjects.length ? selectedRole.subjects : notice.subjects}
                 />
@@ -393,8 +397,10 @@ function PublicExamsPage() {
             </div>
 
             <SectionCard
-              title="Comparar com meu Perfil"
-              description="Usa Perfil Profissional Universal, contexto de carreira e evidências acadêmicas/Lattes já confirmadas."
+              title={tx("Comparar com meu Perfil")}
+              description={tx(
+                "Usa Perfil Profissional Universal, contexto de carreira e evidências acadêmicas/Lattes já confirmadas.",
+              )}
               actions={
                 <button
                   type="button"
@@ -408,7 +414,7 @@ function PublicExamsPage() {
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  Comparar com meu Perfil
+                  {tx("Comparar com meu Perfil")}
                 </button>
               }
             >
@@ -416,15 +422,19 @@ function PublicExamsPage() {
                 <FitScorePanel analysis={analysis} />
               ) : (
                 <EmptyState
-                  title="Score ainda não gerado"
-                  description="Compare o cargo com seu Perfil para ver requisitos atendidos, ausentes e incertos."
+                  title={tx("Score ainda não gerado")}
+                  description={tx(
+                    "Compare o cargo com seu Perfil para ver requisitos atendidos, ausentes e incertos.",
+                  )}
                 />
               )}
             </SectionCard>
 
             <SectionCard
-              title="Plano de estudo inicial"
-              description="Rascunho simples por disciplinas e prioridades. Não é um produto completo de estudos."
+              title={tx("Plano de estudo inicial")}
+              description={tx(
+                "Rascunho simples por disciplinas e prioridades. Não é um produto completo de estudos.",
+              )}
               actions={
                 <button
                   type="button"
@@ -438,7 +448,7 @@ function PublicExamsPage() {
                   ) : (
                     <ClipboardCheck className="h-3.5 w-3.5" />
                   )}
-                  Gerar plano de estudo inicial
+                  {tx("Gerar plano de estudo inicial")}
                 </button>
               }
             >
@@ -446,8 +456,10 @@ function PublicExamsPage() {
                 <StudyPlanPanel result={studyPlan} />
               ) : (
                 <EmptyState
-                  title="Plano ainda não gerado"
-                  description="Use as disciplinas extraídas para montar uma primeira distribuição semanal."
+                  title={tx("Plano ainda não gerado")}
+                  description={tx(
+                    "Use as disciplinas extraídas para montar uma primeira distribuição semanal.",
+                  )}
                 />
               )}
             </SectionCard>
@@ -471,7 +483,7 @@ function RoleSelector({
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Cargo detectado
+        {tx("Cargo detectado")}
       </span>
       <select
         value={selectedRoleId}
@@ -492,15 +504,15 @@ function RoleSelector({
 function RoleSummary({ role }: { role: ExamRole }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2" data-testid="public-exams-role-summary">
-      <MiniInfo label="Cargo" value={role.title} />
-      <MiniInfo label="Salário/bolsa" value={role.salary || "A revisar"} />
+      <MiniInfo label={tx("Cargo")} value={role.title} />
+      <MiniInfo label={tx("Salário/bolsa")} value={role.salary || "A revisar"} />
       <MiniInfo
-        label="Escolaridade"
+        label={tx("Escolaridade")}
         value={role.education_level || role.required_degree || "A revisar"}
       />
-      <MiniInfo label="Registro" value={role.required_registry || "Não detectado"} />
-      <MiniInfo label="Vagas" value={role.vacancies || "A revisar"} />
-      <MiniInfo label="Local" value={role.location || "A revisar"} />
+      <MiniInfo label={tx("Registro")} value={role.required_registry || tx("Não detectado")} />
+      <MiniInfo label={tx("Vagas")} value={role.vacancies || "A revisar"} />
+      <MiniInfo label={tx("Local")} value={role.location || "A revisar"} />
     </div>
   );
 }
@@ -508,15 +520,15 @@ function RoleSummary({ role }: { role: ExamRole }) {
 function TimelineBox({ notice }: { notice: ExamNotice }) {
   const timeline = notice.timeline;
   const items = [
-    ["Início inscrições", timeline.registration_start],
-    ["Fim inscrições", timeline.registration_end],
-    ["Pagamento", timeline.payment_deadline],
-    ["Prova", timeline.exam_date],
-    ["Resultado", timeline.result_date],
+    [tx("Início inscrições"), timeline.registration_start],
+    [tx("Fim inscrições"), timeline.registration_end],
+    [tx("Pagamento"), timeline.payment_deadline],
+    [tx("Prova"), timeline.exam_date],
+    [tx("Resultado"), timeline.result_date],
   ];
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold">Timeline</h3>
+      <h3 className="mb-2 text-sm font-semibold">{tx("Timeline")}</h3>
       <div className="grid gap-2 sm:grid-cols-2">
         {items.map(([label, value]) => (
           <MiniInfo key={label} label={label} value={value || "A revisar"} />
@@ -538,7 +550,12 @@ function RequirementList({ requirements }: { requirements: ExamRequirement[] }) 
   }, [requirements]);
 
   if (!unique.length) {
-    return <EmptyState title="Requisitos não detectados" description="Revise o edital oficial." />;
+    return (
+      <EmptyState
+        title={tx("Requisitos não detectados")}
+        description={tx("Revise o edital oficial.")}
+      />
+    );
   }
 
   return (
@@ -553,11 +570,11 @@ function RequirementList({ requirements }: { requirements: ExamRequirement[] }) 
               {statusLabel(item.match_status)}
             </Badge>
             <Badge>{item.kind}</Badge>
-            {item.mandatory && <Badge tone="warning">Obrigatório</Badge>}
+            {item.mandatory && <Badge tone="warning">{tx("Obrigatório")}</Badge>}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
           {item.evidence_needed && (
-            <p className="mt-1 text-xs text-muted-foreground">Evidência: {item.evidence_needed}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{tx`Evidência: ${item.evidence_needed}`}</p>
           )}
         </div>
       ))}
@@ -569,8 +586,8 @@ function SubjectList({ subjects }: { subjects: ExamSubject[] }) {
   if (!subjects.length) {
     return (
       <EmptyState
-        title="Conteúdo não detectado"
-        description="Cole a seção de conteúdo programático do edital."
+        title={tx("Conteúdo não detectado")}
+        description={tx("Cole a seção de conteúdo programático do edital.")}
       />
     );
   }
@@ -584,10 +601,10 @@ function SubjectList({ subjects }: { subjects: ExamSubject[] }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{subject.name}</h3>
             <Badge tone={subject.priority === "high" ? "success" : "neutral"}>
-              {subject.priority === "high" ? "Prioridade alta" : "Prioridade média"}
+              {subject.priority === "high" ? tx("Prioridade alta") : tx("Prioridade média")}
             </Badge>
           </div>
-          <ChipList items={subject.topics} empty="Tópicos a revisar." className="mt-2" />
+          <ChipList items={subject.topics} empty={tx("Tópicos a revisar.")} className="mt-2" />
         </div>
       ))}
     </div>
@@ -603,33 +620,39 @@ function FitScorePanel({ analysis }: { analysis: PublicExamAnalyzeResult }) {
     >
       <div className="rounded-xl border border-border bg-background p-4">
         <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Exam Fit Score
+          {tx("Exam Fit Score")}
         </div>
         <div className="mt-2 text-5xl font-semibold tabular-nums">{score.overall_score}</div>
         <Badge tone={recommendationTone(score.recommendation)}>
           {recommendationLabel(score.recommendation)}
         </Badge>
         <div className="mt-4 grid gap-2 text-xs">
-          <ScoreRow label="Requisitos" value={score.requirement_score} />
-          <ScoreRow label="Timeline" value={score.timeline_score} />
-          <ScoreRow label="Local" value={score.location_score} />
-          <ScoreRow label="Estudo" value={score.study_effort_score} />
-          <ScoreRow label="Risco" value={score.risk_score} />
+          <ScoreRow label={tx("Requisitos")} value={score.requirement_score} />
+          <ScoreRow label={tx("Timeline")} value={score.timeline_score} />
+          <ScoreRow label={tx("Local")} value={score.location_score} />
+          <ScoreRow label={tx("Estudo")} value={score.study_effort_score} />
+          <ScoreRow label={tx("Risco")} value={score.risk_score} />
         </div>
       </div>
       <div className="space-y-4">
         {analysis.context_summary && (
-          <p className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-            Contexto: {analysis.context_summary}
-          </p>
+          <p className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">{tx`Contexto: ${analysis.context_summary}`}</p>
         )}
         <div className="grid gap-3 md:grid-cols-3">
-          <MiniRequirement title="Atendidos" items={score.matched_requirements} tone="success" />
-          <MiniRequirement title="Ausentes" items={score.missing_requirements} tone="error" />
-          <MiniRequirement title="Incertos" items={score.uncertain_requirements} tone="warning" />
+          <MiniRequirement
+            title={tx("Atendidos")}
+            items={score.matched_requirements}
+            tone="success"
+          />
+          <MiniRequirement title={tx("Ausentes")} items={score.missing_requirements} tone="error" />
+          <MiniRequirement
+            title={tx("Incertos")}
+            items={score.uncertain_requirements}
+            tone="warning"
+          />
         </div>
         <div data-testid="public-exams-checklist">
-          <h3 className="mb-2 text-sm font-semibold">Checklist de revisão</h3>
+          <h3 className="mb-2 text-sm font-semibold">{tx("Checklist de revisão")}</h3>
           <RequirementList requirements={analysis.checklist} />
         </div>
       </div>
@@ -643,15 +666,15 @@ function StudyPlanPanel({ result }: { result: PublicExamStudyPlanResult }) {
     <div className="space-y-4" data-testid="public-exams-study-plan">
       <div className="grid gap-3 md:grid-cols-3">
         <MiniInfo
-          label="Dias até a prova"
+          label={tx("Dias até a prova")}
           value={plan.days_until_exam == null ? "Sem data" : String(plan.days_until_exam)}
         />
-        <MiniInfo label="Horas semanais" value={`${plan.weekly_hours}h`} />
-        <MiniInfo label="Disciplinas" value={String(plan.subjects.length)} />
+        <MiniInfo label={tx("Horas semanais")} value={`${plan.weekly_hours}h`} />
+        <MiniInfo label={tx("Disciplinas")} value={String(plan.subjects.length)} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <MiniList title="Tópicos prioritários" items={plan.priority_topics} />
-        <MiniList title="Blocos sugeridos" items={plan.schedule_blocks} />
+        <MiniList title={tx("Tópicos prioritários")} items={plan.priority_topics} />
+        <MiniList title={tx("Blocos sugeridos")} items={plan.schedule_blocks} />
       </div>
       <WarningsList warnings={plan.warnings} />
     </div>
@@ -694,7 +717,7 @@ function MiniRequirement({
           : [
               {
                 requirement_id: title,
-                description: "Sem itens.",
+                description: tx("Sem itens."),
                 kind: "",
                 mandatory: false,
                 evidence_needed: "",
@@ -890,9 +913,9 @@ function requirementTone(status: ExamRequirement["match_status"]) {
 }
 
 function statusLabel(status: ExamRequirement["match_status"]) {
-  if (status === "matched") return "Atendido";
-  if (status === "missing") return "Ausente";
-  return "Incerto";
+  if (status === "matched") return tx("Atendido");
+  if (status === "missing") return tx("Ausente");
+  return tx("Incerto");
 }
 
 function recommendationTone(
@@ -907,12 +930,12 @@ function recommendationLabel(
   recommendation: PublicExamAnalyzeResult["fit_score"]["recommendation"],
 ) {
   const labels: Record<PublicExamAnalyzeResult["fit_score"]["recommendation"], string> = {
-    strong_fit: "Forte compatibilidade",
-    good_fit: "Boa compatibilidade",
-    review_requirements: "Revisar requisitos",
-    risky: "Risco alto",
-    not_recommended: "Não recomendado",
-    insufficient_information: "Informação insuficiente",
+    strong_fit: tx("Forte compatibilidade"),
+    good_fit: tx("Boa compatibilidade"),
+    review_requirements: tx("Revisar requisitos"),
+    risky: tx("Risco alto"),
+    not_recommended: tx("Não recomendado"),
+    insufficient_information: tx("Informação insuficiente"),
   };
   return labels[recommendation];
 }

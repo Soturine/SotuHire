@@ -22,9 +22,10 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import { TrendingUp, Target, ScanSearch, BadgeCheck } from "lucide-react";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/intelligence")({
-  head: () => ({ meta: [{ title: "Inteligência de Candidaturas — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Inteligência de Candidaturas — SotuHire") }] }),
   component: IntelPage,
 });
 
@@ -49,13 +50,13 @@ function IntelPage() {
 
   if (loading)
     return (
-      <AppShell title="Inteligência de Candidaturas">
-        <LoadingState label="Carregando inteligência…" />
+      <AppShell title={tx("Inteligência de Candidaturas")}>
+        <LoadingState label={tx("Carregando inteligência…")} />
       </AppShell>
     );
   if (err)
     return (
-      <AppShell title="Inteligência de Candidaturas">
+      <AppShell title={tx("Inteligência de Candidaturas")}>
         <ErrorState error={err} />
       </AppShell>
     );
@@ -73,25 +74,27 @@ function IntelPage() {
 
   return (
     <AppShell
-      title="Inteligência de Candidaturas"
-      description="Aprenda com o seu próprio pipeline. Tudo calculado localmente, sobre seus dados."
+      title={tx("Inteligência de Candidaturas")}
+      description={tx(
+        "Aprenda com o seu próprio pipeline. Tudo calculado localmente, sobre seus dados.",
+      )}
     >
       <div className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            label="Compatibilidade média (aplicadas)"
+            label={tx("Compatibilidade média (aplicadas)")}
             value={metrics.average_match_by_status.applied ?? "—"}
             icon={Target}
             tone="accent"
           />
-          <StatCard label="ATS médio" value={metrics.average_ats ?? "—"} icon={ScanSearch} />
+          <StatCard label={tx("ATS médio")} value={metrics.average_ats ?? "—"} icon={ScanSearch} />
           <StatCard
-            label="Taxa de resposta"
+            label={tx("Taxa de resposta")}
             value={`${Math.round(metrics.response_rate * 100)}%`}
             icon={TrendingUp}
           />
           <StatCard
-            label="Taxa de oferta"
+            label={tx("Taxa de oferta")}
             value={`${Math.round(metrics.offer_rate * 100)}%`}
             icon={BadgeCheck}
             tone="accent"
@@ -99,7 +102,10 @@ function IntelPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <SectionCard title="Requisitos mais pedidos" description="Top requisitos × evidência sua">
+          <SectionCard
+            title={tx("Requisitos mais pedidos")}
+            description={tx("Top requisitos × evidência sua")}
+          >
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart
@@ -145,12 +151,12 @@ function IntelPage() {
               </ResponsiveContainer>
             </div>
             <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
-              <Legend2 color="var(--color-accent)" label="Com evidência sua" />
-              <Legend2 color="var(--color-destructive)" label="Sem evidência" />
+              <Legend2 color="var(--color-accent)" label={tx("Com evidência sua")} />
+              <Legend2 color="var(--color-destructive)" label={tx("Sem evidência")} />
             </div>
           </SectionCard>
 
-          <SectionCard title="Funil de candidaturas">
+          <SectionCard title={tx("Funil de candidaturas")}>
             <div className="space-y-3">
               {funnel.stages.map((s, i) => {
                 const max = funnel.stages[0]!.count;
@@ -180,7 +186,7 @@ function IntelPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
-          <SectionCard title="Status do Kanban" className="lg:col-span-1">
+          <SectionCard title={tx("Status do Kanban")} className="lg:col-span-1">
             <div className="h-64">
               <ResponsiveContainer>
                 <PieChart>
@@ -217,7 +223,7 @@ function IntelPage() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Compatibilidade média por status" className="lg:col-span-2">
+          <SectionCard title={tx("Compatibilidade média por status")} className="lg:col-span-2">
             <div className="h-64">
               <ResponsiveContainer>
                 <BarChart data={matchAvgData} margin={{ left: -16, right: 8 }}>
@@ -244,7 +250,10 @@ function IntelPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <SectionCard title="Evolução das candidaturas" description="Aplicações por semana">
+          <SectionCard
+            title={tx("Evolução das candidaturas")}
+            description={tx("Aplicações por semana")}
+          >
             <div className="h-64">
               <ResponsiveContainer>
                 <LineChart
@@ -278,20 +287,18 @@ function IntelPage() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Fontes com mais vagas">
+          <SectionCard title={tx("Fontes com mais vagas")}>
             <div className="space-y-3">
               {sources.sources.map((s) => (
                 <div key={s.name} className="rounded-lg border border-border bg-muted/30 p-3">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-medium">{s.name}</span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      compat. média {s.average_match}
-                    </span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{tx`compat. média ${s.average_match}`}</span>
                   </div>
                   <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-                    <Mini label="Salvas" value={s.saved} />
-                    <Mini label="Aplicadas" value={s.applied} />
-                    <Mini label="Entrevistas" value={s.interviews} />
+                    <Mini label={tx("Salvas")} value={s.saved} />
+                    <Mini label={tx("Aplicadas")} value={s.applied} />
+                    <Mini label={tx("Entrevistas")} value={s.interviews} />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {s.top_requirements.map((r) => (
@@ -307,8 +314,8 @@ function IntelPage() {
         </div>
 
         <SectionCard
-          title="Gaps críticos recorrentes"
-          description="Aparecem com mais frequência sem evidência"
+          title={tx("Gaps críticos recorrentes")}
+          description={tx("Aparecem com mais frequência sem evidência")}
         >
           {reqs.critical_gaps && reqs.critical_gaps.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -323,13 +330,13 @@ function IntelPage() {
                       {g.severity}
                     </span>
                   </div>
-                  <div className="mt-1 text-xs text-muted-foreground">{g.count} vagas</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{tx`${g.count} vagas`}</div>
                   <p className="mt-2 text-xs">{g.safe_action}</p>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Sem gaps críticos detectados.</p>
+            <p className="text-sm text-muted-foreground">{tx("Sem gaps críticos detectados.")}</p>
           )}
         </SectionCard>
       </div>

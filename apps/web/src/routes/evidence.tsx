@@ -84,7 +84,8 @@ function EvidenceInbox() {
                         {item.summary || (pt ? "Sem resumo confirmado." : "No confirmed summary.")}
                       </p>
                       <div className="mt-3 text-[11px] text-muted-foreground">
-                        {Math.round(item.confidence * 100)}% rule confidence · {item.source_refs[0]}
+                        {`${Math.round(item.confidence * 100)}% rule confidence ·`}{" "}
+                        {item.source_refs[0]}
                       </div>
                       {group === "candidate" && (
                         <div className="mt-4 grid grid-cols-2 gap-2">

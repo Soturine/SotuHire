@@ -9,9 +9,10 @@ import { useCareerWorkflowApi } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/interviews")({
-  head: () => ({ meta: [{ title: "Entrevistas — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Entrevistas — SotuHire") }] }),
   component: InterviewsPage,
 });
 
@@ -79,8 +80,8 @@ function InterviewsPage() {
     <AppShell title={t("route.interviews.title")} description={t("route.interviews.description")}>
       <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard
-          title="Entrevistas"
-          description="Registre o encontro antes de preparar perguntas e respostas."
+          title={tx("Entrevistas")}
+          description={tx("Registre o encontro antes de preparar perguntas e respostas.")}
         >
           <form
             className="grid gap-3 sm:grid-cols-2"
@@ -90,25 +91,25 @@ function InterviewsPage() {
             }}
           >
             <TextField
-              label="Organização"
+              label={tx("Organização")}
               value={organization}
               onChange={setOrganization}
               required
             />
-            <TextField label="Cargo" value={role} onChange={setRole} required />
+            <TextField label={tx("Cargo")} value={role} onChange={setRole} required />
             <button
               type="submit"
               disabled={saveInterview.isPending}
               className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground sm:col-span-2"
             >
-              <Plus className="h-4 w-4" /> Nova entrevista
+              <Plus className="h-4 w-4" /> {tx("Nova entrevista")}
             </button>
           </form>
           <div className="mt-5 grid gap-3">
             {interviews.data?.map((interview) => (
               <article key={interview.session_id} className="rounded-lg border border-border p-3">
                 <div className="flex items-center justify-between gap-3">
-                  <strong className="text-sm">{interview.role || "Cargo a confirmar"}</strong>
+                  <strong className="text-sm">{interview.role || tx("Cargo a confirmar")}</strong>
                   <span className="rounded-full bg-muted px-2 py-1 text-xs">
                     {interview.status}
                   </span>
@@ -129,8 +130,8 @@ function InterviewsPage() {
         </SectionCard>
 
         <SectionCard
-          title="Histórias STAR"
-          description="Resultados e números só devem ser usados com evidências verificáveis."
+          title={tx("Histórias STAR")}
+          description={tx("Resultados e números só devem ser usados com evidências verificáveis.")}
         >
           <form
             className="grid gap-3"
@@ -139,24 +140,22 @@ function InterviewsPage() {
               saveStory.mutate();
             }}
           >
-            <TextField label="Título" value={storyTitle} onChange={setStoryTitle} required />
+            <TextField label={tx("Título")} value={storyTitle} onChange={setStoryTitle} required />
             <TextField
-              label="Referência da evidência"
+              label={tx("Referência da evidência")}
               value={storyEvidence}
               onChange={setStoryEvidence}
               placeholder="profile-item://..."
             />
             <button className="inline-flex items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-muted">
-              <Sparkles className="h-4 w-4" /> Salvar rascunho STAR
+              <Sparkles className="h-4 w-4" /> {tx("Salvar rascunho STAR")}
             </button>
           </form>
           <div className="mt-5 grid gap-2">
             {stories.data?.map((story) => (
               <article key={story.story_id} className="rounded-lg bg-muted/60 p-3 text-sm">
                 <strong>{story.title}</strong>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {story.evidence_refs.length} evidência(s) · {story.review_status}
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx`${story.evidence_refs.length} evidência(s) · ${story.review_status}`}</p>
               </article>
             ))}
           </div>
@@ -164,8 +163,10 @@ function InterviewsPage() {
 
         <SectionCard
           className="xl:col-span-2"
-          title="Follow-up"
-          description="O SotuHire cria e salva rascunhos; você revisa, copia e envia manualmente."
+          title={tx("Follow-up")}
+          description={tx(
+            "O SotuHire cria e salva rascunhos; você revisa, copia e envia manualmente.",
+          )}
         >
           <form
             className="grid gap-3"
@@ -174,9 +175,14 @@ function InterviewsPage() {
               saveFollowUp.mutate();
             }}
           >
-            <TextField label="Assunto" value={followSubject} onChange={setFollowSubject} required />
+            <TextField
+              label={tx("Assunto")}
+              value={followSubject}
+              onChange={setFollowSubject}
+              required
+            />
             <label className="grid gap-1.5 text-sm font-medium">
-              Mensagem
+              {tx("Mensagem")}
               <textarea
                 value={followBody}
                 onChange={(event) => setFollowBody(event.target.value)}
@@ -186,17 +192,15 @@ function InterviewsPage() {
               />
             </label>
             <button className="inline-flex w-fit items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
-              <MessageSquareText className="h-4 w-4" /> Salvar rascunho
+              <MessageSquareText className="h-4 w-4" /> {tx("Salvar rascunho")}
             </button>
           </form>
           <div className="mt-5 grid gap-2 md:grid-cols-2">
             {followUps.data?.map((draft) => (
               <article key={draft.follow_up_id} className="rounded-lg border border-border p-3">
-                <strong className="text-sm">{draft.subject || "Sem assunto"}</strong>
+                <strong className="text-sm">{draft.subject || tx("Sem assunto")}</strong>
                 <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{draft.body}</p>
-                <span className="mt-2 inline-block text-xs text-muted-foreground">
-                  {draft.status} · envio manual
-                </span>
+                <span className="mt-2 inline-block text-xs text-muted-foreground">{tx`${draft.status} · envio manual`}</span>
               </article>
             ))}
           </div>

@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 /**
  * One labelled form field: the label points at the control (htmlFor), the hint and the error are
@@ -38,7 +39,7 @@ export function Field({
         {label}
         {optional ? " " : null}
         {optional ? (
-          <span className="text-xs font-normal text-muted-foreground">opcional</span>
+          <span className="text-xs font-normal text-muted-foreground">{tx("opcional")}</span>
         ) : null}
       </label>
       <div className="mt-1.5">

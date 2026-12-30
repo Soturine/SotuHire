@@ -21,6 +21,7 @@ import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { actionCopy } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/dashboard")({ component: CareerCockpit });
 
@@ -28,28 +29,29 @@ type Locale = "pt-BR" | "en-US";
 
 const copy = {
   "pt-BR": {
-    title: "Cockpit de carreira",
-    description: "O que mudou, o que precisa de atenção e por quê.",
-    eyebrow: "Seu estado profissional agora",
-    loading: "Lendo seu estado profissional…",
-    approvals: "aguardando sua aprovação",
-    evidence: "Cobertura de evidências",
-    evidenceHint: "parte dos fatos do Perfil com evidência confirmada",
-    active: "candidaturas ativas",
-    interview: "entrevistas nos próximos 7 dias",
-    gapsCount: "lacunas para revisar",
-    priorities: "Próximos passos",
-    prioritiesHint: "Ordenados por urgência. Nada é executado sem você.",
-    nothingToDo: "Nada pede sua atenção agora.",
-    why: "Por que agora",
+    title: tx("Cockpit de carreira"),
+    description: tx("O que mudou, o que precisa de atenção e por quê."),
+    eyebrow: tx("Seu estado profissional agora"),
+    loading: tx("Lendo seu estado profissional…"),
+    approvals: tx("aguardando sua aprovação"),
+    evidence: tx("Cobertura de evidências"),
+    evidenceHint: tx("parte dos fatos do Perfil com evidência confirmada"),
+    active: tx("candidaturas ativas"),
+    interview: tx("entrevistas nos próximos 7 dias"),
+    gapsCount: tx("lacunas para revisar"),
+    priorities: tx("Próximos passos"),
+    prioritiesHint: tx("Ordenados por urgência. Nada é executado sem você."),
+    nothingToDo: tx("Nada pede sua atenção agora."),
+    why: tx("Por que agora"),
     impact: "Impacto",
-    effort: "Esforço",
-    strengths: "Forças comprovadas",
-    gaps: "Lacunas para revisar",
-    none: "Nenhuma ainda.",
-    noProvider:
+    effort: tx("Esforço"),
+    strengths: tx("Forças comprovadas"),
+    gaps: tx("Lacunas para revisar"),
+    none: tx("Nenhuma ainda."),
+    noProvider: tx(
       "Calculado a partir dos seus dados; a confiança de provider de IA não entra na conta.",
-    urgency: { low: "baixa", medium: "média", high: "alta", critical: "crítica" },
+    ),
+    urgency: { low: "baixa", medium: tx("média"), high: "alta", critical: tx("crítica") },
   },
   "en-US": {
     title: "Career cockpit",

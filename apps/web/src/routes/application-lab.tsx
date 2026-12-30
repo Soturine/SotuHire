@@ -34,6 +34,7 @@ import type {
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 type LabSearch = {
   capture_id?: string;
@@ -48,32 +49,32 @@ export const Route = createFileRoute("/application-lab")({
       typeof search.job_snapshot_id === "string" ? search.job_snapshot_id : undefined,
     novo: search.novo === true || search.novo === "1" || search.novo === 1,
   }),
-  head: () => ({ meta: [{ title: "Preparar candidatura — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Preparar candidatura — SotuHire") }] }),
   component: ApplicationLabPage,
 });
 
 const STEPS = [
-  "Objetivo",
-  "Perfil e evidências",
-  "Currículo Mestre",
-  "Vaga",
-  "Análise",
-  "Melhorias",
-  "Variante",
-  "Kit de candidatura",
-  "Plano de ação",
-  "Salvar no Tracker",
+  tx("Objetivo"),
+  tx("Perfil e evidências"),
+  tx("Currículo Mestre"),
+  tx("Vaga"),
+  tx("Análise"),
+  tx("Melhorias"),
+  tx("Variante"),
+  tx("Kit de candidatura"),
+  tx("Plano de ação"),
+  tx("Salvar no Tracker"),
 ];
 
 const REAL_PROGRESS = [
-  "Extraindo currículo",
-  "Carregando evidências",
-  "Estruturando vaga",
-  "Comparando requisitos",
-  "Validando afirmações",
-  "Gerando sugestões",
-  "Criando variante",
-  "Salvando snapshots",
+  tx("Extraindo currículo"),
+  tx("Carregando evidências"),
+  tx("Estruturando vaga"),
+  tx("Comparando requisitos"),
+  tx("Validando afirmações"),
+  tx("Gerando sugestões"),
+  tx("Criando variante"),
+  tx("Salvando snapshots"),
 ];
 
 function ApplicationLabPage() {
@@ -87,7 +88,7 @@ function ApplicationLabPage() {
   const [jobSnapshotId, setJobSnapshotId] = useState(
     search.job_snapshot_id ?? (mode === "demo" ? "job-snapshot-demo" : ""),
   );
-  const [objective, setObjective] = useState("Preparar uma candidatura revisada e rastreável");
+  const [objective, setObjective] = useState(tx("Preparar uma candidatura revisada e rastreável"));
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [editingSuggestion, setEditingSuggestion] = useState<string | null>(null);
   const [editedValue, setEditedValue] = useState("");
@@ -151,7 +152,7 @@ function ApplicationLabPage() {
       setSessionId(detail.session.session_id);
       setViewStep(1);
       qc.setQueryData(["application-lab-session", mode, detail.session.session_id], detail);
-      toast.success("Sessão criada. Você pode sair e continuar depois.");
+      toast.success(tx("Sessão criada. Você pode sair e continuar depois."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -168,7 +169,7 @@ function ApplicationLabPage() {
     onSuccess: (result) => {
       setDetail(result);
       setViewStep(5);
-      toast.success("Relatório de prontidão concluído.");
+      toast.success(tx("Relatório de prontidão concluído."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -195,7 +196,7 @@ function ApplicationLabPage() {
       }
       setEditingSuggestion(null);
       setEditedValue("");
-      toast.success("Decisão registrada. O currículo ainda não foi alterado.");
+      toast.success(tx("Decisão registrada. O currículo ainda não foi alterado."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -206,7 +207,7 @@ function ApplicationLabPage() {
       const current = qc.getQueryData<ApplicationLabDetail>(detailKey);
       if (current) setDetail({ ...current, variant: createdVariant });
       setViewStep(7);
-      toast.success("Variante criada sem alterar o Currículo Mestre.");
+      toast.success(tx("Variante criada sem alterar o Currículo Mestre."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -217,7 +218,7 @@ function ApplicationLabPage() {
       const current = qc.getQueryData<ApplicationLabDetail>(detailKey);
       if (current) setDetail({ ...current, kit: result.kit });
       setViewStep(8);
-      toast.success("Kit criado como rascunho revisável.");
+      toast.success(tx("Kit criado como rascunho revisável."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -247,8 +248,8 @@ function ApplicationLabPage() {
       }
       toast.success(
         mode === "demo"
-          ? "DEMO: decisão simulada; nenhum dado real foi alterado."
-          : "Decisão do item registrada.",
+          ? tx("DEMO: decisão simulada; nenhum dado real foi alterado.")
+          : tx("Decisão do item registrada."),
       );
     },
     onError: (error: Error) => toast.error(error.message),
@@ -268,8 +269,8 @@ function ApplicationLabPage() {
       window.setTimeout(() => URL.revokeObjectURL(href), 0);
       toast.success(
         mode === "demo"
-          ? "DEMO: exportação fictícia; nenhum dado real foi alterado."
-          : "Kit revisado exportado.",
+          ? tx("DEMO: exportação fictícia; nenhum dado real foi alterado.")
+          : tx("Kit revisado exportado."),
       );
     },
     onError: (error: Error) => toast.error(error.message),
@@ -281,7 +282,7 @@ function ApplicationLabPage() {
       const current = qc.getQueryData<ApplicationLabDetail>(detailKey);
       if (current) setDetail({ ...current, action_plan: createdPlan });
       setViewStep(9);
-      toast.success("Plano de 7 dias criado.");
+      toast.success(tx("Plano de 7 dias criado."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -295,7 +296,7 @@ function ApplicationLabPage() {
     onSuccess: (result) => {
       const current = qc.getQueryData<ApplicationLabDetail>(detailKey);
       if (current) setDetail({ ...current, session: result.session });
-      toast.success("Candidatura salva no Tracker com snapshots vinculados.");
+      toast.success(tx("Candidatura salva no Tracker com snapshots vinculados."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -304,7 +305,7 @@ function ApplicationLabPage() {
     mutationFn: () => api.applicationLabCancel(sessionId!),
     onSuccess: (result) => {
       setDetail(result);
-      toast.message("Sessão cancelada; nenhum documento foi enviado.");
+      toast.message(tx("Sessão cancelada; nenhum documento foi enviado."));
     },
   });
 
@@ -320,8 +321,8 @@ function ApplicationLabPage() {
 
   return (
     <AppShell
-      title="Preparar candidatura"
-      description="Uma jornada guiada, local-first e sempre sob sua aprovação."
+      title={tx("Preparar candidatura")}
+      description={tx("Uma jornada guiada, local-first e sempre sob sua aprovação.")}
       actions={
         sessionId ? (
           <button
@@ -330,7 +331,7 @@ function ApplicationLabPage() {
             disabled={cancel.isPending || detail?.session.status === "cancelled"}
             className="rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
-            Cancelar sessão
+            {tx("Cancelar sessão")}
           </button>
         ) : undefined
       }
@@ -340,12 +341,12 @@ function ApplicationLabPage() {
           role="status"
           className="mb-4 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm"
         >
-          <AlertTriangle className="h-4 w-4" /> Você está offline. Edições locais são preservadas;
-          sincronize quando a API voltar.
+          <AlertTriangle className="h-4 w-4" />{" "}
+          {tx("Você está offline. Edições locais são preservadas; sincronize quando a API voltar.")}
         </div>
       )}
       {sessionsQ.isLoading || masterQ.isLoading ? (
-        <LoadingState label="Carregando laboratório local…" />
+        <LoadingState label={tx("Carregando laboratório local…")} />
       ) : sessionsQ.isError ? (
         <ErrorState error={sessionsQ.error} onRetry={() => sessionsQ.refetch()} />
       ) : !sessionId ? (
@@ -361,7 +362,7 @@ function ApplicationLabPage() {
           hasMaster={Boolean(masterQ.data?.resume)}
         />
       ) : detailQ.isLoading ? (
-        <LoadingState label="Retomando sua sessão…" />
+        <LoadingState label={tx("Retomando sua sessão…")} />
       ) : detailQ.isError || !detail ? (
         <ErrorState error={detailQ.error} onRetry={() => detailQ.refetch()} />
       ) : (
@@ -417,11 +418,9 @@ function ApplicationLabPage() {
                 disabled={viewStep === 1 || operationPending}
                 className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-40"
               >
-                <ArrowLeft className="h-4 w-4" /> Voltar
+                <ArrowLeft className="h-4 w-4" /> {tx("Voltar")}
               </button>
-              <p className="text-xs text-muted-foreground">
-                Salvo localmente · etapa {detail.session.current_step} de 10
-              </p>
+              <p className="text-xs text-muted-foreground">{tx`Salvo localmente · etapa ${detail.session.current_step} de 10`}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -436,7 +435,7 @@ function ApplicationLabPage() {
                 disabled={viewStep === 10 || operationPending}
                 className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
               >
-                Continuar <ArrowRight className="h-4 w-4" />
+                {tx("Continuar")} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </section>
@@ -473,41 +472,44 @@ function LabStart({
         <div className="grid gap-8 md:grid-cols-[1fr_280px] md:items-center">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs">
-              <FlaskConical className="h-3.5 w-3.5 text-accent-strong" /> Application Lab
+              <FlaskConical className="h-3.5 w-3.5 text-accent-strong" /> {tx("Application Lab")}
             </span>
             <h2 className="mt-5 text-display text-3xl leading-tight sm:text-4xl">
-              Da vaga ao Tracker, com cada mudança sob seu controle.
+              {tx("Da vaga ao Tracker, com cada mudança sob seu controle.")}
             </h2>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/70">
-              Revise evidências, entenda bloqueadores, aprove sugestões individualmente e preserve
-              snapshots do que realmente foi usado.
+              {tx(
+                "Revise evidências, entenda bloqueadores, aprove sugestões individualmente e preserve snapshots do que realmente foi usado.",
+              )}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
-            {["10 etapas reais", "3 perspectivas", "0 auto-apply", "Local-first"].map((item) => (
-              <div key={item} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <CheckCircle2 className="mb-2 h-4 w-4 text-accent-strong" /> {item}
-              </div>
-            ))}
+            {[tx("10 etapas reais"), "3 perspectivas", "0 auto-apply", "Local-first"].map(
+              (item) => (
+                <div key={item} className="rounded-xl border border-white/10 bg-white/5 p-3">
+                  <CheckCircle2 className="mb-2 h-4 w-4 text-accent-strong" /> {item}
+                </div>
+              ),
+            )}
           </div>
         </div>
       </div>
 
       {captureId && (
         <div className="rounded-xl border border-accent/25 bg-accent/5 px-4 py-3 text-sm">
-          <strong>Vaga recebida da extensão.</strong> O link traz só identificadores; o texto da
-          vaga já está salvo neste computador.
+          <strong>{tx("Vaga recebida da extensão.")}</strong>{" "}
+          {tx("O link traz só identificadores; o texto da vaga já está salvo neste computador.")}
         </div>
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <StartCard
           icon={<Sparkles className="h-5 w-5" />}
-          label="Objetivo"
+          label={tx("Objetivo")}
           ready={Boolean(objective.trim())}
         >
           <label className="text-xs font-medium" htmlFor="lab-objective">
-            O que você quer preparar?
+            {tx("O que você quer preparar?")}
           </label>
           <textarea
             id="lab-objective"
@@ -518,24 +520,26 @@ function LabStart({
         </StartCard>
         <StartCard
           icon={<FileText className="h-5 w-5" />}
-          label="Currículo Mestre"
+          label={tx("Currículo Mestre")}
           ready={hasMaster}
         >
-          <p className="text-sm font-medium">{masterTitle ?? "Nenhum currículo mestre"}</p>
+          <p className="text-sm font-medium">{masterTitle ?? tx("Nenhum currículo mestre")}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            O mestre nunca é alterado por uma sugestão do Lab.
+            {tx("O mestre nunca é alterado por uma sugestão do Lab.")}
           </p>
           <Link to="/resume-studio" className="mt-3 inline-block text-xs font-semibold underline">
-            Abrir Resume Studio
+            {"Abrir Resume Studio"}
           </Link>
         </StartCard>
         <StartCard
           icon={<BriefcaseBusiness className="h-5 w-5" />}
-          label="Vaga"
+          label={tx("Vaga")}
           ready={Boolean(jobSnapshotId)}
         >
           <JobPicker value={jobSnapshotId} onChange={onJobSnapshotId} />
-          <p className="mt-2 text-xs text-muted-foreground">A vaga original permanece imutável.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {tx("A vaga original permanece imutável.")}
+          </p>
         </StartCard>
       </div>
 
@@ -550,7 +554,7 @@ function LabStart({
         ) : (
           <FlaskConical className="h-4 w-4" />
         )}
-        Iniciar preparação
+        {tx("Iniciar preparação")}
       </button>
     </div>
   );
@@ -579,7 +583,7 @@ function StartCard({
             ready ? "bg-success/15 text-success-strong" : "bg-warning/15 text-warning-strong",
           )}
         >
-          {ready ? "Pronto" : "Pendente"}
+          {ready ? tx("Pronto") : tx("Pendente")}
         </span>
       </div>
       <h3 className="mb-3 font-semibold">{label}</h3>
@@ -603,11 +607,11 @@ function LabStepper({
     <aside className="h-fit rounded-2xl border bg-card p-4 shadow-[var(--shadow-soft)] xl:sticky xl:top-24">
       <div className="mb-4 flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Progresso
+          {tx("Progresso")}
         </span>
         <span className="text-xs tabular-nums">{persisted}/10</span>
       </div>
-      <Progress value={persisted * 10} aria-label={`${persisted} de 10 etapas`} />
+      <Progress value={persisted * 10} aria-label={tx`${persisted} de 10 etapas`} />
       <ol className="mt-5 grid gap-1 sm:grid-cols-2 xl:grid-cols-1">
         {STEPS.map((label, index) => {
           const step = index + 1;
@@ -647,10 +651,10 @@ function LabStepper({
 
 const SESSION_STATUS: Record<string, string> = {
   draft: "rascunho",
-  ready: "pronta para análise",
+  ready: tx("pronta para análise"),
   analyzing: "analisando",
-  review: "em revisão",
-  completed: "concluída",
+  review: tx("em revisão"),
+  completed: tx("concluída"),
   cancelled: "cancelada",
   failed: "falhou",
 };
@@ -662,21 +666,19 @@ function SessionStatus({ detail }: { detail: ApplicationLabDetail }) {
       <div className="flex items-center gap-2">
         <Save className="h-4 w-4 text-accent-strong" />
         <span>
-          Sessão salva neste computador ·{" "}
+          {tx("Sessão salva neste computador ·")}{" "}
           <span className="font-medium">{SESSION_STATUS[session.status] ?? session.status}</span>
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
         <span className="rounded-full bg-success/10 px-2 py-1 text-success-strong">
-          local-first
+          {tx("local-first")}
         </span>
         <span className="rounded-full bg-muted px-2 py-1">
-          {report?.provider_metadata.provider_used === "local" ? "análise local" : "provider"}
+          {report?.provider_metadata.provider_used === "local" ? tx("análise local") : "provider"}
         </span>
         {session.invalidated_steps.length > 0 && (
-          <span className="rounded-full bg-warning/15 px-2 py-1 text-warning-strong">
-            recalcular {session.invalidated_steps.join(", ")}
-          </span>
+          <span className="rounded-full bg-warning/15 px-2 py-1 text-warning-strong">{tx`recalcular ${session.invalidated_steps.join(", ")}`}</span>
         )}
       </div>
     </div>
@@ -697,7 +699,7 @@ function AnalysisProgress() {
       <div className="flex items-center gap-3">
         <Loader2 className="h-5 w-5 animate-spin text-accent-strong" />
         <div>
-          <h2 className="font-semibold">Análise consolidada em andamento</h2>
+          <h2 className="font-semibold">{tx("Análise consolidada em andamento")}</h2>
           <p className="text-xs text-muted-foreground">{REAL_PROGRESS[active]}</p>
         </div>
       </div>
@@ -780,9 +782,9 @@ function StepPanel({
   const report = detail.report;
   if (step === 1)
     return (
-      <Panel title="Qual é o objetivo desta candidatura?" eyebrow="Etapa 1">
+      <Panel title={tx("Qual é o objetivo desta candidatura?")} eyebrow={tx("Etapa 1")}>
         <label htmlFor="objective-edit" className="text-sm font-medium">
-          Objetivo revisável
+          {tx("Objetivo revisável")}
         </label>
         <textarea
           id="objective-edit"
@@ -791,45 +793,47 @@ function StepPanel({
           className="mt-2 min-h-32 w-full rounded-lg border bg-background p-3 text-sm"
         />
         <p className="mt-2 text-xs text-muted-foreground">
-          Isto orienta a preparação; não é enviado a nenhuma empresa.
+          {tx("Isto orienta a preparação; não é enviado a nenhuma empresa.")}
         </p>
       </Panel>
     );
   if (step === 2)
     return (
-      <Panel title="Perfil e evidências selecionadas" eyebrow="Etapa 2">
+      <Panel title={tx("Perfil e evidências selecionadas")} eyebrow={tx("Etapa 2")}>
         <div className="grid gap-3 sm:grid-cols-2">
           {detail.session.selected_context_refs.map((ref) => (
             <div key={ref} className="rounded-lg border bg-muted/30 p-3 text-xs">
               <ShieldCheck className="mb-2 h-4 w-4 text-success-strong" />
               <code className="break-all">{ref}</code>
-              <p className="mt-2 text-muted-foreground">Confirmada e incluída nesta sessão.</p>
+              <p className="mt-2 text-muted-foreground">
+                {tx("Confirmada e incluída nesta sessão.")}
+              </p>
             </div>
           ))}
         </div>
         {detail.session.selected_context_refs.length === 0 && (
           <EmptyState
-            title="Nenhuma evidência selecionada"
-            description="A análise continuará em modo parcial e mostrará essa limitação."
+            title={tx("Nenhuma evidência selecionada")}
+            description={tx("A análise continuará em modo parcial e mostrará essa limitação.")}
           />
         )}
         <div className="mt-4 grid gap-3 sm:grid-cols-3" data-testid="evidence-review-states">
           <div className="rounded-lg border border-success/30 bg-success/5 p-3 text-xs">
-            <strong>Confirmed · incluída</strong>
+            <strong>{tx("Confirmed · incluída")}</strong>
             <p className="mt-1 text-muted-foreground">
-              Revisada pela pessoa e selecionada no EvidenceScope desta sessão.
+              {tx("Revisada pela pessoa e selecionada no EvidenceScope desta sessão.")}
             </p>
           </div>
           <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs">
-            <strong>Potential / sourced · fora</strong>
+            <strong>{tx("Potential / sourced · fora")}</strong>
             <p className="mt-1 text-muted-foreground">
-              Mantida para revisão; não conta como experiência confirmada.
+              {tx("Mantida para revisão; não conta como experiência confirmada.")}
             </p>
           </div>
           <div className="rounded-lg border p-3 text-xs">
-            <strong>Rejected / stale · bloqueada</strong>
+            <strong>{tx("Rejected / stale · bloqueada")}</strong>
             <p className="mt-1 text-muted-foreground">
-              Preservada para auditoria e excluída das análises atuais.
+              {tx("Preservada para auditoria e excluída das análises atuais.")}
             </p>
           </div>
         </div>
@@ -837,44 +841,51 @@ function StepPanel({
     );
   if (step === 3)
     return (
-      <Panel title="Currículo Mestre" eyebrow="Etapa 3">
+      <Panel title={tx("Currículo Mestre")} eyebrow={tx("Etapa 3")}>
         <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
           <div>
             <h3 className="font-semibold">{masterTitle || detail.session.master_resume_id}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Fonte imutável das variantes; sugestões nunca alteram este documento sozinhas.
+              {tx("Fonte imutável das variantes; sugestões nunca alteram este documento sozinhas.")}
             </p>
           </div>
           <Link
             to="/resume-studio"
             className="shrink-0 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-muted"
           >
-            Editar mestre
+            {tx("Editar mestre")}
           </Link>
         </div>
       </Panel>
     );
   if (step === 4)
     return (
-      <Panel title="Vaga" eyebrow="Etapa 4">
+      <Panel title={tx("Vaga")} eyebrow={tx("Etapa 4")}>
         <JobPicker value={jobSnapshotId} onChange={onJobSnapshotId} />
         <p className="mt-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-          Trocar a vaga invalida apenas as etapas 5–10. Sugestões já aceitas ficam registradas.
+          {tx(
+            "Trocar a vaga inválida apenas as etapas 5–10. Sugestões já aceitas ficam registradas.",
+          )}
         </p>
       </Panel>
     );
   if (step === 5)
     return (
-      <Panel title="Relatório de prontidão" eyebrow="Etapa 5">
+      <Panel title={tx("Relatório de prontidão")} eyebrow={tx("Etapa 5")}>
         {!report ? (
           <div className="py-8 text-center">
             <ClipboardCheck className="mx-auto h-8 w-8 text-accent-strong" />
-            <h3 className="mt-3 font-semibold">Pronto para uma análise consolidada</h3>
+            <h3 className="mt-3 font-semibold">{tx("Pronto para uma análise consolidada")}</h3>
             <p className="mx-auto mt-2 max-w-lg text-xs text-muted-foreground">
-              O score é determinístico. A explicação separa cobertura, evidência insuficiente e
-              itens não aplicáveis — nunca “probabilidade de entrevista”.
+              {tx(
+                "O score é determinístico. A explicação separa cobertura, evidência insuficiente e itens não aplicáveis — nunca “probabilidade de entrevista”.",
+              )}
             </p>
-            <PrimaryAction onClick={onAnalyze} pending={pending} label="Analisar candidatura" />
+            <PrimaryAction
+              onClick={onAnalyze}
+              pending={pending}
+              label={tx("Analisar candidatura")}
+            />
           </div>
         ) : (
           <ReadinessReport detail={detail} onAnalyze={onAnalyze} pending={pending} />
@@ -883,10 +894,11 @@ function StepPanel({
     );
   if (step === 6)
     return (
-      <Panel title="Sugestões revisáveis" eyebrow="Etapa 6">
+      <Panel title={tx("Sugestões revisáveis")} eyebrow={tx("Etapa 6")}>
         <p className="mb-4 text-xs text-muted-foreground">
-          Aceite, edite ou rejeite individualmente. Nenhuma decisão altera o currículo até você
-          criar a variante.
+          {tx(
+            "Aceite, edite ou rejeite individualmente. Nenhuma decisão altera o currículo até você criar a variante.",
+          )}
         </p>
         <div className="space-y-3">
           {detail.suggestions.map((item) => (
@@ -904,27 +916,27 @@ function StepPanel({
         </div>
         {detail.suggestions.length === 0 && (
           <EmptyState
-            title="Sem sugestões ainda"
-            description="Execute ou repita a análise depois de escolher currículo e vaga."
+            title={tx("Sem sugestões ainda")}
+            description={tx("Execute ou repita a análise depois de escolher currículo e vaga.")}
           />
         )}
       </Panel>
     );
   if (step === 7)
     return (
-      <Panel title="Variante e diff" eyebrow="Etapa 7">
+      <Panel title={tx("Variante e diff")} eyebrow={tx("Etapa 7")}>
         {!detail.variant ? (
           <div className="py-8 text-center">
             <FileDiff className="mx-auto h-8 w-8 text-accent-strong" />
-            <p className="mt-3 text-sm">Crie uma cópia apenas com sugestões aprovadas.</p>
-            <PrimaryAction onClick={onVariant} pending={pending} label="Criar variante" />
+            <p className="mt-3 text-sm">{tx("Crie uma cópia apenas com sugestões aprovadas.")}</p>
+            <PrimaryAction onClick={onVariant} pending={pending} label={tx("Criar variante")} />
           </div>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-semibold">{detail.variant.title}</h3>
               <Link to="/resume-studio" className="text-xs font-semibold underline">
-                Abrir no Resume Studio
+                {tx("Abrir no Resume Studio")}
               </Link>
             </div>
             {detail.variant.change_set.map((change) => (
@@ -933,12 +945,12 @@ function StepPanel({
                   {change.section} · {change.change_type}
                 </div>
                 <div className="grid md:grid-cols-2">
-                  <DiffBlock label="Antes" value={change.before} tone="before" />
-                  <DiffBlock label="Depois" value={change.after} tone="after" />
+                  <DiffBlock label={tx("Antes")} value={change.before} tone="before" />
+                  <DiffBlock label={tx("Depois")} value={change.after} tone="after" />
                 </div>
                 <div className="border-t px-4 py-3 text-xs text-muted-foreground">
-                  <strong>Motivo:</strong> {change.reason} · <strong>Evidências:</strong>{" "}
-                  {change.source_refs.length}
+                  <strong>{tx("Motivo:")}</strong> {change.reason} ·{" "}
+                  <strong>{tx("Evidências:")}</strong> {change.source_refs.length}
                 </div>
               </div>
             ))}
@@ -948,12 +960,12 @@ function StepPanel({
     );
   if (step === 8)
     return (
-      <Panel title="Kit de candidatura" eyebrow="Etapa 8">
+      <Panel title={tx("Kit de candidatura")} eyebrow={tx("Etapa 8")}>
         {!detail.kit ? (
           <div className="py-8 text-center">
             <Sparkles className="mx-auto h-8 w-8 text-accent-strong" />
-            <p className="mt-3 text-sm">Gere rascunhos factuais para revisar e copiar.</p>
-            <PrimaryAction onClick={onKit} pending={pending} label="Criar kit" />
+            <p className="mt-3 text-sm">{tx("Gere rascunhos factuais para revisar e copiar.")}</p>
+            <PrimaryAction onClick={onKit} pending={pending} label={tx("Criar kit")} />
           </div>
         ) : (
           <ApplicationKitReview
@@ -969,12 +981,14 @@ function StepPanel({
     );
   if (step === 9)
     return (
-      <Panel title="Plano de ação" eyebrow="Etapa 9">
+      <Panel title={tx("Plano de ação")} eyebrow={tx("Etapa 9")}>
         {!detail.action_plan ? (
           <div className="py-8 text-center">
             <ClipboardCheck className="mx-auto h-8 w-8 text-accent-strong" />
-            <p className="mt-3 text-sm">Transforme bloqueadores reais em tarefas de 7 dias.</p>
-            <PrimaryAction onClick={onPlan} pending={pending} label="Criar plano de 7 dias" />
+            <p className="mt-3 text-sm">
+              {tx("Transforme bloqueadores reais em tarefas de 7 dias.")}
+            </p>
+            <PrimaryAction onClick={onPlan} pending={pending} label={tx("Criar plano de 7 dias")} />
           </div>
         ) : (
           <ol className="space-y-3">
@@ -985,9 +999,7 @@ function StepPanel({
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold">{item.title}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {item.estimated_effort} · prioridade {item.priority}
-                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{tx`${item.estimated_effort} · prioridade ${item.priority}`}</p>
                 </div>
               </li>
             ))}
@@ -996,31 +1008,31 @@ function StepPanel({
       </Panel>
     );
   return (
-    <Panel title="Salvar no Tracker" eyebrow="Etapa 10">
+    <Panel title={tx("Salvar no Tracker")} eyebrow={tx("Etapa 10")}>
       {detail.session.status === "completed" ? (
         <div className="py-8 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-success-strong" />
-          <h3 className="mt-3 text-lg font-semibold">Candidatura salva</h3>
+          <h3 className="mt-3 text-lg font-semibold">{tx("Candidatura salva")}</h3>
           <p className="mt-2 text-xs text-muted-foreground">
-            Tracker <code>{detail.session.tracker_application_id}</code> com vaga, currículo,
-            relatório e kit vinculados por snapshots.
+            {tx("Tracker")} <code>{detail.session.tracker_application_id}</code>{" "}
+            {tx("com vaga, currículo, relatório e kit vinculados por snapshots.")}
           </p>
           <Link
             to="/tracker"
             className="mt-5 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
           >
-            Abrir Tracker
+            {"Abrir Tracker"}
           </Link>
         </div>
       ) : (
         <div className="space-y-5">
           <div className="rounded-xl border bg-muted/30 p-4 text-sm">
-            <h3 className="font-semibold">O que será salvo</h3>
+            <h3 className="font-semibold">{tx("O que será salvo")}</h3>
             <ul className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-              <li>✓ Snapshot da vaga</li>
-              <li>✓ Currículo/variante usados</li>
-              <li>✓ Relatório determinístico</li>
-              <li>✓ Kit e plano vinculados</li>
+              <li>{tx("✓ Snapshot da vaga")}</li>
+              <li>{tx("✓ Currículo/variante usados")}</li>
+              <li>{tx("✓ Relatório determinístico")}</li>
+              <li>{tx("✓ Kit e plano vinculados")}</li>
             </ul>
           </div>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm">
@@ -1031,9 +1043,9 @@ function StepPanel({
               className="mt-0.5 h-4 w-4"
             />
             <span>
-              <strong>Confirmo o aviso de privacidade.</strong>
+              <strong>{tx("Confirmo o aviso de privacidade.")}</strong>
               <span className="mt-1 block text-xs text-muted-foreground">
-                Nenhuma candidatura será enviada automaticamente.
+                {tx("Nenhuma candidatura será enviada automaticamente.")}
               </span>
             </span>
           </label>
@@ -1041,7 +1053,7 @@ function StepPanel({
             onClick={onTracker}
             pending={pending}
             disabled={!privacyAcknowledged}
-            label="Salvar no Tracker"
+            label={tx("Salvar no Tracker")}
           />
         </div>
       )}
@@ -1086,18 +1098,21 @@ function ReadinessReport({
       <div className="grid gap-4 lg:grid-cols-[180px_1fr]">
         <div className="grid place-items-center rounded-2xl bg-[image:var(--gradient-ink)] p-5 text-primary-foreground">
           <span className="text-display text-5xl tabular-nums">{report.readiness_score}</span>
-          <span className="mt-1 text-xs text-white/65">readiness / 100</span>
+          <span className="mt-1 text-xs text-white/65">{tx("readiness / 100")}</span>
         </div>
         <div className="rounded-xl border p-4">
-          <h3 className="text-sm font-semibold">Cobertura, não promessa</h3>
+          <h3 className="text-sm font-semibold">{tx("Cobertura, não promessa")}</h3>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">{report.score_explanation}</p>
           <p className="mt-2 text-xs font-semibold text-warning-strong">
-            Readiness não é probabilidade de entrevista.
+            {tx("Readiness não é probabilidade de entrevista.")}
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <Metric label="Evidências" value={`${Math.round(report.evidence_coverage * 100)}%`} />
             <Metric
-              label="Requisitos"
+              label={tx("Evidências")}
+              value={`${Math.round(report.evidence_coverage * 100)}%`}
+            />
+            <Metric
+              label={tx("Requisitos")}
               value={`${Math.round(report.requirement_coverage * 100)}%`}
             />
           </div>
@@ -1124,7 +1139,9 @@ function ReadinessReport({
         ))}
       </div>
       <div>
-        <h3 className="mb-3 text-sm font-semibold">Uma análise consolidada em três perspectivas</h3>
+        <h3 className="mb-3 text-sm font-semibold">
+          {tx("Uma análise consolidada em três perspectivas")}
+        </h3>
         <div className="grid gap-3 md:grid-cols-3">
           {Object.values(report.perspectives).map((perspective) => (
             <article key={perspective.perspective_id} className="rounded-xl border p-4">
@@ -1143,7 +1160,7 @@ function ReadinessReport({
       </div>
       {report.top_blockers.length > 0 && (
         <div className="rounded-xl border border-warning/30 bg-warning/5 p-4">
-          <h3 className="text-sm font-semibold">Bloqueadores prioritários</h3>
+          <h3 className="text-sm font-semibold">{tx("Bloqueadores prioritários")}</h3>
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {report.top_blockers.map((item) => (
               <li key={item}>• {item}</li>
@@ -1157,7 +1174,7 @@ function ReadinessReport({
         disabled={pending}
         className="inline-flex items-center gap-2 text-xs font-semibold underline disabled:opacity-50"
       >
-        <RotateCcw className="h-3.5 w-3.5" /> Reexecutar somente a análise
+        <RotateCcw className="h-3.5 w-3.5" /> {tx("Reexecutar somente a análise")}
       </button>
     </div>
   );
@@ -1174,9 +1191,11 @@ function AnalysisBundleSummary({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent-strong">
-            Application Analysis Bundle
+            {tx("Application Analysis Bundle")}
           </p>
-          <h3 className="text-sm font-semibold">Quatro produtos independentes e rastreáveis</h3>
+          <h3 className="text-sm font-semibold">
+            {tx("Quatro produtos independentes e rastreáveis")}
+          </h3>
         </div>
         <span
           className={cn(
@@ -1186,35 +1205,33 @@ function AnalysisBundleSummary({
               : "bg-warning/15 text-warning-strong",
           )}
         >
-          {bundle.status === "current" ? "Atual" : "Desatualizado"}
+          {bundle.status === "current" ? tx("Atual") : tx("Desatualizado")}
         </span>
       </div>
       {bundle.stale_reason && (
-        <p className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs">
-          Artefato stale: {bundle.stale_reason}
-        </p>
+        <p className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs">{tx`Artefato stale: ${bundle.stale_reason}`}</p>
       )}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <BundleCard title="Match" score={match.assessed_match_score ?? match.match_score}>
-          <span>Cobertura {Math.round((match.requirement_coverage ?? 0) * 100)}%</span>
-          <span>Confiança {Math.round(match.confidence_score * 100)}%</span>
-          <span>Risco {match.risk_score}/100</span>
-          <span>{match.unknown_requirement_count} requisito(s) unknown</span>
+        <BundleCard title={tx("Match")} score={match.assessed_match_score ?? match.match_score}>
+          <span>{tx`Cobertura ${Math.round((match.requirement_coverage ?? 0) * 100)}%`}</span>
+          <span>{tx`Confiança ${Math.round(match.confidence_score * 100)}%`}</span>
+          <span>{tx`Risco ${match.risk_score}/100`}</span>
+          <span>{tx`${match.unknown_requirement_count} requisito(s) unknown`}</span>
         </BundleCard>
         <BundleCard title="ATS" score={bundle.ats_result.ats_score}>
-          <span>{bundle.ats_result.present_keywords.length} termo(s) sustentado(s)</span>
-          <span>{bundle.ats_result.missing_keywords.length} termo(s) ausente(s)</span>
+          <span>{tx`${bundle.ats_result.present_keywords.length} termo(s) sustentado(s)`}</span>
+          <span>{tx`${bundle.ats_result.missing_keywords.length} termo(s) ausente(s)`}</span>
           <span>{bundle.ats_result.assessment_status}</span>
         </BundleCard>
-        <BundleCard title="Readiness" score={bundle.readiness_result.readiness_score}>
-          <span>Evidência {Math.round(bundle.readiness_result.evidence_coverage * 100)}%</span>
-          <span>Requisitos {Math.round(bundle.readiness_result.requirement_coverage * 100)}%</span>
-          <span>Não é probabilidade de entrevista</span>
+        <BundleCard title={tx("Readiness")} score={bundle.readiness_result.readiness_score}>
+          <span>{tx`Evidência ${Math.round(bundle.readiness_result.evidence_coverage * 100)}%`}</span>
+          <span>{tx`Requisitos ${Math.round(bundle.readiness_result.requirement_coverage * 100)}%`}</span>
+          <span>{tx("Não é probabilidade de entrevista")}</span>
         </BundleCard>
-        <BundleCard title="Tailor" score={null}>
-          <span>{bundle.tailor_result.improved_bullets.length} bullet(s) revisável(is)</span>
-          <span>{bundle.tailor_result.evidence_used.length} evidência(s) usada(s)</span>
-          <span>0 afirmações inventadas</span>
+        <BundleCard title={tx("Tailor")} score={null}>
+          <span>{tx`${bundle.tailor_result.improved_bullets.length} bullet(s) revisável(is)`}</span>
+          <span>{tx`${bundle.tailor_result.evidence_used.length} evidência(s) usada(s)`}</span>
+          <span>{tx("0 afirmações inventadas")}</span>
         </BundleCard>
       </div>
     </section>
@@ -1275,14 +1292,14 @@ function SuggestionCard({
       </div>
       {(item.before || item.after) && (
         <div className="mt-4 grid gap-2 md:grid-cols-2">
-          <DiffBlock label="Antes" value={item.before || "—"} tone="before" />
-          <DiffBlock label="Depois" value={item.after || "—"} tone="after" />
+          <DiffBlock label={tx("Antes")} value={item.before || "—"} tone="before" />
+          <DiffBlock label={tx("Depois")} value={item.after || "—"} tone="after" />
         </div>
       )}
       {editing && (
         <div className="mt-4">
           <label htmlFor={`edit-${item.suggestion_id}`} className="text-xs font-semibold">
-            Sua versão
+            {tx("Sua versão")}
           </label>
           <textarea
             id={`edit-${item.suggestion_id}`}
@@ -1301,7 +1318,7 @@ function SuggestionCard({
               disabled={pending || (!item.evidence_used.length && Boolean(item.after))}
               className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
             >
-              {advisory ? "Entendi" : "Aceitar"}
+              {advisory ? tx("Entendi") : tx("Aceitar")}
             </button>
             <button
               type="button"
@@ -1309,7 +1326,7 @@ function SuggestionCard({
               disabled={pending || !item.after}
               className="rounded-md border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
             >
-              {editing ? "Salvar edição" : "Editar"}
+              {editing ? tx("Salvar edição") : tx("Editar")}
             </button>
             <button
               type="button"
@@ -1317,7 +1334,7 @@ function SuggestionCard({
               disabled={pending}
               className="rounded-md border px-3 py-1.5 text-xs font-semibold text-destructive-strong"
             >
-              Rejeitar
+              {tx("Rejeitar")}
             </button>
           </>
         ) : (
@@ -1327,15 +1344,15 @@ function SuggestionCard({
             disabled={pending}
             className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-semibold"
           >
-            <RotateCcw className="h-3 w-3" /> Desfazer decisão
+            <RotateCcw className="h-3 w-3" /> {tx("Desfazer decisão")}
           </button>
         )}
         <span className="ml-auto text-[11px] text-muted-foreground">
           {advisory
-            ? "Orientação: não altera o currículo"
+            ? tx("Orientação: não altera o currículo")
             : item.evidence_used.length > 0
-              ? `${item.evidence_used.length} evidência(s)`
-              : "Sem evidência — não pode virar fato"}
+              ? tx`${item.evidence_used.length} evidência(s)`
+              : tx("Sem evidência — não pode virar fato")}
         </span>
       </div>
       {item.warnings.map((warning) => (
@@ -1404,10 +1421,10 @@ function StatusMark({ status }: { status: string }) {
 
 function StatusPill({ status }: { status: SuggestionStatus }) {
   const labels: Record<SuggestionStatus, string> = {
-    pending: "Pendente",
-    accepted: "Aceita",
-    edited: "Editada",
-    rejected: "Rejeitada",
+    pending: tx("Pendente"),
+    accepted: tx("Aceita"),
+    edited: tx("Editada"),
+    rejected: tx("Rejeitada"),
   };
   return (
     <span

@@ -46,6 +46,7 @@ import type {
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { pageLocale, tx } from "@/lib/i18n/tx";
 
 type ResumeStudioSearch = {
   capture_id?: string;
@@ -58,7 +59,7 @@ export const Route = createFileRoute("/resume-studio")({
     job_snapshot_id:
       typeof search.job_snapshot_id === "string" ? search.job_snapshot_id : undefined,
   }),
-  head: () => ({ meta: [{ title: "Resume Studio — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Resume Studio — SotuHire") }] }),
   component: ResumeStudioPage,
 });
 
@@ -69,7 +70,7 @@ const FORMAT_NAME: Record<string, string> = {
   docx: "DOCX",
   json_resume: "JSON Resume",
   markdown: "Markdown",
-  txt: "Texto",
+  txt: tx("Texto"),
 };
 
 type SaveState = "saving" | "dirty" | "conflict" | "saved";
@@ -114,7 +115,7 @@ function ResumeStudioPage() {
     if (!restoredDraft) safeStorage(() => localStorage.removeItem(storageKey));
     else
       toast.info(
-        "Rascunho local mais recente que o salvo foi restaurado; ele será salvo em seguida.",
+        tx("Rascunho local mais recente que o salvo foi restaurado; ele será salvo em seguida."),
       );
     // A restored draft is newer than the stored copy: keep it dirty so autosave stores it.
     dispatch({ type: "replace", variant: selected, dirty: restoredDraft });
@@ -153,7 +154,7 @@ function ResumeStudioPage() {
         setConflict(true);
         return;
       }
-      toast.warning(`Rascunho salvo no navegador. API: ${error.message}`);
+      toast.warning(tx`Rascunho salvo no navegador. API: ${error.message}`);
     },
   });
 
@@ -161,7 +162,7 @@ function ResumeStudioPage() {
     mutationFn: () => persist(state.present, null),
     onSuccess: (result) => {
       settle(result);
-      toast.success("Sua versão foi salva por cima da outra.");
+      toast.success(tx("Sua versão foi salva por cima da outra."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -171,7 +172,7 @@ function ResumeStudioPage() {
     onSuccess: ({ variant }) => {
       dispatch({ type: "replace", variant });
       settle({ variant });
-      toast.info("Versão salva carregada; suas alterações locais foram descartadas.");
+      toast.info(tx("Versão salva carregada; suas alterações locais foram descartadas."));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -197,8 +198,8 @@ function ResumeStudioPage() {
         downloadResumeExport(result);
         toast.success(
           mode === "demo"
-            ? "DEMO: artefato fictício exportado; nenhum dado real foi alterado."
-            : `${FORMAT_NAME[result.export.format] ?? result.export.format} exportado com o conteúdo renderizado.`,
+            ? tx("DEMO: artefato fictício exportado; nenhum dado real foi alterado.")
+            : tx`${FORMAT_NAME[result.export.format] ?? result.export.format} exportado com o conteúdo renderizado.`,
         );
       } catch (error) {
         toast.warning(error instanceof Error ? error.message : String(error));
@@ -219,8 +220,10 @@ function ResumeStudioPage() {
 
   return (
     <AppShell
-      title="Resume Studio"
-      description="Currículo Mestre, variantes rastreáveis, preview ATS-safe e export honesto."
+      title={tx("Resume Studio")}
+      description={tx(
+        "Currículo Mestre, variantes rastreáveis, preview ATS-safe e export honesto.",
+      )}
       actions={loaded ? <SaveStatus state={saveState} savedAt={savedAt} /> : null}
     >
       {masterQ.isError && isNotFound(masterQ.error) ? (
@@ -234,26 +237,27 @@ function ResumeStudioPage() {
         masterQ.isError ? (
           <ErrorState error={masterQ.error} onRetry={() => masterQ.refetch()} />
         ) : (
-          <LoadingState label="Abrindo seu estúdio local…" />
+          <LoadingState label={tx("Abrindo seu estúdio local…")} />
         )
       ) : !masterQ.data?.resume ? (
         <EmptyState
-          title="Crie seu Currículo Mestre"
-          description="Confirme dados do Perfil ou importe um texto antes de criar variantes."
+          title={tx("Crie seu Currículo Mestre")}
+          description={tx("Confirme dados do Perfil ou importe um texto antes de criar variantes.")}
         />
       ) : (
         <div className="mx-auto max-w-7xl space-y-5" data-testid="resume-studio">
           {search.capture_id && (
             <div className="rounded-xl border border-accent/30 bg-surface-accent px-4 py-3 text-xs">
-              <strong>Vaga vinculada pela extensão.</strong> Somente identificadores seguros foram
-              recebidos: captura <code>{search.capture_id}</code>
+              <strong>{tx("Vaga vinculada pela extensão.")}</strong>{" "}
+              {tx("Somente identificadores seguros foram recebidos: captura")}{" "}
+              <code>{search.capture_id}</code>
               {search.job_snapshot_id && (
                 <>
                   {" "}
-                  · snapshot <code>{search.job_snapshot_id}</code>
+                  {tx("· snapshot")} <code>{search.job_snapshot_id}</code>
                 </>
               )}
-              . Importe o currículo diretamente aqui; a extensão nunca lê documentos locais.
+              {tx(". Importe o currículo diretamente aqui; a extensão nunca lê documentos locais.")}
             </div>
           )}
 
@@ -315,7 +319,7 @@ function ResumeStudioPage() {
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold">
               <span className="flex items-center gap-2">
                 <FileUp aria-hidden className="h-4 w-4 text-accent-strong" />
-                Importar outro currículo para o Mestre
+                {tx("Importar outro currículo para o Mestre")}
               </span>
               <ChevronDown
                 aria-hidden
@@ -340,10 +344,14 @@ function ResumeStudioPage() {
 }
 
 const SAVE_STATUS: Record<SaveState, { label: string; icon: typeof History; cls: string }> = {
-  saving: { label: "Salvando…", icon: Loader2, cls: "text-muted-foreground" },
-  dirty: { label: "Alterações no navegador", icon: History, cls: "text-warning-strong" },
-  conflict: { label: "Escolha qual versão manter", icon: TriangleAlert, cls: "text-seal-strong" },
-  saved: { label: "Salvo", icon: CheckCircle2, cls: "text-success-strong" },
+  saving: { label: tx("Salvando…"), icon: Loader2, cls: "text-muted-foreground" },
+  dirty: { label: tx("Alterações no navegador"), icon: History, cls: "text-warning-strong" },
+  conflict: {
+    label: tx("Escolha qual versão manter"),
+    icon: TriangleAlert,
+    cls: "text-seal-strong",
+  },
+  saved: { label: tx("Salvo"), icon: CheckCircle2, cls: "text-success-strong" },
 };
 
 function SaveStatus({ state, savedAt }: { state: SaveState; savedAt: string | null }) {
@@ -351,7 +359,7 @@ function SaveStatus({ state, savedAt }: { state: SaveState; savedAt: string | nu
   const Icon = config.icon;
   const time =
     state === "saved" && savedAt
-      ? new Date(savedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      ? new Date(savedAt).toLocaleTimeString(pageLocale, { hour: "2-digit", minute: "2-digit" })
       : "";
   return (
     <span
@@ -364,7 +372,7 @@ function SaveStatus({ state, savedAt }: { state: SaveState; savedAt: string | nu
     >
       <Icon aria-hidden className={cn("h-3.5 w-3.5", state === "saving" && "animate-spin")} />
       {config.label}
-      {time ? <span className="tabular text-muted-foreground"> às {time}</span> : null}
+      {time ? <span className="tabular text-muted-foreground"> {tx`às ${time}`}</span> : null}
     </span>
   );
 }
@@ -386,18 +394,21 @@ function ConflictNotice({
     >
       <TriangleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-seal-strong" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">Esta variante foi salva em outra aba ou sessão.</p>
+        <p className="text-sm font-semibold">
+          {tx("Esta variante foi salva em outra aba ou sessão.")}
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          O salvamento automático parou para não apagar nenhuma das duas versões. Suas alterações
-          continuam aqui e no navegador até você escolher.
+          {tx(
+            "O salvamento automático parou para não apagar nenhuma das duas versões. Suas alterações continuam aqui e no navegador até você escolher.",
+          )}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={busy} onClick={onLoadSaved}>
-          Carregar a versão salva
+          {tx("Carregar a versão salva")}
         </Button>
         <Button size="sm" disabled={busy} onClick={onKeepMine}>
-          Manter a minha
+          {tx("Manter a minha")}
         </Button>
       </div>
     </div>
@@ -418,24 +429,24 @@ function StudioHeader({
   warnings: number;
 }) {
   const facts = [
-    { label: "vínculos com o Perfil", value: variant.source_profile_item_ids.length },
-    { label: `pág. ${pageSize} (aprox.)`, value: pages },
-    { label: warnings === 1 ? "ponto a revisar" : "pontos a revisar", value: warnings },
+    { label: tx("vínculos com o Perfil"), value: variant.source_profile_item_ids.length },
+    { label: tx`pág. ${pageSize} (aprox.)`, value: pages },
+    { label: warnings === 1 ? tx("ponto a revisar") : tx("pontos a revisar"), value: warnings },
   ];
   return (
     <section className="grid gap-4 rounded-xl border bg-card p-5 shadow-[var(--shadow-soft)] md:grid-cols-[1fr_auto] md:items-center md:p-6">
       <div className="min-w-0">
-        <p className="eyebrow text-accent-strong">Variante ativa</p>
+        <p className="eyebrow text-accent-strong">{tx("Variante ativa")}</p>
         <h2 className="mt-1.5 truncate text-xl font-semibold tracking-tight">{variant.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Derivada de “{master.title}”
+          {tx`Derivada de “${master.title}”`}
           {variant.target_role ? (
             <>
               {" "}
-              · para <span className="text-foreground">{variant.target_role}</span>
+              {tx("· para")} <span className="text-foreground">{variant.target_role}</span>
             </>
           ) : null}
-          . Remover daqui nunca remove do Mestre.
+          {tx(". Remover daqui nunca remove do Mestre.")}
         </p>
       </div>
       <dl className="grid grid-cols-3 gap-2">
@@ -510,14 +521,14 @@ function StudioToolbar({
     <div className="z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-card/95 p-2 shadow-[var(--shadow-elevated)] backdrop-blur-md md:sticky md:top-[8.5rem]">
       <div
         role="group"
-        aria-label="Modo de visualização"
+        aria-label={tx("Modo de visualização")}
         className="flex rounded-lg bg-muted p-0.5"
       >
         {(
           [
-            ["editor", "Editor", FileText],
-            ["preview", "Preview", Eye],
-            ["diff", "Diff", History],
+            ["editor", tx("Editor"), FileText],
+            ["preview", tx("Preview"), Eye],
+            ["diff", tx("Diff"), History],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
@@ -542,7 +553,7 @@ function StudioToolbar({
           variant="ghost"
           onClick={onUndo}
           disabled={!canUndo}
-          aria-label="Desfazer"
+          aria-label={tx("Desfazer")}
         >
           <Undo2 aria-hidden className="h-4 w-4" />
         </Button>
@@ -551,14 +562,14 @@ function StudioToolbar({
           variant="ghost"
           onClick={onRedo}
           disabled={!canRedo}
-          aria-label="Refazer"
+          aria-label={tx("Refazer")}
         >
           <Redo2 aria-hidden className="h-4 w-4" />
         </Button>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="template-select">
-          Template
+          {tx("Template")}
         </label>
         <select
           id="template-select"
@@ -567,19 +578,20 @@ function StudioToolbar({
           className="h-8 rounded-lg border bg-card px-2 text-xs"
         >
           {templates.map((template) => (
-            <option key={template.template_id} value={template.template_id}>
-              {template.name} · ATS-safe
-            </option>
+            <option
+              key={template.template_id}
+              value={template.template_id}
+            >{tx`${template.name} · ATS-safe`}</option>
           ))}
         </select>
         <select
-          aria-label="Tamanho da página"
+          aria-label={tx("Tamanho da página")}
           value={pageSize}
           onChange={(event) => onPageSize(event.target.value as "A4" | "Letter")}
           className="h-8 rounded-lg border bg-card px-2 text-xs"
         >
           <option value="A4">A4</option>
-          <option value="Letter">Letter</option>
+          <option value="Letter">{tx("Letter")}</option>
         </select>
         <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
         {exportButton("pdf", "PDF", true)}
@@ -602,7 +614,7 @@ function ResumeEditor({
   return (
     <div className="space-y-4">
       <div className="grid gap-4 rounded-xl border bg-card p-5 shadow-[var(--shadow-soft)] sm:grid-cols-2">
-        <Field label="Nome da variante">
+        <Field label={tx("Nome da variante")}>
           {(control) => (
             <input
               {...control}
@@ -614,7 +626,7 @@ function ResumeEditor({
             />
           )}
         </Field>
-        <Field label="Cargo-alvo" hint="Aparece no topo do currículo exportado.">
+        <Field label={tx("Cargo-alvo")} hint={tx("Aparece no topo do currículo exportado.")}>
           {(control) => (
             <input
               {...control}
@@ -631,7 +643,7 @@ function ResumeEditor({
         <div className="rounded-xl border border-warning/40 bg-highlight/40 p-4 text-sm">
           <p className="flex items-center gap-2 font-semibold">
             <TriangleAlert aria-hidden className="h-4 w-4 text-warning-strong" />
-            Antes de exportar
+            {tx("Antes de exportar")}
           </p>
           <ul className="mt-2 space-y-1 pl-6 text-muted-foreground">
             {validation.map((item) => (
@@ -674,7 +686,7 @@ function MoveButtons({
         className="h-7 w-7"
         onClick={() => onMove(-1)}
         disabled={first}
-        aria-label={`Mover ${label} para cima`}
+        aria-label={tx`Mover ${label} para cima`}
       >
         <ArrowUp aria-hidden className="h-3.5 w-3.5" />
       </Button>
@@ -684,7 +696,7 @@ function MoveButtons({
         className="h-7 w-7"
         onClick={() => onMove(1)}
         disabled={last}
-        aria-label={`Mover ${label} para baixo`}
+        aria-label={tx`Mover ${label} para baixo`}
       >
         <ArrowDown aria-hidden className="h-3.5 w-3.5" />
       </Button>
@@ -714,10 +726,7 @@ function EditorSection({
       <header className="flex flex-wrap items-center gap-2 border-b bg-surface/60 px-4 py-3">
         <div className="mr-auto min-w-0">
           <h3 className="text-sm font-semibold">{section.title}</h3>
-          <p className="text-xs text-muted-foreground">
-            {section.entries.length} entrada(s)
-            {section.enabled ? "" : " · fora do currículo exportado"}
-          </p>
+          <p className="text-xs text-muted-foreground">{tx`${section.entries.length} entrada(s)${section.enabled ? "" : tx(" · fora do currículo exportado")}`}</p>
         </div>
         <MoveButtons
           label={section.title}
@@ -735,11 +744,11 @@ function EditorSection({
               dispatch({ type: "toggle-section", sectionId: section.section_id })
             }
           />
-          <label htmlFor={toggleId}>Ativa</label>
+          <label htmlFor={toggleId}>{tx("Ativa")}</label>
         </span>
       </header>
       <div className="space-y-4 p-4">
-        <Field label="Texto da seção" optional>
+        <Field label={tx("Texto da seção")} optional>
           {(control) => (
             <textarea
               {...control}
@@ -759,7 +768,7 @@ function EditorSection({
           <div key={entry.entry_id} className="rounded-lg border bg-surface p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <strong className="mr-auto min-w-0 text-sm">
-                {entry.title || "Entrada sem título"}
+                {entry.title || tx("Entrada sem título")}
                 {entry.subtitle ? (
                   <span className="font-normal text-muted-foreground"> · {entry.subtitle}</span>
                 ) : null}
@@ -777,7 +786,7 @@ function EditorSection({
                 ) : (
                   <CircleDot aria-hidden className="h-3 w-3" />
                 )}
-                {entry.confirmed_by_user ? "confirmada" : "revisão pendente"}
+                {entry.confirmed_by_user ? "confirmada" : tx("revisão pendente")}
               </span>
               <MoveButtons
                 label={entry.title}
@@ -794,7 +803,7 @@ function EditorSection({
               />
             </div>
             <textarea
-              aria-label={`Conteúdo de ${entry.title}`}
+              aria-label={tx`Conteúdo de ${entry.title}`}
               value={entry.content}
               onChange={(event) =>
                 dispatch({
@@ -809,9 +818,9 @@ function EditorSection({
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Link2 aria-hidden className="h-3 w-3" />
               {entry.source_profile_item_ids.length
-                ? `Vem de ${entry.source_profile_item_ids.length} fato(s) do Perfil`
-                : "Sem vínculo com o Perfil"}
-              {entry.source_refs.length ? ` · ${entry.source_refs.length} fonte(s)` : ""}
+                ? tx`Vem de ${entry.source_profile_item_ids.length} fato(s) do Perfil`
+                : tx("Sem vínculo com o Perfil")}
+              {entry.source_refs.length ? tx` · ${entry.source_refs.length} fonte(s)` : ""}
             </p>
           </div>
         ))}
@@ -833,11 +842,9 @@ function ResumePreview({
     <div className="rounded-xl bg-surface-muted p-3 xl:sticky xl:top-56 md:p-5">
       <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <MonitorUp aria-hidden className="h-3.5 w-3.5" /> Preview em tempo real
+          <MonitorUp aria-hidden className="h-3.5 w-3.5" /> {tx("Preview em tempo real")}
         </span>
-        <span className="tabular">
-          ~{pages} pág. · {pageSize}
-        </span>
+        <span className="tabular">{tx`~${pages} pág. · ${pageSize}`}</span>
       </div>
       <article
         className={cn(
@@ -883,8 +890,8 @@ function VariantDiff({ variant }: { variant: ResumeVariant }) {
   if (!variant.change_set.length)
     return (
       <EmptyState
-        title="Nenhuma mudança registrada"
-        description="O editor continuará rastreando as mudanças salvas nesta variante."
+        title={tx("Nenhuma mudança registrada")}
+        description={tx("O editor continuará rastreando as mudanças salvas nesta variante.")}
       />
     );
   return (
@@ -899,17 +906,15 @@ function VariantDiff({ variant }: { variant: ResumeVariant }) {
           </header>
           <div className="grid md:grid-cols-2">
             <div className="bg-destructive/5 p-4 text-xs">
-              <strong className="eyebrow text-destructive-strong">Antes</strong>
+              <strong className="eyebrow text-destructive-strong">{tx("Antes")}</strong>
               <p className="mt-2 leading-5">{change.before || "—"}</p>
             </div>
             <div className="bg-success/8 p-4 text-xs">
-              <strong className="eyebrow text-success-strong">Depois</strong>
+              <strong className="eyebrow text-success-strong">{tx("Depois")}</strong>
               <p className="mt-2 leading-5">{change.after || "—"}</p>
             </div>
           </div>
-          <footer className="border-t px-4 py-3 text-xs text-muted-foreground">
-            {change.reason} · {change.evidence_used.length} evidência(s)
-          </footer>
+          <footer className="border-t px-4 py-3 text-xs text-muted-foreground">{tx`${change.reason} · ${change.evidence_used.length} evidência(s)`}</footer>
         </article>
       ))}
     </div>
@@ -922,7 +927,7 @@ function variantFromMaster(master: MasterResume): ResumeVariant {
     resume_variant_id: crypto.randomUUID().replaceAll("-", ""),
     master_resume_id: master.master_resume_id,
     job_snapshot_id: "",
-    title: `${master.title} — Variante`,
+    title: tx`${master.title} — Variante`,
     target_role: master.target_role,
     sections: structuredClone(master.sections),
     source_profile_item_ids: master.source_profile_item_ids,
@@ -939,7 +944,7 @@ function emptyVariant(): ResumeVariant {
     resume_variant_id: "loading",
     master_resume_id: "",
     job_snapshot_id: "",
-    title: "Carregando…",
+    title: tx("Carregando…"),
     target_role: "",
     sections: [],
     source_profile_item_ids: [],
@@ -952,10 +957,10 @@ function emptyVariant(): ResumeVariant {
 
 function validateVariant(variant: ResumeVariant): string[] {
   const warnings: string[] = [];
-  if (!variant.title.trim()) warnings.push("A variante precisa de um título.");
-  if (!variant.target_role.trim()) warnings.push("Defina o cargo-alvo.");
+  if (!variant.title.trim()) warnings.push(tx("A variante precisa de um título."));
+  if (!variant.target_role.trim()) warnings.push(tx("Defina o cargo-alvo."));
   if (!variant.sections.some((section) => section.enabled))
-    warnings.push("Ative ao menos uma seção.");
+    warnings.push(tx("Ative ao menos uma seção."));
   if (
     variant.sections.some((section) =>
       section.entries.some(
@@ -963,6 +968,6 @@ function validateVariant(variant: ResumeVariant): string[] {
       ),
     )
   )
-    warnings.push("Há entradas ainda não confirmadas; revise antes de exportar.");
+    warnings.push(tx("Há entradas ainda não confirmadas; revise antes de exportar."));
   return warnings;
 }

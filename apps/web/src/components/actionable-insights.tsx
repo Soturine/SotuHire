@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "@/lib/notify";
 import { SectionCard } from "@/components/section-card";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 type InsightAction = {
   label: string;
@@ -12,7 +13,7 @@ type InsightAction = {
 };
 
 export function ActionableInsights({
-  title = "Assistente de acao",
+  title = tx("Assistente de ação"),
   strengths,
   gaps,
   suggestions,
@@ -37,16 +38,20 @@ export function ActionableInsights({
   actions?: InsightAction[];
 }) {
   const groups = [
-    { title: "Por que essa recomendacao apareceu?", items: why ?? [], tone: "default" as const },
-    { title: "Evidencias usadas", items: evidence ?? [], tone: "success" as const },
-    { title: "Pontos fortes", items: strengths ?? [], tone: "success" as const },
-    { title: "Lacunas", items: gaps ?? [], tone: "warning" as const },
-    { title: "O que melhorar primeiro", items: improveFirst ?? [], tone: "accent" as const },
-    { title: "Sugestoes praticas", items: suggestions ?? [], tone: "accent" as const },
-    { title: "Riscos", items: risks ?? [], tone: "destructive" as const },
-    { title: "Proximas acoes", items: nextActions ?? [], tone: "default" as const },
     {
-      title: "Nao adicionar se nao for verdade",
+      title: tx("Por que essa recomendação apareceu?"),
+      items: why ?? [],
+      tone: "default" as const,
+    },
+    { title: tx("Evidências usadas"), items: evidence ?? [], tone: "success" as const },
+    { title: tx("Pontos fortes"), items: strengths ?? [], tone: "success" as const },
+    { title: tx("Lacunas"), items: gaps ?? [], tone: "warning" as const },
+    { title: tx("O que melhorar primeiro"), items: improveFirst ?? [], tone: "accent" as const },
+    { title: tx("Sugestões práticas"), items: suggestions ?? [], tone: "accent" as const },
+    { title: tx("Riscos"), items: risks ?? [], tone: "destructive" as const },
+    { title: tx("Próximas ações"), items: nextActions ?? [], tone: "default" as const },
+    {
+      title: tx("Não adicionar se não for verdade"),
       items: doNotAdd ?? [],
       tone: "integrity" as const,
     },
@@ -61,9 +66,9 @@ export function ActionableInsights({
   async function copy() {
     try {
       await navigator.clipboard.writeText(copyText);
-      toast.success("Sugestoes copiadas.");
+      toast.success(tx("Sugestões copiadas."));
     } catch {
-      toast.error("Nao foi possivel copiar automaticamente.");
+      toast.error(tx("Não foi possível copiar automaticamente."));
     }
   }
 
@@ -71,16 +76,18 @@ export function ActionableInsights({
     const text = (suggestions ?? nextActions ?? []).map((item) => `- ${item}`).join("\n");
     try {
       await navigator.clipboard.writeText(text || copyText);
-      toast.success("Sugestoes copiadas.");
+      toast.success(tx("Sugestões copiadas."));
     } catch {
-      toast.error("Nao foi possivel copiar automaticamente.");
+      toast.error(tx("Não foi possível copiar automaticamente."));
     }
   }
 
   return (
     <SectionCard
       title={title}
-      description="Organizado para agir sem fabricar experiencia, certificacao, metrica ou habilidade."
+      description={tx(
+        "Organizado para agir sem fabricar experiência, certificação, métrica ou habilidade.",
+      )}
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -89,7 +96,7 @@ export function ActionableInsights({
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
           >
             <Clipboard className="h-3.5 w-3.5" />
-            Copiar sugestoes
+            {tx("Copiar sugestões")}
           </button>
           <button
             type="button"
@@ -97,7 +104,7 @@ export function ActionableInsights({
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
           >
             <Clipboard className="h-3.5 w-3.5" />
-            Copiar plano de acao
+            {tx("Copiar plano de ação")}
           </button>
         </div>
       }

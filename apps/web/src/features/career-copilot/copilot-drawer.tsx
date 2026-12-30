@@ -20,6 +20,7 @@ import { entryFor } from "@/lib/navigation";
 import { toast } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { actionCopy } from "@/lib/recommendations";
+import { tx } from "@/lib/i18n/tx";
 
 export function CopilotDrawer({ pathname }: { pathname: string }) {
   const { mode, baseUrl } = useApiMode();
@@ -66,7 +67,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
           size="sm"
           aria-label={pt ? "Abrir Copilot contextual" : "Open contextual Copilot"}
         >
-          <Bot /> <span className="hidden md:inline">Copilot</span>
+          <Bot /> <span className="hidden md:inline">{tx("Copilot")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">

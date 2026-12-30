@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { useApiMode, type ApiMode } from "@/lib/api/mode";
+import { tx } from "@/lib/i18n/tx";
 
 interface Envelope<T> {
   ok: boolean;
@@ -85,10 +86,10 @@ const demoInterviews: InterviewSession[] = [
     session_id: "demo-interview",
     interview_type: "technical",
     scheduled_at: null,
-    organization: "Empresa Fictícia",
-    role: "Pessoa Engenheira Backend",
+    organization: tx("Empresa Fictícia"),
+    role: tx("Pessoa Engenheira Backend"),
     status: "preparing",
-    notes: "Dados de demonstração.",
+    notes: tx("Dados de demonstração."),
     created_at: now,
     updated_at: now,
   },
@@ -97,8 +98,8 @@ const demoTasks: CareerTask[] = [
   {
     task_id: "demo-task",
     task_type: "study",
-    title: "Revisar evidências do portfólio",
-    description: "Dados de demonstração.",
+    title: tx("Revisar evidências do portfólio"),
+    description: tx("Dados de demonstração."),
     status: "pending",
     priority: "medium",
     due_at: null,
@@ -141,7 +142,7 @@ async function request<T>(
     // Transport errors may not include JSON.
   }
   if (!response.ok || !envelope.ok || envelope.data === undefined) {
-    throw new Error(envelope.error?.message || `Erro HTTP ${response.status} em ${path}`);
+    throw new Error(envelope.error?.message || tx`Erro HTTP ${response.status} em ${path}`);
   }
   return envelope.data;
 }

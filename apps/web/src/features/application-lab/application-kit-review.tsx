@@ -3,13 +3,14 @@ import { useState } from "react";
 import type { ApplicationKit, ApplicationKitItem } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 const STATUS_LABEL: Record<ApplicationKitItem["status"], string> = {
-  pending: "Pendente",
-  accepted: "Aceito",
-  edited: "Editado",
-  rejected: "Rejeitado",
-  stale: "Desatualizado",
+  pending: tx("Pendente"),
+  accepted: tx("Aceito"),
+  edited: tx("Editado"),
+  rejected: tx("Rejeitado"),
+  stale: tx("Desatualizado"),
 };
 
 export function ApplicationKitReview({
@@ -39,18 +40,16 @@ export function ApplicationKitReview({
 
   async function copy(text: string, label: string): Promise<void> {
     await navigator.clipboard.writeText(text);
-    toast.success(`${label} copiado. Revise antes de enviar.`);
+    toast.success(tx`${label} copiado. Revise antes de enviar.`);
   }
 
   return (
     <div className="space-y-4" data-testid="application-kit-review">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-muted-foreground">
-            {kit.items.length} item(ns) · {approved.length} pronto(s) para copiar/exportar
-          </p>
+          <p className="text-xs text-muted-foreground">{tx`${kit.items.length} item(ns) · ${approved.length} pronto(s) para copiar/exportar`}</p>
           {kit.stale_reason && (
-            <p className="mt-1 text-xs text-warning-strong">Desatualizado: {kit.stale_reason}</p>
+            <p className="mt-1 text-xs text-warning-strong">{tx`Desatualizado: ${kit.stale_reason}`}</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -61,13 +60,13 @@ export function ApplicationKitReview({
                 approved
                   .map((item) => `${item.type}\n${item.edited_content || item.content}`)
                   .join("\n\n"),
-                "Kit aprovado",
+                tx("Kit aprovado"),
               )
             }
             disabled={!approved.length || pending}
             className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-40"
           >
-            <ClipboardCopy className="h-3.5 w-3.5" /> Copiar aprovados
+            <ClipboardCopy className="h-3.5 w-3.5" /> {tx("Copiar aprovados")}
           </button>
           <button
             type="button"
@@ -75,7 +74,7 @@ export function ApplicationKitReview({
             disabled={!approved.length || pending}
             className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5" /> Exportar
+            <Download className="h-3.5 w-3.5" /> {tx("Exportar")}
           </button>
           <button
             type="button"
@@ -83,14 +82,15 @@ export function ApplicationKitReview({
             disabled={pending}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
           >
-            <RefreshCw className={cn("h-3.5 w-3.5", pending && "animate-spin")} /> Regenerar
+            <RefreshCw className={cn("h-3.5 w-3.5", pending && "animate-spin")} /> {tx("Regenerar")}
           </button>
         </div>
       </div>
 
       {demo && (
         <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs">
-          <strong>DEMO:</strong> decisões e textos são fictícios; nenhum dado real é alterado.
+          <strong>{tx("DEMO:")}</strong>{" "}
+          {tx("decisões e textos são fictícios; nenhum dado real é alterado.")}
         </p>
       )}
 
@@ -124,15 +124,13 @@ export function ApplicationKitReview({
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   className="mt-3 min-h-36 w-full rounded-lg border bg-background p-3 text-sm leading-6"
-                  aria-label={`Editar ${item.type}`}
+                  aria-label={tx`Editar ${item.type}`}
                 />
               ) : (
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{displayContent}</p>
               )}
 
-              <p className="mt-3 text-xs text-muted-foreground">
-                {item.evidence_used.length} evidência(s) · {item.warnings.length} aviso(s)
-              </p>
+              <p className="mt-3 text-xs text-muted-foreground">{tx`${item.evidence_used.length} evidência(s) · ${item.warnings.length} aviso(s)`}</p>
               {item.warnings.map((warning) => (
                 <p key={warning} className="mt-1 text-xs text-warning-strong">
                   {warning}
@@ -151,14 +149,14 @@ export function ApplicationKitReview({
                       disabled={!draft.trim() || pending}
                       className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
                     >
-                      <Check className="h-3.5 w-3.5" /> Salvar edição
+                      <Check className="h-3.5 w-3.5" /> {tx("Salvar edição")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
                       className="rounded-md border px-2.5 py-1.5 text-xs"
                     >
-                      Cancelar
+                      {tx("Cancelar")}
                     </button>
                   </>
                 ) : (
@@ -169,7 +167,7 @@ export function ApplicationKitReview({
                       disabled={pending || item.status === "accepted"}
                       className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                     >
-                      <Check className="h-3.5 w-3.5" /> Aceitar
+                      <Check className="h-3.5 w-3.5" /> {tx("Aceitar")}
                     </button>
                     <button
                       type="button"
@@ -180,7 +178,7 @@ export function ApplicationKitReview({
                       disabled={pending}
                       className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                     >
-                      <Pencil className="h-3.5 w-3.5" /> Editar
+                      <Pencil className="h-3.5 w-3.5" /> {tx("Editar")}
                     </button>
                     <button
                       type="button"
@@ -188,7 +186,7 @@ export function ApplicationKitReview({
                       disabled={pending || item.status === "rejected"}
                       className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                     >
-                      <X className="h-3.5 w-3.5" /> Rejeitar
+                      <X className="h-3.5 w-3.5" /> {tx("Rejeitar")}
                     </button>
                     {item.status !== "pending" && (
                       <button
@@ -197,7 +195,7 @@ export function ApplicationKitReview({
                         disabled={pending}
                         className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
                       >
-                        <RotateCcw className="h-3.5 w-3.5" /> Desfazer
+                        <RotateCcw className="h-3.5 w-3.5" /> {tx("Desfazer")}
                       </button>
                     )}
                     {copyable && (
@@ -206,7 +204,7 @@ export function ApplicationKitReview({
                         onClick={() => copy(displayContent, item.type.replaceAll("_", " "))}
                         className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted"
                       >
-                        <ClipboardCopy className="h-3.5 w-3.5" /> Copiar
+                        <ClipboardCopy className="h-3.5 w-3.5" /> {tx("Copiar")}
                       </button>
                     )}
                   </>

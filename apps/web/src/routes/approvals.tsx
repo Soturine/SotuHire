@@ -20,6 +20,7 @@ import { useApiMode } from "@/lib/api/mode";
 import { toast } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/approvals")({ component: ApprovalQueue });
 
@@ -28,43 +29,50 @@ type Filter = "pending" | "approved" | "done";
 
 const COPY = {
   "pt-BR": {
-    title: "Aguardando sua aprovação",
-    description: "Prévia, evidências, impacto e como desfazer, antes de qualquer escrita local.",
-    rule: "Não existe Aprovar tudo. Cada alteração importante precisa da sua decisão individual.",
-    filters: { pending: "Para decidir", approved: "Aprovadas", done: "Encerradas" },
+    title: tx("Aguardando sua aprovação"),
+    description: tx(
+      "Prévia, evidências, impacto e como desfazer, antes de qualquer escrita local.",
+    ),
+    rule: tx(
+      "Não existe Aprovar tudo. Cada alteração importante precisa da sua decisão individual.",
+    ),
+    filters: { pending: tx("Para decidir"), approved: "Aprovadas", done: "Encerradas" },
     empty: {
-      pending: ["Nada esperando você", "Quando o Copilot propuser uma escrita, ela aparece aqui."],
-      approved: [
-        "Nenhuma aprovada aguardando execução",
-        "Aprovar não executa: você executa depois.",
+      pending: [
+        tx("Nada esperando você"),
+        tx("Quando o Copilot propuser uma escrita, ela aparece aqui."),
       ],
-      done: ["Nada encerrado ainda", "Executadas, rejeitadas e desfeitas ficam aqui."],
+      approved: [
+        tx("Nenhuma aprovada aguardando execução"),
+        tx("Aprovar não executa: você executa depois."),
+      ],
+      done: [tx("Nada encerrado ainda"), tx("Executadas, rejeitadas e desfeitas ficam aqui.")],
     },
     before: "Hoje",
-    after: "Depois de executar",
+    after: tx("Depois de executar"),
     changed: "muda",
     affected: "entidade(s) afetada(s)",
-    evidence: "evidência(s)",
-    undo: "Como desfazer",
-    noUndo: "Não reversível",
+    evidence: tx("evidência(s)"),
+    undo: tx("Como desfazer"),
+    noUndo: tx("Não reversível"),
     approve: "Aprovar",
     reject: "Rejeitar",
-    execute: "Executar localmente",
+    execute: tx("Executar localmente"),
     revert: "Desfazer",
     done: {
-      approve: "Aprovada. Nada foi executado ainda.",
-      reject: "Rejeitada. Nada foi alterado.",
-      execute: "Executada localmente.",
+      approve: tx("Aprovada. Nada foi executado ainda."),
+      reject: tx("Rejeitada. Nada foi alterado."),
+      execute: tx("Executada localmente."),
       undo: "Desfeita.",
     },
-    failed: "A ação não foi feita",
-    risk: { low: "risco baixo", medium: "risco médio", high: "risco alto" } as Record<
+    failed: tx("A ação não foi feita"),
+    risk: { low: tx("risco baixo"), medium: tx("risco médio"), high: tx("risco alto") } as Record<
       string,
       string
     >,
     status: {
       proposed: "proposta",
-      reviewing: "em revisão",
+      reviewing: tx("em revisão"),
       approved: "aprovada",
       rejected: "rejeitada",
       executed: "executada",
@@ -335,7 +343,7 @@ function ChangePreview({
         <thead className="bg-surface-muted text-muted-foreground">
           <tr>
             <th scope="col" className="w-1/4 px-3 py-2 font-medium">
-              <span className="sr-only">Campo</span>
+              <span className="sr-only">{tx("Campo")}</span>
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
               {t.before}

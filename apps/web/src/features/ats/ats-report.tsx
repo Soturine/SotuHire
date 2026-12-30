@@ -18,6 +18,7 @@ import type {
   StructureReport,
 } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/i18n/tx";
 
 const TONE_TEXT = {
   ok: "text-success-strong",
@@ -27,12 +28,12 @@ const TONE_TEXT = {
 } as const;
 
 const STATUS: Record<AdherenceItem["status"], { label: string; icon: LucideIcon; cls: string }> = {
-  met: { label: "No currículo", icon: CheckCircle2, cls: "text-success-strong" },
-  in_profile: { label: "Só no Perfil", icon: IdCard, cls: "text-accent-strong" },
-  partial: { label: "Em parte", icon: CircleDashed, cls: "text-warning-strong" },
-  missing: { label: "Não encontrado", icon: XCircle, cls: "text-destructive-strong" },
-  unknown: { label: "Confirme você", icon: CircleHelp, cls: "text-muted-foreground" },
-  not_applicable: { label: "Não avaliado", icon: CircleSlash2, cls: "text-muted-foreground" },
+  met: { label: tx("No currículo"), icon: CheckCircle2, cls: "text-success-strong" },
+  in_profile: { label: tx("Só no Perfil"), icon: IdCard, cls: "text-accent-strong" },
+  partial: { label: tx("Em parte"), icon: CircleDashed, cls: "text-warning-strong" },
+  missing: { label: tx("Não encontrado"), icon: XCircle, cls: "text-destructive-strong" },
+  unknown: { label: tx("Confirme você"), icon: CircleHelp, cls: "text-muted-foreground" },
+  not_applicable: { label: tx("Não avaliado"), icon: CircleSlash2, cls: "text-muted-foreground" },
 };
 const ORDER = Object.keys(STATUS);
 
@@ -49,35 +50,37 @@ export function AtsAnswers({
   const required = adherence?.required;
   return (
     <section
-      aria-label="Resultado da análise"
+      aria-label={tx("Resultado da análise")}
       className="grid overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:grid-cols-3 md:divide-x"
     >
       <Answer
-        question="O arquivo foi lido?"
-        answer={reading?.text ?? "Sem arquivo"}
+        question={tx("O arquivo foi lido?")}
+        answer={reading?.text ?? tx("Sem arquivo")}
         tone={reading?.tone ?? "none"}
         detail={
           readability
-            ? `${readability.words} palavras, ${readability.pages_with_text} de ${readability.pages_total} página(s)`
-            : "Você colou o texto. Envie o arquivo para conferir a leitura."
+            ? tx`${readability.words} palavras, ${readability.pages_with_text} de ${readability.pages_total} página(s)`
+            : tx("Você colou o texto. Envie o arquivo para conferir a leitura.")
         }
       />
       <Answer
-        question="Está bem montado?"
-        answer={structure ? `${structure.passed} de ${structure.total}` : "Não avaliado"}
+        question={tx("Está bem montado?")}
+        answer={structure ? tx`${structure.passed} de ${structure.total}` : tx("Não avaliado")}
         tone={!structure ? "none" : structure.passed === structure.total ? "ok" : "attention"}
-        detail="verificações de estrutura sem ressalva"
+        detail={tx("verificações de estrutura sem ressalva")}
       />
       <Answer
-        question="Atende a esta vaga?"
-        answer={required?.assessed ? `${required.met} de ${required.assessed}` : "Não avaliado"}
+        question={tx("Atende a esta vaga?")}
+        answer={
+          required?.assessed ? tx`${required.met} de ${required.assessed}` : tx("Não avaliado")
+        }
         tone={
           !required?.assessed ? "none" : required.met === required.assessed ? "ok" : "attention"
         }
         detail={
           required?.assessed
-            ? "requisitos obrigatórios visíveis no currículo"
-            : "O anúncio não traz requisito obrigatório que dê para comparar."
+            ? tx("requisitos obrigatórios visíveis no currículo")
+            : tx("O anúncio não traz requisito obrigatório que dê para comparar.")
         }
       />
     </section>
@@ -106,16 +109,18 @@ function Answer({
 
 export function AdherenceSection({ adherence }: { adherence: AdherenceReport }) {
   const groups = [
-    { key: "required", title: "Obrigatórios", count: adherence.required },
-    { key: "preferred", title: "Desejáveis", count: adherence.preferred },
+    { key: "required", title: tx("Obrigatórios"), count: adherence.required },
+    { key: "preferred", title: tx("Desejáveis"), count: adherence.preferred },
   ] as const;
   return (
     <SectionCard
-      title="Requisitos da vaga"
+      title={tx("Requisitos da vaga")}
       description={
         adherence.source === "requirements_section"
-          ? "Lidos do próprio anúncio e comparados com as frases do seu currículo."
-          : "O anúncio não separa os requisitos. Comparei os termos do texto inteiro; confira se fazem sentido."
+          ? tx("Lidos do próprio anúncio e comparados com as frases do seu currículo.")
+          : tx(
+              "O anúncio não separa os requisitos. Comparei os termos do texto inteiro; confira se fazem sentido.",
+            )
       }
     >
       <div className="space-y-7">
@@ -129,8 +134,8 @@ export function AdherenceSection({ adherence }: { adherence: AdherenceReport }) 
               <h3 id={`adherence-${key}`} className="text-sm font-semibold">
                 {title}{" "}
                 <span className="font-normal text-muted-foreground">
-                  · {count.met} de {count.assessed} no currículo
-                  {count.not_assessed > 0 && ` · ${count.not_assessed} fora da conta`}
+                  {tx`· ${count.met} de ${count.assessed} no currículo`}
+                  {count.not_assessed > 0 && tx` · ${count.not_assessed} fora da conta`}
                 </span>
               </h3>
               <ul className="mt-2 divide-y">
@@ -172,8 +177,10 @@ export function StructureSection({ structure }: { structure: StructureReport }) 
   );
   return (
     <SectionCard
-      title="Estrutura do currículo"
-      description="Nome, foto, idade, estado civil e intervalos na carreira não entram na avaliação."
+      title={tx("Estrutura do currículo")}
+      description={tx(
+        "Nome, foto, idade, estado civil e intervalos na carreira não entram na avaliação.",
+      )}
     >
       <ul className="divide-y">
         {checks.map((check) => {
@@ -187,7 +194,7 @@ export function StructureSection({ structure }: { structure: StructureReport }) 
               />
               <div>
                 <p>
-                  <span className="sr-only">{passed ? "Sem ressalva: " : "Rever: "}</span>
+                  <span className="sr-only">{passed ? tx("Sem ressalva: ") : tx("Rever: ")}</span>
                   {check.message}
                 </p>
                 {check.action && <p className="mt-0.5 text-muted-foreground">{check.action}</p>}

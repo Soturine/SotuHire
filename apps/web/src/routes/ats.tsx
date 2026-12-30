@@ -17,9 +17,10 @@ import { useApiMode } from "@/lib/api/mode";
 import type { ResumeFileReading } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/mocks/samples";
+import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/ats")({
-  head: () => ({ meta: [{ title: "Análise ATS — SotuHire" }] }),
+  head: () => ({ meta: [{ title: tx("Análise ATS — SotuHire") }] }),
   component: AtsPage,
 });
 
@@ -60,7 +61,7 @@ function AtsPage() {
   const choose = (chosen: File | undefined) => {
     if (!chosen) return;
     if (chosen.size > MAX_BYTES) {
-      toast.error("O arquivo passa do limite de 10 MiB.");
+      toast.error(tx("O arquivo passa do limite de 10 MiB."));
       return;
     }
     reader.mutate(chosen);
@@ -83,12 +84,14 @@ function AtsPage() {
 
   return (
     <AppShell
-      title="Análise ATS"
-      description="Veja se o arquivo é legível, se está bem montado e o que ele mostra para uma vaga."
+      title={tx("Análise ATS")}
+      description={tx(
+        "Veja se o arquivo é legível, se está bem montado e o que ele mostra para uma vaga.",
+      )}
       actions={
         <>
           <button type="button" onClick={runDemo} className={SECONDARY}>
-            <PlayCircle aria-hidden className="h-3.5 w-3.5" /> Rodar demo
+            <PlayCircle aria-hidden className="h-3.5 w-3.5" /> {tx("Rodar demo")}
           </button>
           <button
             type="button"
@@ -100,14 +103,14 @@ function AtsPage() {
             }}
             className={SECONDARY}
           >
-            <RotateCcw aria-hidden className="h-3.5 w-3.5" /> Limpar
+            <RotateCcw aria-hidden className="h-3.5 w-3.5" /> {tx("Limpar")}
           </button>
         </>
       }
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          title="Currículo"
+          title={tx("Currículo")}
           actions={
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               {reader.isPending ? (
@@ -115,7 +118,7 @@ function AtsPage() {
               ) : (
                 <FileUp aria-hidden className="h-3.5 w-3.5" />
               )}
-              {reader.isPending ? "Lendo…" : "Ler arquivo"}
+              {reader.isPending ? tx("Lendo…") : tx("Ler arquivo")}
               <input
                 ref={input}
                 type="file"
@@ -130,27 +133,27 @@ function AtsPage() {
           {file && (
             <p className="mb-2 flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-1.5 text-xs">
               <span className="min-w-0 truncate">
-                Texto lido de <strong>{file.name}</strong>
+                {tx("Texto lido de")} <strong>{file.name}</strong>
               </span>
-              <button type="button" onClick={forgetFile} aria-label={`Esquecer ${file.name}`}>
+              <button type="button" onClick={forgetFile} aria-label={tx`Esquecer ${file.name}`}>
                 <X aria-hidden className="h-3.5 w-3.5" />
               </button>
             </p>
           )}
           <textarea
-            aria-label="Texto do currículo"
+            aria-label={tx("Texto do currículo")}
             value={resume}
             onChange={(event) => setResume(event.target.value)}
-            placeholder="Leia um PDF ou DOCX, ou cole o texto aqui."
+            placeholder={tx("Leia um PDF ou DOCX, ou cole o texto aqui.")}
             className={FIELD}
           />
         </SectionCard>
-        <SectionCard title="Vaga">
+        <SectionCard title={tx("Vaga")}>
           <textarea
-            aria-label="Descrição da vaga"
+            aria-label={tx("Descrição da vaga")}
             value={job}
             onChange={(event) => setJob(event.target.value)}
-            placeholder="Cole o anúncio completo, com os requisitos."
+            placeholder={tx("Cole o anúncio completo, com os requisitos.")}
             className={FIELD}
           />
         </SectionCard>
@@ -158,8 +161,9 @@ function AtsPage() {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-xs text-muted-foreground">
-          O arquivo é lido neste computador e não fica guardado. O resultado é uma conferência
-          local: não reproduz o sistema de nenhuma empresa nem prevê contratação.
+          {tx(
+            "O arquivo é lido neste computador e não fica guardado. O resultado é uma conferência local: não reproduz o sistema de nenhuma empresa nem prevê contratação.",
+          )}
         </p>
         <button
           type="button"
@@ -168,13 +172,13 @@ function AtsPage() {
           className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           <ScanSearch aria-hidden className="h-4 w-4" />
-          {analysis.isPending ? "Analisando…" : "Analisar currículo"}
+          {analysis.isPending ? tx("Analisando…") : tx("Analisar currículo")}
         </button>
       </div>
 
       <div className="mt-8 space-y-6" aria-live="polite">
         {analysis.isPending ? (
-          <LoadingState label="Comparando currículo e vaga…" />
+          <LoadingState label={tx("Comparando currículo e vaga…")} />
         ) : analysis.isError ? (
           <ErrorState
             error={analysis.error}
@@ -184,7 +188,7 @@ function AtsPage() {
           <>
             {changed && (
               <p className="rounded-md bg-highlight px-3 py-2 text-sm text-highlight-foreground">
-                Você mudou o texto depois desta análise. Analise de novo para atualizar.
+                {tx("Você mudou o texto depois desta análise. Analise de novo para atualizar.")}
               </p>
             )}
             <AtsAnswers report={result.report} readability={reading?.readability ?? null} />
@@ -195,8 +199,10 @@ function AtsPage() {
 
         {reading && (
           <SectionCard
-            title="Leitura do arquivo"
-            description="Compare com o original. Se algo saiu da ordem aqui, outros leitores também podem errar."
+            title={tx("Leitura do arquivo")}
+            description={tx(
+              "Compare com o original. Se algo saiu da ordem aqui, outros leitores também podem errar.",
+            )}
           >
             <div className="space-y-5">
               <ReadabilityReport readability={reading.readability} />
@@ -207,7 +213,7 @@ function AtsPage() {
 
         {result && !analysis.isPending && (
           <SectionCard
-            title="Próximo passo"
+            title={tx("Próximo passo")}
             actions={
               <ProviderBadge
                 provider={result.provider_used}
@@ -217,8 +223,9 @@ function AtsPage() {
             }
           >
             <p className="max-w-prose text-sm">
-              Leve para o currículo só o que é verdade. O que aparece como “Só no Perfil” já foi
-              confirmado por você e costuma ser o ajuste mais rápido.
+              {tx(
+                "Leve para o currículo só o que é verdade. O que aparece como “Só no Perfil” já foi confirmado por você e costuma ser o ajuste mais rápido.",
+              )}
             </p>
             {result.ai_insights && result.ai_insights.length > 0 && (
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
@@ -231,7 +238,7 @@ function AtsPage() {
               to="/tailor"
               className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
-              Ajustar currículo para a vaga <ArrowRight aria-hidden className="h-4 w-4" />
+              {tx("Ajustar currículo para a vaga")} <ArrowRight aria-hidden className="h-4 w-4" />
             </Link>
             <AnalysisStateNote
               provider={result.provider_used}

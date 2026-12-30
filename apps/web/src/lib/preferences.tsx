@@ -9,11 +9,12 @@ import {
   type TranslationKey,
   type TranslationValues,
 } from "@/lib/i18n";
+import { PREFERENCES_KEY, pageLocale } from "@/lib/i18n/tx";
 
 export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
-const STORAGE_KEY = "sotuhire.ui-preferences.v1";
+const STORAGE_KEY = PREFERENCES_KEY;
 const ONBOARDING_KEY = "sotuhire.onboarding.v1.complete";
 
 interface StoredPreferences {
@@ -104,6 +105,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const preferences = { locale: localePreference, theme: themePreference };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
     applyAppearance(preferences);
+    // The page text is chosen when the page loads (see lib/i18n/tx.ts).
+    if (resolveLocale(localePreference) !== pageLocale) window.location.reload();
   }, [localePreference, themePreference, systemRevision]);
 
   const value = useMemo<PreferencesContextValue>(
