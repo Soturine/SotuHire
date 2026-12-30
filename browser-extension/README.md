@@ -36,16 +36,10 @@ A extensão já serve para três coisas:
 
 ### Com o SotuHire aberto
 
-No Windows, abra pela pasta do projeto:
-
-```powershell
-.\start-sotuhire.ps1 -WithCompanion
-```
-
-Em outros sistemas, com o ambiente Python pronto:
+Na pasta do projeto:
 
 ```bash
-python -m modules.local_api.server
+python start.py
 ```
 
 Depois clique no ícone da extensão e em **Parear**. É um clique, e vale até você fechar o navegador.

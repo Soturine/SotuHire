@@ -1,0 +1,8 @@
+{#- The theme's own version asks api.github.com for stars on every visit; a plain link does not.
+    Beside it, the way to the other language. -#}
+{% set english = page and page.meta and page.meta.lang == "en" %}
+{% set other = page.meta.other if page and page.meta and page.meta.other else ("" if english else "en/") %}
+<div class="sotu-links">
+  <a href="{{ (other or '.') | url }}" lang="{{ 'pt-BR' if english else 'en' }}" hreflang="{{ 'pt-BR' if english else 'en' }}">{{ "Português" if english else "English" }}</a>
+  <a href="{{ config.repo_url }}">GitHub</a>
+</div>

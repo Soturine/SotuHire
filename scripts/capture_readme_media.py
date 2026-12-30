@@ -112,6 +112,17 @@ def frames_to_gif(frames: list[Path], target: Path, width: int = 960) -> None:
     )
 
 
+def save_video(recorded: Path, target: Path) -> None:
+    """The browser records at a high rate; the same pictures fit in a fraction of the size."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        shutil.copyfile(recorded, target)
+        return
+    quality = ["-c:v", "libvpx-vp9", "-crf", "38", "-b:v", "0", "-row-mt", "1", "-r", "15"]
+    command = [ffmpeg, "-y", "-loglevel", "error", "-i", str(recorded), *quality, "-an"]
+    subprocess.run([*command, str(target)], check=True)
+
+
 def main() -> int:
     SHOTS.mkdir(parents=True, exist_ok=True)
     DEMO.mkdir(parents=True, exist_ok=True)
@@ -192,7 +203,7 @@ def main() -> int:
                 raise RuntimeError("the tour was not recorded")
             video_path = Path(page.video.path())
             tour.close()
-            shutil.copyfile(video_path, DEMO / "sotuhire-demo.webm")
+            save_video(video_path, DEMO / "sotuhire-demo.webm")
             frames_to_gif(frames, DEMO / "sotuhire-demo.gif")
             browser.close()
             if errors:

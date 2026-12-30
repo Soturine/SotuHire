@@ -1,23 +1,52 @@
-﻿site_name: SotuHire Docs
-site_description: Copiloto de carreira com IA, ATS, match, scraping responsável, RAG, perfil, portfólio e tracker.
+site_name: SotuHire
+site_description: Copiloto de carreira que roda no seu computador, compara vagas com fatos confirmados e só muda algo com a sua aprovação.
 site_url: https://soturine.github.io/SotuHire/
 repo_url: https://github.com/Soturine/SotuHire
 repo_name: Soturine/SotuHire
-exclude_docs: /README.md
+exclude_docs: |
+  /README.md
 hooks:
   - docs/hooks/environment.py
+  - docs/hooks/extension_guide.py
 
 theme:
   name: material
+  custom_dir: overrides
   language: pt-BR
+  font: false
+  favicon: assets/favicon.svg
+  logo: assets/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Usar o tema claro
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Usar o tema escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Usar o tema do sistema
   features:
+    - navigation.tabs
     - navigation.sections
-    - navigation.expand
     - navigation.top
+    - navigation.prune
     - content.code.copy
     - content.tabs.link
     - search.suggest
     - search.highlight
+
+extra:
+  generator: false
 
 markdown_extensions:
   - admonition
@@ -42,95 +71,38 @@ extra_css:
   - stylesheets/sotuhire-site.css
 
 extra_javascript:
-  - javascripts/sotuhire-demo.js
+  - javascripts/sotuhire-site.js
 
 nav:
   - Início: index.md
-  - Documentação: documentation-index.md
-  - SotuHire v2:
-      - Visão: 01-product/v2-product-vision.md
-      - Comece aqui: 05-user-guide/getting-started.md
+  - Usar:
+      - Primeiros passos: 05-user-guide/getting-started.md
+      - Extensão do navegador: 05-user-guide/extension.md
       - Jornada, Copilot e aprovações: 05-user-guide/career-workflow.md
-      - Evidence Graph: 02-architecture/evidence-graph.md
-      - Portfólio e acadêmico: 02-architecture/portfolio-and-academic-evidence.md
-      - Human-Approved Copilot: 02-architecture/human-approved-copilot.md
-      - Fluxo de dados: 02-architecture/data-flow.md
-      - Frontend e design system: 02-architecture/frontend-v2.md
-      - Contexto e privacidade: 04-ai/copilot-context-and-privacy.md
-      - Threat model: 06-engineering/v2-security-threat-model.md
-      - Migração e recovery: 06-engineering/v2-migration-and-recovery.md
-      - Implementação: 07-development/v2.0-implementation.md
-      - Aceite: 09-testing/v2.0-acceptance-matrix.md
-      - Release notes v2.1.0: releases/v2.1.md
-      - Release notes v2.0: releases/v2.0.md
-  - Auditoria:
-      - Evolução integral 2026-12: 00-audit/2026-12-evolution-ledger.md
-      - Assurance independente 2026-11: 00-audit/2026-11-independent-assurance-audit.md
-      - Dependências 2026-11: 00-audit/2026-11-dependency-review.md
-      - Dogfood e pesquisa 2026-11: 00-audit/2026-11-dogfood-and-external-research.md
-      - Código morto e duplicação 2026-11: 00-audit/2026-11-dead-dedupe-triage.md
-      - Matriz de conclusão 2026-11: 00-audit/2026-11-completion-matrix.md
-      - Checkpoints 2026-11: 00-audit/2026-11-checkpoint-ledger.md
-      - Autoridade dos dados 2026-11: 00-audit/2026-11-data-authority-map.md
-      - Frontend e UX 2026-11: 00-audit/2026-11-frontend-product-ux.md
-      - Baseline v2.0: 00-audit/v2.0-baseline-full-repository-audit.md
-      - Arquitetura/dead code v2.0: 00-audit/v2.0-dead-code-dedup-and-architecture-audit.md
-      - Wiring Copilot v2.0: 00-audit/v2.0-ai-and-copilot-wiring-audit.md
-      - Produto final v2.0: 00-audit/v2.0-final-product-audit.md
-      - Screenshots v2.0: 00-audit/v2.0-screenshot-inventory.md
-      - Baseline security/deps v1.11.0: 00-audit/v1.11.0-security-dependency-baseline.md
-      - Dependências v1.11.0: 00-audit/v1.11.0-dependency-review.md
-      - Dependabot alerts v1.11.0: 00-audit/v1.11.0-dependabot-security-alerts.md
-      - CodeQL v1.11.0: 00-audit/v1.11.0-codeql-remediation.md
-      - Wiring de IA v1.11.0: 00-audit/v1.11.0-ai-wiring-audit.md
-      - Repositório integral v1.11.0: 00-audit/v1.11.0-full-repository-audit.md
-      - Baseline completo v1.10.1: 00-audit/v1.10.1-baseline-full-repository-audit.md
-      - Código morto e dívida v1.10.1: 00-audit/v1.10.1-dead-code-dedup-and-debt-audit.md
-      - Providers v1.10.1: 00-audit/v1.10.1-ai-provider-integration-audit.md
-      - Pesquisa externa v1.10.1: 00-audit/v1.10.1-external-research.md
-      - Integração final v1.10.1: 00-audit/v1.10.1-final-product-integration-audit.md
-      - Baseline e riscos v1.9.9: 00-audit/v1.9.9-baseline-and-risk-register.md
-      - Auditoria de implementação v1.9.9: 00-audit/v1.9.9-hardening-ingestion-resume-studio-audit.md
-      - Auditoria final v1.9.9: 00-audit/v1.9.9-final-integration-audit.md
-      - Repositório e fluxo v1.9.8: 00-audit/v1.9.8-repository-product-flow-audit.md
-      - Sistema de IA v1.9.7: 00-audit/v1.9.7-ai-system-audit.md
-      - Dados e integração v1.9.6: 00-audit/v1.9.6-data-and-integration-audit.md
-      - Auditoria de documentação: 00-audit/documentation-audit.md
-      - Relatório local: 00-audit/local-build-report.md
-      - Atualização expandida: 00-audit/expanded-update-summary.md
-      - Atualização Tailor/Fit: 00-audit/mvp-tailor-fit-update-summary.md
-      - Prontidão v0.1: 00-audit/v0.1-readiness-audit.md
-      - Prontidão v0.4: 00-audit/v0.4-readiness-audit.md
-      - Atualização pós-v0.9.0: 00-audit/v0.9-roadmap-docs-update-summary.md
+      - Resolver problemas: 05-user-guide/troubleshooting.md
   - Produto:
-      - Visão v2: 01-product/v2-product-vision.md
-      - Visão: 01-product/vision.md
+      - Visão: 01-product/v2-product-vision.md
       - Escopo atual: 01-product/current-product-scope.md
       - Galeria de telas: 01-product/visual-preview.md
-      - Demo v1.0: 01-product/v1-demo.md
       - GitHub Pages vs app local: 01-product/github-pages-site.md
       - Estratégia multiárea: 01-product/multi-domain-product-strategy.md
-      - MVP histórico: history/mvp-scope.md
       - Roadmap: 01-product/roadmap.md
-      - Histórico do roadmap: 01-product/roadmap-history.md
-      - Arquivo do roadmap até v1.9.5: 01-product/roadmap-archive-through-v1.9.5.md
       - Histórias de usuário: 01-product/user-stories.md
       - Rotina inteligente de busca: 01-product/job-search-routine.md
       - Resume Tailor: 01-product/resume-tailor.md
       - Opportunity Fit Score: 01-product/user-preferences-opportunity-fit.md
       - Concurso Mode: 01-product/concurso-mode.md
+      - Roteiro de demonstração: 09-portfolio/demo-script.md
+      - Case study: 09-portfolio/portfolio-case-study.md
+      - Players e inspirações: 10-benchmark/players-and-inspirations.md
+      - Projetos de referência: 10-benchmark/reference-projects.md
+      - LA Jobs AI Claude: 10-benchmark/la-jobs-ai-claude.md
   - Arquitetura:
       - Evidence Graph: 02-architecture/evidence-graph.md
-      - Copilot sob aprovação humana: 02-architecture/human-approved-copilot.md
-      - Portfólio e evidência acadêmica: 02-architecture/portfolio-and-academic-evidence.md
-      - Frontend v2: 02-architecture/frontend-v2.md
-      - ADRs v2:
-          - Evidence Graph em SQLite: 02-architecture/adrs/001-evidence-graph-sqlite.md
-          - Limite de aprovação humana: 02-architecture/adrs/002-human-approval-boundary.md
-          - Tool Registry: 02-architecture/adrs/003-copilot-tool-registry.md
-          - MCP read/draft: 02-architecture/adrs/004-mcp-read-draft.md
-          - Sem auto-apply: 02-architecture/adrs/005-no-auto-apply.md
-          - Navegação por jornada e design editorial: 02-architecture/adrs/006-journey-navigation-and-editorial-design-system.md
+      - Portfólio e acadêmico: 02-architecture/portfolio-and-academic-evidence.md
+      - Human-Approved Copilot: 02-architecture/human-approved-copilot.md
+      - Fluxo de dados: 02-architecture/data-flow.md
+      - Frontend e design system: 02-architecture/frontend-v2.md
       - Interoperabilidade com IA local: 02-architecture/local-ai-interoperability.md
       - Matching por domínio: 02-architecture/domain-matching-policies.md
       - Atualizações de taxonomia: 02-architecture/taxonomy-updates.md
@@ -140,10 +112,8 @@ nav:
       - Taxonomias: 02-architecture/taxonomy-layer.md
       - Entrevista e carreira: 02-architecture/interview-and-career-workflows.md
       - Overview: 02-architecture/overview.md
-      - Data flow: 02-architecture/data-flow.md
       - Folder structure: 02-architecture/folder-structure.md
       - Architecture decisions: 02-architecture/architecture-decisions.md
-      - MVP core schemas: 02-architecture/mvp-core-schemas.md
       - Local companion app: 02-architecture/local-companion-app.md
       - Local Companion API: 02-architecture/local-companion-api.md
       - Frontend API Layer: 02-architecture/frontend-api-layer.md
@@ -152,7 +122,6 @@ nav:
       - Career Context Engine: 02-architecture/career-context-engine.md
       - Extension Profile Bridge: 02-architecture/extension-profile-bridge.md
       - Catálogo de providers e modelos de IA: 02-architecture/ai-provider-model-catalog.md
-      - Auditoria de integração v1.9.5: 02-architecture/v1.9.5-integration-audit-matrix.md
       - Fundação para editais e concursos: 02-architecture/public-exams-foundation.md
       - Background jobs: 02-architecture/background-jobs.md
       - Parsers: 02-architecture/parsers.md
@@ -173,48 +142,84 @@ nav:
       - Bundle de análise: 02-architecture/application-analysis-bundle.md
       - Application Readiness Report: 02-architecture/application-readiness-report.md
       - Confiabilidade de providers: 02-architecture/provider-reliability.md
-  - Dados e persistência:
-      - Repository architecture: 02-architecture/storage-repository-architecture.md
-      - Schema SQLite e migrações: 02-architecture/sqlite-schema-and-migrations.md
-      - Snapshots de candidatura: 02-architecture/application-snapshots.md
-      - Backup, restore e data health: 02-architecture/backup-restore-and-data-health.md
-      - Linhagem e deduplicação: 02-architecture/data-lineage-and-deduplication.md
-      - Storage e histórico legado: 02-architecture/storage-and-history.md
-  - Regras de negócio:
-      - Matching por domínio: 03-business-rules/domain-matching.md
-      - Analytics de carreira: 03-business-rules/career-analytics.md
-      - Deduplicação de oportunidades: 03-business-rules/opportunity-deduplication.md
-      - Mapeamento taxonômico: 03-business-rules/taxonomy-mapping.md
-      - Interview STAR e follow-up: 03-business-rules/interview-star-follow-up.md
-      - Ações de carreira: 03-business-rules/career-actions.md
-      - Semântica de scores: 03-business-rules/score-semantics.md
-      - Scores, confiança e requisitos: 03-business-rules/scores-confidence-and-requirements.md
-      - Estado de revisão de evidência: 03-business-rules/evidence-review-state.md
-      - Assets e exports: 03-business-rules/resume-assets-and-exports.md
-      - Profissões reguladas: 03-business-rules/regulated-professions.md
-      - ATS rules: 03-business-rules/ats-rules.md
-      - Matching rules: 03-business-rules/matching-rules.md
-      - Regras multiárea: 03-business-rules/multi-domain-career-rules.md
-      - Job filtering: 03-business-rules/job-filtering.md
-      - Resume types: 03-business-rules/resume-types.md
-      - Profile score: 03-business-rules/profile-score.md
-      - Resume tailor rules: 03-business-rules/resume-tailor-rules.md
-      - Opportunity fit score: 03-business-rules/opportunity-fit-score.md
-      - Job Radar rules: 03-business-rules/job-radar-rules.md
-      - Opportunity fit rules v0.1: 03-business-rules/opportunity-fit-rules.md
-      - Public exam rules: 03-business-rules/public-exam-rules.md
-      - Privacidade da memória: 03-business-rules/memory-privacy-rules.md
-      - Regras de captura assistida: 03-business-rules/browser-assisted-capture-rules.md
-      - Prontidão da candidatura: 03-business-rules/application-readiness.md
-      - Variantes e sugestões: 03-business-rules/resume-variants-and-suggestions.md
-  - IA:
-      - Contexto e privacidade: 04-ai/copilot-context-and-privacy.md
-      - Prompting: 04-ai/prompting.md
-      - Arquitetura de prompts: 04-ai/prompt-architecture.md
-      - Prompt Registry: 04-ai/prompt-registry.md
-      - Catálogo de prompts: 04-ai/prompt-catalog.md
-      - Orquestração de IA e confiança: 04-ai/ai-orchestration-and-confidence.md
-      - Structured output: 04-ai/structured-output-schema.md
+      - Decisões (ADR):
+          - Evidence Graph em SQLite: 02-architecture/adrs/001-evidence-graph-sqlite.md
+          - Limite de aprovação humana: 02-architecture/adrs/002-human-approval-boundary.md
+          - Tool Registry: 02-architecture/adrs/003-copilot-tool-registry.md
+          - MCP read/draft: 02-architecture/adrs/004-mcp-read-draft.md
+          - Sem auto-apply: 02-architecture/adrs/005-no-auto-apply.md
+          - Navegação por jornada e design editorial: 02-architecture/adrs/006-journey-navigation-and-editorial-design-system.md
+      - Dados e persistência:
+          - Repository architecture: 02-architecture/storage-repository-architecture.md
+          - Schema SQLite e migrações: 02-architecture/sqlite-schema-and-migrations.md
+          - Snapshots de candidatura: 02-architecture/application-snapshots.md
+          - Backup, restore e data health: 02-architecture/backup-restore-and-data-health.md
+          - Linhagem e deduplicação: 02-architecture/data-lineage-and-deduplication.md
+          - Storage e histórico legado: 02-architecture/storage-and-history.md
+      - Frontend:
+          - Overview: 08-frontend/README.md
+          - Mapa de telas: 08-frontend/screen-map.md
+          - API contract: 08-frontend/api-contract.md
+          - Mock data contract: 08-frontend/mock-data-contract.md
+          - Design system notes: 08-frontend/design-system-notes.md
+          - Direção de design 2026-11: 08-frontend/design-direction-2026-11.md
+          - Frontend rules: 08-frontend/frontend-rules.md
+          - Application Intelligence: 08-frontend/application-intelligence.md
+  - Regras e IA:
+      - Regras de negócio:
+          - Matching por domínio: 03-business-rules/domain-matching.md
+          - Analytics de carreira: 03-business-rules/career-analytics.md
+          - Deduplicação de oportunidades: 03-business-rules/opportunity-deduplication.md
+          - Mapeamento taxonômico: 03-business-rules/taxonomy-mapping.md
+          - Interview STAR e follow-up: 03-business-rules/interview-star-follow-up.md
+          - Ações de carreira: 03-business-rules/career-actions.md
+          - Semântica de scores: 03-business-rules/score-semantics.md
+          - Scores, confiança e requisitos: 03-business-rules/scores-confidence-and-requirements.md
+          - Estado de revisão de evidência: 03-business-rules/evidence-review-state.md
+          - Assets e exports: 03-business-rules/resume-assets-and-exports.md
+          - Profissões reguladas: 03-business-rules/regulated-professions.md
+          - ATS rules: 03-business-rules/ats-rules.md
+          - Matching rules: 03-business-rules/matching-rules.md
+          - Regras multiárea: 03-business-rules/multi-domain-career-rules.md
+          - Job filtering: 03-business-rules/job-filtering.md
+          - Resume types: 03-business-rules/resume-types.md
+          - Profile score: 03-business-rules/profile-score.md
+          - Resume tailor rules: 03-business-rules/resume-tailor-rules.md
+          - Opportunity fit score: 03-business-rules/opportunity-fit-score.md
+          - Job Radar rules: 03-business-rules/job-radar-rules.md
+          - Opportunity fit rules v0.1: 03-business-rules/opportunity-fit-rules.md
+          - Public exam rules: 03-business-rules/public-exam-rules.md
+          - Privacidade da memória: 03-business-rules/memory-privacy-rules.md
+          - Regras de captura assistida: 03-business-rules/browser-assisted-capture-rules.md
+          - Prontidão da candidatura: 03-business-rules/application-readiness.md
+          - Variantes e sugestões: 03-business-rules/resume-variants-and-suggestions.md
+      - IA:
+          - Contexto e privacidade: 04-ai/copilot-context-and-privacy.md
+          - Prompting: 04-ai/prompting.md
+          - Arquitetura de prompts: 04-ai/prompt-architecture.md
+          - Prompt Registry: 04-ai/prompt-registry.md
+          - Catálogo de prompts: 04-ai/prompt-catalog.md
+          - Orquestração de IA e confiança: 04-ai/ai-orchestration-and-confidence.md
+          - Structured output: 04-ai/structured-output-schema.md
+          - Evaluation: 04-ai/evaluation.md
+          - Plano de avaliação: 04-ai/ai-evaluation-plan.md
+          - Arquitetura de avaliação: 04-ai/ai-evaluation-architecture.md
+          - Governança de prompts: 04-ai/prompt-governance.md
+          - Comparação de providers e modelos: 04-ai/provider-model-comparison.md
+          - Taxonomia de erros de provider: 04-ai/provider-error-taxonomy.md
+          - Schema repair e fallback: 04-ai/schema-repair-and-fallback.md
+          - Feedback humano: 04-ai/human-feedback.md
+          - Defesa contra prompt injection: 04-ai/prompt-injection-defense.md
+          - Custo e latência: 04-ai/ai-cost-latency.md
+          - RAG memory: 04-ai/rag-memory-architecture.md
+          - Career Memory e RAG local: 04-ai/career-memory-rag.md
+          - Calibração de evidências: 04-ai/evidence-calibration.md
+          - Provider strategy: 04-ai/provider-strategy.md
+          - Gemini structured output: 04-ai/gemini-structured-output.md
+          - Setup local do Gemini: 04-ai/gemini-local-setup.md
+          - Gemini na análise real: 04-ai/gemini-real-analysis-routing.md
+          - JSON Resume e Pydantic: 04-ai/json-resume-and-pydantic.md
+          - ML avançado futuro: 04-ai/advanced-ml-future.md
       - Prompts:
           - Índice: 04-ai/prompts/README.md
           - Resume Extraction v1: 04-ai/prompts/resume-extraction-v1.md
@@ -230,171 +235,194 @@ nav:
           - Career Advice v1: 04-ai/prompts/career-advice-v1.md
           - Profile Lattes Extractor v1: 04-ai/prompts/profile-lattes-extractor-v1.md
           - Public Exam Notice Extractor v1: 04-ai/prompts/public-exam-notice-extractor-v1.md
-      - Evaluation: 04-ai/evaluation.md
-      - Plano de avaliação: 04-ai/ai-evaluation-plan.md
-      - Arquitetura de avaliação: 04-ai/ai-evaluation-architecture.md
-      - Governança de prompts: 04-ai/prompt-governance.md
-      - Comparação de providers e modelos: 04-ai/provider-model-comparison.md
-      - Taxonomia de erros de provider: 04-ai/provider-error-taxonomy.md
-      - Schema repair e fallback: 04-ai/schema-repair-and-fallback.md
-      - Feedback humano: 04-ai/human-feedback.md
-      - Defesa contra prompt injection: 04-ai/prompt-injection-defense.md
-      - Custo e latência: 04-ai/ai-cost-latency.md
-      - RAG memory: 04-ai/rag-memory-architecture.md
-      - Career Memory e RAG local: 04-ai/career-memory-rag.md
-      - Calibração de evidências: 04-ai/evidence-calibration.md
-      - Provider strategy: 04-ai/provider-strategy.md
-      - Gemini structured output: 04-ai/gemini-structured-output.md
-      - Setup local do Gemini: 04-ai/gemini-local-setup.md
-      - Gemini na análise real: 04-ai/gemini-real-analysis-routing.md
-      - JSON Resume e Pydantic: 04-ai/json-resume-and-pydantic.md
-      - ML avançado futuro: 04-ai/advanced-ml-future.md
-  - Guia do usuário v2:
-      - Primeiros passos: 05-user-guide/getting-started.md
-      - Jornada, Copilot e aprovações: 05-user-guide/career-workflow.md
-  - Fontes de dados:
-      - Job sources: 05-data-sources/job-sources.md
-      - Brazilian job portals: 05-data-sources/brazilian-job-portals.md
-      - Portal connector roadmap: 05-data-sources/portal-connector-roadmap.md
-      - Source connectors: 05-data-sources/source-connectors.md
-      - Scraping strategy: 05-data-sources/scraping-strategy.md
-      - Authenticated browser crawling: 05-data-sources/authenticated-browser-crawling.md
-      - Compliance and ethics: 05-data-sources/compliance-and-ethics.md
-      - Hidden jobs radar: 05-data-sources/hidden-jobs-radar.md
-      - Search intelligence: 05-data-sources/search-intelligence.md
-      - Search Intelligence foundation: 05-data-sources/search-intelligence-foundation.md
-      - Hidden Jobs Radar safe mode: 05-data-sources/hidden-jobs-radar-safe-mode.md
-      - RSS e URL manual: 05-data-sources/rss-and-manual-url-connectors.md
-      - Importadores e fontes publicas: 05-data-sources/public-source-importers.md
-      - Radar, feeds publicos e APIs oficiais: 05-data-sources/job-radar-public-feeds.md
-      - Alternative job boards: 05-data-sources/alternative-job-boards.md
-      - Social post discovery: 05-data-sources/social-post-discovery.md
-      - GitHub portfolio analyzer: 05-data-sources/github-portfolio-analyzer.md
-      - JobSpy experimental reference: 05-data-sources/jobspy-experimental-reference.md
-  - Engenharia:
-      - Migração e recuperação v2: 06-engineering/v2-migration-and-recovery.md
-      - Threat model v2: 06-engineering/v2-security-threat-model.md
-      - Segurança de dependências: 06-engineering/dependency-security.md
-      - Licenciamento PDF: 06-engineering/pdf-renderer-licensing.md
-      - Remediação CodeQL: 06-engineering/codeql-remediation.md
-      - Frontend UX e acessibilidade: 06-engineering/frontend-ux-accessibility.md
-      - Threat model: 06-engineering/threat-model.md
-      - Clean Code e SOLID: 06-engineering/clean-code-solid.md
-      - QA Testing: 06-engineering/qa-testing.md
-      - Ruff: 06-engineering/ruff.md
-      - CI/CD: 06-engineering/ci-cd.md
-      - Security Privacy: 06-engineering/security-privacy.md
-      - Recuperação e quarantine JSON: 06-engineering/data-recovery-and-json-quarantine.md
-      - Avoid overengineering: 06-engineering/avoid-overengineering.md
-  - Testes:
-      - Aceite de segurança v1.11.0: 09-testing/v1.11.0-security-acceptance.md
-      - Benchmarks provider/domínio v1.11.0: 09-testing/v1.11.0-provider-domain-benchmarks.md
-      - Matriz de aceite v1.10.1: 09-testing/v1.10.1-acceptance-matrix.md
-      - Matriz de aceite v1.9.9: 09-testing/v1.9.9-acceptance-matrix.md
-      - Fixtures de ingestão: 09-testing/document-ingestion-fixtures.md
-      - Fidelidade dos exports: 09-testing/export-fidelity.md
-      - Benchmarking de IA: 09-testing/ai-benchmarking.md
-      - Golden datasets: 09-testing/golden-datasets.md
-      - Fixtures realistas: 09-testing/realistic-fixtures.md
-      - Testes de regressão: 09-testing/regression-testing.md
-      - Testes de screenshots: 09-testing/screenshot-testing.md
-      - Regressões da memória: 09-testing/memory-regression-tests.md
-      - Extensão assistiva: 09-testing/browser-extension-testing.md
-      - Application Lab: 09-testing/application-lab-testing.md
-      - Resume Studio: 09-testing/resume-studio-testing.md
-  - Desenvolvimento:
-      - Implementação v1.11.0: 07-development/v1.11.0-implementation.md
-      - Implementação v1.10.1: 07-development/v1.10.1-implementation.md
-      - Migração v1.10.1: 07-development/v1.10.1-migration.md
-      - Implementação v1.9.9: 07-development/v1.9.9-implementation.md
-      - Clean install v1.9.9: 07-development/v1.9.9-clean-install.md
-      - Migração v1.9.9: 07-development/v1.9.9-migration.md
-      - Providers externos v1.9.9: 07-development/v1.9.9-external-provider-validation.md
-      - Setup: 07-development/setup.md
-      - Commands: 07-development/commands.md
-      - Contributing: 07-development/contributing.md
-      - Job tracker Kanban: 07-development/job-tracker-kanban.md
-      - Follow-up assistant: 07-development/follow-up-assistant.md
-      - Alerts roadmap: 07-development/alerts-roadmap.md
-      - Browser extension roadmap: 07-development/browser-extension-roadmap.md
-      - Browser extension assisted capture: 07-development/browser-extension-assisted-capture.md
-      - Análise GitHub e portfólio: 07-development/extension-github-portfolio-analysis.md
-      - Chrome Web Store: 07-development/chrome-web-store-extension.md
-      - Profile analyzer roadmap: 07-development/profile-analyzer-roadmap.md
-      - Resume Tailor DOCX: 07-development/resume-tailor-docx.md
-      - MVP core implementation: 07-development/mvp-core-implementation.md
-      - MVP v0.1 implementation: 07-development/mvp-v0.1-implementation.md
-      - Repository metadata: 07-development/repository-metadata.md
-      - v0.2 UX e automação: 07-development/v0.2-ux-automation.md
-      - v0.3 IA estruturada e exports: 07-development/v0.3-structured-ai-and-export.md
-      - v0.4 Tracker e dashboard: 07-development/v0.4-tracker-history-dashboard.md
-      - v0.4.1 Hotfix UI e parsers: 07-development/v0.4.1-ui-parser-hotfix.md
-      - v0.4.2 Hotfix parser e provider: 07-development/v0.4.2-parser-ai-provider-hotfix.md
-      - v0.5.0 Usabilidade e validação: 07-development/v0.5.0-real-usability-validation.md
-      - v0.6.0 UX, IA e busca: 07-development/v0.6.0-polished-ux-ai-search.md
-      - v0.8.0 Career Memory e RAG: 07-development/v0.8.0-career-memory-rag.md
-      - v0.9.0 Browser Companion: 07-development/v0.9.0-browser-extension-companion.md
-      - v0.10.0 AI Structured Extraction: 07-development/v0.10.0-ai-structured-extraction.md
-      - v0.11.0 GitHub Analyzer 2.0: 07-development/v0.11.0-github-analyzer-2.md
-      - v0.12.0 Match Engine 2.0: 07-development/v0.12.0-match-engine-2.md
-      - v1.0.0 Stable Release: 07-development/v1.0.0-stable-release.md
-      - v1.2.0 API Layer: 07-development/v1.2.0-api-layer.md
-      - v1.3.0 Modern Web Frontend: 07-development/v1.3.0-modern-web-frontend.md
-      - v1.4.0 Web-first Launcher: 07-development/v1.4.0-web-first-local-launcher.md
-      - v1.5.0 Integration Audit: 07-development/v1.5.0-integration-audit.md
-      - v1.5.0 Full Web Integration: 07-development/v1.5.0-full-web-integration.md
-      - v1.5.1 Product Readiness Audit: 07-development/v1.5.1-product-readiness-audit.md
-      - v1.6.0 Stability and QA: 07-development/v1.6.0-stability-cross-browser-kanban.md
-      - v1.7.0 Public Sources and Importers: 07-development/v1.7.0-public-sources-importers-capture-history.md
-      - v1.7.1 Intake Polish and Source Discovery: 07-development/v1.7.1-intake-polish-source-discovery.md
-      - v1.8.0 Job Radar: 07-development/v1.8.0-job-radar-public-feeds-wishlist-alerts.md
-      - v1.8.1 AI Wishlist and Radar Stability: 07-development/v1.8.1-ai-wishlist-radar-stability-profile-context.md
-      - v1.8.2 Universal Career Profile: 07-development/v1.8.2-universal-career-profile.md
-      - v1.9.0 Scheduled Radar and Notifications: 07-development/v1.9.0-scheduled-radar-notifications.md
-      - v1.9.1 Context Unification: 07-development/v1.9.1-release-integrity-readme-context-unification.md
-      - v1.9.2 Lattes and Academic Profile: 07-development/v1.9.2-lattes-ai-universal-profile.md
-      - v1.9.3 Public Exams and Edital Foundation: 07-development/v1.9.3-public-exams-edital-foundation.md
-      - v1.9.4 AI Providers Extension QA: 07-development/v1.9.4-ai-providers-extension-qa.md
-      - v1.9.4 End-to-End QA: 07-development/v1.9.4-end-to-end-qa.md
-      - v1.9.5 Product QA e Portfolio: 07-development/v1.9.5-product-qa-demo-portfolio.md
-      - v1.9.5 Clean Install: 07-development/v1.9.5-clean-install-checklist.md
-      - v1.9.5 Teste manual: 07-development/v1.9.5-manual-acceptance-test.md
-      - v1.9.6 Data Reliability: 07-development/v1.9.6-data-reliability-migrations-backups.md
-      - v1.9.6 Migração limpa: 07-development/v1.9.6-clean-migration-checklist.md
-      - v1.9.7 Avaliação, tracing e outcomes: 07-development/v1.9.7-ai-evaluation-tracing-outcomes.md
-      - v1.9.7 Checklist de IA externa: 07-development/v1.9.7-external-ai-test-checklist.md
-      - v1.9.8 Application Lab e Resume Studio: 07-development/v1.9.8-guided-application-lab-resume-studio.md
-      - v1.9.8 Validação externa: 07-development/v1.9.8-external-provider-validation.md
-      - Release notes v1.8.1: releases/v1.8.1.md
-      - Release notes v1.8.2: releases/v1.8.2.md
-      - Release notes v1.9.0: releases/v1.9.0.md
-      - Release notes v1.9.1: releases/v1.9.1.md
-      - Release notes v1.9.2: releases/v1.9.2.md
-      - Release notes v1.9.3: releases/v1.9.3.md
-      - Release notes v1.9.4: releases/v1.9.4.md
-      - Release notes v1.9.5: releases/v1.9.5.md
-      - Release notes v1.9.6: releases/v1.9.6.md
-      - Release notes v1.9.7: releases/v1.9.7.md
-      - Release notes v1.9.8: releases/v1.9.8.md
-      - Release notes v1.9.9: releases/v1.9.9.md
-      - Release notes v1.10.1: releases/v1.10.1.md
-      - Release notes v1.11.0: releases/v1.11.0.md
-  - Portfólio:
-      - Roteiro de demonstração: 09-portfolio/demo-script.md
-      - Case study: 09-portfolio/portfolio-case-study.md
-  - Frontend:
-      - Overview: 08-frontend/README.md
-      - Arquitetura frontend-ready: 08-frontend/frontend-architecture.md
-      - Lovable handoff: 08-frontend/lovable-handoff.md
-      - Demo estática v1.1: 08-frontend/static-demo.md
-      - Mapa de telas: 08-frontend/screen-map.md
-      - API contract: 08-frontend/api-contract.md
-      - Mock data contract: 08-frontend/mock-data-contract.md
-      - Design system notes: 08-frontend/design-system-notes.md
-      - Direção de design 2026-11: 08-frontend/design-direction-2026-11.md
-      - Frontend rules: 08-frontend/frontend-rules.md
-      - Application Intelligence: 08-frontend/application-intelligence.md
-  - Benchmark:
-      - Players e inspirações: 10-benchmark/players-and-inspirations.md
-      - Projetos de referência: 10-benchmark/reference-projects.md
-      - LA Jobs AI Claude: 10-benchmark/la-jobs-ai-claude.md
+      - Fontes de dados:
+          - Job sources: 05-data-sources/job-sources.md
+          - Brazilian job portals: 05-data-sources/brazilian-job-portals.md
+          - Portal connector roadmap: 05-data-sources/portal-connector-roadmap.md
+          - Source connectors: 05-data-sources/source-connectors.md
+          - Scraping strategy: 05-data-sources/scraping-strategy.md
+          - Authenticated browser crawling: 05-data-sources/authenticated-browser-crawling.md
+          - Compliance and ethics: 05-data-sources/compliance-and-ethics.md
+          - Hidden jobs radar: 05-data-sources/hidden-jobs-radar.md
+          - Search intelligence: 05-data-sources/search-intelligence.md
+          - Search Intelligence foundation: 05-data-sources/search-intelligence-foundation.md
+          - Hidden Jobs Radar safe mode: 05-data-sources/hidden-jobs-radar-safe-mode.md
+          - RSS e URL manual: 05-data-sources/rss-and-manual-url-connectors.md
+          - Importadores e fontes publicas: 05-data-sources/public-source-importers.md
+          - Radar, feeds publicos e APIs oficiais: 05-data-sources/job-radar-public-feeds.md
+          - Alternative job boards: 05-data-sources/alternative-job-boards.md
+          - Social post discovery: 05-data-sources/social-post-discovery.md
+          - GitHub portfolio analyzer: 05-data-sources/github-portfolio-analyzer.md
+          - JobSpy experimental reference: 05-data-sources/jobspy-experimental-reference.md
+  - Qualidade:
+      - Versões:
+          - Release notes v2.1.0: releases/v2.1.md
+          - Release notes v2.0: releases/v2.0.md
+      - Auditorias:
+          - Evolução integral 2026-12: 00-audit/2026-12-evolution-ledger.md
+          - Assurance independente 2026-11: 00-audit/2026-11-independent-assurance-audit.md
+          - Dependências 2026-11: 00-audit/2026-11-dependency-review.md
+          - Dogfood e pesquisa 2026-11: 00-audit/2026-11-dogfood-and-external-research.md
+          - Código morto e duplicação 2026-11: 00-audit/2026-11-dead-dedupe-triage.md
+          - Matriz de conclusão 2026-11: 00-audit/2026-11-completion-matrix.md
+          - Checkpoints 2026-11: 00-audit/2026-11-checkpoint-ledger.md
+          - Autoridade dos dados 2026-11: 00-audit/2026-11-data-authority-map.md
+          - Frontend e UX 2026-11: 00-audit/2026-11-frontend-product-ux.md
+      - Testes:
+          - Aceite: 09-testing/v2.0-acceptance-matrix.md
+          - Fixtures de ingestão: 09-testing/document-ingestion-fixtures.md
+          - Fidelidade dos exports: 09-testing/export-fidelity.md
+          - Benchmarking de IA: 09-testing/ai-benchmarking.md
+          - Golden datasets: 09-testing/golden-datasets.md
+          - Fixtures realistas: 09-testing/realistic-fixtures.md
+          - Testes de regressão: 09-testing/regression-testing.md
+          - Testes de screenshots: 09-testing/screenshot-testing.md
+          - Regressões da memória: 09-testing/memory-regression-tests.md
+          - Extensão assistiva: 09-testing/browser-extension-testing.md
+          - Application Lab: 09-testing/application-lab-testing.md
+          - Resume Studio: 09-testing/resume-studio-testing.md
+      - Engenharia:
+          - Threat model: 06-engineering/v2-security-threat-model.md
+          - Migração e recovery: 06-engineering/v2-migration-and-recovery.md
+          - Implementação: 07-development/v2.0-implementation.md
+          - Segurança de dependências: 06-engineering/dependency-security.md
+          - Licenciamento PDF: 06-engineering/pdf-renderer-licensing.md
+          - Remediação CodeQL: 06-engineering/codeql-remediation.md
+          - Frontend UX e acessibilidade: 06-engineering/frontend-ux-accessibility.md
+          - Threat model: 06-engineering/threat-model.md
+          - Clean Code e SOLID: 06-engineering/clean-code-solid.md
+          - QA Testing: 06-engineering/qa-testing.md
+          - Ruff: 06-engineering/ruff.md
+          - CI/CD: 06-engineering/ci-cd.md
+          - Security Privacy: 06-engineering/security-privacy.md
+          - Recuperação e quarantine JSON: 06-engineering/data-recovery-and-json-quarantine.md
+          - Avoid overengineering: 06-engineering/avoid-overengineering.md
+          - Setup: 07-development/setup.md
+          - Commands: 07-development/commands.md
+          - Contributing: 07-development/contributing.md
+          - Job tracker Kanban: 07-development/job-tracker-kanban.md
+          - Follow-up assistant: 07-development/follow-up-assistant.md
+          - Análise GitHub e portfólio: 07-development/extension-github-portfolio-analysis.md
+          - Chrome Web Store: 07-development/chrome-web-store-extension.md
+          - Resume Tailor DOCX: 07-development/resume-tailor-docx.md
+          - Repository metadata: 07-development/repository-metadata.md
+  - Histórico:
+      - Índice completo: documentation-index.md
+      - Auditorias antigas:
+          - Baseline v2.0: 00-audit/v2.0-baseline-full-repository-audit.md
+          - Arquitetura/dead code v2.0: 00-audit/v2.0-dead-code-dedup-and-architecture-audit.md
+          - Wiring Copilot v2.0: 00-audit/v2.0-ai-and-copilot-wiring-audit.md
+          - Produto final v2.0: 00-audit/v2.0-final-product-audit.md
+          - Screenshots v2.0: 00-audit/v2.0-screenshot-inventory.md
+          - Baseline security/deps v1.11.0: 00-audit/v1.11.0-security-dependency-baseline.md
+          - Dependências v1.11.0: 00-audit/v1.11.0-dependency-review.md
+          - Dependabot alerts v1.11.0: 00-audit/v1.11.0-dependabot-security-alerts.md
+          - CodeQL v1.11.0: 00-audit/v1.11.0-codeql-remediation.md
+          - Wiring de IA v1.11.0: 00-audit/v1.11.0-ai-wiring-audit.md
+          - Repositório integral v1.11.0: 00-audit/v1.11.0-full-repository-audit.md
+          - Baseline completo v1.10.1: 00-audit/v1.10.1-baseline-full-repository-audit.md
+          - Código morto e dívida v1.10.1: 00-audit/v1.10.1-dead-code-dedup-and-debt-audit.md
+          - Providers v1.10.1: 00-audit/v1.10.1-ai-provider-integration-audit.md
+          - Pesquisa externa v1.10.1: 00-audit/v1.10.1-external-research.md
+          - Integração final v1.10.1: 00-audit/v1.10.1-final-product-integration-audit.md
+          - Baseline e riscos v1.9.9: 00-audit/v1.9.9-baseline-and-risk-register.md
+          - Auditoria de implementação v1.9.9: 00-audit/v1.9.9-hardening-ingestion-resume-studio-audit.md
+          - Auditoria final v1.9.9: 00-audit/v1.9.9-final-integration-audit.md
+          - Repositório e fluxo v1.9.8: 00-audit/v1.9.8-repository-product-flow-audit.md
+          - Sistema de IA v1.9.7: 00-audit/v1.9.7-ai-system-audit.md
+          - Dados e integração v1.9.6: 00-audit/v1.9.6-data-and-integration-audit.md
+          - Auditoria de documentação: 00-audit/documentation-audit.md
+          - Relatório local: 00-audit/local-build-report.md
+          - Atualização expandida: 00-audit/expanded-update-summary.md
+          - Atualização Tailor/Fit: 00-audit/mvp-tailor-fit-update-summary.md
+          - Prontidão v0.1: 00-audit/v0.1-readiness-audit.md
+          - Prontidão v0.4: 00-audit/v0.4-readiness-audit.md
+          - Atualização pós-v0.9.0: 00-audit/v0.9-roadmap-docs-update-summary.md
+      - Implementação e testes antigos:
+          - Aceite de segurança v1.11.0: 09-testing/v1.11.0-security-acceptance.md
+          - Benchmarks provider/domínio v1.11.0: 09-testing/v1.11.0-provider-domain-benchmarks.md
+          - Matriz de aceite v1.10.1: 09-testing/v1.10.1-acceptance-matrix.md
+          - Matriz de aceite v1.9.9: 09-testing/v1.9.9-acceptance-matrix.md
+          - Implementação v1.11.0: 07-development/v1.11.0-implementation.md
+          - Implementação v1.10.1: 07-development/v1.10.1-implementation.md
+          - Migração v1.10.1: 07-development/v1.10.1-migration.md
+          - Implementação v1.9.9: 07-development/v1.9.9-implementation.md
+          - Clean install v1.9.9: 07-development/v1.9.9-clean-install.md
+          - Migração v1.9.9: 07-development/v1.9.9-migration.md
+          - Providers externos v1.9.9: 07-development/v1.9.9-external-provider-validation.md
+          - Alerts roadmap: 07-development/alerts-roadmap.md
+          - Browser extension roadmap: 07-development/browser-extension-roadmap.md
+          - Browser extension assisted capture: 07-development/browser-extension-assisted-capture.md
+          - Profile analyzer roadmap: 07-development/profile-analyzer-roadmap.md
+          - MVP core implementation: 07-development/mvp-core-implementation.md
+          - MVP v0.1 implementation: 07-development/mvp-v0.1-implementation.md
+          - v0.2 UX e automação: 07-development/v0.2-ux-automation.md
+          - v0.3 IA estruturada e exports: 07-development/v0.3-structured-ai-and-export.md
+          - v0.4 Tracker e dashboard: 07-development/v0.4-tracker-history-dashboard.md
+          - v0.4.1 Hotfix UI e parsers: 07-development/v0.4.1-ui-parser-hotfix.md
+          - v0.4.2 Hotfix parser e provider: 07-development/v0.4.2-parser-ai-provider-hotfix.md
+          - v0.5.0 Usabilidade e validação: 07-development/v0.5.0-real-usability-validation.md
+          - v0.6.0 UX, IA e busca: 07-development/v0.6.0-polished-ux-ai-search.md
+          - v0.8.0 Career Memory e RAG: 07-development/v0.8.0-career-memory-rag.md
+          - v0.9.0 Browser Companion: 07-development/v0.9.0-browser-extension-companion.md
+          - v0.10.0 AI Structured Extraction: 07-development/v0.10.0-ai-structured-extraction.md
+          - v0.11.0 GitHub Analyzer 2.0: 07-development/v0.11.0-github-analyzer-2.md
+          - v0.12.0 Match Engine 2.0: 07-development/v0.12.0-match-engine-2.md
+          - v1.0.0 Stable Release: 07-development/v1.0.0-stable-release.md
+          - v1.2.0 API Layer: 07-development/v1.2.0-api-layer.md
+          - v1.3.0 Modern Web Frontend: 07-development/v1.3.0-modern-web-frontend.md
+          - v1.4.0 Web-first Launcher: 07-development/v1.4.0-web-first-local-launcher.md
+          - v1.5.0 Integration Audit: 07-development/v1.5.0-integration-audit.md
+          - v1.5.0 Full Web Integration: 07-development/v1.5.0-full-web-integration.md
+          - v1.5.1 Product Readiness Audit: 07-development/v1.5.1-product-readiness-audit.md
+          - v1.6.0 Stability and QA: 07-development/v1.6.0-stability-cross-browser-kanban.md
+          - v1.7.0 Public Sources and Importers: 07-development/v1.7.0-public-sources-importers-capture-history.md
+          - v1.7.1 Intake Polish and Source Discovery: 07-development/v1.7.1-intake-polish-source-discovery.md
+          - v1.8.0 Job Radar: 07-development/v1.8.0-job-radar-public-feeds-wishlist-alerts.md
+          - v1.8.1 AI Wishlist and Radar Stability: 07-development/v1.8.1-ai-wishlist-radar-stability-profile-context.md
+          - v1.8.2 Universal Career Profile: 07-development/v1.8.2-universal-career-profile.md
+          - v1.9.0 Scheduled Radar and Notifications: 07-development/v1.9.0-scheduled-radar-notifications.md
+          - v1.9.1 Context Unification: 07-development/v1.9.1-release-integrity-readme-context-unification.md
+          - v1.9.2 Lattes and Academic Profile: 07-development/v1.9.2-lattes-ai-universal-profile.md
+          - v1.9.3 Public Exams and Edital Foundation: 07-development/v1.9.3-public-exams-edital-foundation.md
+          - v1.9.4 AI Providers Extension QA: 07-development/v1.9.4-ai-providers-extension-qa.md
+          - v1.9.4 End-to-End QA: 07-development/v1.9.4-end-to-end-qa.md
+          - v1.9.5 Product QA e Portfolio: 07-development/v1.9.5-product-qa-demo-portfolio.md
+          - v1.9.5 Clean Install: 07-development/v1.9.5-clean-install-checklist.md
+          - v1.9.5 Teste manual: 07-development/v1.9.5-manual-acceptance-test.md
+          - v1.9.6 Data Reliability: 07-development/v1.9.6-data-reliability-migrations-backups.md
+          - v1.9.6 Migração limpa: 07-development/v1.9.6-clean-migration-checklist.md
+          - v1.9.7 Avaliação, tracing e outcomes: 07-development/v1.9.7-ai-evaluation-tracing-outcomes.md
+          - v1.9.7 Checklist de IA externa: 07-development/v1.9.7-external-ai-test-checklist.md
+          - v1.9.8 Application Lab e Resume Studio: 07-development/v1.9.8-guided-application-lab-resume-studio.md
+          - v1.9.8 Validação externa: 07-development/v1.9.8-external-provider-validation.md
+      - Notas de versões antigas:
+          - Release notes v1.8.1: releases/v1.8.1.md
+          - Release notes v1.8.2: releases/v1.8.2.md
+          - Release notes v1.9.0: releases/v1.9.0.md
+          - Release notes v1.9.1: releases/v1.9.1.md
+          - Release notes v1.9.2: releases/v1.9.2.md
+          - Release notes v1.9.3: releases/v1.9.3.md
+          - Release notes v1.9.4: releases/v1.9.4.md
+          - Release notes v1.9.5: releases/v1.9.5.md
+          - Release notes v1.9.6: releases/v1.9.6.md
+          - Release notes v1.9.7: releases/v1.9.7.md
+          - Release notes v1.9.8: releases/v1.9.8.md
+          - Release notes v1.9.9: releases/v1.9.9.md
+          - Release notes v1.10.1: releases/v1.10.1.md
+          - Release notes v1.11.0: releases/v1.11.0.md
+      - Outros documentos antigos:
+          - Visão: 01-product/vision.md
+          - Demo v1.0: 01-product/v1-demo.md
+          - MVP histórico: history/mvp-scope.md
+          - Histórico do roadmap: 01-product/roadmap-history.md
+          - Arquivo do roadmap até v1.9.5: 01-product/roadmap-archive-through-v1.9.5.md
+          - MVP core schemas: 02-architecture/mvp-core-schemas.md
+          - Auditoria de integração v1.9.5: 02-architecture/v1.9.5-integration-audit-matrix.md
+          - Arquitetura frontend-ready: 08-frontend/frontend-architecture.md
+          - Lovable handoff: 08-frontend/lovable-handoff.md
+          - Demo estática v1.1: 08-frontend/static-demo.md
+  - English:
+      - Home: en/index.md
+      - Getting started: en/getting-started.md
+      - Browser extension: en/extension.md

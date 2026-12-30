@@ -106,8 +106,4 @@ falha. A resposta registra o fallback e seu motivo; não há troca silenciosa.
 python -m modules.local_api.server
 ```
 
-No Windows, o launcher também pode iniciar a Companion:
-
-```powershell
-.\start-sotuhire.ps1 -WithCompanion
-```
+`python start.py` também a inicia, junto com a API e o site.
