@@ -5,6 +5,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
+from modules.local_api.compatibility import MAX_TESTED_EXTENSION_VERSION
 from scripts.build_sbom import build_sbom
 from scripts.package_extension import RUNTIME_FILES, package_extension
 from scripts.verify_extension_package import verify_package
@@ -103,7 +104,7 @@ def test_extension_package_verifier_accepts_release_payload(tmp_path: Path) -> N
 
     manifest = verify_package(package)
 
-    assert manifest["version"] == "0.10.1"
+    assert manifest["version"] == MAX_TESTED_EXTENSION_VERSION
 
 
 def test_extension_package_verifier_rejects_extra_entry(tmp_path: Path) -> None:

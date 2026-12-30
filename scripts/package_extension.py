@@ -17,6 +17,9 @@ EXTENSION_DIR = ROOT / "browser-extension"
 DIST_DIR = ROOT / "dist"
 RUNTIME_FILES = (
     "manifest.json",
+    "_locales/en/messages.json",
+    "_locales/pt_BR/messages.json",
+    "i18n.js",
     "background.js",
     "popup.html",
     "popup.js",
@@ -25,6 +28,8 @@ RUNTIME_FILES = (
     "github_injected.js",
     "project_analysis.js",
     "styles.css",
+    "assets/fonts/atkinson-hyperlegible-next.woff2",
+    "assets/fonts/OFL.txt",
     "assets/icon16.png",
     "assets/icon48.png",
     "assets/icon128.png",
@@ -71,7 +76,7 @@ def scan_for_secrets(extension_dir: Path = EXTENSION_DIR) -> None:
 
     for relative in RUNTIME_FILES:
         path = extension_dir / relative
-        if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp"}:
+        if path.suffix.lower() in {".png", ".woff2"}:
             continue
         content = path.read_text(encoding="utf-8")
         if any(pattern.search(content) for pattern in SECRET_PATTERNS) or contains_provider_secret(

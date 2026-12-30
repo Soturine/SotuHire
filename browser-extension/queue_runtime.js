@@ -86,12 +86,25 @@
     return result;
   };
 
-  const retry = async (pending, sender, { force = true, now = Date.now() } = {}) => {
+  // SotuHire closed or not paired yet: nothing is wrong with the item, so it costs no attempt.
+  const NOT_THE_ITEMS_FAULT = new Set(["offline", "unpaired", "timeout"]);
+
+  // `restart`: the person pressed the button, so an item that had given up gets a new chance.
+  const retry = async (
+    pending,
+    sender,
+    { force = true, restart = false, now = Date.now() } = {},
+  ) => {
     const remaining = [];
     let sent = 0;
+    let unreachable = "";
     for (const item of pending) {
+      if (unreachable) {
+        remaining.push(item);
+        continue;
+      }
       const rawAttempts = Number(item.retry_count);
-      const attempts = Number.isFinite(rawAttempts)
+      const attempts = !restart && Number.isFinite(rawAttempts)
         ? Math.max(0, Math.trunc(rawAttempts))
         : 0;
       const rawMaxAttempts = Number(item.max_attempts);
@@ -110,6 +123,11 @@
         await sender(item.path, item.body);
         sent += 1;
       } catch (error) {
+        if (NOT_THE_ITEMS_FAULT.has(error?.code)) {
+          unreachable = error.code;
+          remaining.push(item);
+          continue;
+        }
         const retryCount = attempts + 1;
         remaining.push({
           ...item,
@@ -125,7 +143,7 @@
         });
       }
     }
-    return { remaining, sent };
+    return { remaining, sent, unreachable };
   };
 
   const sanitize = (value) => {

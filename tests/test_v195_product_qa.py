@@ -2,6 +2,8 @@ import json
 import re
 from pathlib import Path
 
+from modules.local_api.compatibility import MAX_TESTED_EXTENSION_VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -13,7 +15,7 @@ def test_release_versions_are_aligned_and_extension_is_independent():
     manifest = json.loads(_read("browser-extension/manifest.json"))
     web_package = json.loads(_read("apps/web/package.json"))
 
-    assert manifest["version"] == "0.10.1"
+    assert manifest["version"] == MAX_TESTED_EXTENSION_VERSION
     assert web_package["version"] == "2.1.0"
     assert 'version = "2.1.0"' in _read("pyproject.toml")
     assert 'APP_VERSION = "2.1.0"' in _read("modules/core/version.py")
@@ -83,23 +85,10 @@ def test_release_docs_and_real_walkthrough_assets_are_present():
     for filename in set(web_assets):
         assert (ROOT / "docs/assets/screenshots" / filename).stat().st_size > 10_000
 
-    extension_assets = {
-        "popup-main.png",
-        "status-connected.png",
-        "capture-job.png",
-        "capture-public-exam.png",
-        "capture-github.png",
-        "applications-batch.png",
-        "ai-provider-setup.png",
-        "ai-provider-gemini.png",
-        "ai-provider-openai.png",
-        "safe-context.png",
-        "compatibility-diagnostic.png",
-        "companion-offline.png",
-        "queue-offline.png",
-        "github-analysis-modal.png",
-    }
     capture_extension = _read("scripts/capture_extension_screenshots.py")
-    assert all(filename in capture_extension for filename in extension_assets)
+    extension_assets = re.findall(r'photograph\("([^"]+)"', capture_extension)
+    assert len(extension_assets) >= 10
     for filename in extension_assets:
-        assert (ROOT / "docs/assets/screenshots/extension" / filename).stat().st_size > 10_000
+        assert (
+            ROOT / "docs/assets/screenshots/extension" / f"{filename}.png"
+        ).stat().st_size > 10_000

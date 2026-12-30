@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -56,7 +57,7 @@ EXTENSION_ID = "joodapjganjanoaaogapmjhcellljnfg"
 # Fixture keys, assembled so the file never carries a provider-key shape (scripts/scan_secrets.py).
 FAKE_GEMINI_KEY = "AIza" + "FAKE-sotuhire-fixture-key-000000000"
 FAKE_OPENAI_KEY = "sk-" + "fake-sotuhire-fixture-key-000000000000"
-JOB_URL = "https://github.com/sotuhire-fixture/vaga-ficticia"
+JOB_URL = "https://github.com/sotuhire-fixture/vagas/issues/12"
 REPO_URL = "https://github.com/sotuhire-fixture/projeto-ficticio"
 BOOTSTRAP = "ext-modes-disposable-bootstrap-0123456789"
 JOB_TITLE = "Pessoa Desenvolvedora Python Pleno"
@@ -248,13 +249,19 @@ def install_fixtures(context: BrowserContext, recorder: Recorder, github_down: d
     context.route("https://api.openai.com/**", openai)
 
 
-def launch(playwright, profile: Path, unpacked: Path, port: int) -> BrowserContext:
+def launch(
+    playwright, profile: Path, unpacked: Path, port: int, *, scale: int = 1
+) -> BrowserContext:
     return playwright.chromium.launch_persistent_context(
         str(profile),
         channel="chromium",
         headless=True,
         viewport={"width": 1280, "height": 900},
+        locale="pt-BR",
+        device_scale_factor=scale,
         args=[
+            "--lang=pt-BR",
+            f"--force-device-scale-factor={scale}",
             f"--disable-extensions-except={unpacked}",
             f"--load-extension={unpacked}",
             f"--remote-debugging-port={port}",
@@ -267,6 +274,23 @@ def worker_of(context: BrowserContext):
         if EXTENSION_ID in sw.url:
             return sw
     return context.wait_for_event("serviceworker", timeout=20_000)
+
+
+AXE = WEB / "node_modules" / "axe-core" / "axe.min.js"
+# Portuguese that must not be left on an English screen (the vacancy keeps its own language).
+PORTUGUESE = re.compile(
+    r"\b(não|você|vaga|salvar|página|chave|projeto|está|enviar|sem|abrir)\b", re.I
+)
+
+
+def accessibility(page: Page, root: str = "document") -> list[str]:
+    """Serious axe findings; the page's own CSP is untouched (evaluated, not injected)."""
+    page.evaluate(AXE.read_text(encoding="utf-8"))
+    found = page.evaluate(
+        f"async () => (await axe.run({root}, {{runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']}}))"
+        ".violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)"
+    )
+    return list(found)
 
 
 class Popup:
@@ -340,6 +364,7 @@ class Popup:
         if panel:
             self.tab(panel)
             self.page.evaluate(reveal, action)
+        self.page.wait_for_selector(f"button[data-action='{action}']:not([hidden]):enabled")
         self.page.click(f"button[data-action='{action}']:not([hidden])")
         deadline = time.time() + timeout
         text = ""
@@ -350,8 +375,8 @@ class Popup:
             if "Processando" not in text and text.strip():
                 break
             time.sleep(0.2)
-        error = "error" in (self.page.get_attribute("#result", "class") or "")
-        return {"text": text.strip(), "error": error}
+        kind = self.page.get_attribute("#result", "class") or ""
+        return {"text": text.strip(), "error": "error" in kind, "kept": "waiting" in kind}
 
     def shot(self, name: str) -> None:
         if self.shots:
@@ -420,11 +445,47 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         )
         status = popup.page.inner_text("#companion-status")
         check(steps, "popup says it runs standalone", "independente" in status, status=status)
+        popup.page.wait_for_selector("#page-sheet[data-state='read']")
+        shown = popup.page.inner_text("#page-sheet")
+        check(
+            steps,
+            "opening the popup shows what was read and where it came from",
+            JOB_TITLE in shown and "Lido dos dados que o próprio site publica" in shown,
+            shown=shown[:200],
+        )
         popup.shot("standalone-popup")
 
+        for theme in ("light", "dark"):
+            for name in ("capture-panel", "projects-panel", "ai-panel"):
+                popup.tab(name)
+                popup.page.evaluate(
+                    "([id]) => document.querySelectorAll(`#${id} details`).forEach((d) => (d.open = true))",
+                    [name],
+                )
+                problems = accessibility(popup.page)
+                check(
+                    steps,
+                    f"tab {name} opens and has no axe violation ({theme})",
+                    popup.page.is_visible(f"#{name}") and not problems,
+                    problems=problems,
+                )
+                popup.shot(f"popup-{name}-{theme}")
+            popup.page.select_option("#ui-theme", "dark")
+        popup.page.select_option("#ui-theme", "system")
+        popup.page.select_option("#ui-locale", "en-US")
+        english = []
         for name in ("capture-panel", "projects-panel", "ai-panel"):
             popup.tab(name)
-            check(steps, f"tab {name} opens", popup.page.is_visible(f"#{name}"))
+            english.append(popup.page.inner_text("body"))
+            popup.shot(f"popup-{name}-english")
+        left = sorted({m.group(0).lower() for text in english for m in PORTUGUESE.finditer(text)})
+        check(
+            steps,
+            "the whole popup is available in English",
+            not left and "Standalone mode" in english[0] and "Save job" in english[0],
+            portuguese_left=left,
+        )
+        popup.page.select_option("#ui-locale", "system")
         ai = popup.message({"type": "SOTUHIRE_AI_STATUS"})
         check(
             steps,
@@ -455,7 +516,7 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         check(
             steps,
             "a connected action offline is explained and kept in the offline queue",
-            result["error"] and "Local Companion offline" in result["text"] and len(queue) == 1,
+            result["kept"] and "O SotuHire está fechado" in result["text"] and len(queue) == 1,
             message=result["text"][:240],
             queued=len(queue),
         )
@@ -463,6 +524,28 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         popup.act("capture")
         queue = popup.storage().get("pendingCompanionActions", [])
         check(steps, "the same capture is queued once", len(queue) == 1, queued=len(queue))
+
+        for _ in range(7):  # more openings than an item has attempts
+            popup.open(job)
+        queue = popup.storage().get("pendingCompanionActions", [])
+        check(
+            steps,
+            "opening the popup with SotuHire closed never uses up a capture's attempts",
+            [(item["retry_count"], item["state"]) for item in queue] == [(0, "pending")],
+        )
+
+        protected = context.new_page()
+        protected.goto("chrome://version")
+        popup.open(protected)
+        popup.page.wait_for_selector("#page-sheet[data-state='blocked']")
+        check(
+            steps,
+            "a page the browser protects is explained, and nothing is offered on it",
+            "O navegador não deixa" in popup.page.inner_text("#page-sheet")
+            and popup.page.is_disabled("button[data-action='capture']"),
+        )
+        popup.shot("protected-page")
+        protected.close()
 
         plain = context.new_page()
         plain.goto(PLAIN_JOB_URL)
@@ -491,7 +574,7 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         check(
             steps,
             "default provider (IA configurada no SotuHire) with nothing running: local report, fallback stated",
-            "/100" in default["text"] and "fallback local" in default["text"],
+            "/100" in default["text"] and "sem IA. O SotuHire está fechado" in default["text"],
             result=default["text"][:240],
         )
         popup.open(repo)
@@ -502,7 +585,7 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         check(
             steps,
             "deterministic project analysis with no service and no key",
-            not result["error"] and "/100" in result["text"] and "local-browser" in result["text"],
+            not result["error"] and "/100" in result["text"] and "sem IA." in result["text"],
             result=result["text"][:240],
         )
         popup.shot("standalone-project-analysis")
@@ -512,7 +595,7 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         button.wait_for(timeout=10_000)
         label = button.inner_text()
         button.click()
-        repo.get_by_role("button", name="Analisar com o modelo selecionado").click()
+        repo.get_by_role("button", name="Analisar este repositório").click()
         insight_js = (
             "() => { const root = document.getElementById('sotuhire-github-companion')?.shadowRoot;"
             " const report = root?.querySelector('.report');"
@@ -533,6 +616,16 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         )
         if shots:
             repo.screenshot(path=str(shots / "github-insight.png"))
+        problems = accessibility(repo, "'#sotuhire-github-companion'")
+        repo.keyboard.press("Escape")
+        check(
+            steps,
+            "the Insight panel has no axe violation, closes with Escape and gives the focus back",
+            not problems
+            and repo.locator("#sotuhire-github-companion").count() == 0
+            and repo.evaluate("document.activeElement.dataset.testid") == "sotuhire-github-button",
+            problems=problems,
+        )
 
         github_down["value"] = True
         popup.open(repo)
@@ -615,7 +708,7 @@ def mode_providers(playwright, unpacked: Path, work: Path, shots: Path | None = 
         check(
             steps,
             "Gemini: the analysis goes through the provider",
-            "gemini" in result["text"] and "fallback" not in result["text"],
+            "Feita por gemini" in result["text"],
             result=result["text"][:240],
         )
 
@@ -634,7 +727,7 @@ def mode_providers(playwright, unpacked: Path, work: Path, shots: Path | None = 
         check(
             steps,
             "OpenAI: the analysis goes through the Responses API (fixture rejects response_format)",
-            "openai" in result["text"] and "fallback" not in result["text"],
+            "Feita por openai" in result["text"],
             result=result["text"][:240],
         )
 
@@ -744,6 +837,10 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                 ".includes('conectado')",
                 timeout=15_000,
             )
+            popup.page.wait_for_function(
+                "() => document.querySelector('#result').textContent.includes('pareada')",
+                timeout=15_000,
+            )
             paired = {"text": popup.page.inner_text("body")}
             check(steps, "once paired the offer goes away", not popup.page.is_visible("#pair-now"))
             compat = popup.page.inner_text("#compatibility-status")
@@ -759,7 +856,10 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             check(
                 steps,
                 "the offline queue is delivered after pairing",
-                left == 0 and "1 pendência(s) enviada(s)" in retried["text"],
+                left == 0
+                and (
+                    "1 captura enviada" in paired["text"] or "1 captura enviada" in retried["text"]
+                ),
                 result=retried["text"][:200],
             )
             first = popup.act("capture")
@@ -801,14 +901,13 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             check(
                 steps,
                 "an expired session is refused and the capture is kept",
-                expired["error"]
-                and "Pareie" in expired["text"]
-                and "offline" not in expired["text"].split("\n\n")[0].split("Você ainda")[0]
+                expired["kept"]
+                and "Falta parear" in expired["text"]
+                and "fechado" not in expired["text"]
                 and popup.page.is_visible("#pair-now"),
                 result=expired["text"][:240],
             )
-            popup.act("pair-companion")
-            renewed = popup.act("retry-pending")
+            renewed = popup.act("pair-companion")
             check(
                 steps,
                 "re-pairing renews the session and flushes the queue",
@@ -950,7 +1049,7 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             repo.goto(REPO_URL)
             popup.open(repo)
             popup.tab("projects-panel")
-            sent = popup.act("project-profile", timeout=30)
+            sent = popup.act("project-connected", timeout=30)
             check(
                 steps,
                 "project evidence sent for Profile review",
@@ -968,7 +1067,7 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                 "'IA configurada no SotuHire' answers through the paired Companion (#60)",
                 not via["error"]
                 and "/100" in via["text"]
-                and "SotuHire local indisponível" not in via["text"],
+                and "sem IA. O SotuHire" not in via["text"],
                 result=via["text"][:240],
             )
             popup.close()
@@ -976,11 +1075,11 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             repo.get_by_test_id("sotuhire-github-button").click()
             panel = repo.locator("#sotuhire-github-companion")
             panel.locator("[data-setting=aiProvider]").select_option("sotuhire")
-            panel.get_by_role("button", name="Analisar com o modelo selecionado").click()
+            panel.get_by_role("button", name="Analisar este repositório").click()
             useful = panel.get_by_role("button", name="Útil e aceito")
             useful.wait_for(timeout=40_000)
             useful.click()
-            panel.get_by_text("Feedback registrado").wait_for(timeout=15_000)
+            panel.get_by_text("Avaliação registrada").wait_for(timeout=15_000)
             with sqlite3.connect(data / "sotuhire.db") as database:
                 ratings = database.execute("SELECT rating, decision FROM ai_feedback").fetchall()
             check(

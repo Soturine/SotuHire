@@ -48,4 +48,4 @@ def test_extension_keeps_failed_companion_actions_for_retry():
     assert "queuePendingAction" in popup
     assert "retryPending" in popup
     assert 'data-action="retry-pending"' in html
-    assert "copiar o texto ou acumular um lote offline" in popup
+    assert "Guardada neste navegador" in popup

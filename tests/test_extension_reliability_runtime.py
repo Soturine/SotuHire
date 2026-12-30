@@ -8,6 +8,7 @@ from typing import Any, cast
 
 import pytest
 from modules.local_api import LocalCompanionApp
+from modules.local_api.compatibility import MAX_TESTED_EXTENSION_VERSION
 from scripts.package_extension import scan_for_secrets
 
 
@@ -32,6 +33,8 @@ def test_queue_runtime_deduplicates_retries_and_exports_safely() -> None:
         "safeExport": True,
         "safeImport": True,
         "stableIdempotency": True,
+        "closedCostsNoAttempt": True,
+        "personRestartsAGivenUpItem": True,
     }
 
 
@@ -125,11 +128,25 @@ def test_popup_uses_versioned_handshake_contract() -> None:
     popup = Path("browser-extension/popup.js").read_text(encoding="utf-8")
     manifest = json.loads(Path("browser-extension/manifest.json").read_text(encoding="utf-8"))
 
-    assert manifest["version"] == "0.10.1"
-    assert 'request("/handshake"' in popup
+    assert manifest["version"] == MAX_TESTED_EXTENSION_VERSION
+    assert 'path: "/handshake"' in popup
     assert "chrome.runtime.getManifest().version" in popup
     assert "handshake.compatible" in popup
     assert "handshake.warnings" in popup
+
+
+@pytest.mark.parametrize(
+    ("scenario", "expected"),
+    [
+        ("nested", ["published", "published", "published", "published"]),
+        ("unrelated", ["visible", "missing", "missing", "visible"]),
+    ],
+)
+def test_the_popup_is_told_where_each_field_came_from(scenario: str, expected: list[str]) -> None:
+    reading = _run_node("content_jobposting_harness.js", scenario, "reading")
+
+    fields = ("job_title", "company", "location", "description")
+    assert [reading[name] for name in fields] == expected
 
 
 def test_companion_handshake_negotiates_current_and_old_extension(
@@ -141,7 +158,7 @@ def test_companion_handshake_negotiates_current_and_old_extension(
     status, current = app.handle(
         "POST",
         "/handshake",
-        body=b'{"extension_version":"0.10.1"}',
+        body=json.dumps({"extension_version": MAX_TESTED_EXTENSION_VERSION}).encode(),
         token="companion-test-token",
     )
     old_status, old = app.handle(
@@ -152,7 +169,7 @@ def test_companion_handshake_negotiates_current_and_old_extension(
     )
 
     assert status == 200
-    assert current["extension_version"] == "0.10.1"
+    assert current["extension_version"] == MAX_TESTED_EXTENSION_VERSION
     assert current["companion_version"] == "2.1.0"
     assert current["compatible"] is True
     capabilities = cast(list[str], current["capabilities"])
@@ -216,16 +233,21 @@ def test_sotuhire_provider_goes_through_the_paired_companion_and_says_when_it_fe
     assert answered["fallback_used"] is False
     assert result["feedback"]["feedback_id"] == "feedback-1"
 
-    # Refused by the Companion, or never asked because the session is gone: the local report,
-    # marked as a fallback and with the reason.
+    # Refused by the Companion, or not asked because the session is gone: the local report, marked
+    # as a fallback and with the reason.
     for name, reason in (("refused", "dados ocupados"), ("unpaired", "Pareie")):
         report = result[name]
         assert (report["analysis_mode"], report["fallback_used"]) == ("fallback", True), name
         assert reason in report["fallback_reason"], name
         assert "run_id" not in report, name
-    assert result["unpairedCalls"] == 0
+    # Only whether SotuHire is open is asked without a session, so "closed" is not called "unpaired".
+    unpaired = result["calls"][-result["unpairedCalls"] :]
+    assert [(call["path"], call["token"], call["keys"]) for call in unpaired] == [
+        ("/health", "", [])
+    ]
 
-    paths = [call["path"] for call in result["calls"]]
+    paired = result["calls"][: -len(unpaired)]
+    paths = [call["path"] for call in paired]
     assert paths == ["/github/repo/analyze", "/ai/feedback", "/github/repo/analyze"]
-    assert all(call["token"] == "synthetic-session-token" for call in result["calls"])
+    assert all(call["token"] == "synthetic-session-token" for call in paired)
     assert "page_text" not in result["calls"][1]["keys"]

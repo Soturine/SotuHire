@@ -99,6 +99,7 @@ async function main() {
   companion = () => ({ status: 503, body: { ok: false, message: "dados ocupados" } });
   results.refused = (await analyze()).report;
   stores.session = {};
+  companion = () => ({ status: 200, body: { ok: true } });
   const before = calls.length;
   results.unpaired = (await analyze()).report;
   results.unpairedCalls = calls.length - before;

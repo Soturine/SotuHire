@@ -3,298 +3,287 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SotuHire Companion</title>
+    <title>SotuHire</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">S</div>
-      <div class="brand-copy">
+    <header class="top">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <rect width="32" height="32" rx="7" fill="#0e4f5c" />
+          <rect x="7" y="21.5" width="4.5" height="3.5" rx="1" fill="#ffffff" />
+          <rect x="13.75" y="15" width="4.5" height="10" rx="1" fill="#f2b84b" />
+          <rect x="20.5" y="7" width="4.5" height="18" rx="1" fill="#ffffff" />
+        </svg>
         <strong>SotuHire</strong>
-        <span>GitHub & Career Companion</span>
       </div>
-      <select id="ui-locale" class="compact-select" aria-label="Idioma">
-        <option value="system">Auto</option>
-        <option value="pt-BR">PT</option>
-        <option value="en-US">EN</option>
-      </select>
-      <button id="theme-toggle" class="icon-button" type="button" aria-label="Alternar tema">◐</button>
-      <span class="version">v0.10.1</span>
+      <a id="open-app" href="http://127.0.0.1:5173" target="_blank" rel="noreferrer"
+        >Abrir o SotuHire</a
+      >
     </header>
 
-    <section class="status-strip" aria-label="Status do Companion">
-      <span class="status-dot" id="companion-dot"></span>
-      <div>
-        <strong id="companion-status">Verificando SotuHire…</strong>
-        <small id="provider-status">Análise local disponível</small>
+    <section class="connection" id="connection" data-state="checking" aria-label="Conexão">
+      <span class="dot" aria-hidden="true"></span>
+      <div role="status">
+        <strong id="companion-status" data-live>Verificando…</strong>
+        <small id="companion-hint" data-live></small>
       </div>
-      <button
-        id="pair-now"
-        class="primary compact"
-        data-action="pair-companion"
-        data-i18n="pairNow"
-        hidden
-      >
+      <button id="pair-now" class="button primary small" data-action="pair-companion" hidden>
         Parear
       </button>
-      <button
-        class="icon-button"
-        data-action="health"
-        title="Atualizar status"
-        aria-label="Atualizar status"
-      >
-        ↻
-      </button>
+      <button id="check-again" class="button small" data-action="health" hidden>Verificar</button>
+    </section>
+    <section class="waiting-bar" id="waiting-bar" hidden>
+      <span id="waiting-count" data-live></span>
+      <button class="link" data-action="retry-pending" id="send-waiting">Enviar agora</button>
+      <button class="link" id="show-queue">Ver</button>
     </section>
 
+    <div class="tabs" role="tablist" aria-label="O que fazer">
+      <button role="tab" id="tab-capture" aria-controls="capture-panel" data-tab="capture-panel">
+        Vaga
+      </button>
+      <button role="tab" id="tab-projects" aria-controls="projects-panel" data-tab="projects-panel">
+        Projeto
+      </button>
+      <button role="tab" id="tab-ai" aria-controls="ai-panel" data-tab="ai-panel">
+        Configurações
+      </button>
+    </div>
+
     <main>
-      <section class="hero-card">
-        <span class="eyebrow" data-i18n="currentPage">Página atual</span>
-        <h1 id="page-title" data-i18n-fallback="captureTitle">Capturar e analisar</h1>
-        <p data-i18n="heroDescription">
-          Transforme sinais públicos em evidências revisáveis, sem auto-apply.
-        </p>
-        <div class="hero-actions">
-          <button data-action="project-standalone" class="primary" data-i18n="analyzeProject">
-            ✦ Analisar GitHub/portfólio
-          </button>
-          <button data-action="capture" class="secondary" data-i18n="saveJob">Salvar vaga</button>
-        </div>
-      </section>
-
-      <nav class="tabs" aria-label="Áreas da extensão">
-        <button
-          class="tab active"
-          data-tab="capture-panel"
-          aria-selected="true"
-        >
-          <span data-i18n="captureTab">Capturar</span>
-        </button>
-        <button class="tab" data-tab="projects-panel" aria-selected="false">
-          <span data-i18n="projectsTab">Projetos</span>
-        </button>
-        <button class="tab" data-tab="ai-panel" aria-selected="false">
-          <span data-i18n="aiTab">IA</span>
-        </button>
-      </nav>
-
-      <section id="capture-panel" class="tab-panel active">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">Fluxo assistido</span>
-            <h2>Captura rápida</h2>
-          </div>
-          <span class="privacy-chip">Revisão humana</span>
-        </div>
-        <div class="action-grid">
-          <button data-action="analyze">
-            <span>◎</span><strong>Analisar vaga</strong
-            ><small>Match e ATS</small>
-          </button>
-          <button data-action="prepare-application" class="prepare-application">
-            <span>✦</span><strong>Preparar candidatura</strong
-            ><small>Abrir Application Lab</small>
-          </button>
-          <button data-action="resume-studio">
-            <span>▤</span><strong>Abrir Resume Studio</strong
-            ><small>Vincular somente IDs seguros</small>
-          </button>
-          <button data-action="capture-public-exam">
-            <span>▤</span><strong>Capturar edital</strong
-            ><small>Revisar no app</small>
-          </button>
-          <button data-action="tracker">
-            <span>▥</span><strong>Enviar ao tracker</strong
-            ><small>Manter origem</small>
-          </button>
-          <button data-action="copy">
-            <span>□</span><strong>Copiar texto</strong
-            ><small>Somente visível</small>
-          </button>
-        </div>
-        <details class="compact-details">
-          <summary>Lotes e modo offline</summary>
-          <div class="stack-actions">
-            <button data-action="applications">
-              Importar candidaturas visíveis
+      <section id="capture-panel" role="tabpanel" aria-labelledby="tab-capture">
+        <article class="sheet" id="page-sheet" data-state="reading">
+          <h1 id="page-title" class="from-page" data-live>Lendo a página…</h1>
+          <p id="page-place" class="place from-page" data-live></p>
+          <ul id="page-fields" class="fields" data-live></ul>
+          <p id="page-origin" class="note" data-live></p>
+          <div class="actions">
+            <button data-action="prepare-application" class="button primary">
+              Preparar candidatura
             </button>
-            <button data-action="collect-page">Adicionar página ao lote</button>
-            <button data-action="send-batch">Enviar lote acumulado</button>
-            <button data-action="retry-pending">
-              Reenviar pendências offline
-            </button>
-            <button data-action="export-queue">Exportar fila</button>
-            <button data-action="import-queue">Importar fila</button>
-            <input
-              id="queue-import-file"
-              type="file"
-              accept="application/json"
-              hidden
-            />
+            <button data-action="capture" class="button">Salvar vaga</button>
           </div>
+        </article>
+
+        <h2>Outras ações com esta página</h2>
+        <ul class="rows">
+          <li>
+            <button data-action="analyze">
+              <span>Comparar com o meu Perfil</span>
+              <small>Mostra Match e ATS</small>
+            </button>
+          </li>
+          <li>
+            <button data-action="tracker">
+              <span>Adicionar ao Tracker</span>
+              <small>Acompanhar esta vaga</small>
+            </button>
+          </li>
+          <li>
+            <button data-action="resume-studio">
+              <span>Abrir no Estúdio de Currículo</span>
+              <small>Versão para esta vaga</small>
+            </button>
+          </li>
+          <li>
+            <button data-action="capture-public-exam">
+              <span>Salvar como edital de concurso</span>
+              <small>Você revisa antes de importar</small>
+            </button>
+          </li>
+          <li>
+            <button data-action="copy">
+              <span>Copiar o texto da página</span>
+              <small>Funciona sem o SotuHire</small>
+            </button>
+          </li>
+        </ul>
+
+        <details>
+          <summary>Trazer candidaturas que já enviei</summary>
+          <p class="note">
+            Abra a lista de candidaturas no site da vaga. A extensão lê só as que estão na tela.
+          </p>
+          <div class="stack">
+            <button data-action="applications" class="button">Enviar as desta página</button>
+            <button data-action="collect-page" class="button">Juntar esta página ao lote</button>
+            <button data-action="send-batch" class="button" id="send-batch" data-live disabled>
+              Enviar o lote
+            </button>
+          </div>
+        </details>
+
+        <details id="queue">
+          <summary>Capturas esperando envio</summary>
+          <p class="note" id="queue-empty">
+            Nada esperando. O que você salvar com o SotuHire fechado aparece aqui.
+          </p>
+          <ul id="queue-items" class="queue" data-live></ul>
+          <div class="stack two">
+            <button data-action="export-queue" class="button">Baixar cópia</button>
+            <button data-action="import-queue" class="button">Trazer cópia</button>
+          </div>
+          <input
+            id="queue-import-file"
+            type="file"
+            accept="application/json"
+            aria-label="Arquivo com capturas"
+            hidden
+          />
         </details>
       </section>
 
-      <section id="projects-panel" class="tab-panel" hidden>
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">GitHub & portfólio</span>
-            <h2>Evidências de projeto</h2>
-          </div>
-          <span class="privacy-chip">Dados públicos</span>
-        </div>
-        <div class="feature-card">
-          <strong>Análise avançada</strong>
-          <p>
-            README, commits, estrutura, stack, atividade, riscos e prontidão
-            para recrutadores.
+      <section id="projects-panel" role="tabpanel" aria-labelledby="tab-projects" hidden>
+        <article class="sheet">
+          <h1 id="project-title" class="from-page" data-live></h1>
+          <p id="project-kind" class="note" data-live></p>
+          <p class="setting-line">
+            <span id="provider-status" data-live></span>
+            <button class="link" id="change-provider">Mudar</button>
           </p>
-          <label class="switch-row">
+          <label class="check">
+            <input id="deep-project-analysis" type="checkbox" />
             <span
-              ><strong>Deep analysis</strong
-              ><small>Mais arquivos e commits públicos</small></span
+              >Ler mais arquivos e commits
+              <small>Demora mais e usa mais da cota pública do GitHub</small></span
             >
-            <input id="deep-project-analysis" type="checkbox" role="switch" />
           </label>
-        </div>
-        <div class="stack-actions">
-          <button data-action="project-standalone" class="primary">
-            ✦ Analisar projeto no navegador
-          </button>
-          <button data-action="project-connected">
-            Salvar análise no SotuHire
-          </button>
-          <button data-action="project-evidence">
-            Gerar candidato para o Perfil
-          </button>
-          <button data-action="project-compare">
-            Comparar projeto com vaga atual
-          </button>
-          <button data-action="project-memory">
-            Enviar evidência para memória
-          </button>
-          <button data-action="project-profile">
-            Salvar projeto no SotuHire
-          </button>
-        </div>
+          <div class="actions">
+            <button data-action="project-standalone" class="button primary">
+              Analisar este projeto
+            </button>
+            <button data-action="project-connected" class="button">Salvar no SotuHire</button>
+          </div>
+        </article>
+        <p class="note">
+          Só o que é público entra na análise: README, arquivos, commits e linguagens. Projetos
+          salvos ficam em Fontes e Captura; nada entra no seu Perfil sem você confirmar.
+        </p>
       </section>
 
-      <section id="ai-panel" class="tab-panel" hidden>
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">Provider real</span>
-            <h2>Inteligência artificial</h2>
+      <section id="ai-panel" role="tabpanel" aria-labelledby="tab-ai" hidden>
+        <article class="sheet">
+          <h2>Quem analisa os projetos</h2>
+          <div class="field">
+            <label for="ai-provider">Análise feita por</label>
+            <select id="ai-provider">
+              <option value="sotuhire">IA configurada no SotuHire</option>
+              <option value="local">Regras no navegador, sem IA</option>
+              <option value="gemini">Google Gemini, com a minha chave</option>
+              <option value="openai">OpenAI, com a minha chave</option>
+            </select>
+            <small id="provider-help" data-live></small>
           </div>
-          <span id="key-state" class="privacy-chip">Sem chave própria</span>
-        </div>
-        <div class="field-group">
-          <label for="ai-provider">Modo de análise</label>
-          <select id="ai-provider">
-            <option value="sotuhire">IA configurada no SotuHire</option>
-            <option value="gemini">Google Gemini — chave própria</option>
-            <option value="openai">OpenAI — chave própria</option>
-            <option value="local">Análise local — sem chave</option>
-          </select>
-          <small id="provider-help"
-            >A chave permanece no backend local do SotuHire.</small
-          >
-        </div>
-        <div id="external-key-settings" class="provider-settings" hidden>
-          <div class="field-group">
-            <div class="label-row">
-              <label for="ai-api-key">Chave do provider</label>
-              <a
-                id="provider-key-link"
-                href="https://aistudio.google.com/app/apikey"
-                target="_blank"
-                rel="noreferrer"
-                >Obter chave oficial ↗</a
-              >
+          <div id="external-key-settings" hidden>
+            <div class="field">
+              <div class="between">
+                <label for="ai-api-key">Chave</label>
+                <a
+                  id="provider-key-link"
+                  href="https://aistudio.google.com/app/apikey"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Obter uma chave no site oficial</a
+                >
+              </div>
+              <div class="secret">
+                <input
+                  id="ai-api-key"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Cole sua chave aqui"
+                />
+                <button id="toggle-secret" class="button" type="button" aria-pressed="false">
+                  Mostrar
+                </button>
+              </div>
+              <small id="key-state" data-live></small>
             </div>
-            <div class="secret-row">
-              <input
-                id="ai-api-key"
-                type="password"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="Cole sua chave aqui"
-              />
-              <button
-                id="toggle-secret"
-                class="icon-button"
-                type="button"
-                aria-label="Mostrar ou ocultar chave"
+            <label class="check">
+              <input id="remember-key" type="checkbox" />
+              <span
+                >Guardar neste navegador
+                <small>Sem marcar, a chave some quando o navegador fechar</small></span
               >
-                ◉
+            </label>
+            <div class="stack two">
+              <button data-action="save-key" class="button primary">Salvar e testar</button>
+              <button data-action="remove-key" class="button danger" id="remove-key">
+                Remover chave
               </button>
             </div>
-            <label class="remember-row"
-              ><input id="remember-key" type="checkbox" /> Manter a chave neste
-              perfil do navegador</label
-            >
-            <small
-              >Desmarcado: a chave dura só até o navegador fechar. Marcado:
-              cofre privado local. Nunca usamos chrome.sync.</small
-            >
           </div>
-          <div class="key-actions">
-            <button data-action="save-key" class="primary">
-              Salvar e validar
-            </button>
-            <button data-action="remove-key" class="danger">
-              Remover chave
-            </button>
+          <div class="field" id="model-field">
+            <div class="between">
+              <label for="ai-model">Modelo</label>
+              <button data-action="refresh-models" class="link">Atualizar lista</button>
+            </div>
+            <select id="ai-model"></select>
+            <small id="catalog-status" data-live></small>
           </div>
-        </div>
-        <div class="field-group">
-          <div class="label-row">
-            <label for="ai-model">Modelo usado na análise</label>
-            <button data-action="refresh-models" class="text-button">
-              Atualizar catálogo ↻
-            </button>
-          </div>
-          <select id="ai-model"></select>
-          <small id="catalog-status">Carregando modelos…</small>
-        </div>
-        <details class="compact-details">
-          <summary>Conexão local avançada</summary>
-          <button data-action="pair-companion">Parear extensão nesta sessão</button>
-          <small>O token de sessão fica somente no service worker e expira ao fechar o navegador.</small>
-          <button data-action="context-summary">
-            Ver contexto seguro recebido
-          </button>
-          <button data-action="compatibility">
-            Diagnóstico de compatibilidade
-          </button>
-          <small id="compatibility-status">Handshake ainda não executado.</small>
-        </details>
-      </section>
+        </article>
 
-      <section id="result" class="result-card" aria-live="polite">
-        <span class="result-icon">✓</span>
-        <div>
-          <strong>Pronto para começar</strong>
-          <p>Abra uma vaga, edital, perfil ou repositório público.</p>
+        <h2>Aparência</h2>
+        <div class="stack two">
+          <div class="field">
+            <label for="ui-locale">Idioma</label>
+            <select id="ui-locale">
+              <option value="system">O do navegador</option>
+              <option value="pt-BR" translate="no">Português</option>
+              <option value="en-US" translate="no">English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ui-theme">Tema</label>
+            <select id="ui-theme">
+              <option value="system">O do sistema</option>
+              <option value="light">Claro</option>
+              <option value="dark">Escuro</option>
+            </select>
+          </div>
         </div>
+
+        <details>
+          <summary>Conexão e versões</summary>
+          <p class="note" id="compatibility-status" data-live></p>
+          <div class="stack two">
+            <button data-action="pair-companion" class="button">Parear de novo</button>
+            <button data-action="context-summary" class="button">O que a extensão recebe</button>
+          </div>
+        </details>
+
+        <details id="help">
+          <summary>Ajuda e privacidade</summary>
+          <h3>O SotuHire precisa estar aberto?</h3>
+          <p class="note">
+            Para copiar texto e analisar projetos públicos, não. Para salvar vagas e comparar com o
+            seu Perfil, sim. O que você salvar antes fica guardado aqui e é enviado depois.
+          </p>
+          <h3>Como abrir o SotuHire?</h3>
+          <p class="note">
+            Na pasta do SotuHire, rode <code>start-sotuhire.ps1 -WithCompanion</code>. Depois volte
+            aqui e use Parear.
+          </p>
+          <h3>O que sai do meu computador?</h3>
+          <p class="note">
+            Nada, a menos que você analise um projeto: os dados públicos vêm do GitHub e, se você
+            escolher Gemini ou OpenAI, vão para esse serviço com a sua chave.
+          </p>
+          <h3>O que a extensão nunca faz?</h3>
+          <p class="note">
+            Não envia candidatura, não preenche formulário, não passa por login e não lê páginas em
+            segundo plano.
+          </p>
+        </details>
+        <p class="note version" id="version" data-live></p>
       </section>
     </main>
 
-    <details class="help-panel">
-      <summary data-i18n="helpTitle">Ajuda e privacidade</summary>
-      <div>
-        <strong data-i18n="helpWhat">O que esta extensão faz?</strong>
-        <p data-i18n="helpBody">Captura apenas conteúdo público visível e cria dados revisáveis. Nunca envia candidatura, preenche formulário ou contorna login.</p>
-        <strong data-i18n="helpAi">Como a IA funciona?</strong>
-        <p data-i18n="helpAiBody">O provider é opcional. Revise toda sugestão e confirme fatos, requisitos e fontes no SotuHire.</p>
-      </div>
-    </details>
+    <section id="result" class="result" aria-live="polite" data-live hidden></section>
 
-    <footer>
-      <a href="http://127.0.0.1:5173" target="_blank" rel="noreferrer"
-        >Abrir SotuHire ↗</a
-      >
-      <span>Local-first · evidence-first</span>
-    </footer>
+    <script src="i18n.js"></script>
     <script src="queue_runtime.js"></script>
     <script src="project_analysis.js"></script>
     <script src="popup.js"></script>

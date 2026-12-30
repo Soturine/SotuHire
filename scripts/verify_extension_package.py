@@ -13,6 +13,9 @@ except ModuleNotFoundError:  # execução direta: python scripts/verify_extensio
     from package_extension import DIST_DIR, RUNTIME_FILES, validate_extension
 
 
+from modules.local_api.compatibility import MAX_TESTED_EXTENSION_VERSION  # noqa: E402
+
+
 def verify_package(path: Path) -> dict[str, object]:
     expected_manifest = validate_extension()
     expected_names = set(RUNTIME_FILES)
@@ -34,8 +37,8 @@ def verify_package(path: Path) -> dict[str, object]:
         raise ValueError("Artefato não é um ZIP válido.") from exc
     if packaged_manifest != expected_manifest:
         raise ValueError("Manifest empacotado diverge do manifest validado.")
-    if packaged_manifest.get("version") != "0.10.1":
-        raise ValueError("A release v2.1.0 exige extensão 0.10.1.")
+    if packaged_manifest.get("version") != MAX_TESTED_EXTENSION_VERSION:
+        raise ValueError(f"O Companion foi testado com a extensão {MAX_TESTED_EXTENSION_VERSION}.")
     return packaged_manifest
 
 
@@ -45,7 +48,7 @@ def main() -> int:
         "path",
         type=Path,
         nargs="?",
-        default=DIST_DIR / "sotuhire-extension-v0.10.1.zip",
+        default=DIST_DIR / f"sotuhire-extension-v{MAX_TESTED_EXTENSION_VERSION}.zip",
     )
     args = parser.parse_args()
     manifest = verify_package(args.path)

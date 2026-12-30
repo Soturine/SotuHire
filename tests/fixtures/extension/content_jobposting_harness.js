@@ -118,4 +118,4 @@ let response;
 listener({ type: "SOTUHIRE_CAPTURE" }, {}, (payload) => {
   response = payload;
 });
-process.stdout.write(JSON.stringify(response.capture));
+process.stdout.write(JSON.stringify(response[process.argv[4] || "capture"]));

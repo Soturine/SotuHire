@@ -174,13 +174,38 @@
     if (values.length) return values.join(" · ");
     return plain(posting?.jobLocationType);
   };
-  const capture = () => {
+  // Where each field came from, so the popup can say how much of the reading to trust. It stays in
+  // the popup: the capture sent to SotuHire keeps its own contract.
+  const reading = (posting, captured) => {
+    const origin = (published, value) => (published ? "published" : value ? "visible" : "missing");
+    const frame = [...document.querySelectorAll("iframe[src]")].find((item) => {
+      const box = item.getBoundingClientRect();
+      return box.width >= 300 && box.height >= 300 && hostOf(item.src) !== location.hostname;
+    });
+    return {
+      job_title: origin(plain(posting?.title) || plain(posting?.name), captured.job_title),
+      company: origin(structuredCompany(posting), captured.company),
+      location: origin(structuredLocation(posting), captured.location),
+      description: origin(stripHtml(plain(posting?.description)), captured.description),
+      characters: captured.description.length,
+      // A vacancy inside another site's frame is out of reach of this page's permission.
+      frame_host: captured.description.length < 600 && frame ? hostOf(frame.src) : "",
+    };
+  };
+  const hostOf = (value) => {
+    try {
+      return new URL(value, document.baseURI).hostname;
+    } catch (_error) {
+      return "";
+    }
+  };
+  const readVacancy = () => {
     const visible = pageText();
     const heading = firstText(["h1", "[role='heading'][aria-level='1']", "h2"]);
     const posting = structuredJobPosting(heading);
     const structuredDescription = stripHtml(plain(posting?.description));
     const title = plain(posting?.title) || plain(posting?.name) || heading || document.title;
-    return {
+    const captured = {
       kind: "job",
       page_title: document.title,
       url: window.location.href,
@@ -195,6 +220,7 @@
       captured_at: new Date().toISOString(),
       collection_method: "browser_assisted_capture"
     };
+    return { capture: captured, reading: reading(posting, captured) };
   };
   const applicationRows = () => {
     const selectors = [
@@ -283,7 +309,7 @@
   };
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message.type === "SOTUHIRE_CAPTURE") sendResponse(readPage(() => ({ capture: capture() })));
+    if (message.type === "SOTUHIRE_CAPTURE") sendResponse(readPage(readVacancy));
     if (message.type === "SOTUHIRE_APPLICATIONS") sendResponse(readPage(() => ({ applications: applicationRows() })));
     if (message.type === "SOTUHIRE_PROJECT") {
       sendResponse(readPage(() => ({ project: projectCapture(Boolean(message.deep)) })));
