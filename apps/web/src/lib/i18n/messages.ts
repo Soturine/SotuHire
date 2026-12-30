@@ -1,5 +1,5 @@
 export const ptBRMessages = {
-  "shell.tagline": "Copiloto de carreira · local-first · você aprova",
+  "shell.tagline": "Roda no seu computador",
   "shell.localApi": "API local {{host}}",
   "shell.openMenu": "Abrir menu",
   "shell.closeMenu": "Fechar menu",
@@ -15,22 +15,16 @@ export const ptBRMessages = {
 
   "journey.today.short": "Hoje",
   "journey.today.label": "Hoje",
-  "journey.today.purpose": "O que pede sua atenção e o que espera aprovação",
   "journey.profile.short": "Perfil",
   "journey.profile.label": "Quem eu sou",
-  "journey.profile.purpose": "Fatos, evidências e projetos que você confirma uma vez",
   "journey.resumes.short": "Currículos",
   "journey.resumes.label": "Currículos",
-  "journey.resumes.purpose": "Currículo Mestre, variantes por vaga e leitura ATS",
   "journey.opportunities.short": "Vagas",
   "journey.opportunities.label": "Oportunidades",
-  "journey.opportunities.purpose": "Vagas e editais com origem e confiança visíveis",
   "journey.applications.short": "Processos",
   "journey.applications.label": "Candidaturas",
-  "journey.applications.purpose": "Preparar, acompanhar e decidir os próximos passos",
   "journey.system.short": "Sistema",
   "journey.system.label": "Sistema",
-  "journey.system.purpose": "Configurações, privacidade, qualidade da IA e ajuda",
 
   "shell.more": "Mais",
   "shell.journeys": "Jornadas",
@@ -234,7 +228,7 @@ export const ptBRMessages = {
 export type TranslationKey = keyof typeof ptBRMessages;
 
 export const enUSMessages = {
-  "shell.tagline": "Career Copilot · local-first · you approve",
+  "shell.tagline": "Runs on your computer",
   "shell.localApi": "Local API {{host}}",
   "shell.openMenu": "Open menu",
   "shell.closeMenu": "Close menu",
@@ -250,22 +244,16 @@ export const enUSMessages = {
 
   "journey.today.short": "Today",
   "journey.today.label": "Today",
-  "journey.today.purpose": "What needs your attention and what awaits approval",
   "journey.profile.short": "Profile",
   "journey.profile.label": "Who I am",
-  "journey.profile.purpose": "Facts, evidence and projects you confirm once",
   "journey.resumes.short": "Resumes",
   "journey.resumes.label": "Resumes",
-  "journey.resumes.purpose": "Master Resume, per-job variants and ATS reading",
   "journey.opportunities.short": "Jobs",
   "journey.opportunities.label": "Opportunities",
-  "journey.opportunities.purpose": "Jobs and public exams with visible source and confidence",
   "journey.applications.short": "Pipeline",
   "journey.applications.label": "Applications",
-  "journey.applications.purpose": "Prepare, follow up and decide next steps",
   "journey.system.short": "System",
   "journey.system.label": "System",
-  "journey.system.purpose": "Settings, privacy, AI quality and help",
 
   "shell.more": "More",
   "shell.journeys": "Journeys",

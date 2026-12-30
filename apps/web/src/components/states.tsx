@@ -61,7 +61,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 self-start rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary"
+          className="inline-flex items-center gap-1.5 self-start rounded-md border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary"
         >
           <RotateCcw aria-hidden className="h-3.5 w-3.5" />
           {tx("Tentar novamente")}

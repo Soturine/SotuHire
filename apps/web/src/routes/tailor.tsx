@@ -12,6 +12,9 @@ import { SAMPLE_EVIDENCE, SAMPLE_JOB } from "@/mocks/samples";
 import { toast } from "@/lib/notify";
 import { tx } from "@/lib/i18n/tx";
 
+const INPUT =
+  "block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20";
+
 export const Route = createFileRoute("/tailor")({
   head: () => ({ meta: [{ title: tx("Ajuste de Currículo — SotuHire") }] }),
   component: TailorPage,
@@ -84,17 +87,17 @@ function TailorPage() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={tx("Cargo alvo")}>
-            <input value={role} onChange={(e) => setRole(e.target.value)} className="ti" />
+            <input value={role} onChange={(e) => setRole(e.target.value)} className={INPUT} />
           </Field>
           <Field label={tx("Empresa alvo")}>
-            <input value={company} onChange={(e) => setCompany(e.target.value)} className="ti" />
+            <input value={company} onChange={(e) => setCompany(e.target.value)} className={INPUT} />
           </Field>
         </div>
         <Field label={tx("Descrição da vaga")} className="mt-3">
           <textarea
             value={jobText}
             onChange={(e) => setJobText(e.target.value)}
-            className="ti h-28 resize-none font-mono text-xs"
+            className={`${INPUT} h-28 resize-y`}
             placeholder={tx("Cole a vaga…")}
           />
         </Field>
@@ -102,7 +105,7 @@ function TailorPage() {
           <textarea
             value={evidence}
             onChange={(e) => setEvidence(e.target.value)}
-            className="ti h-24 resize-none font-mono text-xs"
+            className={`${INPUT} h-24 resize-y`}
             placeholder={tx("Liste evidências reais que possam virar bullets…")}
           />
         </Field>
@@ -190,7 +193,7 @@ function TailorPage() {
                         key={i}
                         className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"
                       >
-                        <div className="text-xs font-medium uppercase tracking-wider text-warning-strong">{tx`se: ${c.keyword}`}</div>
+                        <div className="text-xs font-medium text-warning-strong">{tx`se: ${c.keyword}`}</div>
                         <p className="mt-1">{c.text}</p>
                       </li>
                     ))}
@@ -253,8 +256,6 @@ function TailorPage() {
           </div>
         ) : null}
       </div>
-
-      <style>{`.ti{display:block;width:100%;border-radius:.5rem;border:1px solid var(--color-input);background:var(--color-background);padding:.5rem .75rem;font-size:.875rem;outline:none}.ti:focus{border-color:color-mix(in oklab,var(--color-accent) 50%,transparent);box-shadow:0 0 0 2px color-mix(in oklab,var(--color-accent) 20%,transparent)}`}</style>
     </AppShell>
   );
 }

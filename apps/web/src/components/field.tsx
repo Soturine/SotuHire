@@ -65,7 +65,7 @@ export function Field({
 
 /** Shared control styles: the same height, border, focus and invalid states everywhere. */
 export const controlClass =
-  "w-full rounded-lg border border-input bg-surface-raised px-3 py-2 text-sm shadow-[var(--shadow-soft)] outline-none transition-[border-color,box-shadow] duration-(--duration-1) placeholder:text-muted-foreground/80 hover:border-foreground/25 focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15 disabled:opacity-60";
+  "w-full rounded-lg border border-input bg-surface-raised px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-(--duration-1) placeholder:text-muted-foreground/80 hover:border-foreground/25 focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15 disabled:opacity-60";
 
 export const textareaClass = cn(controlClass, "min-h-28 resize-y leading-relaxed");
 

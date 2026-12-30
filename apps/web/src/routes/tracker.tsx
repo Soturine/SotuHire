@@ -166,7 +166,7 @@ function TrackerPage() {
               aria-pressed={view === "board"}
               onClick={() => setView("board")}
               className={cn(
-                "inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
                 view === "board"
                   ? "bg-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -178,7 +178,7 @@ function TrackerPage() {
               aria-pressed={view === "list"}
               onClick={() => setView("list")}
               className={cn(
-                "inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
                 view === "list"
                   ? "bg-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -219,7 +219,7 @@ function TrackerPage() {
         <div className="space-y-6">
           <section
             aria-label={tx("Funil de candidaturas")}
-            className="rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)] md:p-5"
+            className="rounded-xl border bg-card p-4 md:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="eyebrow text-muted-foreground">{tx("Funil")}</p>
@@ -239,7 +239,7 @@ function TrackerPage() {
                     stage.id === "novas"
                       ? "bg-chart-5"
                       : stage.id === "andamento"
-                        ? "bg-brand-gradient"
+                        ? "bg-accent"
                         : "bg-success",
                   )}
                   style={{ width: `${(stageCounts[stage.id] / Math.max(1, totalCount)) * 100}%` }}
@@ -363,17 +363,17 @@ function TrackerPage() {
                               <header className="mb-3 flex items-center justify-between gap-2 px-0.5">
                                 <div className="flex min-w-0 items-center gap-2">
                                   <span className={cn("h-2 w-2 shrink-0 rounded-full", c.accent)} />
-                                  <span className="truncate text-[12px] font-semibold uppercase tracking-wide text-foreground/80">
+                                  <span className="truncate text-[12px] font-semibold text-foreground/80">
                                     {c.label}
                                   </span>
                                 </div>
-                                <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                                <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                                   {items.length}
                                 </span>
                               </header>
                               <div className="space-y-2">
                                 {items.length === 0 ? (
-                                  <div className="rounded-lg border border-dashed border-border/70 bg-background/40 p-4 text-center text-[11px] text-muted-foreground">
+                                  <div className="rounded-lg border border-dashed border-border/70 bg-background/40 p-4 text-center text-xs text-muted-foreground">
                                     {tx("Sem candidaturas")}
                                   </div>
                                 ) : (
@@ -434,7 +434,7 @@ function JobCard({
         e.dataTransfer.setData("text/plain", job.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className="group/card cursor-grab rounded-lg border border-border bg-card p-3 shadow-[var(--shadow-soft)] transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[var(--shadow-elevated)] active:cursor-grabbing active:scale-[0.99]"
+      className="group/card cursor-grab rounded-lg border border-border bg-card p-3 transition-all duration-150 hover:border-accent/40 hover:shadow-[var(--shadow-elevated)] active:cursor-grabbing active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -453,7 +453,7 @@ function JobCard({
           onChange={(e) => onChange(e.target.value as TrackerStatus)}
           disabled={updating}
           data-testid="kanban-card-status-select"
-          className="w-full rounded border border-input bg-background px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+          className="w-full rounded border border-input bg-card px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
         >
           {COLUMNS.map((c) => (
             <option key={c.id} value={c.id}>
@@ -464,29 +464,29 @@ function JobCard({
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {job.match_score !== undefined && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-chart-1/12 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded-full bg-chart-1/12 px-2 py-0.5 text-xs font-semibold tabular-nums">
             <span className="font-normal text-muted-foreground">{tx("Comp.")}</span>{" "}
             {job.match_score}
           </span>
         )}
         {job.ats_score !== undefined && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-semibold text-accent-strong tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-xs font-semibold text-accent-strong tabular-nums">
             <span className="font-normal">ATS</span> {job.ats_score}
           </span>
         )}
         {job.job_snapshot_id && (
-          <span className="inline-flex items-center rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success-strong">
+          <span className="inline-flex items-center rounded-full bg-success/12 px-2 py-0.5 text-xs font-medium text-success-strong">
             {tx("anúncio preservado")}
           </span>
         )}
       </div>
       {followUpDue ? (
-        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-seal-strong">
+        <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-seal-strong">
           <BellRing aria-hidden className="h-3 w-3" />{" "}
           {tx`Follow-up desde ${formatDate(job.follow_up_at)}`}
         </p>
       ) : null}
-      <p className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="truncate">
           {job.source ? tx`Origem: ${job.source}` : tx("Origem não informada")}
         </span>
@@ -495,7 +495,7 @@ function JobCard({
         </span>
       </p>
       {job.notes && (
-        <p className="mt-2 line-clamp-2 rounded-md bg-muted/60 p-1.5 text-[11px]">{job.notes}</p>
+        <p className="mt-2 line-clamp-2 rounded-md bg-muted/60 p-1.5 text-xs">{job.notes}</p>
       )}
       {job.job_snapshot_id && ["found", "analyzed", "good_fit"].includes(job.status) ? (
         <Link
@@ -520,7 +520,7 @@ function ListView({
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-semibold">{tx("Vaga")}</th>
             <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">{tx("Empresa")}</th>
@@ -534,7 +534,7 @@ function ListView({
             <tr key={j.id} className="transition-colors hover:bg-muted/40">
               <td className="px-4 py-2.5">
                 <div className="font-medium">{j.title}</div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                <div className="mt-0.5 text-xs text-muted-foreground">
                   {j.updated_at ? tx`Última análise: ${j.updated_at}` : tx("Sem análise")} ·{" "}
                   {j.notes || tx("Sem notas")}
                 </div>
@@ -551,7 +551,7 @@ function ListView({
                   onChange={(e) => onChange(j.id, e.target.value as TrackerStatus)}
                   aria-label={tx`Status de ${j.title}`}
                   data-testid="application-status-select"
-                  className="rounded border border-input bg-background px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                  className="rounded border border-input bg-card px-2 py-1 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
                 >
                   {COLUMNS.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -561,7 +561,7 @@ function ListView({
                 </select>
               </td>
               <td className="px-4 py-2.5">
-                <div className="flex justify-end gap-1.5 text-[10px]">
+                <div className="flex justify-end gap-1.5 text-xs">
                   {j.match_score !== undefined && (
                     <span className="rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
                       C {j.match_score}
@@ -610,31 +610,31 @@ function CreateDialog({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={tx("Cargo")}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <input
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder={tx("Empresa")}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <input
             value={source}
             onChange={(e) => setSource(e.target.value)}
             placeholder={tx("Origem")}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={tx("Notas")}
-            className="h-20 w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="h-20 w-full resize-none rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button
             onClick={onCancel}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm hover:bg-muted"
+            className="rounded-md border border-input bg-card px-3 py-1.5 text-sm hover:bg-muted"
           >
             {tx("Cancelar")}
           </button>

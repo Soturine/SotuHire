@@ -230,6 +230,7 @@ export interface ProfileItem {
   source_ref?: string | null;
   confidence: ProfileConfidence;
   confirmed_by_user: boolean;
+  review_status?: "candidate" | "sourced" | "confirmed" | "rejected" | "stale";
   sensitive: boolean;
   created_at: string;
   updated_at: string;

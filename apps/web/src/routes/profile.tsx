@@ -13,14 +13,13 @@ import {
   Sparkle,
   Trash2,
   Undo2,
-  UserRound,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Field, controlClass, textareaClass } from "@/components/field";
 import { ProviderBadge } from "@/components/provider-badge";
-import { ScoreRing } from "@/components/score-ring";
+import { ProofLegend, ProofStrip } from "@/components/proof-strip";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import {
   AlertDialog,
@@ -141,7 +140,7 @@ function ProfilePage() {
       ) : profileQ.isLoading || !profile ? (
         <LoadingState label={tx("Abrindo seu perfil…")} />
       ) : (
-        <div className="mx-auto max-w-6xl space-y-6">
+        <div className="max-w-6xl space-y-6">
           <ProfileHero
             profile={profile}
             summary={summary}
@@ -154,7 +153,7 @@ function ProfilePage() {
               <TabsTrigger value="facts" className="rounded-lg px-3.5 py-2">
                 <span className="sm:hidden">{tx("Fatos")}</span>
                 <span className="hidden sm:inline">{tx("Fatos e evidências")}</span>
-                <span className="tabular ml-1.5 rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground">
+                <span className="tabular ml-1.5 rounded-full bg-muted px-1.5 text-xs text-muted-foreground">
                   {items.length}
                 </span>
               </TabsTrigger>
@@ -202,77 +201,48 @@ function ProfileHero({
   onAdd: () => void;
   onImport: () => void;
 }) {
-  const confirmedShare = summary.items ? (summary.confirmed / summary.items) * 100 : 0;
   const domains = [...profile.primary_domains, ...profile.secondary_domains].slice(0, 5);
   return (
-    <section className="trajectory-surface rounded-2xl px-6 py-7 md:px-9 md:py-8">
-      <div className="grid gap-7 md:grid-cols-[1fr_auto] md:items-center">
-        <div className="min-w-0">
-          <p className="eyebrow inline-flex items-center gap-2 text-hero-accent">
-            <UserRound aria-hidden className="h-3.5 w-3.5" />
-            {tx("Perfil Profissional Universal")}
-          </p>
-          <h2 className="text-display mt-3 text-[28px] leading-tight md:text-[38px]">
-            {profile.display_name || tx("Seu perfil profissional")}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm text-hero-muted md:text-base">
-            {profile.headline ||
-              tx(
-                "Comece pelos fatos: o que você fez, estudou e comprovou. A IA sugere; você revisa.",
-              )}
-          </p>
-          {domains.length ? (
-            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={tx("Áreas")}>
-              {domains.map((domain) => (
-                <li
-                  key={domain}
-                  className="rounded-full border border-hero-foreground/15 bg-hero-foreground/10 px-2.5 py-0.5 text-xs"
-                >
-                  {domain}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button
-              onClick={onAdd}
-              className="bg-hero-foreground text-sidebar shadow-[var(--shadow-soft)] hover:bg-hero-foreground/90"
-            >
-              <Plus aria-hidden className="h-4 w-4" /> {tx("Adicionar fato")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={onImport}
-              className="border-hero-foreground/25 bg-transparent text-hero-foreground hover:bg-hero-foreground/10 hover:text-hero-foreground"
-            >
-              <FileSearch aria-hidden className="h-4 w-4" /> {tx("Importar texto ou Lattes")}
-            </Button>
-          </div>
-        </div>
-        <div className="flex items-center gap-5 md:flex-col md:gap-3 md:text-center">
-          <ScoreRing
-            value={confirmedShare}
-            size={120}
-            tone="hero"
-            suffix="%"
-            sub="confirmados"
-            ariaLabel={tx("Fatos confirmados por você")}
-          />
-          <dl className="grid grid-cols-3 gap-x-4 gap-y-1 text-center md:gap-x-5">
-            {(
-              [
-                ["fatos", summary.items],
-                [tx("fontes"), summary.sources],
-                [tx("áreas"), summary.domains],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dd className="text-metric text-xl">{value}</dd>
-                <dt className="text-[11px] text-hero-muted">{label}</dt>
-              </div>
+    <section className="grid gap-x-12 gap-y-7 lg:grid-cols-[1.1fr_1fr] lg:items-end">
+      <div className="min-w-0">
+        <h2 className="voice-document text-[28px] leading-tight md:text-[36px]">
+          {profile.display_name || tx("Seu perfil profissional")}
+        </h2>
+        <p className="mt-2 max-w-prose text-base text-muted-foreground">
+          {profile.headline ||
+            tx(
+              "Comece pelos fatos: o que você fez, estudou e comprovou. A IA sugere; você revisa.",
+            )}
+        </p>
+        {domains.length ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={tx("Áreas")}>
+            {domains.map((domain) => (
+              <li key={domain} className="rounded-md bg-surface-accent px-2 py-0.5 text-sm">
+                {domain}
+              </li>
             ))}
-          </dl>
+          </ul>
+        ) : null}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button onClick={onAdd}>
+            <Plus aria-hidden className="h-4 w-4" /> {tx("Adicionar fato")}
+          </Button>
+          <Button variant="outline" onClick={onImport}>
+            <FileSearch aria-hidden className="h-4 w-4" /> {tx("Importar texto ou Lattes")}
+          </Button>
         </div>
+      </div>
+      <div>
+        <ProofStrip
+          size="lg"
+          label={tx("Fatos do Perfil")}
+          proven={summary.confirmed}
+          pending={summary.pending}
+        />
+        <p className="mt-3 text-sm">
+          {tx`${summary.confirmed} de ${summary.items} fatos confirmados por você, de ${summary.sources} fonte(s).`}
+        </p>
+        <ProofLegend className="mt-1.5" />
       </div>
     </section>
   );
@@ -324,16 +294,15 @@ function FactsPanel({
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.type, (counts.get(item.type) ?? 0) + 1);
   const types = [...counts.keys()].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b)));
-  const pending = items.filter((item) => !item.confirmed_by_user).length;
+  const pending = items.filter(isPending).length;
   const visible = items.filter(
     (item) =>
-      (typeFilter === "all" || item.type === typeFilter) &&
-      (!pendingOnly || !item.confirmed_by_user),
+      (typeFilter === "all" || item.type === typeFilter) && (!pendingOnly || isPending(item)),
   );
 
   if (!items.length) {
     return (
-      <div className="rounded-xl border border-dashed bg-card p-8 text-center shadow-[var(--shadow-soft)]">
+      <div className="rounded-xl border border-dashed bg-card p-8 text-center">
         <p className="text-lg font-semibold">
           {demo ? tx("Perfil demo vazio") : tx("Seu perfil ainda não tem fatos")}
         </p>
@@ -459,15 +428,19 @@ function FactCard({
   return (
     <article
       className={cn(
-        "group rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)] transition-[border-color,box-shadow] duration-(--duration-2) hover:shadow-[var(--shadow-elevated)] md:p-5",
-        !item.confirmed_by_user && "border-l-4 border-l-warning",
+        "group border-l-[3px] py-1 pl-4 md:pl-5",
+        item.confirmed_by_user
+          ? "border-l-accent"
+          : isPending(item)
+            ? "border-l-warning"
+            : "border-l-rule",
       )}
     >
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-muted-foreground">{typeLabel(item.type)}</p>
           <h3 className="mt-1 font-semibold leading-snug">
-            <span className={cn(!item.confirmed_by_user && "mark-pending")}>{item.title}</span>
+            <span className={cn(isPending(item) && "mark-pending")}>{item.title}</span>
           </h3>
           {(place || period) && (
             <p className="mt-0.5 text-sm text-muted-foreground">
@@ -476,13 +449,19 @@ function FactCard({
           )}
           {text && <p className="mt-2 text-sm leading-relaxed">{text}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-            <Chip tone={item.confirmed_by_user ? "success" : "warning"}>
+            <Chip
+              tone={item.confirmed_by_user ? "success" : isPending(item) ? "warning" : undefined}
+            >
               {item.confirmed_by_user ? (
                 <CheckCircle2 aria-hidden className="h-3 w-3" />
               ) : (
                 <CircleDot aria-hidden className="h-3 w-3" />
               )}
-              {item.confirmed_by_user ? tx("Confirmado") : tx("Revisar")}
+              {item.confirmed_by_user
+                ? tx("Confirmado")
+                : isPending(item)
+                  ? tx("Revisar")
+                  : tx("Rejeitado por você")}
             </Chip>
             <Chip>{tx`Origem: ${sourceLabel(item.source)}`}</Chip>
             <Chip>{confidenceLabel(item.confidence)}</Chip>
@@ -956,7 +935,7 @@ function TokenPreview({ value }: { value: string }) {
   return (
     <ul className="mt-1.5 flex flex-wrap gap-1" aria-hidden>
       {tokens.map((token) => (
-        <li key={token} className="rounded-full bg-surface-accent px-2 py-0.5 text-[11px]">
+        <li key={token} className="rounded-full bg-surface-accent px-2 py-0.5 text-xs">
           {token}
         </li>
       ))}
@@ -1381,7 +1360,7 @@ function PanelCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border bg-card shadow-[var(--shadow-soft)]">
+    <section className="rounded-xl border bg-card">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b bg-surface/60 px-5 py-4">
         <div className="min-w-0">
           <h2 className="font-semibold tracking-tight">{title}</h2>
@@ -1404,7 +1383,7 @@ function Chip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
         tone === "success"
           ? "bg-success/12 text-success-strong"
           : tone === "warning"
@@ -1453,11 +1432,16 @@ function profileToForm(profile: UniversalCareerProfile): ReturnType<typeof profi
   };
 }
 
+/** Waiting for the person's decision: a rejected fact was already decided. */
+const isPending = (item: ProfileItem) =>
+  !item.confirmed_by_user && item.review_status !== "rejected";
+
 function profileSummary(profile?: UniversalCareerProfile) {
   const items = [...(profile?.items ?? []), ...(profile?.constraints ?? [])];
   return {
     items: items.length,
     confirmed: items.filter((item) => item.confirmed_by_user).length,
+    pending: items.filter(isPending).length,
     sources: new Set(items.map((item) => item.source)).size,
     domains: new Set(
       [

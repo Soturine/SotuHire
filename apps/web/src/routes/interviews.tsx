@@ -9,6 +9,7 @@ import { useCareerWorkflowApi } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
+import { stateLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/interviews")({
@@ -111,7 +112,7 @@ function InterviewsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <strong className="text-sm">{interview.role || tx("Cargo a confirmar")}</strong>
                   <span className="rounded-full bg-muted px-2 py-1 text-xs">
-                    {interview.status}
+                    {stateLabel(interview.status)}
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{interview.organization}</p>
@@ -188,7 +189,7 @@ function InterviewsPage() {
                 onChange={(event) => setFollowBody(event.target.value)}
                 required
                 rows={4}
-                className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="rounded-md border border-input bg-card px-3 py-2 text-sm"
               />
             </label>
             <button className="inline-flex w-fit items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
@@ -200,7 +201,7 @@ function InterviewsPage() {
               <article key={draft.follow_up_id} className="rounded-lg border border-border p-3">
                 <strong className="text-sm">{draft.subject || tx("Sem assunto")}</strong>
                 <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{draft.body}</p>
-                <span className="mt-2 inline-block text-xs text-muted-foreground">{tx`${draft.status} · envio manual`}</span>
+                <span className="mt-2 inline-block text-xs text-muted-foreground">{tx`${stateLabel(draft.status)}. O envio é seu.`}</span>
               </article>
             ))}
           </div>

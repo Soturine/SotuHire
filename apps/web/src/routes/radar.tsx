@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -25,6 +25,7 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "@/lib/notify";
 import { AppShell } from "@/components/app-shell";
+import { PageTabs } from "@/components/page-tabs";
 import { SectionCard } from "@/components/section-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
@@ -39,6 +40,7 @@ import type {
   WishlistDraftResult,
 } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { levelLabel, stateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/radar")({
@@ -455,82 +457,40 @@ function RadarPage() {
       }
     >
       <div className="space-y-6">
-        <section
-          id="radar-summary"
-          data-testid="radar-summary"
-          aria-labelledby="radar-summary-title"
-          className="overflow-hidden rounded-xl border bg-card shadow-[var(--shadow-soft)]"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 p-5">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-accent text-accent-strong">
-                <RadioTower aria-hidden className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <h2 id="radar-summary-title" className="font-semibold">
-                  {tx("Radar local-first com revisão manual")}
-                </h2>
-                <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                  {tx(
-                    "O Radar consulta somente fontes configuradas por você, como RSS público ou páginas públicas simples. APIs oficiais ficam preparadas por adapter e nada vai para Candidaturas sem sua ação.",
-                  )}
-                </p>
-              </div>
-            </div>
-            {mode === "demo" && (
-              <span
-                data-testid="radar-demo-badge"
-                className="rounded-full bg-highlight px-3 py-1 text-[11px] font-semibold text-highlight-foreground"
-              >
-                {tx("Dados de demonstração")}
-              </span>
-            )}
-          </div>
+        <section id="radar-summary" data-testid="radar-summary" aria-label={tx("Resumo do Radar")}>
           {/* One strip, not four look-alike cards: each figure jumps to where it is handled.
               "—" when the numbers did not load, never a zero that looks like data. */}
-          <ul className="grid grid-cols-2 border-t bg-surface-muted/60 sm:grid-cols-4 sm:divide-x">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
             {(
               [
-                [
-                  tx("Fontes ativas"),
-                  statsQ.data?.active_sources,
-                  "#radar-sources",
-                  RadioTower,
-                  "",
-                ],
-                [
-                  tx("Resultados"),
-                  statsQ.data?.total_results,
-                  "#radar-results",
-                  FileSearch,
-                  "text-accent-strong",
-                ],
+                [tx("Resultados"), statsQ.data?.total_results, "resultados", "border-accent"],
                 [
                   tx("Alertas novos"),
                   statsQ.data?.unread_alerts ??
                     (statsQ.isError
                       ? undefined
                       : shownAlerts.filter((a) => a.status === "unread").length),
-                  "#radar-alerts",
-                  Bell,
-                  "text-seal-strong",
+                  "resultados",
+                  "border-seal",
                 ],
-                [tx("Duplicatas"), statsQ.data?.duplicates, "#radar-results", Filter, ""],
+                [tx("Fontes ativas"), statsQ.data?.active_sources, "fontes", ""],
+                [tx("Duplicatas"), statsQ.data?.duplicates, "resultados", ""],
               ] as const
-            ).map(([label, value, href, Icon, tone]) => (
+            ).map(([label, value, tab, tone]) => (
               <li key={label}>
-                <a
-                  href={href}
-                  className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-(--duration-1) hover:bg-surface-muted"
+                <Link
+                  to="/radar"
+                  hash={tab}
+                  className={cn(
+                    "group block border-l-[3px] py-0.5 pl-4",
+                    (value ?? 0) > 0 && tone ? tone : "border-rule",
+                  )}
                 >
-                  <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0">
-                    <span className={cn("text-metric block text-2xl", (value ?? 0) > 0 && tone)}>
-                      {value ?? "—"}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">{label}</span>
+                  <span className="text-metric block text-3xl">{value ?? "—"}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground group-hover:text-foreground group-hover:underline">
+                    {label}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -555,645 +515,697 @@ function RadarPage() {
           </div>
         )}
 
-        <SectionCard
-          id="radar-ai-wishlist"
-          title={
-            <span className="flex items-center gap-2">
-              <WandSparkles className="h-4 w-4 text-accent-strong" />
-              {tx("Criar wishlist com IA")}
-            </span>
-          }
-          description={tx(
-            "Transforme um pedido em texto livre em um rascunho editável. Nada é salvo automaticamente.",
-          )}
-        >
-          <div className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
-            <div className="space-y-3">
-              <label className="text-xs font-medium">
-                {tx("O que você está procurando?")}
-                <textarea
-                  value={aiWishlistText}
-                  onChange={(event) => setAiWishlistText(event.target.value)}
-                  data-testid="radar-wishlist-ai-text"
-                  className="mt-1 min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
-                />
-              </label>
-              <label className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={useProfileContext}
-                  onChange={(event) => setUseProfileContext(event.target.checked)}
-                  data-testid="radar-wishlist-profile-context"
-                  className="mt-0.5"
-                />
-                {tx(
-                  "Usar contexto local do perfil quando existir. O contexto continua local e serve só para sugerir campos editáveis.",
-                )}
-              </label>
-              {useProfileContext && (
-                <span
-                  data-testid="radar-profile-context-badge"
-                  className="inline-flex rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent-strong"
-                >
-                  {tx("Contexto do perfil aplicado")}
-                </span>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => draftWishlist.mutate()}
-                  disabled={draftWishlist.isPending || !aiWishlistText.trim()}
-                  data-testid="radar-generate-wishlist-draft"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-                >
-                  {draftWishlist.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  {tx("Gerar sugestão")}
-                </button>
-                {draft && (
-                  <Badge
-                    tone={
-                      draft.analysis_mode === "ai"
-                        ? "success"
-                        : draft.analysis_mode === "fallback"
-                          ? "warning"
-                          : "muted"
+        <PageTabs
+          label={tx("Partes do Radar")}
+          tabs={[
+            {
+              id: "resultados",
+              label: tx("Vagas encontradas"),
+              count: shownResults.length,
+              content: (
+                <div className="grid gap-x-10 gap-y-6 xl:grid-cols-[1.5fr_1fr]">
+                  <SectionCard
+                    id="radar-results"
+                    title={
+                      <span className="flex items-center gap-2">
+                        <Search className="h-4 w-4 text-accent-strong" />
+                        {tx("Resultados do Radar")}
+                      </span>
+                    }
+                    description={tx("Revise evidências, lacunas e origem antes de salvar.")}
+                    actions={
+                      <select
+                        value={sourceFilter}
+                        onChange={(event) => setSourceFilter(event.target.value)}
+                        aria-label={tx("Filtrar oportunidades por fonte")}
+                        data-testid="radar-source-filter"
+                        className="h-8 rounded-md border border-input bg-card px-2 text-xs outline-none"
+                      >
+                        <option value="all">{tx("Todas as fontes")}</option>
+                        <option value="public_feed">{tx("RSS")}</option>
+                        <option value="official_api">{tx("API oficial")}</option>
+                        <option value="manual_public_page">{tx("Página pública")}</option>
+                        <option value="authenticated_assisted_capture">
+                          {tx("Captura assistida")}
+                        </option>
+                        <option value="public_exam">{tx("Edital / concurso")}</option>
+                      </select>
                     }
                   >
-                    <span data-testid="radar-draft-mode-badge">
-                      {draft.analysis_mode === "ai"
-                        ? tx("IA")
-                        : draft.analysis_mode === "fallback"
-                          ? tx("Fallback local")
-                          : tx("Local")}
-                    </span>
-                  </Badge>
-                )}
-              </div>
-            </div>
+                    {resultsQ.isLoading && !shownResults.length ? (
+                      <LoadingState />
+                    ) : resultsQ.isError ? (
+                      <ErrorState error={resultsQ.error} onRetry={() => resultsQ.refetch()} />
+                    ) : shownResults.length ? (
+                      <div className="space-y-3" data-testid="radar-results-panel">
+                        {shownResults.map((result) => (
+                          <ResultCard
+                            key={result.id}
+                            result={result}
+                            onSaveInbox={() => saveInbox.mutate(result.id)}
+                            onSaveTracker={() => saveTracker.mutate(result.id)}
+                            onIgnore={() =>
+                              patchResult.mutate({ id: result.id, status: "ignored" })
+                            }
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <EmptyState
+                        title={tx("Nenhum resultado do Radar")}
+                        description={tx(
+                          "Cadastre fontes públicas, crie uma wishlist e rode o Radar manualmente.",
+                        )}
+                      />
+                    )}
+                  </SectionCard>
+                  <div className="space-y-6">
+                    <SectionCard
+                      id="radar-alerts"
+                      title={
+                        <span className="flex items-center gap-2">
+                          <Bell className="h-4 w-4 text-accent-strong" />
+                          {tx("Alertas")}
+                        </span>
+                      }
+                      description={tx("Avisos locais gerados por score e erros de fonte.")}
+                    >
+                      <div className="space-y-3" data-testid="radar-alerts-panel">
+                        {alertsQ.isLoading && !shownAlerts.length ? (
+                          <LoadingState />
+                        ) : shownAlerts.length ? (
+                          shownAlerts.map((alert) => (
+                            <div
+                              key={alert.id}
+                              className="rounded-lg border border-border bg-muted/30 p-3"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <div className="text-sm font-semibold">{alert.title}</div>
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    {alert.message}
+                                  </p>
+                                </div>
+                                <ScoreBadge value={alert.score} />
+                              </div>
+                              <button
+                                onClick={() => markAlertRead.mutate(alert.id)}
+                                data-testid="radar-mark-alert-read"
+                                className="mt-3 inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                              >
+                                <CheckCircle2 className="h-3 w-3" /> {tx("Marcar como lido")}
+                              </button>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            {tx(
+                              "Nenhum alerta ainda. Rode o Radar depois de configurar wishlist e fonte.",
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </SectionCard>
+                    <SectionCard
+                      id="radar-runs"
+                      title={tx("Rodadas")}
+                      description={tx("Histórico local das execuções manuais.")}
+                    >
+                      <div className="space-y-3">
+                        {(runsQ.data?.runs ?? []).slice(0, 5).map((run) => (
+                          <div
+                            key={run.id}
+                            className="rounded-lg border border-border bg-muted/30 p-3 text-sm"
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="font-medium">{tx`Rodada ${run.id.slice(0, 8)}`}</span>
+                              <span className="text-xs text-muted-foreground">{tx`${run.total_found} vagas`}</span>
+                            </div>
+                            <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                              <span>{tx`${run.total_sources} fontes`}</span>
+                              <span>{tx`${run.total_alerted} alertas`}</span>
+                              <span>{tx`${run.total_errors} erros`}</span>
+                            </div>
+                          </div>
+                        ))}
+                        {!runsQ.isLoading && !(runsQ.data?.runs.length ?? 0) && (
+                          <p className="text-sm text-muted-foreground">
+                            {tx("Nenhuma rodada registrada.")}
+                          </p>
+                        )}
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                          {tx(
+                            "Limites padrão: até 10 fontes por rodada, 50 resultados por fonte, timeout curto e revisão manual antes de salvar.",
+                          )}
+                        </div>
+                      </div>
+                    </SectionCard>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: "busca",
+              label: tx("O que você procura"),
+              content: (
+                <div className="space-y-6">
+                  <SectionCard
+                    id="radar-ai-wishlist"
+                    title={
+                      <span className="flex items-center gap-2">
+                        <WandSparkles className="h-4 w-4 text-accent-strong" />
+                        {tx("Criar wishlist com IA")}
+                      </span>
+                    }
+                    description={tx(
+                      "Transforme um pedido em texto livre em um rascunho editável. Nada é salvo automaticamente.",
+                    )}
+                  >
+                    <div className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
+                      <div className="space-y-3">
+                        <label className="text-xs font-medium">
+                          {tx("O que você está procurando?")}
+                          <textarea
+                            value={aiWishlistText}
+                            onChange={(event) => setAiWishlistText(event.target.value)}
+                            data-testid="radar-wishlist-ai-text"
+                            className="mt-1 min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                          />
+                        </label>
+                        <label className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={useProfileContext}
+                            onChange={(event) => setUseProfileContext(event.target.checked)}
+                            data-testid="radar-wishlist-profile-context"
+                            className="mt-0.5"
+                          />
+                          {tx(
+                            "Usar contexto local do perfil quando existir. O contexto continua local e serve só para sugerir campos editáveis.",
+                          )}
+                        </label>
+                        {useProfileContext && (
+                          <span
+                            data-testid="radar-profile-context-badge"
+                            className="inline-flex rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs font-semibold text-accent-strong"
+                          >
+                            {tx("Contexto do perfil aplicado")}
+                          </span>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => draftWishlist.mutate()}
+                            disabled={draftWishlist.isPending || !aiWishlistText.trim()}
+                            data-testid="radar-generate-wishlist-draft"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                          >
+                            {draftWishlist.isPending ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
+                            {tx("Gerar sugestão")}
+                          </button>
+                          {draft && (
+                            <Badge
+                              tone={
+                                draft.analysis_mode === "ai"
+                                  ? "success"
+                                  : draft.analysis_mode === "fallback"
+                                    ? "warning"
+                                    : "muted"
+                              }
+                            >
+                              <span data-testid="radar-draft-mode-badge">
+                                {draft.analysis_mode === "ai"
+                                  ? tx("IA")
+                                  : draft.analysis_mode === "fallback"
+                                    ? tx("Fallback local")
+                                    : tx("Local")}
+                              </span>
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
 
-            <div className="space-y-3">
-              {draft ? (
-                <>
-                  <div className="rounded-lg border border-border bg-muted/30 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-sm font-semibold">{draft.wishlist.name}</div>
-                        <div className="text-xs text-muted-foreground">{tx`Confiança ${Math.round(draft.confidence * 100)}% · revisão humana obrigatória`}</div>
+                      <div className="space-y-3">
+                        {draft ? (
+                          <>
+                            <div className="rounded-lg border border-border bg-muted/30 p-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <div>
+                                  <div className="text-sm font-semibold">{draft.wishlist.name}</div>
+                                  <div className="text-xs text-muted-foreground">{tx`Confiança ${Math.round(draft.confidence * 100)}% · revisão humana obrigatória`}</div>
+                                </div>
+                                <button
+                                  onClick={() => applyDraftToForm(draft)}
+                                  data-testid="radar-apply-wishlist-draft"
+                                  className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                                >
+                                  {tx("Preencher formulário")}
+                                </button>
+                              </div>
+                              <div className="mt-3 space-y-2">
+                                <MiniList title={tx("Suposições")} items={draft.assumptions} />
+                                <MiniList
+                                  title={tx("Perguntas para confirmar")}
+                                  items={draft.questions_to_confirm}
+                                />
+                                <MiniList title={tx("Avisos")} items={draft.warnings} />
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                            {tx(
+                              "Descreva cargos, áreas, habilidades, locais e termos que quer evitar. O SotuHire gera um rascunho e você decide o que salvar.",
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </SectionCard>
+                  <SectionCard
+                    id="radar-wishlist"
+                    title={
+                      <span className="flex items-center gap-2">
+                        <Target className="h-4 w-4 text-accent-strong" />
+                        {tx("Wishlist")}
+                      </span>
+                    }
+                    description={tx("Defina o pedido de vaga que deve gerar alerta.")}
+                    className="xl:col-span-2"
+                  >
+                    {wishlistsQ.isError ? (
+                      <ErrorState error={wishlistsQ.error} onRetry={() => wishlistsQ.refetch()} />
+                    ) : (
+                      <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+                        <div className="space-y-3">
+                          <TextField
+                            label={tx("Nome")}
+                            value={wishlistName}
+                            onChange={setWishlistName}
+                          />
+                          <TextField
+                            label={tx("Cargos aceitos")}
+                            value={targetTitles}
+                            onChange={setTargetTitles}
+                          />
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <TextField
+                              label={tx("Domínios/áreas")}
+                              value={targetDomains}
+                              onChange={setTargetDomains}
+                            />
+                            <TextField
+                              label={tx("Senioridade")}
+                              value={targetSeniority}
+                              onChange={setTargetSeniority}
+                            />
+                          </div>
+                          <TextField
+                            label={tx("Skills obrigatórias")}
+                            value={requiredSkills}
+                            onChange={setRequiredSkills}
+                          />
+                          <TextField
+                            label={tx("Skills desejáveis")}
+                            value={desiredSkills}
+                            onChange={setDesiredSkills}
+                          />
+                          <TextField
+                            label={tx("Termos a evitar")}
+                            value={excludedTerms}
+                            onChange={setExcludedTerms}
+                          />
+                          <div className="grid gap-3 sm:grid-cols-[1fr_120px_120px]">
+                            <TextField
+                              label={tx("Locais/modelos aceitos")}
+                              value={locations}
+                              onChange={setLocations}
+                            />
+                            <label className="text-xs font-medium">
+                              {tx("Score mínimo")}
+                              <input
+                                value={minScore}
+                                onChange={(event) => setMinScore(Number(event.target.value) || 0)}
+                                type="number"
+                                min={0}
+                                max={100}
+                                className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                              />
+                            </label>
+                            <label className="text-xs font-medium">
+                              {tx("ATS mínimo")}
+                              <input
+                                value={minAtsScore}
+                                onChange={(event) =>
+                                  setMinAtsScore(Number(event.target.value) || 0)
+                                }
+                                type="number"
+                                min={0}
+                                max={100}
+                                className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                              />
+                            </label>
+                          </div>
+                          <TextField
+                            label={tx("Notas")}
+                            value={wishlistNotes}
+                            onChange={setWishlistNotes}
+                          />
+                          <button
+                            onClick={() => createWishlist.mutate()}
+                            disabled={createWishlist.isPending}
+                            data-testid="radar-create-wishlist"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> {tx("Salvar wishlist")}
+                          </button>
+                        </div>
+                        <div className="rounded-lg border border-border bg-muted/30 p-3">
+                          <h3 className="text-sm font-semibold">{tx("Wishlist ativa")}</h3>
+                          {wishlistsQ.isLoading ? (
+                            <LoadingState />
+                          ) : activeWishlist ? (
+                            <WishlistCard wishlist={activeWishlist} />
+                          ) : (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                              {tx(
+                                "Nenhuma wishlist ativa. O Radar pode rodar com palavras-chave rápidas, mas os alertas ficam melhores com uma wishlist salva.",
+                              )}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </SectionCard>
+                </div>
+              ),
+            },
+            {
+              id: "fontes",
+              label: tx("Fontes"),
+              count: sourcesQ.data?.sources.length,
+              content: (
+                <div className="space-y-6">
+                  <SectionCard
+                    id="radar-sources"
+                    title={
+                      <span className="flex items-center gap-2">
+                        <RadioTower className="h-4 w-4 text-accent-strong" />
+                        {tx("Fontes do Radar")}
+                      </span>
+                    }
+                    description={tx(
+                      "Adicione feeds públicos ou registre APIs oficiais planejadas. Nada roda em massa nem tenta login.",
+                    )}
+                  >
+                    <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
+                      <div className="space-y-3">
+                        <TextField
+                          label={tx("Nome da fonte RSS")}
+                          value={sourceName}
+                          onChange={setSourceName}
+                        />
+                        <TextField
+                          label={tx("URL do feed público")}
+                          value={sourceUrl}
+                          onChange={setSourceUrl}
+                        />
+                        <button
+                          onClick={() => createSource.mutate()}
+                          disabled={createSource.isPending}
+                          data-testid="radar-create-source"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> {tx("Adicionar RSS")}
+                        </button>
+                        <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-muted-foreground">
+                          {tx(
+                            "APIs oficiais aparecem como estrutura planejada: exigem contrato documentado e chave armazenada somente no backend local quando aplicável.",
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2" data-testid="radar-sources-panel">
+                        {(sourcesQ.data?.sources ?? []).map((source) => (
+                          <SourceBox key={source.id} source={source} />
+                        ))}
+                        {!sourcesQ.isLoading && !(sourcesQ.data?.sources.length ?? 0) && (
+                          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                            {tx("Nenhuma fonte cadastrada. Adicione um RSS público para começar.")}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </SectionCard>
+                  <SectionCard
+                    id="radar-settings"
+                    title={
+                      <span className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-accent-strong" />
+                        {tx("Segurança e próximos passos")}
+                      </span>
+                    }
+                  >
+                    <label className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={useAiForRadar}
+                        onChange={(event) => setUseAiForRadar(event.target.checked)}
+                        className="mt-0.5"
+                      />
+                      {tx(
+                        "Usar IA explicativa no Radar quando estiver configurada. Se falhar, o SotuHire mantém análise local e mostra fallback.",
+                      )}
+                    </label>
+                    <div className="grid gap-3 md:grid-cols-3">
+                      <InfoBox
+                        icon={Database}
+                        title={tx("Caixa de Entrada")}
+                        text={tx(
+                          "Resultados salvos preservam origem Radar, fonte original e score local.",
+                        )}
+                        to="/sources"
+                      />
+                      <InfoBox
+                        icon={Inbox}
+                        title={tx("Candidaturas")}
+                        text={tx(
+                          "Tracker recebe fonte, score e referência à wishlist quando você decide salvar.",
+                        )}
+                        to="/tracker"
+                      />
+                      <InfoBox
+                        icon={AlertCircle}
+                        title={tx("Limites")}
+                        text={tx(
+                          "Sem SERP scraping, sem login automático, sem auto-apply e sem captura de sessão.",
+                        )}
+                        to="/privacy"
+                      />
+                    </div>
+                  </SectionCard>
+                </div>
+              ),
+            },
+            {
+              id: "agenda",
+              label: tx("Agenda e avisos"),
+              content: (
+                <div className="grid gap-x-10 gap-y-6 xl:grid-cols-[1.4fr_1fr]">
+                  <SectionCard
+                    id="radar-schedules"
+                    title={
+                      <span className="flex items-center gap-2">
+                        <Bell className="h-4 w-4 text-accent-strong" />
+                        {tx("Agendamentos")}
+                      </span>
+                    }
+                    description={tx(
+                      "Rode o Radar enquanto a API local estiver aberta. Nada salva candidatura automaticamente.",
+                    )}
+                    actions={
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => startScheduler.mutate()}
+                          data-testid="radar-scheduler-start"
+                          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                        >
+                          {tx("Iniciar")}
+                        </button>
+                        <button
+                          onClick={() => stopScheduler.mutate()}
+                          data-testid="radar-scheduler-stop"
+                          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                        >
+                          {tx("Parar")}
+                        </button>
+                      </div>
+                    }
+                  >
+                    <div className="space-y-4" data-testid="radar-schedules-panel">
+                      <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                        {tx("Status:")}{" "}
+                        <strong className="text-foreground">
+                          {schedulerStatusQ.data?.running ? "rodando" : "parado"}
+                        </strong>{" "}
+                        {tx`· ${schedulerStatusQ.data?.enabled_schedules ?? 0} ativo(s) · próxima execução ${formatDate(schedulerStatusQ.data?.next_run_at)}`}
+                      </div>
+                      <div className="grid gap-3 lg:grid-cols-2">
+                        <TextField
+                          label={tx("Nome")}
+                          value={scheduleName}
+                          onChange={setScheduleName}
+                        />
+                        <label className="text-xs font-medium">
+                          {tx("Frequência")}
+                          <select
+                            value={scheduleFrequency}
+                            onChange={(event) =>
+                              setScheduleFrequency(event.target.value as RadarSchedule["frequency"])
+                            }
+                            data-testid="radar-schedule-frequency"
+                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
+                          >
+                            <option value="hourly">{tx("A cada hora")}</option>
+                            <option value="daily">{tx("Diário")}</option>
+                            <option value="weekly">{tx("Semanal")}</option>
+                            <option value="custom_interval">{tx("Intervalo customizado")}</option>
+                          </select>
+                        </label>
+                        <label className="text-xs font-medium">
+                          {tx("Intervalo customizado (min)")}
+                          <input
+                            type="number"
+                            min={60}
+                            value={scheduleInterval}
+                            onChange={(event) => setScheduleInterval(Number(event.target.value))}
+                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
+                          />
+                        </label>
+                        <label className="text-xs font-medium">
+                          {tx("Cooldown de alertas (min)")}
+                          <input
+                            type="number"
+                            min={0}
+                            value={scheduleCooldown}
+                            onChange={(event) => setScheduleCooldown(Number(event.target.value))}
+                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
+                          />
+                        </label>
+                        <TextField
+                          label={tx("Silêncio começa")}
+                          value={scheduleQuietStart}
+                          onChange={setScheduleQuietStart}
+                        />
+                        <TextField
+                          label={tx("Silêncio termina")}
+                          value={scheduleQuietEnd}
+                          onChange={setScheduleQuietEnd}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        <label className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2">
+                          <input
+                            type="checkbox"
+                            checked={scheduleUseProfile}
+                            onChange={(event) => setScheduleUseProfile(event.target.checked)}
+                          />
+                          {tx("Usar Perfil Profissional")}
+                        </label>
+                        <label className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2">
+                          <input
+                            type="checkbox"
+                            checked={scheduleUseAi}
+                            onChange={(event) => setScheduleUseAi(event.target.checked)}
+                          />
+                          {tx("IA opcional")}
+                        </label>
                       </div>
                       <button
-                        onClick={() => applyDraftToForm(draft)}
-                        data-testid="radar-apply-wishlist-draft"
-                        className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                        onClick={() => createSchedule.mutate()}
+                        disabled={createSchedule.isPending}
+                        data-testid="radar-create-schedule"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
                       >
-                        {tx("Preencher formulário")}
+                        <Plus className="h-3.5 w-3.5" /> {tx("Criar agendamento")}
                       </button>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      <MiniList title={tx("Suposições")} items={draft.assumptions} />
-                      <MiniList
-                        title={tx("Perguntas para confirmar")}
-                        items={draft.questions_to_confirm}
-                      />
-                      <MiniList title={tx("Avisos")} items={draft.warnings} />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-                  {tx(
-                    "Descreva cargos, áreas, habilidades, locais e termos que quer evitar. O SotuHire gera um rascunho e você decide o que salvar.",
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </SectionCard>
 
-        <div className="grid gap-6 xl:grid-cols-3">
-          <SectionCard
-            id="radar-wishlist"
-            title={
-              <span className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-accent-strong" />
-                {tx("Wishlist")}
-              </span>
-            }
-            description={tx("Defina o pedido de vaga que deve gerar alerta.")}
-            className="xl:col-span-2"
-          >
-            {wishlistsQ.isError ? (
-              <ErrorState error={wishlistsQ.error} onRetry={() => wishlistsQ.refetch()} />
-            ) : (
-              <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-                <div className="space-y-3">
-                  <TextField label={tx("Nome")} value={wishlistName} onChange={setWishlistName} />
-                  <TextField
-                    label={tx("Cargos aceitos")}
-                    value={targetTitles}
-                    onChange={setTargetTitles}
-                  />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <TextField
-                      label={tx("Domínios/áreas")}
-                      value={targetDomains}
-                      onChange={setTargetDomains}
-                    />
-                    <TextField
-                      label={tx("Senioridade")}
-                      value={targetSeniority}
-                      onChange={setTargetSeniority}
-                    />
-                  </div>
-                  <TextField
-                    label={tx("Skills obrigatórias")}
-                    value={requiredSkills}
-                    onChange={setRequiredSkills}
-                  />
-                  <TextField
-                    label={tx("Skills desejáveis")}
-                    value={desiredSkills}
-                    onChange={setDesiredSkills}
-                  />
-                  <TextField
-                    label={tx("Termos a evitar")}
-                    value={excludedTerms}
-                    onChange={setExcludedTerms}
-                  />
-                  <div className="grid gap-3 sm:grid-cols-[1fr_120px_120px]">
-                    <TextField
-                      label={tx("Locais/modelos aceitos")}
-                      value={locations}
-                      onChange={setLocations}
-                    />
-                    <label className="text-xs font-medium">
-                      {tx("Score mínimo")}
-                      <input
-                        value={minScore}
-                        onChange={(event) => setMinScore(Number(event.target.value) || 0)}
-                        type="number"
-                        min={0}
-                        max={100}
-                        className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
-                      />
-                    </label>
-                    <label className="text-xs font-medium">
-                      {tx("ATS mínimo")}
-                      <input
-                        value={minAtsScore}
-                        onChange={(event) => setMinAtsScore(Number(event.target.value) || 0)}
-                        type="number"
-                        min={0}
-                        max={100}
-                        className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
-                      />
-                    </label>
-                  </div>
-                  <TextField
-                    label={tx("Notas")}
-                    value={wishlistNotes}
-                    onChange={setWishlistNotes}
-                  />
-                  <button
-                    onClick={() => createWishlist.mutate()}
-                    disabled={createWishlist.isPending}
-                    data-testid="radar-create-wishlist"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> {tx("Salvar wishlist")}
-                  </button>
-                </div>
-                <div className="rounded-lg border border-border bg-muted/30 p-3">
-                  <h3 className="text-sm font-semibold">{tx("Wishlist ativa")}</h3>
-                  {wishlistsQ.isLoading ? (
-                    <LoadingState />
-                  ) : activeWishlist ? (
-                    <WishlistCard wishlist={activeWishlist} />
-                  ) : (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {tx(
-                        "Nenhuma wishlist ativa. O Radar pode rodar com palavras-chave rápidas, mas os alertas ficam melhores com uma wishlist salva.",
-                      )}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-          </SectionCard>
-
-          <SectionCard
-            id="radar-alerts"
-            title={
-              <span className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-accent-strong" />
-                {tx("Alertas")}
-              </span>
-            }
-            description={tx("Avisos locais gerados por score e erros de fonte.")}
-          >
-            <div className="space-y-3" data-testid="radar-alerts-panel">
-              {alertsQ.isLoading && !shownAlerts.length ? (
-                <LoadingState />
-              ) : shownAlerts.length ? (
-                shownAlerts.map((alert) => (
-                  <div key={alert.id} className="rounded-lg border border-border bg-muted/30 p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="text-sm font-semibold">{alert.title}</div>
-                        <p className="mt-1 text-xs text-muted-foreground">{alert.message}</p>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {schedules.map((schedule) => (
+                          <ScheduleCard
+                            key={schedule.schedule_id}
+                            schedule={schedule}
+                            onToggle={() =>
+                              patchSchedule.mutate({
+                                id: schedule.schedule_id,
+                                patch: { enabled: !schedule.enabled },
+                              })
+                            }
+                            onRunNow={() => runScheduleNow.mutate(schedule.schedule_id)}
+                            onDelete={() => deleteSchedule.mutate(schedule.schedule_id)}
+                          />
+                        ))}
+                        {!schedulesQ.isLoading && !schedules.length && (
+                          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                            {tx(
+                              "Nenhum agendamento. Crie uma wishlist e uma fonte para receber alertas locais.",
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <ScoreBadge value={alert.score} />
+                      {!!(scheduledRunsQ.data?.scheduled_runs.length ?? 0) && (
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">{tx`Última execução agendada: ${scheduledRunsQ.data?.scheduled_runs[0] ? stateLabel(scheduledRunsQ.data.scheduled_runs[0].status).toLowerCase() : tx("sem histórico")} · ${scheduledRunsQ.data?.scheduled_runs[0]?.total_results ?? 0} resultado(s)`}</div>
+                      )}
                     </div>
-                    <button
-                      onClick={() => markAlertRead.mutate(alert.id)}
-                      data-testid="radar-mark-alert-read"
-                      className="mt-3 inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1.5 text-[11px] font-medium hover:bg-muted"
-                    >
-                      <CheckCircle2 className="h-3 w-3" /> {tx("Marcar como lido")}
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {tx("Nenhum alerta ainda. Rode o Radar depois de configurar wishlist e fonte.")}
-                </p>
-              )}
-            </div>
-          </SectionCard>
-        </div>
-
-        <div className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-          <SectionCard
-            id="radar-schedules"
-            title={
-              <span className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-accent-strong" />
-                {tx("Agendamentos")}
-              </span>
-            }
-            description={tx(
-              "Rode o Radar enquanto a API local estiver aberta. Nada salva candidatura automaticamente.",
-            )}
-            actions={
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => startScheduler.mutate()}
-                  data-testid="radar-scheduler-start"
-                  className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
-                >
-                  {tx("Iniciar")}
-                </button>
-                <button
-                  onClick={() => stopScheduler.mutate()}
-                  data-testid="radar-scheduler-stop"
-                  className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
-                >
-                  {tx("Parar")}
-                </button>
-              </div>
-            }
-          >
-            <div className="space-y-4" data-testid="radar-schedules-panel">
-              <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                {tx("Status:")}{" "}
-                <strong className="text-foreground">
-                  {schedulerStatusQ.data?.running ? "rodando" : "parado"}
-                </strong>{" "}
-                {tx`· ${schedulerStatusQ.data?.enabled_schedules ?? 0} ativo(s) · próxima execução ${formatDate(schedulerStatusQ.data?.next_run_at)}`}
-              </div>
-              <div className="grid gap-3 lg:grid-cols-2">
-                <TextField label={tx("Nome")} value={scheduleName} onChange={setScheduleName} />
-                <label className="text-xs font-medium">
-                  {tx("Frequência")}
-                  <select
-                    value={scheduleFrequency}
-                    onChange={(event) =>
-                      setScheduleFrequency(event.target.value as RadarSchedule["frequency"])
+                  </SectionCard>
+                  <SectionCard
+                    id="radar-notifications"
+                    title={tx("Notificações locais")}
+                    description={tx("Avisos in-app ficam só no armazenamento local.")}
+                    actions={
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => markAllNotificationsRead.mutate()}
+                          data-testid="notifications-mark-all-read"
+                          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                        >
+                          {tx("Marcar lidas")}
+                        </button>
+                        <button
+                          onClick={() => clearReadNotifications.mutate()}
+                          data-testid="notifications-clear-read"
+                          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                        >
+                          {tx("Limpar lidas")}
+                        </button>
+                      </div>
                     }
-                    data-testid="radar-schedule-frequency"
-                    className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
                   >
-                    <option value="hourly">{tx("A cada hora")}</option>
-                    <option value="daily">{tx("Diário")}</option>
-                    <option value="weekly">{tx("Semanal")}</option>
-                    <option value="custom_interval">{tx("Intervalo customizado")}</option>
-                  </select>
-                </label>
-                <label className="text-xs font-medium">
-                  {tx("Intervalo customizado (min)")}
-                  <input
-                    type="number"
-                    min={60}
-                    value={scheduleInterval}
-                    onChange={(event) => setScheduleInterval(Number(event.target.value))}
-                    className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
-                  />
-                </label>
-                <label className="text-xs font-medium">
-                  {tx("Cooldown de alertas (min)")}
-                  <input
-                    type="number"
-                    min={0}
-                    value={scheduleCooldown}
-                    onChange={(event) => setScheduleCooldown(Number(event.target.value))}
-                    className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
-                  />
-                </label>
-                <TextField
-                  label={tx("Silêncio começa")}
-                  value={scheduleQuietStart}
-                  onChange={setScheduleQuietStart}
-                />
-                <TextField
-                  label={tx("Silêncio termina")}
-                  value={scheduleQuietEnd}
-                  onChange={setScheduleQuietEnd}
-                />
-              </div>
-              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                <label className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={scheduleUseProfile}
-                    onChange={(event) => setScheduleUseProfile(event.target.checked)}
-                  />
-                  {tx("Usar Perfil Profissional")}
-                </label>
-                <label className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={scheduleUseAi}
-                    onChange={(event) => setScheduleUseAi(event.target.checked)}
-                  />
-                  {tx("IA opcional")}
-                </label>
-              </div>
-              <button
-                onClick={() => createSchedule.mutate()}
-                disabled={createSchedule.isPending}
-                data-testid="radar-create-schedule"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-              >
-                <Plus className="h-3.5 w-3.5" /> {tx("Criar agendamento")}
-              </button>
-
-              <div className="grid gap-3 md:grid-cols-2">
-                {schedules.map((schedule) => (
-                  <ScheduleCard
-                    key={schedule.schedule_id}
-                    schedule={schedule}
-                    onToggle={() =>
-                      patchSchedule.mutate({
-                        id: schedule.schedule_id,
-                        patch: { enabled: !schedule.enabled },
-                      })
-                    }
-                    onRunNow={() => runScheduleNow.mutate(schedule.schedule_id)}
-                    onDelete={() => deleteSchedule.mutate(schedule.schedule_id)}
-                  />
-                ))}
-                {!schedulesQ.isLoading && !schedules.length && (
-                  <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                    {tx(
-                      "Nenhum agendamento. Crie uma wishlist e uma fonte para receber alertas locais.",
-                    )}
-                  </div>
-                )}
-              </div>
-              {!!(scheduledRunsQ.data?.scheduled_runs.length ?? 0) && (
-                <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">{tx`Última execução agendada: ${scheduledRunsQ.data?.scheduled_runs[0]?.status ?? tx("sem histórico")} · ${scheduledRunsQ.data?.scheduled_runs[0]?.total_results ?? 0} resultado(s)`}</div>
-              )}
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="radar-notifications"
-            title={tx("Notificações locais")}
-            description={tx("Avisos in-app ficam só no armazenamento local.")}
-            actions={
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => markAllNotificationsRead.mutate()}
-                  data-testid="notifications-mark-all-read"
-                  className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
-                >
-                  {tx("Marcar lidas")}
-                </button>
-                <button
-                  onClick={() => clearReadNotifications.mutate()}
-                  data-testid="notifications-clear-read"
-                  className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
-                >
-                  {tx("Limpar lidas")}
-                </button>
-              </div>
-            }
-          >
-            <div className="space-y-3" data-testid="notifications-panel">
-              <div className="text-xs text-muted-foreground">
-                {tx("Não lidas:")} <strong>{notificationsQ.data?.unread_count ?? 0}</strong>
-              </div>
-              {notifications.map((notification) => (
-                <NotificationBox
-                  key={notification.notification_id}
-                  notification={notification}
-                  onRead={() => markNotificationRead.mutate(notification.notification_id)}
-                />
-              ))}
-              {!notificationsQ.isLoading && !notifications.length && (
-                <p className="text-sm text-muted-foreground">
-                  {tx("Nenhuma notificação local ainda.")}
-                </p>
-              )}
-            </div>
-          </SectionCard>
-        </div>
-
-        <SectionCard
-          id="radar-sources"
-          title={
-            <span className="flex items-center gap-2">
-              <RadioTower className="h-4 w-4 text-accent-strong" />
-              {tx("Fontes do Radar")}
-            </span>
-          }
-          description={tx(
-            "Adicione feeds públicos ou registre APIs oficiais planejadas. Nada roda em massa nem tenta login.",
-          )}
-        >
-          <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
-            <div className="space-y-3">
-              <TextField
-                label={tx("Nome da fonte RSS")}
-                value={sourceName}
-                onChange={setSourceName}
-              />
-              <TextField
-                label={tx("URL do feed público")}
-                value={sourceUrl}
-                onChange={setSourceUrl}
-              />
-              <button
-                onClick={() => createSource.mutate()}
-                disabled={createSource.isPending}
-                data-testid="radar-create-source"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-              >
-                <Plus className="h-3.5 w-3.5" /> {tx("Adicionar RSS")}
-              </button>
-              <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-muted-foreground">
-                {tx(
-                  "APIs oficiais aparecem como estrutura planejada: exigem contrato documentado e chave armazenada somente no backend local quando aplicável.",
-                )}
-              </div>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2" data-testid="radar-sources-panel">
-              {(sourcesQ.data?.sources ?? []).map((source) => (
-                <SourceBox key={source.id} source={source} />
-              ))}
-              {!sourcesQ.isLoading && !(sourcesQ.data?.sources.length ?? 0) && (
-                <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                  {tx("Nenhuma fonte cadastrada. Adicione um RSS público para começar.")}
+                    <div className="space-y-3" data-testid="notifications-panel">
+                      <div className="text-xs text-muted-foreground">
+                        {tx("Não lidas:")} <strong>{notificationsQ.data?.unread_count ?? 0}</strong>
+                      </div>
+                      {notifications.map((notification) => (
+                        <NotificationBox
+                          key={notification.notification_id}
+                          notification={notification}
+                          onRead={() => markNotificationRead.mutate(notification.notification_id)}
+                        />
+                      ))}
+                      {!notificationsQ.isLoading && !notifications.length && (
+                        <p className="text-sm text-muted-foreground">
+                          {tx("Nenhuma notificação local ainda.")}
+                        </p>
+                      )}
+                    </div>
+                  </SectionCard>
                 </div>
-              )}
-            </div>
-          </div>
-        </SectionCard>
-
-        <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-          <SectionCard
-            id="radar-results"
-            title={
-              <span className="flex items-center gap-2">
-                <Search className="h-4 w-4 text-accent-strong" />
-                {tx("Resultados do Radar")}
-              </span>
-            }
-            description={tx("Revise evidências, lacunas e origem antes de salvar.")}
-            actions={
-              <select
-                value={sourceFilter}
-                onChange={(event) => setSourceFilter(event.target.value)}
-                aria-label={tx("Filtrar oportunidades por fonte")}
-                data-testid="radar-source-filter"
-                className="h-8 rounded-md border border-input bg-card px-2 text-xs outline-none"
-              >
-                <option value="all">{tx("Todas as fontes")}</option>
-                <option value="public_feed">{tx("RSS")}</option>
-                <option value="official_api">{tx("API oficial")}</option>
-                <option value="manual_public_page">{tx("Página pública")}</option>
-                <option value="authenticated_assisted_capture">{tx("Captura assistida")}</option>
-                <option value="public_exam">{tx("Edital / concurso")}</option>
-              </select>
-            }
-          >
-            {resultsQ.isLoading && !shownResults.length ? (
-              <LoadingState />
-            ) : resultsQ.isError ? (
-              <ErrorState error={resultsQ.error} onRetry={() => resultsQ.refetch()} />
-            ) : shownResults.length ? (
-              <div className="space-y-3" data-testid="radar-results-panel">
-                {shownResults.map((result) => (
-                  <ResultCard
-                    key={result.id}
-                    result={result}
-                    onSaveInbox={() => saveInbox.mutate(result.id)}
-                    onSaveTracker={() => saveTracker.mutate(result.id)}
-                    onIgnore={() => patchResult.mutate({ id: result.id, status: "ignored" })}
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                title={tx("Nenhum resultado do Radar")}
-                description={tx(
-                  "Cadastre fontes públicas, crie uma wishlist e rode o Radar manualmente.",
-                )}
-              />
-            )}
-          </SectionCard>
-
-          <SectionCard
-            id="radar-runs"
-            title={tx("Rodadas")}
-            description={tx("Histórico local das execuções manuais.")}
-          >
-            <div className="space-y-3">
-              {(runsQ.data?.runs ?? []).slice(0, 5).map((run) => (
-                <div
-                  key={run.id}
-                  className="rounded-lg border border-border bg-muted/30 p-3 text-sm"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium">{tx`Rodada ${run.id.slice(0, 8)}`}</span>
-                    <span className="text-xs text-muted-foreground">{tx`${run.total_found} vagas`}</span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-muted-foreground">
-                    <span>{tx`${run.total_sources} fontes`}</span>
-                    <span>{tx`${run.total_alerted} alertas`}</span>
-                    <span>{tx`${run.total_errors} erros`}</span>
-                  </div>
-                </div>
-              ))}
-              {!runsQ.isLoading && !(runsQ.data?.runs.length ?? 0) && (
-                <p className="text-sm text-muted-foreground">{tx("Nenhuma rodada registrada.")}</p>
-              )}
-              <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                {tx(
-                  "Limites padrão: até 10 fontes por rodada, 50 resultados por fonte, timeout curto e revisão manual antes de salvar.",
-                )}
-              </div>
-            </div>
-          </SectionCard>
-        </div>
-
-        <SectionCard
-          id="radar-settings"
-          title={
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-accent-strong" />
-              {tx("Segurança e próximos passos")}
-            </span>
-          }
-        >
-          <label className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={useAiForRadar}
-              onChange={(event) => setUseAiForRadar(event.target.checked)}
-              className="mt-0.5"
-            />
-            {tx(
-              "Usar IA explicativa no Radar quando estiver configurada. Se falhar, o SotuHire mantém análise local e mostra fallback.",
-            )}
-          </label>
-          <div className="grid gap-3 md:grid-cols-3">
-            <InfoBox
-              icon={Database}
-              title={tx("Caixa de Entrada")}
-              text={tx("Resultados salvos preservam origem Radar, fonte original e score local.")}
-              to="/sources"
-            />
-            <InfoBox
-              icon={Inbox}
-              title={tx("Candidaturas")}
-              text={tx(
-                "Tracker recebe fonte, score e referência à wishlist quando você decide salvar.",
-              )}
-              to="/tracker"
-            />
-            <InfoBox
-              icon={AlertCircle}
-              title={tx("Limites")}
-              text={tx(
-                "Sem SERP scraping, sem login automático, sem auto-apply e sem captura de sessão.",
-              )}
-              to="/privacy"
-            />
-          </div>
-        </SectionCard>
+              ),
+            },
+          ]}
+        />
       </div>
     </AppShell>
   );
@@ -1297,20 +1309,20 @@ function ScheduleCard({
         <button
           onClick={onRunNow}
           data-testid="radar-schedule-run-now"
-          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-[11px] font-medium hover:bg-muted"
+          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
         >
           {tx("Run now")}
         </button>
         <button
           onClick={onToggle}
           data-testid="radar-schedule-toggle"
-          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-[11px] font-medium hover:bg-muted"
+          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
         >
           {schedule.enabled ? tx("Pausar") : tx("Ativar")}
         </button>
         <button
           onClick={onDelete}
-          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-[11px] font-medium hover:bg-muted"
+          className="rounded-md border border-input bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
         >
           {tx("Arquivar")}
         </button>
@@ -1334,10 +1346,10 @@ function NotificationBox({
           <p className="mt-1 text-xs text-muted-foreground">{notification.message}</p>
         </div>
         <Badge tone={notificationSeverityTone(notification.severity)}>
-          {notification.severity}
+          {levelLabel(notification.severity)}
         </Badge>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>{formatDate(notification.created_at)}</span>
         {!notification.read_at && (
           <button
@@ -1496,7 +1508,7 @@ function Badge({
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 text-[11px] font-medium",
+        "rounded-full px-2 py-0.5 text-xs font-medium",
         tone === "success" && "bg-success/15 text-success-strong",
         tone === "warning" && "bg-warning/15 text-warning-strong",
         tone === "error" && "bg-destructive/15 text-destructive-strong",
@@ -1513,7 +1525,7 @@ function ScoreBadge({ value, label = tx("Score") }: { value: number; label?: str
     <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-border bg-card text-center">
       <div>
         <div className="text-lg font-semibold tabular-nums">{value}</div>
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
       </div>
     </div>
   );

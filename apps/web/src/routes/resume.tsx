@@ -65,11 +65,13 @@ function ResumePage() {
         <SectionCard
           className="lg:col-span-3"
           title={tx("Texto do currículo")}
-          description={tx("Cole o texto aqui. Para importar PDF ou DOCX, use o Resume Studio.")}
+          description={tx(
+            "Cole o texto aqui. Para importar PDF ou DOCX, use o Estúdio de Currículo.",
+          )}
           actions={
             <button
               onClick={() => setText(sample)}
-              className="rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium hover:bg-muted"
+              className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
               {tx("Usar exemplo")}
             </button>
@@ -79,7 +81,7 @@ function ResumePage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={tx("Cole seu currículo aqui…")}
-            className="h-80 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs leading-relaxed outline-none transition-colors focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="h-80 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm leading-relaxed outline-none transition-colors focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
             <span>{tx`${text.length} caracteres`}</span>
@@ -126,7 +128,7 @@ function ResumePage() {
               action={
                 <button
                   onClick={() => setText(sample)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
                 >
                   <Upload className="h-3.5 w-3.5" /> {tx("Carregar exemplo")}
                 </button>
@@ -161,9 +163,7 @@ function ProfileView({ profile }: { profile: ResumeProfile }) {
       </div>
       {profile.summary && <p className="text-muted-foreground">{profile.summary}</p>}
       <div>
-        <div className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {tx("Competências")}
-        </div>
+        <div className="mb-2 text-xs font-medium text-muted-foreground">{tx("Competências")}</div>
         <div className="flex flex-wrap gap-1.5">
           {profile.skills.map((s) => (
             <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs">
@@ -174,9 +174,7 @@ function ProfileView({ profile }: { profile: ResumeProfile }) {
       </div>
       {profile.experience && profile.experience.length > 0 && (
         <div>
-          <div className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {tx("Experiência")}
-          </div>
+          <div className="mb-2 text-xs font-medium text-muted-foreground">{tx("Experiência")}</div>
           <ul className="space-y-3">
             {profile.experience.map((e, i) => (
               <li key={i} className="rounded-lg border border-border bg-muted/30 p-3">

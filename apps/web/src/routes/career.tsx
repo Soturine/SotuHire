@@ -9,6 +9,7 @@ import { useCareerWorkflowApi } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
+import { levelLabel, stateLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/career")({
@@ -121,8 +122,8 @@ function CareerPage() {
                 <div className="min-w-0 flex-1">
                   <strong className="text-sm">{task.title}</strong>
                   <p className="text-xs text-muted-foreground">
-                    {task.priority} · {task.status}
-                    {task.due_at ? ` · ${format.date(task.due_at)}` : ""}
+                    {tx`Prioridade ${levelLabel(task.priority).toLowerCase()}, ${stateLabel(task.status).toLowerCase()}`}
+                    {task.due_at ? `, ${format.date(task.due_at)}` : ""}
                   </p>
                 </div>
                 {task.due_at && (
@@ -170,7 +171,7 @@ function CareerPage() {
               <select
                 value={reminderTaskId}
                 onChange={(event) => setReminderTaskId(event.target.value)}
-                className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="rounded-md border border-input bg-card px-3 py-2 text-sm"
               >
                 <option value="">{tx("Nenhuma tarefa")}</option>
                 {tasks.data?.map((task) => (
@@ -227,7 +228,7 @@ function CareerPage() {
             {plans.data?.map((plan) => (
               <article key={plan.plan_id} className="rounded-lg border border-border p-4">
                 <strong className="text-sm">{plan.title}</strong>
-                <p className="mt-1 text-xs text-muted-foreground">{tx`${plan.status} · ${plan.goals.length} meta(s) · ${plan.gap_projects.length} projeto(s)`}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx`${stateLabel(plan.status)}. ${plan.goals.length} meta(s), ${plan.gap_projects.length} projeto(s)`}</p>
               </article>
             ))}
           </div>

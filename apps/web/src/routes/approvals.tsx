@@ -20,6 +20,7 @@ import { useApiMode } from "@/lib/api/mode";
 import { toast } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import { actionLabel, fieldLabel, valueLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/approvals")({ component: ApprovalQueue });
@@ -159,7 +160,7 @@ function ApprovalQueue() {
 
   return (
     <AppShell title={t.title} description={t.description}>
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="max-w-5xl space-y-5">
         <p className="flex items-start gap-3 rounded-xl border bg-surface-accent px-4 py-3 text-sm">
           <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
           {t.rule}
@@ -239,7 +240,7 @@ function ProposalCard({
     <article
       aria-labelledby={`proposal-${item.proposal_id}`}
       className={cn(
-        "rounded-xl border bg-card p-5 shadow-[var(--shadow-soft)] md:p-6",
+        "rounded-xl border bg-card p-5 md:p-6",
         FILTER_STATUSES.pending.includes(item.status) && "border-l-4 border-l-seal",
       )}
     >
@@ -261,7 +262,7 @@ function ProposalCard({
             <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
               {t.status[item.status] ?? item.status}
             </span>
-            <span className="font-mono text-[11px] text-muted-foreground">{item.action_type}</span>
+            <span className="text-muted-foreground">{actionLabel(item.action_type)}</span>
           </div>
           <h2 id={`proposal-${item.proposal_id}`} className="mt-3 text-lg font-semibold">
             {item.title}
@@ -331,12 +332,12 @@ function ChangePreview({
 }) {
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])];
   if (!keys.length) return null;
-  const show = (value: unknown) =>
+  const show = (value: unknown, key = "") =>
     value === undefined || value === null || value === ""
       ? t.empty_value
       : typeof value === "object"
         ? JSON.stringify(value)
-        : String(value);
+        : valueLabel(key, String(value));
   return (
     <div className="mt-4 overflow-hidden rounded-lg border">
       <table className="w-full table-fixed text-left text-xs">
@@ -358,18 +359,18 @@ function ChangePreview({
             const changed = show(before?.[key]) !== show(after?.[key]);
             return (
               <tr key={key} className={cn(changed && "bg-surface-accent/60")}>
-                <th scope="row" className="px-3 py-2 align-top font-mono font-normal">
-                  {key}
+                <th scope="row" className="px-3 py-2 align-top font-medium">
+                  {fieldLabel(key)}
                   {changed ? (
-                    <span className="ml-1.5 rounded bg-accent/15 px-1 font-sans text-[10px] text-accent-strong">
+                    <span className="ml-1.5 rounded bg-accent/15 px-1 font-sans text-xs text-accent-strong">
                       {t.changed}
                     </span>
                   ) : null}
                 </th>
                 <td className="break-words px-3 py-2 align-top text-muted-foreground">
-                  {show(before?.[key])}
+                  {show(before?.[key], key)}
                 </td>
-                <td className="break-words px-3 py-2 align-top">{show(after?.[key])}</td>
+                <td className="break-words px-3 py-2 align-top">{show(after?.[key], key)}</td>
               </tr>
             );
           })}

@@ -126,11 +126,11 @@ test("captures the secure document-to-resume workflow", async ({ page }, testInf
   // makes the before/after view meaningful after the ingestion review was recorded.
   await page.reload();
   await expect(page.getByTestId("resume-studio")).toBeVisible();
-  await page.getByRole("button", { name: "Diff" }).click();
+  await page.getByRole("button", { name: "Alterações" }).click();
   await expect(page.getByText("Antes", { exact: true }).first()).toBeVisible();
   await shot(page, "sotuhire-v1.9.9-variant-diff.png");
 
-  await page.getByRole("button", { name: "Preview" }).click();
+  await page.getByRole("button", { name: "Visualizar" }).click();
   await expect(page.getByText("Preview em tempo real").last()).toBeVisible();
   await shot(page, "sotuhire-v1.9.9-resume-preview.png");
 

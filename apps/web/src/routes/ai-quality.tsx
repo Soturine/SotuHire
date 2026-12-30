@@ -30,6 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type { SampleConfidence } from "@/lib/api/types";
+import { stateLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/ai-quality")({
@@ -279,7 +280,7 @@ function AiQualityPage() {
                 benchmarks.data!.items.map((item) => (
                   <div key={item.benchmark_run_id} className="mb-3 rounded-md border p-4 text-sm">
                     <div className="font-medium">
-                      {item.suite} · {item.status}
+                      {item.suite}, {stateLabel(item.status).toLowerCase()}
                     </div>
                     <div className="mt-1 text-muted-foreground">{tx`${item.providers.join(", ")} · dataset ${item.dataset_version} · ${item.environment}`}</div>
                   </div>

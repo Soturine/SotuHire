@@ -100,14 +100,14 @@ export function ApplicationKitReview({
           const displayContent = item.edited_content || item.content;
           const copyable = item.status === "accepted" || item.status === "edited";
           return (
-            <article key={item.item_id} className="rounded-xl border bg-background p-4">
+            <article key={item.item_id} className="rounded-xl border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-bold text-muted-foreground">
                   {item.type.replaceAll("_", " ")}
                 </p>
                 <span
                   className={cn(
-                    "rounded-full px-2 py-1 text-[10px] font-bold uppercase",
+                    "rounded-full px-2 py-1 text-xs font-bold",
                     item.status === "accepted" && "bg-success/15 text-success-strong",
                     item.status === "edited" && "bg-accent/15 text-accent-strong",
                     item.status === "rejected" && "bg-destructive/10 text-destructive-strong",
@@ -123,7 +123,7 @@ export function ApplicationKitReview({
                 <textarea
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
-                  className="mt-3 min-h-36 w-full rounded-lg border bg-background p-3 text-sm leading-6"
+                  className="mt-3 min-h-36 w-full rounded-lg border bg-card p-3 text-sm leading-6"
                   aria-label={tx`Editar ${item.type}`}
                 />
               ) : (

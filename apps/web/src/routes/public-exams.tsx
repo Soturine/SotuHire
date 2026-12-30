@@ -292,7 +292,7 @@ function PublicExamsPage() {
                     setAnalysis(null);
                     setStudyPlan(null);
                   }}
-                  className="w-full rounded-lg border border-border bg-background p-3 text-left text-sm hover:bg-muted/50"
+                  className="w-full rounded-lg border border-border bg-card p-3 text-left text-sm hover:bg-muted/50"
                 >
                   <div className="font-semibold">{item.title}</div>
                   <div className="mt-1 text-xs text-muted-foreground">
@@ -482,14 +482,12 @@ function RoleSelector({
   if (!roles.length) return null;
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {tx("Cargo detectado")}
-      </span>
+      <span className="text-xs font-semibold text-muted-foreground">{tx("Cargo detectado")}</span>
       <select
         value={selectedRoleId}
         onChange={(event) => onChange(event.target.value)}
         data-testid="public-exams-role-select"
-        className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        className="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
       >
         {roles.map((role) => (
           <option key={role.role_id} value={role.role_id}>
@@ -561,10 +559,7 @@ function RequirementList({ requirements }: { requirements: ExamRequirement[] }) 
   return (
     <div className="space-y-2" data-testid="public-exams-requirements">
       {unique.map((item) => (
-        <div
-          key={item.requirement_id}
-          className="rounded-lg border border-border bg-background p-3"
-        >
+        <div key={item.requirement_id} className="rounded-lg border border-border bg-card p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={requirementTone(item.match_status)}>
               {statusLabel(item.match_status)}
@@ -596,7 +591,7 @@ function SubjectList({ subjects }: { subjects: ExamSubject[] }) {
       {subjects.map((subject) => (
         <div
           key={`${subject.name}-${subject.stage}`}
-          className="rounded-lg border border-border bg-background p-3"
+          className="rounded-lg border border-border bg-card p-3"
         >
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{subject.name}</h3>
@@ -618,10 +613,8 @@ function FitScorePanel({ analysis }: { analysis: PublicExamAnalyzeResult }) {
       className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]"
       data-testid="public-exams-fit-score"
     >
-      <div className="rounded-xl border border-border bg-background p-4">
-        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {tx("Exam Fit Score")}
-        </div>
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="text-xs font-semibold text-muted-foreground">{tx("Exam Fit Score")}</div>
         <div className="mt-2 text-5xl font-semibold tabular-nums">{score.overall_score}</div>
         <Badge tone={recommendationTone(score.recommendation)}>
           {recommendationLabel(score.recommendation)}
@@ -709,7 +702,7 @@ function MiniRequirement({
   tone: "success" | "warning" | "error";
 }) {
   return (
-    <div className="rounded-lg border border-border bg-background p-3">
+    <div className="rounded-lg border border-border bg-card p-3">
       <Badge tone={tone}>{title}</Badge>
       <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
         {(items.length
@@ -739,7 +732,7 @@ function MiniRequirement({
 
 function MiniList({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className="rounded-lg border border-border bg-background p-3">
+    <div className="rounded-lg border border-border bg-card p-3">
       <h3 className="text-sm font-semibold">{title}</h3>
       <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
         {(items.length ? items : ["A revisar."]).slice(0, 8).map((item) => (
@@ -770,10 +763,8 @@ function InfoTile({
 
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-background p-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
+    <div className="rounded-lg border border-border bg-card p-3">
+      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium">{value || "A revisar"}</div>
     </div>
   );
@@ -817,13 +808,11 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+        className="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
       />
     </label>
   );
@@ -840,16 +829,14 @@ function NumberField({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
       <input
         type="number"
         min={1}
         max={80}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+        className="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
       />
     </label>
   );
@@ -870,15 +857,13 @@ function TextArea({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         data-testid={testId}
-        className="mt-1.5 min-h-80 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+        className="mt-1.5 min-h-80 w-full resize-y rounded-md border border-input bg-card px-3 py-2 text-sm leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
       />
     </label>
   );
@@ -900,7 +885,7 @@ function Badge({
           ? "border-destructive/30 bg-destructive/10 text-destructive-strong"
           : "border-border bg-muted text-muted-foreground";
   return (
-    <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", cls)}>
+    <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", cls)}>
       {children}
     </span>
   );

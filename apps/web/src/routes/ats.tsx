@@ -26,7 +26,7 @@ export const Route = createFileRoute("/ats")({
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const FIELD =
-  "h-56 w-full resize-y rounded-lg border border-input bg-background p-3 text-sm leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20";
+  "h-56 w-full resize-y rounded-lg border border-input bg-card p-3 text-sm leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20";
 const SECONDARY =
   "inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted";
 
@@ -112,7 +112,7 @@ function AtsPage() {
         <SectionCard
           title={tx("Currículo")}
           actions={
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               {reader.isPending ? (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               ) : (

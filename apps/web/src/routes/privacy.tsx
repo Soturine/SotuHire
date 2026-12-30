@@ -38,6 +38,7 @@ import { useApiMode } from "@/lib/api/mode";
 import type { DataArchive, DataHealthIssue } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { levelLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/privacy")({
@@ -58,7 +59,7 @@ function PrivacyPage() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <SectionCard className="lg:col-span-2" title={tx("Princípios de privacidade")}>
-            <ul className="space-y-3 text-sm">
+            <ul className="space-y-5 text-sm">
               {[
                 {
                   icon: Server,
@@ -103,16 +104,11 @@ function PrivacyPage() {
                   ),
                 },
               ].map((item) => (
-                <li
-                  key={item.title}
-                  className="flex gap-3 rounded-lg border border-border bg-muted/30 p-3"
-                >
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-card text-accent-strong">
-                    <item.icon className="h-4 w-4" />
-                  </div>
+                <li key={item.title} className="flex gap-3">
+                  <item.icon aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
                   <div>
                     <div className="font-medium">{item.title}</div>
-                    <div className="text-xs text-muted-foreground">{item.description}</div>
+                    <div className="text-muted-foreground">{item.description}</div>
                   </div>
                 </li>
               ))}
@@ -369,7 +365,7 @@ function DataReliabilityPanel() {
                   )}
                 </div>
                 {archives.length ? (
-                  <label className="mt-4 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <label className="mt-4 block text-xs font-semibold text-muted-foreground">
                     {tx("Selecionar arquivo")}
                     <select
                       value={selectedArchive}
@@ -378,7 +374,7 @@ function DataReliabilityPanel() {
                         setValidatedArchive("");
                         setConfirmation("");
                       }}
-                      className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+                      className="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
                       data-testid="data-archive-select"
                     >
                       {archives.map((archive) => (
@@ -429,10 +425,10 @@ function DataReliabilityPanel() {
 
                 {validatedArchive === selected.archive_name && (
                   <div
-                    className="mt-4 grid gap-3 rounded-lg border border-success/30 bg-background p-3 md:grid-cols-[1fr_auto] md:items-end"
+                    className="mt-4 grid gap-3 rounded-lg border border-success/30 bg-card p-3 md:grid-cols-[1fr_auto] md:items-end"
                     aria-live="polite"
                   >
-                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <label className="text-xs font-semibold text-muted-foreground">
                       {tx("Confirmação obrigatória")}
                       <Input
                         value={confirmation}
@@ -523,15 +519,12 @@ function HealthIssues({ issues }: { issues: DataHealthIssue[] }) {
       </div>
       <ul className="mt-3 grid gap-2 md:grid-cols-2">
         {issues.slice(0, 8).map((issue, index) => (
-          <li
-            key={`${issue.code}-${issue.record_id}-${index}`}
-            className="rounded-lg bg-background p-3"
-          >
+          <li key={`${issue.code}-${issue.record_id}-${index}`} className="rounded-lg bg-card p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold">{issue.message}</span>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase",
+                  "rounded-full px-2 py-0.5 text-xs font-semibold",
                   issue.severity === "error"
                     ? "bg-destructive/10 text-destructive-strong"
                     : issue.severity === "warning"
@@ -539,11 +532,11 @@ function HealthIssues({ issues }: { issues: DataHealthIssue[] }) {
                       : "bg-muted text-muted-foreground",
                 )}
               >
-                {issue.severity}
+                {levelLabel(issue.severity)}
               </span>
             </div>
             {issue.store && (
-              <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
+              <div className="mt-1 truncate font-mono text-xs text-muted-foreground">
                 {issue.store}
               </div>
             )}

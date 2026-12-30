@@ -6,7 +6,7 @@ import { CommandPalette, openSearch } from "@/features/career-copilot/command-pa
 import { CopilotDrawer } from "@/features/career-copilot/copilot-drawer";
 import { APP_VERSION, API_LOCAL_HOST } from "@/lib/labels";
 import { useApiMode } from "@/lib/api/mode";
-import { JOURNEYS, MOBILE_TABS, entryFor, journeyFor, type Journey } from "@/lib/navigation";
+import { JOURNEYS, MOBILE_TABS, journeyFor, type Journey } from "@/lib/navigation";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { ApiModeBadge, useApiStatus } from "./api-mode-badge";
@@ -26,16 +26,13 @@ function SearchTrigger({ className }: { className?: string }) {
       onClick={openSearch}
       aria-keyshortcuts="Control+K"
       className={cn(
-        "flex w-full items-center gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-muted transition-colors duration-(--duration-1) hover:border-sidebar-primary/50 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+        "flex w-full items-center gap-2 rounded-lg border border-sidebar-border bg-surface-raised px-3 py-2 text-left text-sm text-sidebar-muted transition-colors duration-(--duration-1) hover:border-sidebar-primary/50 hover:bg-sidebar-accent hover:text-sidebar-foreground",
         className,
       )}
     >
       <Search aria-hidden className="h-4 w-4 shrink-0" />
       <span className="flex-1">{t("search.open")}</span>
-      <kbd
-        className="rounded border border-sidebar-border px-1.5 py-0.5 font-mono text-[10px] tracking-wide"
-        aria-hidden
-      >
+      <kbd className="rounded border border-sidebar-border px-1.5 py-0.5 text-[11px]" aria-hidden>
         Ctrl K
       </kbd>
     </button>
@@ -67,16 +64,16 @@ function JourneySection({
         aria-controls={listId}
         onClick={onToggle}
         className={cn(
-          "group flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors duration-(--duration-1)",
+          "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors duration-(--duration-1)",
           current
-            ? "bg-sidebar-accent/60 text-sidebar-accent-foreground"
-            : "text-sidebar-foreground/90 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+            ? "text-sidebar-accent-foreground"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
         )}
       >
         <Icon
           aria-hidden
           className={cn(
-            "mt-0.5 h-4 w-4 shrink-0",
+            "h-4 w-4 shrink-0",
             current
               ? "text-sidebar-primary"
               : "text-sidebar-muted group-hover:text-sidebar-foreground",
@@ -84,16 +81,11 @@ function JourneySection({
         />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{t(journey.label)}</span>
-          {open ? (
-            <span className="mt-0.5 block text-xs leading-snug text-sidebar-muted">
-              {t(journey.purpose)}
-            </span>
-          ) : null}
         </span>
         <ChevronDown
           aria-hidden
           className={cn(
-            "mt-0.5 h-4 w-4 shrink-0 text-sidebar-muted transition-transform duration-(--duration-2) ease-(--ease-out)",
+            "h-4 w-4 shrink-0 text-sidebar-muted transition-transform duration-(--duration-2) ease-(--ease-out)",
             open && "rotate-180",
           )}
         />
@@ -114,18 +106,12 @@ function JourneySection({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative ml-[17px] flex items-center gap-2 border-l py-1.5 pl-4 pr-2 text-sm transition-colors duration-(--duration-1)",
+                    "ml-6.5 flex items-center rounded-lg px-2.5 py-1.5 text-sm transition-colors duration-(--duration-1)",
                     active
-                      ? "border-sidebar-primary font-medium text-sidebar-accent-foreground"
-                      : "border-sidebar-border text-sidebar-muted hover:border-sidebar-muted hover:text-sidebar-foreground",
+                      ? "bg-surface-raised font-semibold text-sidebar-accent-foreground"
+                      : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                   )}
                 >
-                  {active ? (
-                    <span
-                      aria-hidden
-                      className="absolute -left-[4px] h-[7px] w-[7px] rounded-full bg-sidebar-primary shadow-[0_0_0_3px_var(--sidebar)]"
-                    />
-                  ) : null}
                   <span className="truncate">{t(entry.label)}</span>
                 </Link>
               </li>
@@ -143,10 +129,10 @@ function ConnectionNote() {
   return (
     <div className="border-t border-sidebar-border px-4 py-3">
       <ApiModeBadge />
-      <p className="mt-2 text-[11px] leading-snug text-sidebar-muted">
+      <p className="mt-2 text-xs leading-snug text-sidebar-muted">
         {status === "online" ? t("shell.localApi", { host: API_LOCAL_HOST }) : message}
       </p>
-      <p className="mt-1 font-mono text-[10px] text-sidebar-muted">v{APP_VERSION}</p>
+      <p className="mt-1 text-xs text-sidebar-muted">v{APP_VERSION}</p>
     </div>
   );
 }
@@ -253,7 +239,7 @@ function MobileTabBar({ pathname, onMore }: { pathname: string; onMore: () => vo
   return (
     <nav
       aria-label={t("shell.journeys")}
-      className="dark fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] text-sidebar-foreground backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-surface-raised/95 pb-[env(safe-area-inset-bottom)] text-sidebar-foreground backdrop-blur lg:hidden"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-6">
         {MOBILE_TABS.map((tab) => {
@@ -266,7 +252,7 @@ function MobileTabBar({ pathname, onMore }: { pathname: string; onMore: () => vo
                 to={tab.path}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] leading-tight",
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-tight",
                   active ? "font-semibold text-sidebar-accent-foreground" : "text-sidebar-muted",
                 )}
               >
@@ -287,7 +273,7 @@ function MobileTabBar({ pathname, onMore }: { pathname: string; onMore: () => vo
           <button
             type="button"
             onClick={onMore}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[10.5px] text-sidebar-muted"
+            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] text-sidebar-muted"
           >
             <span className="grid h-7 w-10 place-items-center">
               <Menu aria-hidden className="h-4 w-4" />
@@ -314,8 +300,6 @@ export function AppShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [moreOpen, setMoreOpen] = useState(false);
   const { t } = usePreferences();
-  const journey = journeyFor(pathname);
-  const entry = entryFor(pathname);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -329,14 +313,14 @@ export function AppShell({
       >
         {t("shell.skipToContent")}
       </a>
-      <aside className="dark sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex">
         <NavigationBody pathname={pathname} />
       </aside>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent
           side="left"
-          className="dark flex w-80 max-w-[88vw] flex-col border-sidebar-border bg-sidebar p-0 text-sidebar-foreground lg:hidden"
+          className="flex w-80 max-w-[88vw] flex-col border-sidebar-border bg-sidebar p-0 text-sidebar-foreground lg:hidden"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{t("shell.navigation")}</SheetTitle>
@@ -348,53 +332,47 @@ export function AppShell({
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
-          <div className="flex items-center gap-2 px-4 pt-3 md:px-8 lg:pt-4">
-            <Link to="/dashboard" className="rounded-md lg:hidden" aria-label="SotuHire">
-              <BrandMark className="h-7 w-7" />
-            </Link>
-            <p className="eyebrow min-w-0 flex-1 truncate text-muted-foreground">
-              {journey ? (
-                <>
-                  <span>{t(journey.label)}</span>
-                  {entry && title !== t(entry.label) ? (
-                    <span aria-hidden> · {t(entry.label)}</span>
-                  ) : null}
-                </>
-              ) : null}
-            </p>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label={t("search.open")}
-                aria-keyshortcuts="Control+K"
-                className="grid h-9 w-9 place-items-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground lg:hidden"
-              >
-                <Search aria-hidden className="h-4 w-4" />
-              </button>
-              <CopilotDrawer pathname={pathname} />
-              <ContextHelp pathname={pathname} />
-              <PreferencesDialog />
-              <ApiModeBadge compact className="lg:hidden" />
-            </div>
+      <div className="relative flex min-w-0 flex-1 flex-col bg-surface-raised pb-16 lg:my-3 lg:mr-3 lg:rounded-2xl lg:border lg:border-border lg:pb-0">
+        <div className="sticky top-0 z-30 flex items-center gap-1.5 border-b border-border bg-surface-raised/95 px-4 py-2 backdrop-blur-sm md:px-8 lg:absolute lg:right-10 lg:top-8 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <Link to="/dashboard" className="mr-auto rounded-md lg:hidden" aria-label="SotuHire">
+            <BrandMark className="h-7 w-7" />
+          </Link>
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label={t("search.open")}
+            aria-keyshortcuts="Control+K"
+            className="grid h-9 w-9 place-items-center rounded-md border border-border text-muted-foreground hover:text-foreground lg:hidden"
+          >
+            <Search aria-hidden className="h-4 w-4" />
+          </button>
+          <CopilotDrawer pathname={pathname} />
+          <ContextHelp pathname={pathname} />
+          <PreferencesDialog />
+          <ApiModeBadge compact className="lg:hidden" />
+        </div>
+        <header className="flex flex-col gap-x-6 gap-y-4 px-4 pb-2 pt-5 md:px-8 lg:min-h-24 lg:flex-row lg:items-start lg:pl-10 lg:pr-[17rem] lg:pt-8">
+          <div className="min-w-0 flex-1">
+            {title && (
+              <h1 className="text-display text-[28px] leading-tight md:text-[34px]">{title}</h1>
+            )}
+            {description && (
+              <p className="mt-1.5 max-w-prose text-base text-muted-foreground">{description}</p>
+            )}
           </div>
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-2 px-4 pb-3 pt-1.5 md:px-8 lg:pb-5">
-            <div className="min-w-0 flex-1">
-              {title && (
-                <h1 className="text-display text-[26px] leading-tight md:text-[30px]">{title}</h1>
-              )}
-              {description && (
-                <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>
-              )}
+          {actions ? (
+            <div className="flex flex-wrap items-center gap-2 lg:max-w-[60%] lg:justify-end">
+              {actions}
             </div>
-            {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-          </div>
+          ) : null}
         </header>
         <OfflineNotice />
 
-        <main id="content" tabIndex={-1} className="flex-1 px-4 py-6 outline-none md:px-8 md:py-8">
+        <main
+          id="content"
+          tabIndex={-1}
+          className="flex-1 px-4 py-6 outline-none md:px-8 lg:px-10 lg:pb-12"
+        >
           <div key={pathname} className="animate-page-in">
             {children}
           </div>

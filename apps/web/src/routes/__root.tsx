@@ -14,7 +14,7 @@ import { tx } from "@/lib/i18n/tx";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-card px-4">
       <div className="max-w-md text-center">
         <h1 className="text-display text-7xl">404</h1>
         <h2 className="mt-3 text-lg font-semibold">{tx("Página não encontrada")}</h2>
@@ -37,7 +37,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-card px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight">{tx("Esta página não carregou")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -55,7 +55,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           </button>
           <a
             href="/"
-            className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+            className="rounded-md border border-input bg-card px-4 py-2 text-sm font-medium hover:bg-muted"
           >
             {tx("Início")}
           </a>

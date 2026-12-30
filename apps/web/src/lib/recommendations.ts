@@ -35,10 +35,10 @@ export const ACTIONS: Record<string, { to: string; label: Record<Locale, [string
     },
   },
   MISSING_CRITICAL_EVIDENCE: {
-    to: "/evidence",
+    to: "/profile",
     label: {
-      "pt-BR": ["Comprovar competências sem evidência", "Ver lacunas"],
-      "en-US": ["Back skills that have no evidence", "See gaps"],
+      "pt-BR": ["Comprovar competências sem evidência", "Abrir Perfil"],
+      "en-US": ["Back skills that have no evidence", "Open Profile"],
     },
   },
   RESUME_STALE: {

@@ -1,103 +1,338 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, BookOpen, Eye, Layers3 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, Loader2, Plus } from "lucide-react";
+import { useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
-import { v2Api } from "@/features/career-copilot/api";
+import { Field, controlClass, textareaClass } from "@/components/field";
+import { ProofStrip } from "@/components/proof-strip";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { v2Api, type PortfolioItem } from "@/features/career-copilot/api";
 import { useApiMode } from "@/lib/api/mode";
-import { usePreferences } from "@/lib/preferences";
+import { PORTFOLIO_TYPES, portfolioTypeLabel, visibilityLabel } from "@/lib/codes";
+import { tx } from "@/lib/i18n/tx";
+import { toast } from "@/lib/notify";
+import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/portfolio")({ component: Portfolio });
+export const Route = createFileRoute("/portfolio")({ component: PortfolioPage });
 
-function Portfolio() {
+function PortfolioPage() {
   const { mode, baseUrl } = useApiMode();
-  const { locale } = usePreferences();
-  const pt = locale === "pt-BR";
+  const [adding, setAdding] = useState(false);
   const items = useQuery({
     queryKey: ["v2", "portfolio", mode, baseUrl],
     queryFn: () => v2Api(mode, baseUrl).portfolio(),
   });
+  const list = items.data ?? [];
+  const proven = list.filter((item) => item.evidence_refs.length).length;
+  const open = list.filter((item) => item.visibility !== "private").length;
   return (
     <AppShell
-      title={pt ? "Portfólio" : "Portfolio"}
-      description={
-        pt
-          ? "Projetos, pesquisa, design, ensino e produção com evidências."
-          : "Projects, research, design, teaching, and work backed by evidence."
+      title={tx("Portfólio")}
+      description={tx("Projetos, pesquisa, design, ensino e produção, cada um com sua prova.")}
+      actions={
+        <Button onClick={() => setAdding(true)}>
+          <Plus aria-hidden /> {tx("Adicionar projeto")}
+        </Button>
       }
     >
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Summary
-            icon={Layers3}
-            value={items.data?.length ?? 0}
-            label={pt ? "itens multidisciplinares" : "multidisciplinary items"}
-          />
-          <Summary
-            icon={BookOpen}
-            value={items.data?.filter((item) => item.evidence_refs.length).length ?? 0}
-            label={pt ? "com evidência vinculada" : "with linked evidence"}
-          />
-          <Summary
-            icon={Eye}
-            value={items.data?.filter((item) => item.visibility !== "private").length ?? 0}
-            label={pt ? "exportáveis" : "exportable"}
-          />
+      <AddProjectDialog open={adding} onOpenChange={setAdding} />
+      {items.isError ? (
+        <ErrorState error={items.error} onRetry={() => items.refetch()} />
+      ) : items.isLoading ? (
+        <LoadingState label={tx("Abrindo seu portfólio…")} />
+      ) : !list.length ? (
+        <EmptyState
+          title={tx("Nenhum projeto no portfólio")}
+          description={tx(
+            "Adicione um trabalho seu e ligue as evidências que o comprovam. Vale pesquisa, aula, design ou código.",
+          )}
+          action={<Button onClick={() => setAdding(true)}>{tx("Adicionar projeto")}</Button>}
+        />
+      ) : (
+        <div className="max-w-5xl space-y-8">
+          <div>
+            <ProofStrip
+              size="lg"
+              label={tx("Projetos do portfólio")}
+              proven={proven}
+              pending={list.length - proven}
+            />
+            <p className="mt-3 text-base">
+              {tx`${proven} de ${list.length} com evidência ligada. ${open} podem ser compartilhados.`}
+            </p>
+          </div>
+          <ul className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+            {list.map((item) => (
+              <li key={item.portfolio_item_id}>
+                <Project item={item} />
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="portfolio-grid grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {items.data?.map((item, index) => (
-            <article
-              key={item.portfolio_item_id}
-              className="group overflow-hidden rounded-2xl border bg-card shadow-[var(--shadow-soft)]"
-            >
-              <div className={`portfolio-cover portfolio-cover-${index % 3}`}>
-                <span>{item.type.replaceAll("_", " ")}</span>
-              </div>
-              <div className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-semibold">{item.title}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{item.role}</p>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <p className="mt-4 text-sm">{item.description}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {item.skills.map((skill) => (
-                    <span key={skill} className="rounded-full border px-2 py-1 text-xs">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-5 flex items-center justify-between border-t pt-4 text-xs text-muted-foreground">
-                  <span>
-                    {item.evidence_refs.length} {pt ? "evidência(s)" : "evidence link(s)"}
-                  </span>
-                  <span>{item.visibility}</span>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
+      )}
     </AppShell>
   );
 }
 
-function Summary({
-  icon: Icon,
-  value,
-  label,
+const EMPTY = { title: "", type: "software", role: "", description: "", link: "", skills: "" };
+
+function AddProjectDialog({
+  open,
+  onOpenChange,
 }: {
-  icon: typeof Layers3;
-  value: number;
-  label: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  return (
-    <div className="rounded-2xl border bg-card p-5">
-      <Icon className="h-5 w-5 text-accent-strong" />
-      <div className="mt-4 text-3xl font-semibold">{value}</div>
-      <div className="text-sm text-muted-foreground">{label}</div>
-    </div>
+  const { mode, baseUrl } = useApiMode();
+  const client = useQueryClient();
+  const [form, setForm] = useState(EMPTY);
+  const [proofs, setProofs] = useState<string[]>([]);
+  const [shareable, setShareable] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const evidence = useQuery({
+    queryKey: ["v2", "evidence", mode, baseUrl],
+    queryFn: () => v2Api(mode, baseUrl).evidence(),
+    enabled: open,
+  });
+  const confirmed = (evidence.data ?? []).filter(
+    (item) => item.review_status === "confirmed" && !item.sensitive,
   );
+  const save = useMutation({
+    mutationFn: () =>
+      v2Api(mode, baseUrl).addPortfolioItem({
+        title: form.title.trim(),
+        type: form.type,
+        role: form.role.trim(),
+        description: form.description.trim(),
+        links: form.link.trim() ? [form.link.trim()] : [],
+        skills: form.skills
+          .split(",")
+          .map((skill) => skill.trim())
+          .filter(Boolean),
+        evidence_refs: proofs,
+        visibility: shareable ? "exportable" : "private",
+      }),
+    onSuccess: () => {
+      toast.success(tx("Projeto adicionado ao portfólio."));
+      setForm(EMPTY);
+      setProofs([]);
+      setShareable(false);
+      setTouched(false);
+      onOpenChange(false);
+      void client.invalidateQueries({ queryKey: ["v2"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const titleError = touched && !form.title.trim() ? tx("Dê um nome ao projeto.") : null;
+  const linkError =
+    form.link.trim() && !/^https?:\/\/[^\s.]+\.[^\s]+$/.test(form.link.trim())
+      ? tx("Use o endereço completo, com https://")
+      : null;
+  const set = (key: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
+    setForm({ ...form, [key]: event.target.value });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{tx("Adicionar projeto")}</DialogTitle>
+          <DialogDescription>
+            {tx("Diga o que foi feito e marque as evidências que comprovam.")}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            setTouched(true);
+            if (form.title.trim() && !linkError) save.mutate();
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+            <Field label={tx("Nome do projeto")} error={titleError}>
+              {(control) => (
+                <input
+                  {...control}
+                  value={form.title}
+                  onChange={set("title")}
+                  className={controlClass}
+                  autoFocus
+                />
+              )}
+            </Field>
+            <Field label={tx("Tipo")}>
+              {(control) => (
+                <select
+                  {...control}
+                  value={form.type}
+                  onChange={set("type")}
+                  className={controlClass}
+                >
+                  {PORTFOLIO_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {portfolioTypeLabel(type)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </div>
+          <Field label={tx("Seu papel")} optional>
+            {(control) => (
+              <input
+                {...control}
+                value={form.role}
+                onChange={set("role")}
+                className={controlClass}
+              />
+            )}
+          </Field>
+          <Field label={tx("O que você fez")}>
+            {(control) => (
+              <textarea
+                {...control}
+                value={form.description}
+                onChange={set("description")}
+                className={textareaClass}
+                rows={3}
+              />
+            )}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={tx("Link")} optional error={linkError}>
+              {(control) => (
+                <input
+                  {...control}
+                  type="url"
+                  value={form.link}
+                  onChange={set("link")}
+                  className={controlClass}
+                />
+              )}
+            </Field>
+            <Field label={tx("Competências usadas")} hint={tx("Separe por vírgulas.")} optional>
+              {(control) => (
+                <input
+                  {...control}
+                  value={form.skills}
+                  onChange={set("skills")}
+                  className={controlClass}
+                />
+              )}
+            </Field>
+          </div>
+          <fieldset>
+            <legend className="text-sm font-medium">{tx("Evidências que comprovam")}</legend>
+            {confirmed.length ? (
+              <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto rounded-lg border p-2">
+                {confirmed.map((item) => (
+                  <li key={item.node_id}>
+                    <label className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-surface-muted">
+                      <input
+                        type="checkbox"
+                        checked={proofs.includes(item.node_id)}
+                        onChange={(event) =>
+                          setProofs((current) =>
+                            event.target.checked
+                              ? [...current, item.node_id]
+                              : current.filter((id) => id !== item.node_id),
+                          )
+                        }
+                      />
+                      <span className="voice-document">{item.title}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {tx(
+                  "Você ainda não tem fatos confirmados. Confirme em Evidências para poder ligar aqui.",
+                )}
+              </p>
+            )}
+          </fieldset>
+          <label className="flex items-center gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={shareable}
+              onChange={(event) => setShareable(event.target.checked)}
+            />
+            {tx("Pode ser compartilhado")}
+          </label>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {tx("Cancelar")}
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}
+              {tx("Adicionar projeto")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Project({ item }: { item: PortfolioItem }) {
+  return (
+    <article
+      className={cn(
+        "border-l-[3px] pl-4",
+        item.evidence_refs.length ? "border-accent" : "border-warning",
+      )}
+    >
+      <p className="text-sm text-muted-foreground">{portfolioTypeLabel(item.type)}</p>
+      <h2 className="voice-document mt-0.5 text-xl font-semibold">{item.title}</h2>
+      {item.role ? <p className="text-sm text-muted-foreground">{item.role}</p> : null}
+      <p className="mt-3 text-base">{item.description}</p>
+      {item.skills.length ? (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={tx("Competências")}>
+          {item.skills.map((skill) => (
+            <li key={skill} className="rounded-md bg-surface-accent px-2 py-0.5 text-sm">
+              {skill}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+        <span>
+          {item.evidence_refs.length
+            ? tx`${item.evidence_refs.length} evidência(s)`
+            : tx("Sem evidência ligada")}
+        </span>
+        <span>{visibilityLabel(item.visibility)}</span>
+        {item.links.map((link) => (
+          <a
+            key={link}
+            href={link}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline"
+          >
+            {hostOf(link)} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+          </a>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+function hostOf(link: string): string {
+  try {
+    return new URL(link).hostname.replace(/^www\./, "");
+  } catch {
+    return link;
+  }
 }

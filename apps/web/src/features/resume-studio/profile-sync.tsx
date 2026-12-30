@@ -165,7 +165,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
   return (
     <section
       aria-labelledby={headingId}
-      className="insight-surface rounded-xl border p-4 shadow-[var(--shadow-soft)] md:p-5"
+      className="insight-surface rounded-xl border p-4 md:p-5"
       data-testid="profile-updates"
     >
       <h2 id={headingId} className="flex items-center gap-2 text-sm font-semibold">
@@ -198,7 +198,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
                     {item.subtitle && (
                       <span className="text-muted-foreground"> · {item.subtitle}</span>
                     )}
-                    <span className="ml-2 rounded-full bg-surface-raised px-2 py-0.5 text-[11px] text-muted-foreground">
+                    <span className="ml-2 rounded-full bg-surface-raised px-2 py-0.5 text-xs text-muted-foreground">
                       {item.section_title}
                     </span>
                   </label>
@@ -242,7 +242,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
                     />
                     <label htmlFor={id} className="text-sm font-medium leading-tight">
                       {item.title}
-                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                         {item.section_title}
                       </span>
                     </label>

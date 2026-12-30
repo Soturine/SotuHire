@@ -2,6 +2,7 @@ import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { ApiHttpError } from "@/lib/api/client";
 import type { ApiMode } from "@/lib/api/mode";
 import { normalize } from "@/lib/search";
+import { sampleEvidence, samplePortfolio } from "./sample-evidence";
 import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 export interface NextBestAction {
@@ -18,6 +19,8 @@ export interface NextBestAction {
 
 export interface CareerState {
   profile_summary: string;
+  confirmed_facts: number;
+  facts_to_review: number;
   career_goals: string[];
   current_focus: string[];
   confirmed_strengths: string[];
@@ -68,6 +71,11 @@ export interface PortfolioItem {
   visibility: string;
 }
 
+export type PortfolioItemDraft = Pick<
+  PortfolioItem,
+  "title" | "type" | "description" | "role" | "links" | "skills" | "evidence_refs" | "visibility"
+>;
+
 export interface ProposedAction {
   proposal_id: string;
   action_type: string;
@@ -105,16 +113,38 @@ interface Envelope<T> {
   error?: { message?: string };
 }
 
-const demoState: CareerState = {
-  profile_summary: tx("12 evidências confirmadas e 3 para revisar."),
+/** Titles of the sample facts in one review state, so the numbers follow a review made in demo. */
+const named = (status: EvidenceNode["review_status"], types?: string[]) =>
+  sampleEvidence
+    .filter((item) => item.review_status === status && (!types || types.includes(item.node_type)))
+    .map((item) => item.title);
+
+function reviewSample(nodeId: string, review_status: EvidenceNode["review_status"]): EvidenceNode {
+  const index = sampleEvidence.findIndex((item) => item.node_id === nodeId);
+  const updated = { ...sampleEvidence[index]!, review_status };
+  sampleEvidence[index] = updated;
+  return updated;
+}
+
+function addSample(item: PortfolioItemDraft): PortfolioItem {
+  const added = {
+    ...item,
+    portfolio_item_id: `portfolio-demo-${samplePortfolio.length + 1}`,
+    tools: [],
+    review_status: "candidate",
+  };
+  samplePortfolio.unshift(added);
+  return added;
+}
+
+const demoState = (): CareerState => ({
+  profile_summary: "",
+  confirmed_facts: named("confirmed").length,
+  facts_to_review: named("candidate").length,
   career_goals: [tx("Engenharia de dados com impacto público")],
   current_focus: ["INTERVIEW_PREP_DUE", "PROFILE_REVIEW_REQUIRED"],
-  confirmed_strengths: ["Python", tx("Pesquisa aplicada"), tx("Comunicação técnica")],
-  evidence_gaps: [
-    tx("Resultado do Projeto Aurora"),
-    tx("Publicação em revisão"),
-    tx("Mentoria voluntária"),
-  ],
+  confirmed_strengths: named("confirmed", ["skill", "certification"]),
+  evidence_gaps: named("candidate"),
   portfolio_gaps: [tx("Transformar o Projeto Aurora em case study")],
   academic_strengths: [tx("Iniciação científica"), tx("Análise de dados")],
   active_applications: 4,
@@ -132,7 +162,7 @@ const demoState: CareerState = {
       priority: 90,
       urgency: "high",
       reason: tx("Há entrevista agendada nos próximos sete dias."),
-      evidence_refs: ["project-demo"],
+      evidence_refs: ["aurora"],
       impact: tx("Cria espaço para preparação baseada em evidências."),
       estimated_effort: "30–60 min",
       blocking: true,
@@ -142,8 +172,8 @@ const demoState: CareerState = {
       type: "PROFILE_REVIEW_REQUIRED",
       priority: 82,
       urgency: "high",
-      reason: tx("3 evidências aguardam confirmação."),
-      evidence_refs: ["evidence-demo"],
+      reason: tx`${named("candidate").length} evidência(s) aguardam confirmação.`,
+      evidence_refs: ["congresso"],
       impact: tx("Melhora a cobertura sem transformar inferência em fato."),
       estimated_effort: "10–20 min",
       blocking: false,
@@ -152,59 +182,7 @@ const demoState: CareerState = {
   confidence: { data_coverage: 0.8, rule_confidence: 1, provider_confidence: null },
   dependency_hash: "demo-fictitious",
   generated_at: "2026-08-10T12:00:00Z",
-};
-
-const demoEvidence: EvidenceNode[] = [
-  {
-    node_id: "project-demo",
-    node_type: "project",
-    title: tx("Projeto Aurora"),
-    summary: tx("Pipeline fictício de dados públicos."),
-    source_refs: ["manual:demo"],
-    review_status: "confirmed",
-    confidence: 1,
-    sensitive: false,
-    updated_at: "2026-08-10T12:00:00Z",
-  },
-  {
-    node_id: "skill-demo",
-    node_type: "skill",
-    title: tx("Python"),
-    summary: tx("Associada ao Projeto Aurora."),
-    source_refs: ["portfolio:demo"],
-    review_status: "confirmed",
-    confidence: 1,
-    sensitive: false,
-    updated_at: "2026-08-10T12:00:00Z",
-  },
-  {
-    node_id: "evidence-demo",
-    node_type: "publication",
-    title: tx("Resumo para congresso"),
-    summary: tx("Extração candidata; requer confirmação."),
-    source_refs: ["document:demo"],
-    review_status: "candidate",
-    confidence: 0.72,
-    sensitive: false,
-    updated_at: "2026-08-10T12:00:00Z",
-  },
-];
-
-const demoPortfolio: PortfolioItem[] = [
-  {
-    portfolio_item_id: "portfolio-demo",
-    title: tx("Projeto Aurora"),
-    type: "data",
-    description: tx("Case fictício de integração de dados com proveniência."),
-    role: tx("Engenharia de dados"),
-    links: ["https://example.org/demo"],
-    skills: ["Python", "SQL"],
-    tools: ["FastAPI"],
-    evidence_refs: ["project-demo"],
-    review_status: "confirmed",
-    visibility: "private",
-  },
-];
+});
 
 const demoApprovals: ProposedAction[] = [
   {
@@ -213,7 +191,7 @@ const demoApprovals: ProposedAction[] = [
     title: tx("Preparar entrevista técnica"),
     description: tx("Cria uma tarefa local somente após aprovação."),
     reason: tx("Entrevista fictícia em três dias."),
-    evidence_refs: ["project-demo"],
+    evidence_refs: ["aurora"],
     affected_entities: ["career_tasks"],
     before_snapshot: {},
     after_preview: { title: tx("Preparar entrevista técnica"), priority: "high" },
@@ -335,20 +313,29 @@ async function request<T>(baseUrl: string, path: string, init?: RequestInit): Pr
 
 export const v2Api = (mode: ApiMode, baseUrl: string) => ({
   careerState: () =>
-    mode === "demo" ? Promise.resolve(demoState) : request<CareerState>(baseUrl, "/career-state"),
+    mode === "demo" ? Promise.resolve(demoState()) : request<CareerState>(baseUrl, "/career-state"),
   evidence: () =>
-    mode === "demo" ? Promise.resolve(demoEvidence) : request<EvidenceNode[]>(baseUrl, "/evidence"),
+    mode === "demo"
+      ? Promise.resolve([...sampleEvidence])
+      : request<EvidenceNode[]>(baseUrl, "/evidence"),
   reviewEvidence: (nodeId: string, review_status: EvidenceNode["review_status"]) =>
     mode === "demo"
-      ? Promise.resolve({ ...demoEvidence.find((item) => item.node_id === nodeId)!, review_status })
+      ? Promise.resolve(reviewSample(nodeId, review_status))
       : request<EvidenceNode>(baseUrl, `/evidence/${encodeURIComponent(nodeId)}/review`, {
           method: "PATCH",
           body: JSON.stringify({ review_status }),
         }),
   portfolio: () =>
     mode === "demo"
-      ? Promise.resolve(demoPortfolio)
+      ? Promise.resolve([...samplePortfolio])
       : request<PortfolioItem[]>(baseUrl, "/portfolio"),
+  addPortfolioItem: (item: PortfolioItemDraft) =>
+    mode === "demo"
+      ? Promise.resolve(addSample(item))
+      : request<PortfolioItem>(baseUrl, "/portfolio", {
+          method: "POST",
+          body: JSON.stringify(item),
+        }),
   approvals: () =>
     mode === "demo"
       ? Promise.resolve(
@@ -394,7 +381,7 @@ export const v2Api = (mode: ApiMode, baseUrl: string) => ({
       });
     const words = normalize(query).split(/\s+/).filter(Boolean);
     return Promise.resolve(
-      [...demoEvidence, ...demoPortfolio]
+      [...sampleEvidence, ...samplePortfolio]
         .filter((item) => words.every((word) => normalize(item.title).includes(word)))
         .map((item): SearchResult => ({
           entity_type: "node_id" in item ? "evidence" : "portfolio",

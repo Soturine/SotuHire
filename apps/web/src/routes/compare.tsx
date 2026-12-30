@@ -53,7 +53,7 @@ function ComparePage() {
       title={tx("Comparar vagas")}
       description={tx("Veja lado a lado o que cada anúncio pede e o que você já comprova.")}
     >
-      <div className="mx-auto max-w-6xl space-y-8">
+      <div className="max-w-6xl space-y-8">
         {saved.isPending ? (
           <LoadingState label={tx("Carregando vagas salvas…")} />
         ) : saved.isError ? (
@@ -183,7 +183,7 @@ function Comparison({ jobs, resume }: { jobs: ComparedJob[]; resume: string }) {
         role="region"
         aria-label={tx("Comparação das vagas")}
         tabIndex={0}
-        className="relative overflow-x-auto rounded-xl border bg-card shadow-[var(--shadow-soft)]"
+        className="relative overflow-x-auto rounded-xl border bg-card"
       >
         <table className="w-full table-fixed border-collapse text-left text-sm">
           <colgroup>

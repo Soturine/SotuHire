@@ -1,20 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarClock,
-  CircleCheck,
-  CircleDot,
-  Send,
-  ShieldCheck,
-  Sparkle,
-  Stamp,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { ScoreRing } from "@/components/score-ring";
+import { ProofLegend, ProofStrip } from "@/components/proof-strip";
 import { ErrorState, LoadingState } from "@/components/states";
 import { v2Api } from "@/features/career-copilot/api";
 import { useApiMode } from "@/lib/api/mode";
@@ -34,17 +23,19 @@ const copy = {
     eyebrow: tx("Seu estado profissional agora"),
     loading: tx("Lendo seu estado profissional…"),
     approvals: tx("aguardando sua aprovação"),
-    evidence: tx("Cobertura de evidências"),
-    evidenceHint: tx("parte dos fatos do Perfil com evidência confirmada"),
+    facts: tx("Fatos do Perfil"),
+    review: tx("Revisar fatos"),
+    noFacts: tx(
+      "Seu Perfil ainda não tem fatos. Comece por uma experiência, um curso ou um projeto.",
+    ),
+    addFirst: tx("Adicionar fatos"),
     active: tx("candidaturas ativas"),
     interview: tx("entrevistas nos próximos 7 dias"),
     gapsCount: tx("lacunas para revisar"),
     priorities: tx("Próximos passos"),
     prioritiesHint: tx("Ordenados por urgência. Nada é executado sem você."),
     nothingToDo: tx("Nada pede sua atenção agora."),
-    why: tx("Por que agora"),
-    impact: "Impacto",
-    effort: tx("Esforço"),
+    urgencyLabel: tx("Urgência"),
     strengths: tx("Forças comprovadas"),
     gaps: tx("Lacunas para revisar"),
     none: tx("Nenhuma ainda."),
@@ -59,17 +50,17 @@ const copy = {
     eyebrow: "Your career state now",
     loading: "Reading your career state…",
     approvals: "waiting for your approval",
-    evidence: "Evidence coverage",
-    evidenceHint: "share of Profile facts with confirmed evidence",
+    facts: "Profile facts",
+    review: "Review facts",
+    noFacts: "Your Profile has no facts yet. Start with an experience, a course or a project.",
+    addFirst: "Add facts",
     active: "active applications",
     interview: "interviews in the next 7 days",
     gapsCount: "gaps to review",
     priorities: "Next steps",
     prioritiesHint: "Ordered by urgency. Nothing runs without you.",
     nothingToDo: "Nothing needs your attention right now.",
-    why: "Why now",
-    impact: "Impact",
-    effort: "Effort",
+    urgencyLabel: "Urgency:",
     strengths: "Confirmed strengths",
     gaps: "Gaps to review",
     none: "None yet.",
@@ -123,163 +114,106 @@ function Cockpit({
   data: CareerState;
   pendingApprovals: number | undefined;
 }) {
-  const coverage = Math.round(data.confidence.data_coverage * 100);
-  const ledger: {
-    value: number | undefined;
-    label: string;
-    to: string;
-    icon: LucideIcon;
-    tone: string;
-    urgent?: boolean;
-  }[] = [
-    {
-      value: pendingApprovals,
-      label: t.approvals,
-      to: "/approvals",
-      icon: Stamp,
-      tone: "bg-seal/12 text-seal-strong",
-      urgent: (pendingApprovals ?? 0) > 0,
-    },
-    {
-      value: data.active_applications,
-      label: t.active,
-      to: "/tracker",
-      icon: Send,
-      tone: "bg-accent/12 text-accent-strong",
-    },
-    {
-      value: data.upcoming_interviews,
-      label: t.interview,
-      to: "/interviews",
-      icon: CalendarClock,
-      tone: "bg-chart-5/15 text-foreground",
-    },
-    {
-      value: data.evidence_gaps.length,
-      label: t.gapsCount,
-      to: "/evidence",
-      icon: CircleDot,
-      tone: "bg-highlight text-highlight-foreground",
-    },
+  const facts = data.confirmed_facts + data.facts_to_review;
+  const ledger = [
+    { value: pendingApprovals, label: t.approvals, to: "/approvals", urgent: !!pendingApprovals },
+    { value: data.upcoming_interviews, label: t.interview, to: "/interviews" },
+    { value: data.active_applications, label: t.active, to: "/tracker" },
+    { value: data.evidence_gaps.length, label: t.gapsCount, to: "/evidence" },
   ];
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <section className="trajectory-surface rounded-2xl px-6 py-7 md:px-10 md:py-10">
-        <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-center">
-          <div className="min-w-0">
-            <p className="eyebrow inline-flex items-center gap-2 text-hero-accent">
-              <Sparkle aria-hidden className="h-3.5 w-3.5" />
-              {t.eyebrow}
-            </p>
-            <h2 className="text-display mt-4 max-w-3xl text-[30px] leading-[1.12] md:text-[44px]">
-              {data.profile_summary}
-            </h2>
-            <p className="mt-5 max-w-xl text-sm text-hero-muted">{t.noProvider}</p>
-          </div>
-          <div className="flex items-center gap-5 md:flex-col md:gap-3 md:text-center">
-            <ScoreRing value={coverage} size={136} tone="hero" suffix="%" ariaLabel={t.evidence} />
-            <div className="md:max-w-[11rem]">
-              <p className="text-sm font-semibold">{t.evidence}</p>
-              <p className="mt-1 text-xs text-hero-muted">{t.evidenceHint}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
+    <div className="max-w-6xl space-y-10">
       <section aria-label={t.eyebrow}>
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {ledger.map((row) => {
-            const Icon = row.icon;
-            return (
-              <li key={row.to}>
+        {facts ? (
+          <>
+            <ProofStrip
+              size="lg"
+              label={t.facts}
+              proven={data.confirmed_facts}
+              pending={data.facts_to_review}
+            />
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+              <h2 className="text-display text-xl leading-snug md:text-2xl">
+                {data.facts_to_review
+                  ? tx`${data.confirmed_facts} fatos com prova. ${data.facts_to_review} esperam você confirmar.`
+                  : tx`${data.confirmed_facts} fatos com prova. Nada para confirmar.`}
+              </h2>
+              {data.facts_to_review ? (
                 <Link
-                  to={row.to}
-                  className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)] transition-[box-shadow,transform,border-color] duration-(--duration-2) ease-(--ease-out) hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[var(--shadow-elevated)] md:p-5"
+                  to="/evidence"
+                  className="text-sm font-semibold text-accent-strong hover:underline"
                 >
-                  <span className="flex items-center justify-between">
-                    <span className={cn("grid h-9 w-9 place-items-center rounded-lg", row.tone)}>
-                      <Icon aria-hidden className="h-4 w-4" />
-                    </span>
-                    <ArrowUpRight
-                      aria-hidden
-                      className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity duration-(--duration-1) group-hover:opacity-100"
-                    />
-                  </span>
-                  <span
-                    className={cn(
-                      "text-metric text-3xl md:text-4xl",
-                      row.urgent && "text-seal-strong",
-                    )}
-                  >
-                    {row.value ?? "—"}
-                  </span>
-                  <span className="text-sm leading-snug text-muted-foreground">{row.label}</span>
+                  {t.review}
                 </Link>
-              </li>
-            );
-          })}
+              ) : null}
+            </div>
+            <ProofLegend className="mt-2" />
+          </>
+        ) : (
+          <div className="rounded-xl bg-surface-accent p-6">
+            <h2 className="text-display max-w-prose text-xl">{t.noFacts}</h2>
+            <Link
+              to="/profile"
+              className="mt-4 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              {t.addFirst}
+            </Link>
+          </div>
+        )}
+        <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
+          {ledger.map((row) => (
+            <li key={row.to}>
+              <Link
+                to={row.to}
+                className={cn(
+                  "group block border-l-[3px] py-0.5 pl-4 transition-colors duration-(--duration-1) hover:border-accent",
+                  row.urgent ? "border-seal" : "border-rule",
+                )}
+              >
+                <span className={cn("text-metric text-3xl", row.urgent && "text-seal-strong")}>
+                  {row.value ?? "—"}
+                </span>
+                <span className="mt-1 block text-sm leading-snug text-muted-foreground group-hover:text-foreground group-hover:underline">
+                  {row.label}
+                </span>
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_19rem]">
-        <div className="rounded-xl border bg-card shadow-[var(--shadow-soft)]">
-          <div className="flex items-start justify-between gap-4 border-b px-5 py-4 md:px-6">
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight">{t.priorities}</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">{t.prioritiesHint}</p>
-            </div>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent-strong">
-              <ShieldCheck aria-hidden className="h-4 w-4" />
-            </span>
-          </div>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_18rem]">
+        <section>
+          <h2 className="text-display text-xl">{t.priorities}</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">{t.prioritiesHint}</p>
           {data.recommendation_candidates.length ? (
-            <ol className="divide-y">
+            <ol className="mt-4 divide-y border-y">
               {data.recommendation_candidates.map((action, index) => {
                 const view = actionCopy(action.type, locale);
                 const hot = action.urgency === "critical" || action.urgency === "high";
                 return (
                   <li
                     key={action.action_id}
-                    className="grid grid-cols-[2.25rem_1fr] gap-x-4 px-5 py-5 transition-colors duration-(--duration-1) hover:bg-surface-muted/60 sm:grid-cols-[2.25rem_1fr_auto] md:px-6"
+                    className="flex flex-col items-start gap-x-6 gap-y-3 py-5 sm:flex-row"
                   >
-                    <span
-                      className={cn(
-                        "text-metric grid h-9 w-9 place-items-center rounded-full text-sm",
-                        index === 0
-                          ? "bg-brand-gradient text-white shadow-[var(--shadow-soft)]"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-                        {view.title}
-                        <span
-                          className={cn(
-                            "eyebrow rounded-full px-2 py-0.5",
-                            hot ? "bg-seal/12 text-seal-strong" : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {t.urgency[action.urgency]}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-semibold">{view.title}</h3>
+                      <p className="mt-1 text-sm">{action.reason}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{action.impact}</p>
+                      <p className="mt-1.5 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+                        <span className={cn(hot && "font-semibold text-seal-strong")}>
+                          {t.urgencyLabel} {t.urgency[action.urgency]}
                         </span>
-                      </h3>
-                      <p className="mt-1.5 text-sm">
-                        <span className="text-muted-foreground">{t.why}: </span>
-                        {action.reason}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t.impact}: {action.impact} · {t.effort}:{" "}
                         <span className="tabular">{action.estimated_effort}</span>
                       </p>
                     </div>
                     <Link
                       to={view.to}
                       className={cn(
-                        "col-start-2 mt-3 inline-flex items-center gap-1.5 self-start justify-self-start rounded-lg px-3 py-1.5 text-sm font-medium transition-[background-color,box-shadow] duration-(--duration-1) sm:col-start-3 sm:mt-0",
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors duration-(--duration-1)",
                         index === 0
-                          ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)] hover:bg-primary/90"
-                          : "border bg-card text-foreground hover:bg-secondary",
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                          : "border hover:bg-secondary",
                       )}
                     >
                       {view.cta}
@@ -290,15 +224,16 @@ function Cockpit({
               })}
             </ol>
           ) : (
-            <p className="px-6 py-8 text-sm text-muted-foreground">{t.nothingToDo}</p>
+            <p className="mt-4 border-y py-6 text-sm text-muted-foreground">{t.nothingToDo}</p>
           )}
-        </div>
+          <p className="mt-3 text-xs text-muted-foreground">{t.noProvider}</p>
+        </section>
 
-        <aside className="space-y-4">
-          <FactList title={t.strengths} items={data.confirmed_strengths} none={t.none} positive />
+        <aside className="space-y-8">
+          <FactList title={t.strengths} items={data.confirmed_strengths} none={t.none} proven />
           <FactList title={t.gaps} items={data.evidence_gaps} none={t.none} />
         </aside>
-      </section>
+      </div>
     </div>
   );
 }
@@ -307,48 +242,30 @@ function FactList({
   title,
   items,
   none,
-  positive = false,
+  proven = false,
 }: {
   title: string;
   items: string[];
   none: string;
-  positive?: boolean;
+  proven?: boolean;
 }) {
-  const Icon = positive ? CircleCheck : CircleDot;
   return (
-    <div
-      className={cn(
-        "rounded-xl border p-5 shadow-[var(--shadow-soft)]",
-        positive ? "insight-surface" : "bg-card",
-      )}
-    >
-      <h2
-        className={cn(
-          "eyebrow flex items-center gap-2",
-          positive ? "text-accent-strong" : "text-warning-strong",
-        )}
-      >
-        <Icon aria-hidden className="h-3.5 w-3.5" />
-        {title}
-      </h2>
+    <section>
+      <h2 className="text-display text-base">{title}</h2>
       {items.length ? (
-        <ul className="mt-3.5 space-y-2.5">
+        <ul className="mt-3 space-y-2.5">
           {items.slice(0, 5).map((item) => (
-            <li key={item} className="flex gap-2.5 text-sm">
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full",
-                  positive ? "bg-accent" : "bg-warning",
-                )}
-              />
-              <span className={cn(!positive && "mark-pending")}>{item}</span>
+            <li key={item} className="flex items-end gap-2.5 text-sm">
+              <span aria-hidden className="proof-strip proof-strip-sm mb-1 w-1.5 shrink-0">
+                <span data-kind={proven ? "proven" : "pending"} />
+              </span>
+              <span className="voice-document min-w-0">{item}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">{none}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{none}</p>
       )}
-    </div>
+    </section>
   );
 }

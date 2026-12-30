@@ -59,7 +59,7 @@ export const Route = createFileRoute("/resume-studio")({
     job_snapshot_id:
       typeof search.job_snapshot_id === "string" ? search.job_snapshot_id : undefined,
   }),
-  head: () => ({ meta: [{ title: tx("Resume Studio — SotuHire") }] }),
+  head: () => ({ meta: [{ title: tx("Estúdio de Currículo — SotuHire") }] }),
   component: ResumeStudioPage,
 });
 
@@ -220,7 +220,7 @@ function ResumeStudioPage() {
 
   return (
     <AppShell
-      title={tx("Resume Studio")}
+      title={tx("Estúdio de Currículo")}
       description={tx(
         "Currículo Mestre, variantes rastreáveis, preview ATS-safe e export honesto.",
       )}
@@ -245,7 +245,7 @@ function ResumeStudioPage() {
           description={tx("Confirme dados do Perfil ou importe um texto antes de criar variantes.")}
         />
       ) : (
-        <div className="mx-auto max-w-7xl space-y-5" data-testid="resume-studio">
+        <div className="max-w-7xl space-y-5" data-testid="resume-studio">
           {search.capture_id && (
             <div className="rounded-xl border border-accent/30 bg-surface-accent px-4 py-3 text-xs">
               <strong>{tx("Vaga vinculada pela extensão.")}</strong>{" "}
@@ -315,7 +315,7 @@ function ResumeStudioPage() {
             </div>
           </div>
 
-          <details className="group rounded-xl border bg-card shadow-[var(--shadow-soft)]">
+          <details className="group rounded-xl border bg-card">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold">
               <span className="flex items-center gap-2">
                 <FileUp aria-hidden className="h-4 w-4 text-accent-strong" />
@@ -366,7 +366,7 @@ function SaveStatus({ state, savedAt }: { state: SaveState; savedAt: string | nu
       role="status"
       aria-live="polite"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium shadow-[var(--shadow-soft)]",
+        "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium",
         config.cls,
       )}
     >
@@ -434,7 +434,7 @@ function StudioHeader({
     { label: warnings === 1 ? tx("ponto a revisar") : tx("pontos a revisar"), value: warnings },
   ];
   return (
-    <section className="grid gap-4 rounded-xl border bg-card p-5 shadow-[var(--shadow-soft)] md:grid-cols-[1fr_auto] md:items-center md:p-6">
+    <section className="grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-[1fr_auto] md:items-center md:p-6">
       <div className="min-w-0">
         <p className="eyebrow text-accent-strong">{tx("Variante ativa")}</p>
         <h2 className="mt-1.5 truncate text-xl font-semibold tracking-tight">{variant.title}</h2>
@@ -461,7 +461,7 @@ function StudioHeader({
             >
               {fact.value}
             </dd>
-            <dd aria-hidden className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+            <dd aria-hidden className="mt-0.5 text-xs leading-tight text-muted-foreground">
               {fact.label}
             </dd>
           </div>
@@ -527,8 +527,8 @@ function StudioToolbar({
         {(
           [
             ["editor", tx("Editor"), FileText],
-            ["preview", tx("Preview"), Eye],
-            ["diff", tx("Diff"), History],
+            ["preview", tx("Visualizar"), Eye],
+            ["diff", tx("Alterações"), History],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
@@ -539,7 +539,7 @@ function StudioToolbar({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-(--duration-1)",
               view === id
-                ? "bg-card text-foreground shadow-[var(--shadow-soft)]"
+                ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -613,7 +613,7 @@ function ResumeEditor({
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 rounded-xl border bg-card p-5 shadow-[var(--shadow-soft)] sm:grid-cols-2">
+      <div className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
         <Field label={tx("Nome da variante")}>
           {(control) => (
             <input
@@ -719,7 +719,7 @@ function EditorSection({
   return (
     <article
       className={cn(
-        "rounded-xl border bg-card shadow-[var(--shadow-soft)] transition-opacity duration-(--duration-2)",
+        "rounded-xl border bg-card transition-opacity duration-(--duration-2)",
         !section.enabled && "opacity-60",
       )}
     >
@@ -775,7 +775,7 @@ function EditorSection({
               </strong>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
                   entry.confirmed_by_user
                     ? "bg-success/12 text-success-strong"
                     : "bg-highlight text-highlight-foreground",
@@ -861,20 +861,20 @@ function ResumePreview({
             .filter((section) => section.enabled)
             .map((section) => (
               <section key={section.section_id} className="break-inside-avoid">
-                <h3 className="border-b border-slate-300 pb-1 text-xs font-bold uppercase tracking-wider">
+                <h3 className="border-b border-slate-300 pb-1 text-xs font-bold">
                   {section.title}
                 </h3>
-                {section.content && <p className="mt-2 text-[11px] leading-5">{section.content}</p>}
+                {section.content && <p className="mt-2 text-xs leading-5">{section.content}</p>}
                 <div className="mt-2 space-y-2">
                   {section.entries
                     .filter((entry) => entry.enabled)
                     .map((entry) => (
                       <div key={entry.entry_id}>
-                        <h4 className="text-[11px] font-bold">{entry.title}</h4>
+                        <h4 className="text-xs font-bold">{entry.title}</h4>
                         {entry.subtitle && (
-                          <p className="text-[10px] text-slate-600">{entry.subtitle}</p>
+                          <p className="text-xs text-slate-600">{entry.subtitle}</p>
                         )}
-                        <p className="mt-1 text-[10px] leading-4">{entry.content}</p>
+                        <p className="mt-1 text-xs leading-4">{entry.content}</p>
                       </div>
                     ))}
                 </div>
@@ -897,10 +897,7 @@ function VariantDiff({ variant }: { variant: ResumeVariant }) {
   return (
     <div className="space-y-3">
       {variant.change_set.map((change) => (
-        <article
-          key={change.change_id}
-          className="overflow-hidden rounded-xl border bg-card shadow-[var(--shadow-soft)]"
-        >
+        <article key={change.change_id} className="overflow-hidden rounded-xl border bg-card">
           <header className="border-b bg-surface/60 px-4 py-3 text-xs font-semibold">
             {change.section} · {change.change_type}
           </header>

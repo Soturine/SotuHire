@@ -93,7 +93,7 @@ export function ActionableInsights({
           <button
             type="button"
             onClick={copySuggestions}
-            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
           >
             <Clipboard className="h-3.5 w-3.5" />
             {tx("Copiar sugestões")}
@@ -101,7 +101,7 @@ export function ActionableInsights({
           <button
             type="button"
             onClick={copy}
-            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
           >
             <Clipboard className="h-3.5 w-3.5" />
             {tx("Copiar plano de ação")}
@@ -126,7 +126,7 @@ export function ActionableInsights({
               <Link
                 key={action.label}
                 to={action.to}
-                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
               >
                 {action.icon === "save" ? (
                   <Save className="h-3.5 w-3.5" />
@@ -140,7 +140,7 @@ export function ActionableInsights({
                 key={action.label}
                 type="button"
                 onClick={action.onClick}
-                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
               >
                 {action.icon === "save" ? (
                   <Save className="h-3.5 w-3.5" />
@@ -197,7 +197,7 @@ function InsightGroup({
   const Icon = cfg.icon;
   return (
     <div className={cn("rounded-lg border p-3", cfg.cls)}>
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold">
         <Icon className={cn("h-3.5 w-3.5", cfg.iconCls)} />
         {title}
       </div>

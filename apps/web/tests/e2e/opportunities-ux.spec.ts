@@ -48,12 +48,14 @@ test("radar summary shows its figures as links to the sections that handle them"
   const summary = page.getByTestId("radar-summary");
   await expect(summary.getByRole("link", { name: /Fontes ativas/ })).toHaveAttribute(
     "href",
-    "#radar-sources",
+    "/radar#fontes",
   );
   await expect(summary.getByRole("link", { name: /Alertas novos/ })).toHaveAttribute(
     "href",
-    "#radar-alerts",
+    "/radar#resultados",
   );
+  await summary.getByRole("link", { name: /Fontes ativas/ }).click();
+  await expect(page.getByTestId("radar-sources-panel")).toBeVisible();
 });
 
 test("data search labels result types and ignores a slow answer to an older query", async ({

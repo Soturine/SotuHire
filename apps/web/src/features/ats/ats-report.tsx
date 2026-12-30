@@ -54,7 +54,7 @@ export function AtsAnswers({
   return (
     <section
       aria-label={tx("Resultado da análise")}
-      className="grid overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:grid-cols-3 md:divide-x"
+      className="grid overflow-hidden rounded-xl border border-border bg-card md:grid-cols-3 md:divide-x"
     >
       <Answer
         question={tx("O arquivo foi lido?")}

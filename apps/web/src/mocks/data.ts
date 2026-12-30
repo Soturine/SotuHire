@@ -447,7 +447,7 @@ export const mockMetrics: TrackerMetrics = {
   average_ats: 73,
   response_rate: 0.33,
   interview_rate: 0.22,
-  offer_rate: 0.05,
+  offer_rate: 1 / 18,
   weekly_applications: [
     { week: "2026-W20", count: 1 },
     { week: "2026-W21", count: 2 },

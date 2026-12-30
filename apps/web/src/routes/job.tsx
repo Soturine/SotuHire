@@ -71,7 +71,7 @@ function JobPage() {
                 setText(sample);
                 setUrl("https://example.invalid/jobs/backend");
               }}
-              className="rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium hover:bg-muted"
+              className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
               {tx("Usar exemplo")}
             </button>
@@ -82,13 +82,13 @@ function JobPage() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://… (opcional)"
-            className="mb-3 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="mb-3 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={tx("Cole a descrição da vaga…")}
-            className="h-72 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="h-72 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
             <span>{tx`${text.length} caracteres`}</span>
@@ -142,7 +142,7 @@ function JobPage() {
               />
               {job.responsibilities && (
                 <div>
-                  <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-1.5 text-xs font-medium text-muted-foreground">
                     {tx("Responsabilidades")}
                   </div>
                   <ul className="space-y-1 text-xs text-muted-foreground">
@@ -179,9 +179,7 @@ function SkillBlock({
   if (!items.length) return null;
   return (
     <div>
-      <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        {title}
-      </div>
+      <div className="mb-1.5 text-xs font-medium text-muted-foreground">{title}</div>
       <div className="flex flex-wrap gap-1.5">
         {items.map((s) => (
           <span

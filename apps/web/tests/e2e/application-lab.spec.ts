@@ -5,7 +5,7 @@ test("Application Lab completes the guided human-approved journey", async ({ pag
   await page.goto("/application-lab?novo=1&capture_id=capture-demo");
   await expect(page.getByTestId("application-lab-start")).toBeVisible();
   await expect(page.getByText("Vaga recebida da extensão.")).toBeVisible();
-  await expect(page.getByText("0 auto-apply")).toBeVisible();
+  await expect(page.getByText("O mestre nunca é alterado por uma sugestão do Lab.")).toBeVisible();
   await page.getByRole("button", { name: "Iniciar preparação" }).click();
 
   await expect(page.getByText(/Sessão/).first()).toBeVisible();
@@ -69,12 +69,12 @@ test("Resume Studio edits, reorders, previews and exports without changing the m
   await expect(title).toHaveValue("Variante fictícia E2E");
 
   await page.getByRole("button", { name: /Mover Competências para cima/ }).click();
-  await page.getByRole("button", { name: "Preview" }).click();
+  await page.getByRole("button", { name: "Visualizar" }).click();
   await expect(page.getByText("Preview em tempo real").last()).toBeVisible();
   await expect(page.getByText(/~1 pág/).last()).toBeVisible();
   await expect(page.locator(".resume-print-preview").last()).toContainText("Qualidade");
 
-  await page.getByRole("button", { name: "Diff" }).click();
+  await page.getByRole("button", { name: "Alterações" }).click();
   await expect(page.getByText("Evidência confirmada em destaque.")).toBeVisible();
 
   const download = page.waitForEvent("download");
@@ -100,13 +100,13 @@ test("new workflow remains usable on mobile and at 200% zoom", async ({ page }) 
 
   await page.goto("/resume-studio");
   await expect(page.getByTestId("resume-studio")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Preview" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Visualizar" })).toBeVisible();
 });
 
 test("captured job opens Application Lab with identifiers, not profile payload", async ({
   page,
 }) => {
-  await page.goto("/sources");
+  await page.goto("/sources#extensao");
   const prepare = page.getByTestId("prepare-capture-application").first();
   await expect(prepare).toBeVisible();
   await prepare.click();

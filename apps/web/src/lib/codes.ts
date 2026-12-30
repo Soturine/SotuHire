@@ -1,0 +1,136 @@
+import { tx } from "@/lib/i18n/tx";
+import { humanize } from "@/lib/profile-labels";
+
+/**
+ * Words for the codes the API returns. The API contract stays in codes; a person never reads one.
+ * An unknown code is written as words ("in_analysis" -> "In analysis"), so a new one still reads.
+ */
+const STATE: Record<string, string> = {
+  accepted: tx("Aceita"),
+  active: tx("Em uso"),
+  archived: tx("Arquivada"),
+  blocked: tx("Bloqueada"),
+  cancelled: tx("Cancelada"),
+  candidate: tx("Para confirmar"),
+  completed: tx("Concluída"),
+  confirmed: tx("Confirmada"),
+  current: tx("Atual"),
+  dismissed: tx("Dispensada"),
+  draft: tx("Rascunho"),
+  edited: tx("Editada"),
+  error: tx("Com erro"),
+  failed: tx("Falhou"),
+  ignored: tx("Ignorada"),
+  in_progress: tx("Em andamento"),
+  needs_review: tx("Revisar"),
+  new: tx("Nova"),
+  offline: tx("Fora do ar"),
+  online: tx("Conectada"),
+  partial: tx("Parcial"),
+  partial_success: tx("Concluída em parte"),
+  pending: tx("Pendente"),
+  planned: tx("Planejada"),
+  preparing: tx("Em preparação"),
+  ready: tx("Pronta"),
+  rejected: tx("Rejeitada"),
+  copied: tx("Copiada"),
+  reviewed: tx("Revisada"),
+  running: tx("Em execução"),
+  sent_manually: tx("Enviada por você"),
+  scheduled: tx("Agendada"),
+  skipped: tx("Pulada"),
+  stale: tx("Desatualizada"),
+  success: tx("Concluída"),
+};
+
+const LEVEL: Record<string, string> = {
+  critical: tx("Crítica"),
+  error: tx("Erro"),
+  high: tx("Alta"),
+  info: tx("Informação"),
+  low: tx("Baixa"),
+  medium: tx("Média"),
+  success: tx("Concluído"),
+  warning: tx("Atenção"),
+};
+
+const VISIBILITY: Record<string, string> = {
+  private: tx("Só para você"),
+  exportable: tx("Pode ser compartilhado"),
+  "public-link": tx("Tem link público"),
+};
+
+const PORTFOLIO: Record<string, string> = {
+  academic: tx("Acadêmico"),
+  architecture: tx("Arquitetura"),
+  audio: tx("Áudio"),
+  case_study: tx("Estudo de caso"),
+  custom: tx("Outro"),
+  data: tx("Dados"),
+  design: tx("Design"),
+  electronics: tx("Eletrônica"),
+  engineering: tx("Engenharia"),
+  hardware: tx("Hardware"),
+  presentation: tx("Apresentação"),
+  publication: tx("Publicação"),
+  research: tx("Pesquisa"),
+  software: tx("Software"),
+  teaching: tx("Ensino"),
+  video: tx("Vídeo"),
+  visual_art: tx("Arte visual"),
+  volunteering: tx("Voluntariado"),
+  writing: tx("Escrita"),
+};
+
+export const PORTFOLIO_TYPES = Object.keys(PORTFOLIO);
+
+const ACTION: Record<string, string> = {
+  create_task: tx("Criar tarefa"),
+  archive_evidence: tx("Arquivar evidência"),
+  draft_follow_up: tx("Rascunho de retorno"),
+  draft_interview_prep: tx("Preparação de entrevista"),
+  draft_resume_variant: tx("Variante de currículo"),
+};
+
+const SUGGESTION: Record<string, string> = {
+  added: tx("texto novo"),
+  bullet: tx("frase do currículo"),
+  claim: tx("afirmação"),
+  coverage: tx("requisito da vaga"),
+  edited: tx("texto alterado"),
+  project_description: tx("descrição de projeto"),
+  summary: tx("resumo"),
+};
+
+const FIELD: Record<string, string> = {
+  body: tx("Texto"),
+  description: tx("Descrição"),
+  due_at: tx("Prazo"),
+  priority: tx("Prioridade"),
+  review_status: tx("Situação"),
+  status: tx("Situação"),
+  summary: tx("Resumo"),
+  task_type: tx("Tipo"),
+  title: tx("Título"),
+};
+
+const read = (map: Record<string, string>) => (code: string | null | undefined) =>
+  code ? (map[code] ?? humanize(code)) : "—";
+
+/** Where something is in its life: a task, an interview, a draft, a review. */
+export const stateLabel = read(STATE);
+/** How much something matters: priority, severity, confidence. */
+export const levelLabel = read(LEVEL);
+export const visibilityLabel = read(VISIBILITY);
+export const portfolioTypeLabel = read(PORTFOLIO);
+export const actionLabel = read(ACTION);
+/** What a suggestion or a change touches, to go after the name of the section. */
+export const suggestionLabel = read(SUGGESTION);
+export const fieldLabel = read(FIELD);
+
+/** A value inside a change preview: known codes become words, anything else stays as written. */
+export function valueLabel(field: string, value: string): string {
+  if (field === "priority") return levelLabel(value);
+  if (field === "status" || field === "review_status") return stateLabel(value);
+  return value;
+}

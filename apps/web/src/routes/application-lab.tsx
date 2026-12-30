@@ -35,6 +35,7 @@ import type {
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { AdherenceSection, AtsAnswers } from "@/features/ats/ats-report";
+import { levelLabel, suggestionLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
 
 type LabSearch = {
@@ -468,32 +469,16 @@ function LabStart({
   hasMaster: boolean;
 }) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6" data-testid="application-lab-start">
-      <div className="overflow-hidden rounded-3xl border bg-[image:var(--gradient-ink)] px-6 py-10 text-primary-foreground shadow-[var(--shadow-elevated)] sm:px-10">
-        <div className="grid gap-8 md:grid-cols-[1fr_280px] md:items-center">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs">
-              <FlaskConical className="h-3.5 w-3.5 text-accent-strong" /> {tx("Application Lab")}
-            </span>
-            <h2 className="mt-5 text-display text-3xl leading-tight sm:text-4xl">
-              {tx("Da vaga ao Tracker, com cada mudança sob seu controle.")}
-            </h2>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-white/70">
-              {tx(
-                "Revise evidências, entenda bloqueadores, aprove sugestões individualmente e preserve snapshots do que realmente foi usado.",
-              )}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {[tx("10 etapas reais"), "3 perspectivas", "0 auto-apply", "Local-first"].map(
-              (item) => (
-                <div key={item} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                  <CheckCircle2 className="mb-2 h-4 w-4 text-accent-strong" /> {item}
-                </div>
-              ),
-            )}
-          </div>
-        </div>
+    <div className="max-w-5xl space-y-6" data-testid="application-lab-start">
+      <div className="max-w-2xl">
+        <h2 className="text-display text-2xl leading-tight sm:text-3xl">
+          {tx("Da vaga ao Tracker, com cada mudança sob seu controle.")}
+        </h2>
+        <p className="mt-3 text-base text-muted-foreground">
+          {tx(
+            "Revise evidências, entenda bloqueadores, aprove sugestões individualmente e preserve snapshots do que realmente foi usado.",
+          )}
+        </p>
       </div>
 
       {captureId && (
@@ -516,7 +501,7 @@ function LabStart({
             id="lab-objective"
             value={objective}
             onChange={(event) => onObjective(event.target.value)}
-            className="mt-2 min-h-24 w-full rounded-md border bg-background p-2 text-sm"
+            className="mt-2 min-h-24 w-full rounded-md border bg-card p-2 text-sm"
           />
         </StartCard>
         <StartCard
@@ -529,7 +514,7 @@ function LabStart({
             {tx("O mestre nunca é alterado por uma sugestão do Lab.")}
           </p>
           <Link to="/resume-studio" className="mt-3 inline-block text-xs font-semibold underline">
-            {"Abrir Resume Studio"}
+            {tx("Abrir o Estúdio de Currículo")}
           </Link>
         </StartCard>
         <StartCard
@@ -573,14 +558,14 @@ function StartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)]">
+    <div className="rounded-2xl border bg-card p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="grid h-9 w-9 place-items-center rounded-lg bg-muted text-primary">
           {icon}
         </div>
         <span
           className={cn(
-            "rounded-full px-2 py-1 text-[10px] font-semibold uppercase tracking-wide",
+            "rounded-full px-2 py-1 text-xs font-semibold",
             ready ? "bg-success/15 text-success-strong" : "bg-warning/15 text-warning-strong",
           )}
         >
@@ -605,11 +590,9 @@ function LabStepper({
   onSelect: (step: number) => void;
 }) {
   return (
-    <aside className="h-fit rounded-2xl border bg-card p-4 shadow-[var(--shadow-soft)] xl:sticky xl:top-24">
+    <aside className="h-fit rounded-2xl border bg-card p-4 xl:sticky xl:top-24">
       <div className="mb-4 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {tx("Progresso")}
-        </span>
+        <span className="text-xs font-semibold text-muted-foreground">{tx("Progresso")}</span>
         <span className="text-xs tabular-nums">{persisted}/10</span>
       </div>
       <Progress value={persisted * 10} aria-label={tx`${persisted} de 10 etapas`} />
@@ -632,7 +615,7 @@ function LabStepper({
               >
                 <span
                   className={cn(
-                    "grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] font-bold",
+                    "grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-bold",
                     active && "border-white/30 bg-white/10",
                     complete && !active && "border-success/30 bg-success/15 text-success-strong",
                     stale && !active && "border-warning/30 bg-warning/15 text-warning-strong",
@@ -696,7 +679,7 @@ function AnalysisProgress() {
     return () => window.clearInterval(timer);
   }, []);
   return (
-    <div className="rounded-2xl border bg-card p-6 shadow-[var(--shadow-soft)]" aria-live="polite">
+    <div className="rounded-2xl border bg-card p-6" aria-live="polite">
       <div className="flex items-center gap-3">
         <Loader2 className="h-5 w-5 animate-spin text-accent-strong" />
         <div>
@@ -791,7 +774,7 @@ function StepPanel({
           id="objective-edit"
           value={objective}
           onChange={(event) => onObjective(event.target.value)}
-          className="mt-2 min-h-32 w-full rounded-lg border bg-background p-3 text-sm"
+          className="mt-2 min-h-32 w-full rounded-lg border bg-card p-3 text-sm"
         />
         <p className="mt-2 text-xs text-muted-foreground">
           {tx("Isto orienta a preparação; não é enviado a nenhuma empresa.")}
@@ -937,13 +920,13 @@ function StepPanel({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-semibold">{detail.variant.title}</h3>
               <Link to="/resume-studio" className="text-xs font-semibold underline">
-                {tx("Abrir no Resume Studio")}
+                {tx("Abrir no Estúdio de Currículo")}
               </Link>
             </div>
             {detail.variant.change_set.map((change) => (
               <div key={change.change_id} className="overflow-hidden rounded-xl border">
                 <div className="border-b bg-muted/40 px-4 py-2 text-xs font-semibold">
-                  {change.section} · {change.change_type}
+                  {change.section}: {suggestionLabel(change.change_type)}
                 </div>
                 <div className="grid md:grid-cols-2">
                   <DiffBlock label={tx("Antes")} value={change.before} tone="before" />
@@ -1000,7 +983,7 @@ function StepPanel({
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold">{item.title}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">{tx`${item.estimated_effort} · prioridade ${item.priority}`}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{tx`${item.estimated_effort}, prioridade ${levelLabel(item.priority).toLowerCase()}`}</p>
                 </div>
               </li>
             ))}
@@ -1072,11 +1055,9 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong">
-        {eyebrow}
-      </p>
-      <h2 className="mt-1 mb-5 text-display text-xl">{title}</h2>
+    <div className="rounded-2xl border bg-card p-5 sm:p-6">
+      <p className="text-sm text-muted-foreground">{eyebrow}</p>
+      <h2 className="mt-0.5 mb-5 text-display text-xl">{title}</h2>
       {children}
     </div>
   );
@@ -1097,9 +1078,9 @@ function ReadinessReport({
     <div className="space-y-6" data-testid="readiness-report">
       {detail.analysis_bundle && <AnalysisBundleSummary bundle={detail.analysis_bundle} />}
       <div className="grid gap-4 lg:grid-cols-[180px_1fr]">
-        <div className="grid place-items-center rounded-2xl bg-[image:var(--gradient-ink)] p-5 text-primary-foreground">
-          <span className="text-display text-5xl tabular-nums">{report.readiness_score}</span>
-          <span className="mt-1 text-xs text-white/65">{tx("readiness / 100")}</span>
+        <div className="grid place-items-center rounded-2xl bg-surface-accent p-5">
+          <span className="text-metric text-5xl tabular-nums">{report.readiness_score}</span>
+          <span className="mt-1 text-xs text-muted-foreground">{tx("readiness / 100")}</span>
         </div>
         <div className="rounded-xl border p-4">
           <h3 className="text-sm font-semibold">{tx("Cobertura, não promessa")}</h3>
@@ -1126,13 +1107,13 @@ function ReadinessReport({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h4 className="text-xs font-semibold">{dimension.label}</h4>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {dimension.status === "not_applicable"
                     ? "N/A"
                     : `${Math.round((dimension.coverage ?? 0) * 100)}%`}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">
                 {dimension.explanation}
               </p>
             </div>
@@ -1192,7 +1173,7 @@ function AnalysisBundleSummary({
     <section className="space-y-3" data-testid="application-analysis-bundle">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent-strong">
+          <p className="text-xs font-bold text-accent-strong">
             {tx("Application Analysis Bundle")}
           </p>
           <h3 className="text-sm font-semibold">
@@ -1201,7 +1182,7 @@ function AnalysisBundleSummary({
         </div>
         <span
           className={cn(
-            "rounded-full px-2 py-1 text-[10px] font-semibold",
+            "rounded-full px-2 py-1 text-xs font-semibold",
             bundle.status === "current"
               ? "bg-success/15 text-success-strong"
               : "bg-warning/15 text-warning-strong",
@@ -1264,7 +1245,7 @@ function BundleCard({
         <h4 className="text-sm font-semibold">{title}</h4>
         {score !== null && <strong className="text-display text-2xl tabular-nums">{score}</strong>}
       </div>
-      <div className="mt-3 grid gap-1 text-[11px] text-muted-foreground">{children}</div>
+      <div className="mt-3 grid gap-1 text-xs text-muted-foreground">{children}</div>
     </article>
   );
 }
@@ -1291,11 +1272,11 @@ function SuggestionCard({
   // contradiction; the person acknowledges it instead.
   const advisory = !item.after.trim();
   return (
-    <article className="rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)]">
+    <article className="rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            {item.section} · {item.suggestion_type}
+          <p className="text-xs font-bold text-muted-foreground">
+            {item.section}: {suggestionLabel(item.suggestion_type)}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">{item.reason}</p>
         </div>
@@ -1358,7 +1339,7 @@ function SuggestionCard({
             <RotateCcw className="h-3 w-3" /> {tx("Desfazer decisão")}
           </button>
         )}
-        <span className="ml-auto text-[11px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           {advisory
             ? tx("Orientação: não altera o currículo")
             : item.evidence_used.length > 0
@@ -1391,9 +1372,7 @@ function DiffBlock({
         tone === "before" ? "bg-destructive/5" : "bg-success/5",
       )}
     >
-      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
+      <p className="mb-1 text-xs font-bold text-muted-foreground">{label}</p>
       {value}
     </div>
   );
@@ -1402,7 +1381,7 @@ function DiffBlock({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted p-3">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-display text-xl">{value}</p>
     </div>
   );
@@ -1412,7 +1391,7 @@ function StatusMark({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px]",
+        "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs",
         status === "met" && "bg-success/15 text-success-strong",
         status === "partial" && "bg-warning/15 text-warning-strong",
         status === "missing" && "bg-destructive/10 text-destructive-strong",
@@ -1440,7 +1419,7 @@ function StatusPill({ status }: { status: SuggestionStatus }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-1 text-[10px] font-semibold",
+        "rounded-full px-2 py-1 text-xs font-semibold",
         status === "pending" && "bg-muted",
         (status === "accepted" || status === "edited") && "bg-success/15 text-success-strong",
         status === "rejected" && "bg-destructive/10 text-destructive-strong",

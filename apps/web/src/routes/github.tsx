@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { ActionableInsights } from "@/components/actionable-insights";
 import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
 import { SectionCard } from "@/components/section-card";
-import { ScoreRing } from "@/components/score-ring";
+import { ScoreMeter } from "@/components/score-meter";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import { toast } from "@/lib/notify";
@@ -54,13 +54,13 @@ function GhPage() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://github.com/usuario/repo"
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <input
             value={role}
             onChange={(e) => setRole(e.target.value)}
             placeholder={tx("Cargo alvo")}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <button
             onClick={() => mut.mutate()}
@@ -105,24 +105,12 @@ function GhPage() {
               }
             >
               <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
-                <div className="flex gap-6">
-                  <ScoreRing
-                    value={r.quality_score}
-                    label={tx("Qualidade")}
-                    size={104}
-                    tone="primary"
-                    sub="QUAL."
-                  />
-                  <ScoreRing
-                    value={r.evidence_score}
-                    label={tx("Evidência")}
-                    size={104}
-                    tone="accent"
-                    sub="EVID."
-                  />
+                <div className="grid grid-cols-2 gap-6 sm:w-64">
+                  <ScoreMeter value={r.quality_score} label={tx("Qualidade")} />
+                  <ScoreMeter value={r.evidence_score} label={tx("Evidência")} />
                 </div>
                 <div>
-                  <div className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-2 text-xs font-medium text-muted-foreground">
                     {tx("Stack detectada")}
                   </div>
                   <div className="space-y-2">

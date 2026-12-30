@@ -93,8 +93,9 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
               {pt ? "O que foi considerado" : "What was considered"}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {state.data?.profile_summary ??
-                (pt ? "Carregando contexto mínimo…" : "Loading minimal context…")}
+              {state.data
+                ? tx`${state.data.confirmed_facts} fatos confirmados e ${state.data.facts_to_review} para revisar.`
+                : tx("Carregando contexto mínimo…")}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />
@@ -114,10 +115,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
             )}
             <div className="space-y-3">
               {state.data?.recommendation_candidates.slice(0, 4).map((action) => (
-                <article
-                  key={action.action_id}
-                  className="rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)]"
-                >
+                <article key={action.action_id} className="rounded-xl border bg-card p-4">
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
                     <div className="min-w-0 flex-1">

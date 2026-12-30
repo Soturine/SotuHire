@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { PageTabs } from "@/components/page-tabs";
 import { SectionCard } from "@/components/section-card";
 import { SourceCardItem } from "@/components/source-card";
 import { useApi } from "@/lib/api/hooks";
@@ -43,6 +44,7 @@ import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { isGitHubWebUrl } from "@/lib/security/url";
 import { TextField } from "@/components/field";
+import { levelLabel, stateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/sources")({
@@ -125,108 +127,119 @@ function SourcesPage() {
           </p>
         </div>
 
-        <nav aria-label={tx("Seções de Fontes e Captura")} className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ["#opportunity-inbox", tx("Caixa de entrada")],
-              ["#source-kinds", tx("Tipos de fonte")],
-              ["#local-extension", tx("Extensão")],
-              ["#authenticated-browser", tx("Navegador autorizado")],
-              ["#source-flow", tx("Fluxo")],
-            ] as const
-          ).map(([href, label]) => (
-            <a
-              key={href}
-              href={href}
-              className="rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--duration-1) hover:border-foreground/30 hover:text-foreground"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-
-        <SectionCard
-          id="opportunity-inbox"
-          title={
-            <span className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-accent-strong" />
-              {tx("Caixa de Entrada de Oportunidades")}
-            </span>
-          }
-          description={tx(
-            "Importe texto, link, CSV ou JSON e revise tudo antes de enviar para Vaga, Compatibilidade ou Candidaturas.",
-          )}
-        >
-          <OpportunityInboxPanel />
-        </SectionCard>
-
-        <div id="source-kinds" className="grid scroll-mt-40 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {SOURCE_CARDS.map((c) => (
-            <SourceCardItem key={c.id} card={c} />
-          ))}
-        </div>
-
-        <SectionCard
-          id="local-extension"
-          title={
-            <span className="flex items-center gap-2">
-              <PlugZap className="h-4 w-4 text-accent-strong" />
-              {tx("Extensão Local")}
-            </span>
-          }
-          description={tx(
-            "Capturas já enviadas pela extensão assistiva para a Local Companion API.",
-          )}
-        >
-          <LocalExtensionPanel />
-        </SectionCard>
-
-        <SectionCard
-          id="authenticated-browser"
-          title={
-            <span className="flex items-center gap-2">
-              <Monitor className="h-4 w-4 text-accent-strong" />
-              {tx("Navegador autenticado autorizado")}
-            </span>
-          }
-          description={tx(
-            "Fluxo existente do SotuHire local para fontes autorizadas que exigem sessão humana. O frontend moderno mostra o caminho e os limites; a execução permanece no app local/backend.",
-          )}
-        >
-          <AuthenticatedBrowserPanel />
-        </SectionCard>
-
-        <div id="source-flow" className="grid scroll-mt-40 gap-6 lg:grid-cols-3">
-          <SectionCard className="lg:col-span-2" title={tx("Fluxo recomendado")}>
-            <ol className="grid gap-3 sm:grid-cols-5">
-              {SOURCE_FLOW.map((step, i) => (
-                <li
-                  key={step}
-                  className="relative rounded-lg border border-border bg-muted/30 p-3 text-xs"
+        <PageTabs
+          label={tx("Seções de Fontes e Captura")}
+          tabs={[
+            {
+              id: "entrada",
+              label: tx("Caixa de entrada"),
+              content: (
+                <SectionCard
+                  id="opportunity-inbox"
+                  title={
+                    <span className="flex items-center gap-2">
+                      <Database className="h-4 w-4 text-accent-strong" />
+                      {tx("Caixa de Entrada de Oportunidades")}
+                    </span>
+                  }
+                  description={tx(
+                    "Importe texto, link, CSV ou JSON e revise tudo antes de enviar para Vaga, Compatibilidade ou Candidaturas.",
+                  )}
                 >
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">{tx`Etapa ${i + 1}`}</div>
-                  <div className="font-medium leading-snug">{step}</div>
-                </li>
-              ))}
-            </ol>
-          </SectionCard>
-
-          <SectionCard title={tx("Conecta com")}>
-            <ul className="space-y-1.5">
-              {RELATED.map((r) => (
-                <li key={r.to}>
-                  <Link
-                    to={r.to}
-                    className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-muted"
+                  <OpportunityInboxPanel />
+                </SectionCard>
+              ),
+            },
+            {
+              id: "extensao",
+              label: tx("Extensão"),
+              content: (
+                <SectionCard
+                  id="local-extension"
+                  title={
+                    <span className="flex items-center gap-2">
+                      <PlugZap className="h-4 w-4 text-accent-strong" />
+                      {tx("Extensão Local")}
+                    </span>
+                  }
+                  description={tx(
+                    "Capturas já enviadas pela extensão assistiva para a Local Companion API.",
+                  )}
+                >
+                  <LocalExtensionPanel />
+                </SectionCard>
+              ),
+            },
+            {
+              id: "navegador",
+              label: tx("Navegador autorizado"),
+              content: (
+                <SectionCard
+                  id="authenticated-browser"
+                  title={
+                    <span className="flex items-center gap-2">
+                      <Monitor className="h-4 w-4 text-accent-strong" />
+                      {tx("Navegador autenticado autorizado")}
+                    </span>
+                  }
+                  description={tx(
+                    "Fluxo existente do SotuHire local para fontes autorizadas que exigem sessão humana. O frontend moderno mostra o caminho e os limites; a execução permanece no app local/backend.",
+                  )}
+                >
+                  <AuthenticatedBrowserPanel />
+                </SectionCard>
+              ),
+            },
+            {
+              id: "diretorio",
+              label: tx("Tipos de fonte"),
+              content: (
+                <div className="space-y-8">
+                  <div
+                    id="source-kinds"
+                    className="grid scroll-mt-40 gap-4 sm:grid-cols-2 lg:grid-cols-3"
                   >
-                    <span>{r.label}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
-        </div>
+                    {SOURCE_CARDS.map((c) => (
+                      <SourceCardItem key={c.id} card={c} />
+                    ))}
+                  </div>
+                  <SourceDirectory />
+                  <div id="source-flow" className="grid scroll-mt-40 gap-6 lg:grid-cols-3">
+                    <SectionCard className="lg:col-span-2" title={tx("Fluxo recomendado")}>
+                      <ol className="grid gap-3 sm:grid-cols-5">
+                        {SOURCE_FLOW.map((step, i) => (
+                          <li
+                            key={step}
+                            className="relative rounded-lg border border-border bg-muted/30 p-3 text-xs"
+                          >
+                            <div className="mb-1 text-xs font-semibold text-accent-strong">{tx`Etapa ${i + 1}`}</div>
+                            <div className="font-medium leading-snug">{step}</div>
+                          </li>
+                        ))}
+                      </ol>
+                    </SectionCard>
+
+                    <SectionCard title={tx("Conecta com")}>
+                      <ul className="space-y-1.5">
+                        {RELATED.map((r) => (
+                          <li key={r.to}>
+                            <Link
+                              to={r.to}
+                              className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-muted"
+                            >
+                              <span>{r.label}</span>
+                              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </SectionCard>
+                  </div>
+                </div>
+              ),
+            },
+          ]}
+        />
       </div>
     </AppShell>
   );
@@ -269,12 +282,6 @@ function OpportunityInboxPanel() {
   const statsQ = useQuery({
     queryKey: ["source-stats", mode, baseUrl],
     queryFn: () => api.sourceStats(),
-    retry: false,
-  });
-  const [directoryQuery, setDirectoryQuery] = useState("");
-  const directoryQ = useQuery({
-    queryKey: ["source-directory", mode, baseUrl, directoryQuery],
-    queryFn: () => api.sourceDirectory(directoryQuery),
     retry: false,
   });
   const [text, setText] = useState(mode === "demo" ? SAMPLE_TEXT : "");
@@ -581,7 +588,7 @@ function OpportunityInboxPanel() {
             {tx("API Real conectada à base local")}
           </span>
         )}
-        <label className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
+        <label className="inline-flex items-center gap-2 rounded-md border border-input bg-card px-2 py-1">
           <input
             type="checkbox"
             checked={useAiImport}
@@ -593,8 +600,8 @@ function OpportunityInboxPanel() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="rounded-lg border border-border bg-background p-3">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <Upload className="h-3.5 w-3.5" />
             {tx("Importar texto ou link")}
           </div>
@@ -605,7 +612,7 @@ function OpportunityInboxPanel() {
               onClick={() => importUrl.mutate()}
               disabled={busy}
               data-testid="source-import-url"
-              className="self-end rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+              className="self-end rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
             >
               {tx("Importar link")}
             </button>
@@ -614,7 +621,7 @@ function OpportunityInboxPanel() {
             value={text}
             onChange={(event) => setText(event.target.value)}
             aria-label={tx("Texto da vaga para importar")}
-            className="mt-3 min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="mt-3 min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <button
             type="button"
@@ -627,8 +634,8 @@ function OpportunityInboxPanel() {
           </button>
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-3">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <Database className="h-3.5 w-3.5" />
             {tx("Importar CSV/JSON")}
           </div>
@@ -639,14 +646,14 @@ function OpportunityInboxPanel() {
                 onChange={(event) => setCsvText(event.target.value)}
                 aria-label={tx("Conteúdo CSV de oportunidades")}
                 data-testid="source-csv-input"
-                className="min-h-32 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[11px] outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                className="min-h-32 w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
               />
               <button
                 type="button"
                 onClick={() => importCsv.mutate(undefined)}
                 disabled={busy}
                 data-testid="source-import-csv"
-                className="mt-2 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+                className="mt-2 rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
               >
                 {tx("Importar CSV")}
               </button>
@@ -657,14 +664,14 @@ function OpportunityInboxPanel() {
                 onChange={(event) => setJsonText(event.target.value)}
                 aria-label={tx("Conteúdo JSON de oportunidades")}
                 data-testid="source-json-input"
-                className="min-h-32 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[11px] outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                className="min-h-32 w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
               />
               <button
                 type="button"
                 onClick={() => importJson.mutate(undefined)}
                 disabled={busy}
                 data-testid="source-import-json"
-                className="mt-2 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+                className="mt-2 rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
               >
                 {tx("Importar JSON")}
               </button>
@@ -684,7 +691,7 @@ function OpportunityInboxPanel() {
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-medium">{tx("Upload com preview")}</span>
-              <label className="cursor-pointer rounded-md border border-input bg-background px-2.5 py-1 hover:bg-muted">
+              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 hover:bg-muted">
                 {tx("Selecionar arquivo CSV")}
                 <input
                   type="file"
@@ -694,7 +701,7 @@ function OpportunityInboxPanel() {
                   onChange={(event) => handleSelectedFile(event, "csv")}
                 />
               </label>
-              <label className="cursor-pointer rounded-md border border-input bg-background px-2.5 py-1 hover:bg-muted">
+              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 hover:bg-muted">
                 {tx("Selecionar arquivo JSON")}
                 <input
                   type="file"
@@ -710,7 +717,7 @@ function OpportunityInboxPanel() {
             {filePreview && (
               <div
                 data-testid="source-file-preview"
-                className="mt-3 rounded-md border border-border bg-background p-3 text-xs"
+                className="mt-3 rounded-md border border-border bg-card p-3 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -731,7 +738,7 @@ function OpportunityInboxPanel() {
                       type="button"
                       onClick={() => setFilePreview(null)}
                       data-testid="source-upload-cancel"
-                      className="rounded-md border border-input bg-background px-2.5 py-1 font-medium hover:bg-muted"
+                      className="rounded-md border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                     >
                       {tx("Cancelar")}
                     </button>
@@ -742,7 +749,7 @@ function OpportunityInboxPanel() {
                     {filePreview.error}
                   </p>
                 ) : (
-                  <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 font-mono text-[11px]">
+                  <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 font-mono text-xs">
                     {filePreview.rows.join("\n")}
                   </pre>
                 )}
@@ -759,13 +766,13 @@ function OpportunityInboxPanel() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder={tx("Buscar cargo, empresa, link, tag ou origem")}
           aria-label={tx("Buscar oportunidades capturadas")}
-          className="min-w-[220px] flex-1 rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+          className="min-w-[220px] flex-1 rounded-md border border-input bg-card px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
         />
         <select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
           aria-label={tx("Filtrar por status")}
-          className="rounded-md border border-input bg-background px-3 py-2 text-xs"
+          className="rounded-md border border-input bg-card px-3 py-2 text-xs"
         >
           <option value="all">{tx("Todas")}</option>
           <option value="new">{tx("Novas")}</option>
@@ -779,7 +786,7 @@ function OpportunityInboxPanel() {
           value={originFilter}
           onChange={(event) => setOriginFilter(event.target.value as typeof originFilter)}
           aria-label={tx("Filtrar por origem")}
-          className="rounded-md border border-input bg-background px-3 py-2 text-xs"
+          className="rounded-md border border-input bg-card px-3 py-2 text-xs"
         >
           <option value="all">{tx("Toda origem")}</option>
           <option value="manual_text">{tx("Texto manual")}</option>
@@ -793,14 +800,14 @@ function OpportunityInboxPanel() {
           onClick={() => dedupe.mutate()}
           disabled={busy}
           data-testid="source-run-dedupe"
-          className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+          className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
           {tx("Deduplicar")}
         </button>
         <select
           value={exportFormat}
           onChange={(event) => setExportFormat(event.target.value as "csv" | "json")}
-          className="rounded-md border border-input bg-background px-3 py-2 text-xs"
+          className="rounded-md border border-input bg-card px-3 py-2 text-xs"
           aria-label={tx("Formato de exportação")}
         >
           <option value="csv">CSV</option>
@@ -811,7 +818,7 @@ function OpportunityInboxPanel() {
           onClick={() => exportItems("all")}
           disabled={busy || items.length === 0}
           data-testid="source-export-all"
-          className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
           <Download className="h-3.5 w-3.5" />
           {tx("Exportar todos")}
@@ -821,7 +828,7 @@ function OpportunityInboxPanel() {
           onClick={() => exportItems("filtered")}
           disabled={busy || filtered.length === 0}
           data-testid="source-export-filtered"
-          className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
           {tx("Exportar filtrados")}
         </button>
@@ -830,7 +837,7 @@ function OpportunityInboxPanel() {
           onClick={() => exportItems("selected")}
           disabled={busy || selectedInFilter.length === 0}
           data-testid="source-export-selected"
-          className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
         >
           {tx("Exportar selecionados")}
         </button>
@@ -889,40 +896,30 @@ function OpportunityInboxPanel() {
           ))}
         </ul>
       )}
-
-      <SourceDirectoryPanel
-        query={directoryQuery}
-        onQueryChange={setDirectoryQuery}
-        loading={directoryQ.isLoading}
-        sources={directoryQ.data?.sources ?? []}
-        warnings={directoryQ.data?.warnings ?? []}
-      />
     </div>
   );
 }
 
-function SourceDirectoryPanel({
-  query,
-  onQueryChange,
-  loading,
-  sources,
-  warnings,
-}: {
-  query: string;
-  onQueryChange: (value: string) => void;
-  loading: boolean;
-  sources: SourceDirectoryEntry[];
-  warnings: string[];
-}) {
+function SourceDirectory() {
+  const { mode, baseUrl } = useApiMode();
+  const api = useApi();
+  const [query, setQuery] = useState("");
+  const directoryQ = useQuery({
+    queryKey: ["source-directory", mode, baseUrl, query],
+    queryFn: () => api.sourceDirectory(query),
+    retry: false,
+  });
+  const sources = directoryQ.data?.sources ?? [];
+  const warnings = directoryQ.data?.warnings ?? [];
   return (
     <div
       id="source-directory"
       data-testid="source-directory-panel"
-      className="rounded-lg border border-border bg-background p-3"
+      className="rounded-lg border border-border bg-card p-3"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <Database className="h-3.5 w-3.5" />
             {tx("Diretório de Fontes")}
           </div>
@@ -934,10 +931,10 @@ function SourceDirectoryPanel({
         </div>
         <input
           value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
+          onChange={(event) => setQuery(event.target.value)}
           placeholder={tx("Buscar fonte, tipo ou status")}
           data-testid="source-directory-search"
-          className="min-w-[220px] rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+          className="min-w-[220px] rounded-md border border-input bg-card px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
         />
       </div>
 
@@ -947,7 +944,7 @@ function SourceDirectoryPanel({
         </div>
       )}
 
-      {loading ? (
+      {directoryQ.isLoading ? (
         <div className="mt-3 rounded-md border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
           {tx("Carregando diretório...")}
         </div>
@@ -960,7 +957,7 @@ function SourceDirectoryPanel({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="font-semibold text-foreground">{source.name}</div>
-                <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                   {sourceDirectoryStatus(source.status)}
                 </span>
               </div>
@@ -980,7 +977,7 @@ function SourceDirectoryPanel({
               </dl>
               <p className="mt-2 text-muted-foreground">{source.observation}</p>
               {source.requires_manual_review && (
-                <span className="mt-2 inline-flex rounded-md bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning-strong">
+                <span className="mt-2 inline-flex rounded-md bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning-strong">
                   {tx("Revisão manual necessária")}
                 </span>
               )}
@@ -1028,7 +1025,7 @@ function OpportunityInboxRow({
   return (
     <li
       data-testid="source-inbox-row"
-      className={`rounded-lg border bg-background p-3 ${
+      className={`rounded-lg border bg-card p-3 ${
         duplicate ? "border-warning/40" : "border-border"
       }`}
     >
@@ -1045,11 +1042,11 @@ function OpportunityInboxRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-semibold">{item.title}</h3>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
               {sourceOriginLabel(item.origin)}
             </span>
             <span
-              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+              className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                 duplicate ? "bg-warning/10 text-warning-strong" : "bg-muted text-muted-foreground"
               }`}
             >
@@ -1070,7 +1067,7 @@ function OpportunityInboxRow({
               </div>
               <div className="mt-2 grid gap-2 md:grid-cols-2">
                 <div className="rounded-md bg-background/70 p-2">
-                  <div className="text-[10px] font-semibold uppercase text-muted-foreground">
+                  <div className="text-xs font-semibold text-muted-foreground">
                     {tx("Item novo")}
                   </div>
                   <div className="font-medium">{item.title}</div>
@@ -1079,7 +1076,7 @@ function OpportunityInboxRow({
                   </div>
                 </div>
                 <div className="rounded-md bg-background/70 p-2">
-                  <div className="text-[10px] font-semibold uppercase text-muted-foreground">
+                  <div className="text-xs font-semibold text-muted-foreground">
                     {tx("Item existente")}
                   </div>
                   <div className="font-medium">
@@ -1116,7 +1113,7 @@ function OpportunityInboxRow({
                   onClick={onMerge}
                   disabled={busy || !item.duplicate_of}
                   data-testid="source-merge-duplicate"
-                  className="inline-flex items-center gap-1 rounded-md bg-warning px-2.5 py-1 text-[11px] font-medium text-warning-foreground disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md bg-warning px-2.5 py-1 text-xs font-medium text-warning-foreground disabled:opacity-50"
                 >
                   <Merge className="h-3 w-3" />
                   {tx("Mesclar")}
@@ -1126,7 +1123,7 @@ function OpportunityInboxRow({
                   onClick={onKeepSeparate}
                   disabled={busy}
                   data-testid="source-keep-separate"
-                  className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
                 >
                   {tx("Manter separado")}
                 </button>
@@ -1134,7 +1131,7 @@ function OpportunityInboxRow({
                   type="button"
                   onClick={onArchive}
                   disabled={busy}
-                  className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
                 >
                   {tx("Arquivar novo")}
                 </button>
@@ -1143,7 +1140,7 @@ function OpportunityInboxRow({
                   onClick={onNotDuplicate}
                   disabled={busy}
                   data-testid="source-not-duplicate"
-                  className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
                 >
                   {tx("Marcar como não duplicata")}
                 </button>
@@ -1152,7 +1149,7 @@ function OpportunityInboxRow({
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {item.tags.slice(0, 5).map((tag) => (
-              <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-[10px]">
+              <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-xs">
                 {tag}
               </span>
             ))}
@@ -1162,20 +1159,20 @@ function OpportunityInboxRow({
               href={item.job_url}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-accent-strong hover:underline"
+              className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-xs text-accent-strong hover:underline"
             >
               <ExternalLink className="h-3 w-3 shrink-0" />
               <span className="truncate">{item.job_url}</span>
             </a>
           )}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 lg:max-w-[22rem] lg:shrink-0 lg:justify-end">
           <button
             type="button"
             onClick={onImportJob}
             disabled={busy}
             data-testid="source-import-to-job"
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <ArrowRight className="h-3 w-3" />
             {tx("Importar para Vaga")}
@@ -1185,7 +1182,7 @@ function OpportunityInboxRow({
             onClick={onSaveTracker}
             disabled={busy}
             data-testid="source-save-tracker"
-            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             <Save className="h-3 w-3" />
             {tx("Salvar em Candidaturas")}
@@ -1193,7 +1190,7 @@ function OpportunityInboxRow({
           <button
             type="button"
             onClick={() => navigator.clipboard?.writeText(item.job_url || item.title)}
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
           >
             <Copy className="h-3 w-3" />
             {tx("Copiar link")}
@@ -1203,7 +1200,7 @@ function OpportunityInboxRow({
             onClick={onArchive}
             disabled={busy}
             data-testid="source-archive-item"
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <Archive className="h-3 w-3" />
             {tx("Arquivar")}
@@ -1212,7 +1209,7 @@ function OpportunityInboxRow({
             type="button"
             onClick={onIgnore}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <XCircle className="h-3 w-3" />
             {tx("Ignorar")}
@@ -1546,9 +1543,7 @@ function LocalExtensionPanel() {
         {companionOffline && (
           <div className="rounded-lg border border-dashed border-warning/40 bg-warning/5 p-3 text-xs text-muted-foreground">
             {tx("Companion offline: rode")}{" "}
-            <code className="rounded bg-background px-1 py-0.5">
-              .\start-sotuhire.ps1 -WithCompanion
-            </code>{" "}
+            <code className="rounded bg-card px-1 py-0.5">.\start-sotuhire.ps1 -WithCompanion</code>{" "}
             {tx("ou use o modo Demo para validar a interface com capturas fictícias.")}
           </div>
         )}
@@ -1559,7 +1554,7 @@ function LocalExtensionPanel() {
           )}
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">
           <div className="mb-1 font-semibold text-foreground">{tx("Contexto relacionado")}</div>
           {contextQ.data?.context_summary ||
             tx(
@@ -1570,7 +1565,7 @@ function LocalExtensionPanel() {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="text-xs font-semibold text-muted-foreground">
             {tx("Capturas recentes")}
           </div>
           <button
@@ -1579,7 +1574,7 @@ function LocalExtensionPanel() {
               statusQ.refetch();
               capturesQ.refetch();
             }}
-            className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+            className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
           >
             {tx("Atualizar")}
           </button>
@@ -1683,17 +1678,15 @@ function ExtensionCaptureRow({
   const isGithub = kind === "github_repo" || isGitHubWebUrl(capture.url);
   const isPublicExam = kind === "public_exam";
   return (
-    <li
-      data-testid="extension-capture-row"
-      className="rounded-lg border border-border bg-background p-3"
-    >
+    <li data-testid="extension-capture-row" className="rounded-lg border border-border bg-card p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{capture.title}</div>
           <div className="mt-0.5 truncate text-xs text-muted-foreground">
-            {capture.company || capture.domain || tx("Fonte local")} · {capture.status}
+            {capture.company || capture.domain || tx("Fonte local")},{" "}
+            {stateLabel(capture.status).toLowerCase()}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
+          <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
             <span className="rounded-md bg-muted px-2 py-0.5">{tx`Origem: ${origin}`}</span>
             <span className="rounded-md bg-muted px-2 py-0.5">{tx`Tipo: ${isPublicExam ? tx("Edital/Concurso") : isGithub ? tx("GitHub/portfolio") : tx("Vaga")}`}</span>
             <span className="rounded-md bg-muted px-2 py-0.5">{tx`Perfil: ${capture.profile_candidate_count ?? 0} candidato(s)`}</span>
@@ -1711,16 +1704,14 @@ function ExtensionCaptureRow({
               href={capture.url}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-accent-strong hover:underline"
+              className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-accent-strong hover:underline"
             >
               <ExternalLink className="h-3 w-3 shrink-0" />
               <span className="truncate">{capture.url}</span>
             </a>
           )}
           {capture.context_signal && (
-            <p className="mt-1 max-w-2xl text-[11px] text-muted-foreground">
-              {capture.context_signal}
-            </p>
+            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{capture.context_signal}</p>
           )}
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -1730,7 +1721,7 @@ function ExtensionCaptureRow({
               onClick={onPrepareApplication}
               disabled={busy}
               data-testid="prepare-capture-application"
-              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
             >
               <FlaskConical className="h-3 w-3" />
               {tx("Preparar candidatura")}
@@ -1741,7 +1732,7 @@ function ExtensionCaptureRow({
             onClick={onProfileCandidates}
             disabled={busy || isPublicExam}
             data-testid="view-extension-profile-candidates"
-            className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
           >
             <CheckCircle2 className="h-3 w-3" />
             {isPublicExam
@@ -1755,7 +1746,7 @@ function ExtensionCaptureRow({
             onClick={onImportJob}
             disabled={busy || isPublicExam}
             data-testid="import-capture-job"
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <ArrowRight className="h-3 w-3" />
             {tx("Importar para Vaga")}
@@ -1766,7 +1757,7 @@ function ExtensionCaptureRow({
               onClick={onImportPublicExam}
               disabled={busy}
               data-testid="import-capture-public-exam"
-              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
             >
               <ArrowRight className="h-3 w-3" />
               {tx("Importar como Edital/Concurso")}
@@ -1777,7 +1768,7 @@ function ExtensionCaptureRow({
             onClick={onImportTracker}
             disabled={busy || isPublicExam}
             data-testid="import-capture-tracker"
-            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             <Save className="h-3 w-3" />
             {tx("Salvar em Candidaturas")}
@@ -1788,7 +1779,7 @@ function ExtensionCaptureRow({
               onClick={onImportGithub}
               disabled={busy}
               data-testid="import-capture-github"
-              className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
             >
               <Github className="h-3 w-3" />
               {tx("Enviar para GitHub Analysis")}
@@ -1799,7 +1790,7 @@ function ExtensionCaptureRow({
             onClick={onReview}
             disabled={busy}
             data-testid="review-capture-local"
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <CheckCircle2 className="h-3 w-3" />
             {tx("Revisada")}
@@ -1809,7 +1800,7 @@ function ExtensionCaptureRow({
             onClick={onArchive}
             disabled={busy}
             data-testid="archive-capture-local"
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <Archive className="h-3 w-3" />
             {tx("Arquivar")}
@@ -1819,7 +1810,7 @@ function ExtensionCaptureRow({
             onClick={onIgnore}
             disabled={busy}
             data-testid="ignore-capture-local"
-            className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <XCircle className="h-3 w-3" />
             {tx("Ignorar")}
@@ -1857,13 +1848,13 @@ function ExtensionProfileCandidatePanel({
             {review.title} · {review.message || tx("Revise os candidatos antes de salvar.")}
           </p>
           {review.contextSummary && (
-            <p className="mt-1 text-[11px] text-muted-foreground">{tx`Contexto: ${review.contextSummary}`}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{tx`Contexto: ${review.contextSummary}`}</p>
           )}
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+          className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
         >
           {tx("Fechar")}
         </button>
@@ -1871,7 +1862,7 @@ function ExtensionProfileCandidatePanel({
 
       <ul className="mt-3 space-y-2">
         {review.candidates.map((candidate) => (
-          <li key={candidate.item_id} className="rounded-md border border-border bg-background p-2">
+          <li key={candidate.item_id} className="rounded-md border border-border bg-card p-2">
             <label className="flex items-start gap-2">
               <input
                 type="checkbox"
@@ -1882,22 +1873,22 @@ function ExtensionProfileCandidatePanel({
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                   <span>{candidate.title}</span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
                     {candidate.type}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
                     {candidate.source}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
-                    {candidate.confidence}
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                    {levelLabel(candidate.confidence)}
                   </span>
                 </span>
                 {candidate.evidence && (
-                  <span className="mt-1 line-clamp-2 block text-[11px] text-muted-foreground">
+                  <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
                     {candidate.evidence}
                   </span>
                 )}
-                <span className="mt-1 block text-[10px] text-muted-foreground">
+                <span className="mt-1 block text-xs text-muted-foreground">
                   {tx("Não confirmados até você confirmar")}
                 </span>
               </span>
@@ -1907,7 +1898,7 @@ function ExtensionProfileCandidatePanel({
       </ul>
 
       {review.warnings.length > 0 && (
-        <div className="mt-3 rounded-md border border-warning/30 bg-warning/5 p-2 text-[11px] text-muted-foreground">
+        <div className="mt-3 rounded-md border border-warning/30 bg-warning/5 p-2 text-xs text-muted-foreground">
           {review.warnings.slice(0, 3).join(" ")}
         </div>
       )}
@@ -2079,7 +2070,7 @@ function AuthenticatedBrowserPanel() {
             type="button"
             onClick={testStatus}
             disabled={Boolean(busy)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+            className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             {busy === "status" ? tx("Testando...") : tx("Testar CDP")}
           </button>
@@ -2087,7 +2078,7 @@ function AuthenticatedBrowserPanel() {
             type="button"
             onClick={launchBrowser}
             disabled={Boolean(busy)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
+            className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             {busy === "launch" ? tx("Abrindo...") : tx("Abrir navegador para login")}
           </button>
@@ -2101,7 +2092,7 @@ function AuthenticatedBrowserPanel() {
           </button>
         </div>
 
-        <p className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground">
+        <p className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">
           {statusMessage}
         </p>
 
@@ -2113,7 +2104,7 @@ function AuthenticatedBrowserPanel() {
               key={step}
               className="flex gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs"
             >
-              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent/15 text-[10px] font-semibold text-accent-strong">
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent/15 text-xs font-semibold text-accent-strong">
                 {index + 1}
               </span>
               <span className="leading-relaxed text-muted-foreground">{step}</span>
@@ -2123,12 +2114,12 @@ function AuthenticatedBrowserPanel() {
       </div>
 
       <div className="space-y-3">
-        <div className="rounded-lg border border-border bg-background p-3">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <Terminal className="h-3.5 w-3.5" />
             {tx("Comandos locais")}
           </div>
-          <div className="space-y-1.5 font-mono text-[11px]">
+          <div className="space-y-1.5 font-mono text-xs">
             <Command text='pip install -e ".[browser]"' />
             <Command text={"playwright install chromium"} />
             <Command text={"python scripts/run_api.py"} />
@@ -2151,7 +2142,7 @@ function AuthenticatedBrowserPanel() {
 
         <a
           href="/SotuHire/data-sources/authenticated-browser-crawling/"
-          className="inline-flex w-full items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-xs font-medium hover:bg-muted"
+          className="inline-flex w-full items-center justify-center rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
         >
           {tx("Abrir doc do fluxo autenticado")}
         </a>
@@ -2177,7 +2168,7 @@ function AuthenticatedStatusSummary({
     ? "border-warning/30 bg-warning/5"
     : isReady
       ? "border-success/30 bg-success/5"
-      : "border-border bg-background";
+      : "border-border bg-card";
   const label = isBusy
     ? busy === "collect"
       ? tx("Coletando")
@@ -2204,7 +2195,7 @@ function AuthenticatedStatusSummary({
             <p className="mt-0.5 text-xs text-muted-foreground">{message}</p>
           </div>
         </div>
-        <div className="grid gap-1 text-right text-[11px] text-muted-foreground">
+        <div className="grid gap-1 text-right text-xs text-muted-foreground">
           <span className="font-mono">{status?.endpoint || "http://127.0.0.1:9222"}</span>
           <span>{status?.browser || tx("Chromium dedicado")}</span>
           {lastActionAt && <span>{tx`Última ação: ${lastActionAt}`}</span>}
@@ -2230,7 +2221,7 @@ function AuthenticatedResultSummary({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-background p-3">
+    <div className="space-y-3 rounded-lg border border-border bg-card p-3">
       <div className="grid gap-2 sm:grid-cols-3">
         <MiniMetric label={tx("Novas")} value={result.new_count} />
         <MiniMetric label={tx("Atualizadas")} value={result.updated_count} />
@@ -2250,7 +2241,7 @@ function AuthenticatedResultSummary({
 
       {result.opportunities.length > 0 ? (
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="text-xs font-semibold text-muted-foreground">
             {tx("Oportunidades retornadas")}
           </div>
           <ul className="space-y-2">
@@ -2262,11 +2253,11 @@ function AuthenticatedResultSummary({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold">{opportunity.title}</div>
-                    <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
                       {opportunity.company || tx("Empresa não detectada")}
                     </div>
                   </div>
-                  <span className="rounded-md bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  <span className="rounded-md bg-card px-2 py-0.5 font-mono text-xs text-muted-foreground">
                     {Math.round(opportunity.confidence * 100)}%
                   </span>
                 </div>
@@ -2275,7 +2266,7 @@ function AuthenticatedResultSummary({
                     href={opportunity.source_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-accent-strong hover:underline"
+                    className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-accent-strong hover:underline"
                   >
                     <ExternalLink className="h-3 w-3 shrink-0" />
                     <span className="truncate">{opportunity.source_url}</span>
@@ -2285,7 +2276,7 @@ function AuthenticatedResultSummary({
             ))}
           </ul>
           {result.opportunities.length > 5 && (
-            <p className="text-[11px] text-muted-foreground">{tx`Mostrando 5 de ${result.opportunities.length} oportunidades retornadas.`}</p>
+            <p className="text-xs text-muted-foreground">{tx`Mostrando 5 de ${result.opportunities.length} oportunidades retornadas.`}</p>
           )}
         </div>
       ) : (
@@ -2302,9 +2293,7 @@ function AuthenticatedResultSummary({
 function MiniMetric({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-md border border-border bg-muted/30 p-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
+      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
       <div className="mt-1 font-mono text-lg font-semibold">{value}</div>
     </div>
   );
@@ -2325,16 +2314,14 @@ function NumberField({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
       <input
         type="number"
         min={min}
         max={max}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+        className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
       />
     </label>
   );
@@ -2342,10 +2329,8 @@ function NumberField({
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-background p-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
+    <div className="rounded-lg border border-border bg-card p-3">
+      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
       <div className="mt-1 font-mono text-xs text-foreground">{value}</div>
     </div>
   );

@@ -132,7 +132,7 @@ export function Onboarding() {
                 <Link
                   to={to}
                   onClick={completeOnboarding}
-                  className="group flex h-full gap-3 rounded-xl border bg-card p-4 shadow-[var(--shadow-soft)] transition-[border-color,box-shadow,transform] duration-(--duration-2) ease-(--ease-out) hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[var(--shadow-elevated)]"
+                  className="group flex h-full gap-3 rounded-xl border bg-card p-4 transition-[border-color,box-shadow,transform] duration-(--duration-2) ease-(--ease-out) hover:border-accent/40 hover:shadow-[var(--shadow-elevated)]"
                 >
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-accent text-accent-strong">
                     <Icon aria-hidden className="h-4 w-4" />

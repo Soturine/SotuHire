@@ -22,7 +22,7 @@ export function PreferenceFields() {
           onChange={(event) =>
             preferences.setLocalePreference(event.target.value as "system" | "pt-BR" | "en-US")
           }
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="rounded-md border border-input bg-card px-3 py-2 text-sm"
         >
           <option value="system">{t("preferences.locale.system")}</option>
           <option value="pt-BR">{t("preferences.locale.pt-BR")}</option>
@@ -39,7 +39,7 @@ export function PreferenceFields() {
           onChange={(event) =>
             preferences.setThemePreference(event.target.value as "system" | "light" | "dark")
           }
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="rounded-md border border-input bg-card px-3 py-2 text-sm"
         >
           <option value="system">{t("preferences.theme.system")}</option>
           <option value="light">{t("preferences.theme.light")}</option>

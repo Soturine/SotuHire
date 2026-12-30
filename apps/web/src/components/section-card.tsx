@@ -1,6 +1,10 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
+/**
+ * A part of the sheet: a heading and its content, set apart by space and not by a box. Boxes are kept
+ * for things that open, move or are typed into.
+ */
 export function SectionCard({
   title,
   description,
@@ -19,23 +23,19 @@ export function SectionCard({
   id?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={cn(
-        "scroll-mt-40 overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]",
-        className,
-      )}
-    >
+    <section id={id} className={cn("min-w-0 scroll-mt-20 py-2", className)}>
       {(title || actions) && (
-        <header className="flex items-start justify-between gap-3 border-b border-border bg-surface/60 px-5 py-4">
-          <div className="min-w-0">
-            {title && <h2 className="text-base font-semibold tracking-tight">{title}</h2>}
-            {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0 flex-1 basis-56">
+            {title && <h2 className="text-display text-xl leading-snug">{title}</h2>}
+            {description && (
+              <p className="mt-0.5 max-w-prose text-sm text-muted-foreground">{description}</p>
+            )}
           </div>
           {actions && <div className="shrink-0">{actions}</div>}
         </header>
       )}
-      <div className={padded ? "p-5" : ""}>{children}</div>
+      <div className={cn((title || actions) && "mt-4", padded && "pb-1")}>{children}</div>
     </section>
   );
 }

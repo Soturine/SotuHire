@@ -74,7 +74,7 @@ test("captures the complete v1.9.8 guided application journey", async ({ page },
   await page.goto("/resume-studio");
   await expect(page.getByTestId("resume-studio")).toBeVisible();
   await shot(page, "sotuhire-v1.9.8-resume-studio.png");
-  await page.getByRole("button", { name: "Preview" }).click();
+  await page.getByRole("button", { name: "Visualizar" }).click();
   await expect(page.getByText("Preview em tempo real").last()).toBeVisible();
   await shot(page, "sotuhire-v1.9.8-resume-preview.png");
 

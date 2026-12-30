@@ -130,15 +130,9 @@ export function ProfessionalAssetsPanel() {
   }
 
   return (
-    <section
-      className="rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)]"
-      data-testid="professional-assets"
-    >
+    <section className="rounded-2xl border bg-card p-5" data-testid="professional-assets">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong">
-            {tx("Professional Assets")}
-          </p>
           <h2 className="mt-1 text-display text-lg">{tx("Biblioteca reutilizável")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {tx(
@@ -150,7 +144,7 @@ export function ProfessionalAssetsPanel() {
           <select
             value={typeFilter}
             onChange={(event) => setTypeFilter(event.target.value as ProfessionalAssetType | "all")}
-            className="h-9 rounded-md border bg-background px-2 text-xs"
+            className="h-9 rounded-md border bg-card px-2 text-xs"
             aria-label={tx("Filtrar por tipo")}
           >
             <option value="all">{tx("Todos os tipos")}</option>
@@ -165,7 +159,7 @@ export function ProfessionalAssetsPanel() {
             onChange={(event) =>
               setStatusFilter(event.target.value as ProfessionalAssetStatus | "active")
             }
-            className="h-9 rounded-md border bg-background px-2 text-xs"
+            className="h-9 rounded-md border bg-card px-2 text-xs"
             aria-label={tx("Filtrar por status")}
           >
             <option value="active">{tx("Ativos")}</option>
@@ -206,14 +200,14 @@ export function ProfessionalAssetsPanel() {
               <article key={asset.asset_id} className="rounded-xl border p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-xs font-bold text-muted-foreground">
                       {TYPE_LABELS[asset.asset_type]}
                     </p>
                     <h3 className="mt-1 text-sm font-semibold">{asset.title}</h3>
                   </div>
                   <span
                     className={cn(
-                      "rounded-full px-2 py-1 text-[10px] font-bold uppercase",
+                      "rounded-full px-2 py-1 text-xs font-bold",
                       asset.status === "confirmed" && "bg-success/15 text-success-strong",
                       asset.status === "stale" && "bg-warning/15 text-warning-strong",
                       asset.status === "archived" && "bg-muted text-muted-foreground",
@@ -232,7 +226,7 @@ export function ProfessionalAssetsPanel() {
                       onChange={(event) =>
                         setDraft((current) => ({ ...current, title: event.target.value }))
                       }
-                      className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                      className="h-9 w-full rounded-md border bg-card px-3 text-sm"
                       aria-label={tx("Título do ativo")}
                     />
                     <textarea
@@ -240,7 +234,7 @@ export function ProfessionalAssetsPanel() {
                       onChange={(event) =>
                         setDraft((current) => ({ ...current, content: event.target.value }))
                       }
-                      className="min-h-32 w-full rounded-md border bg-background p-3 text-sm leading-6"
+                      className="min-h-32 w-full rounded-md border bg-card p-3 text-sm leading-6"
                       aria-label={tx("Conteúdo do ativo")}
                     />
                   </div>

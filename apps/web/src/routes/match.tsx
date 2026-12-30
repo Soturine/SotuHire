@@ -15,7 +15,8 @@ import { AppShell } from "@/components/app-shell";
 import { ActionableInsights } from "@/components/actionable-insights";
 import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
 import { SectionCard } from "@/components/section-card";
-import { ScoreRing } from "@/components/score-ring";
+import { ProofLegend, ProofStrip } from "@/components/proof-strip";
+import { ScoreMeter } from "@/components/score-meter";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import type { MatchAnalysis, MatchAnalyzeResult, MatchRequirement } from "@/lib/api/types";
@@ -80,7 +81,7 @@ function MatchPage() {
           actions={
             <button
               onClick={() => setResume(SAMPLE_RESUME)}
-              className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+              className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
               {tx("Usar exemplo")}
             </button>
@@ -90,7 +91,7 @@ function MatchPage() {
             value={resume}
             onChange={(e) => setResume(e.target.value)}
             placeholder={tx("Cole seu currículo…")}
-            className="h-44 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="h-44 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
         </SectionCard>
         <SectionCard
@@ -99,7 +100,7 @@ function MatchPage() {
           actions={
             <button
               onClick={() => setJob(SAMPLE_JOB)}
-              className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+              className="rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
             >
               {tx("Usar exemplo")}
             </button>
@@ -109,7 +110,7 @@ function MatchPage() {
             value={job}
             onChange={(e) => setJob(e.target.value)}
             placeholder={tx("Cole a descrição da vaga…")}
-            className="h-44 w-full resize-none rounded-lg border border-input bg-background p-3 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+            className="h-44 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
         </SectionCard>
       </div>
@@ -184,27 +185,20 @@ function MatchResult({ a, meta }: { a: MatchAnalysis; meta?: MatchAnalyzeResult 
           ) : undefined
         }
       >
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          <ScoreRing
-            value={a.match_score}
-            label={tx("Pontuação de compatibilidade")}
-            tone="primary"
-            sub="COMPAT."
-          />
-          <ScoreRing
-            value={Math.round(a.confidence_score * 100)}
-            label={tx("Confiança")}
-            tone="accent"
-            sub="CONF."
-          />
-          <ScoreRing value={a.ats_score} label={tx("Alinhamento ATS")} tone="accent" sub="ATS" />
-          <ScoreRing
-            value={a.opportunity_fit_score}
-            label={tx("Aderência à vaga")}
-            tone="accent"
-            sub="ADER."
-          />
-          <ScoreRing value={a.risk_score} label={tx("Risco")} tone="warning" sub="RISCO" />
+        <ProofStrip
+          size="lg"
+          label={tx("Requisitos da vaga")}
+          proven={a.matched_requirements.length}
+          pending={a.partial_requirements.length}
+          missing={a.missing_requirements.length}
+        />
+        <ProofLegend className="mt-3" />
+        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+          <ScoreMeter value={a.match_score} label={tx("Pontuação de compatibilidade")} />
+          <ScoreMeter value={a.opportunity_fit_score} label={tx("Aderência à vaga")} />
+          <ScoreMeter value={a.ats_score} label={tx("Alinhamento ATS")} />
+          <ScoreMeter value={a.confidence_score * 100} label={tx("Confiança")} />
+          <ScoreMeter value={a.risk_score} label={tx("Risco")} tone="warning" />
         </div>
         {a.recommendation && (
           <div className="mt-5 flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/10 p-4">
@@ -384,7 +378,7 @@ function RequirementsList({
               <div className="flex items-center justify-between">
                 <span className="font-medium">{r.name}</span>
                 {r.category && (
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {r.category.replace("_", " ")}
                   </span>
                 )}

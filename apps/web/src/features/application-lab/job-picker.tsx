@@ -69,7 +69,7 @@ export function JobPicker({
         id={id}
         value={selected ? value : ""}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 h-9 w-full rounded-md border bg-background px-2 text-sm"
+        className="mt-2 h-9 w-full rounded-md border bg-card px-2 text-sm"
       >
         <option value="" disabled>
           {tx("Escolha a vaga")}

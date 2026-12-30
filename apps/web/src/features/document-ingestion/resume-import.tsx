@@ -124,12 +124,10 @@ export function ResumeImport({
   const empty = result?.document.status === "rejected";
 
   return (
-    <section className="rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)]">
+    <section className="rounded-2xl border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong">
-            {tx("Ingestão segura")}
-          </p>
+          <p className="text-xs font-bold text-accent-strong">{tx("Ingestão segura")}</p>
           <h2 className="mt-1 text-display text-lg">{tx("Importar e revisar")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {tx("PDF, DOCX, HTML, TXT ou JSON Resume · até 10 MiB · sem macros, scripts ou rede.")}

@@ -52,7 +52,6 @@ export interface Journey {
   label: TranslationKey;
   /** Fits a mobile tab (about 9 characters). */
   short: TranslationKey;
-  purpose: TranslationKey;
   icon: LucideIcon;
   entries: NavEntry[];
 }
@@ -62,7 +61,6 @@ export const JOURNEYS: Journey[] = [
     id: "today",
     label: "journey.today.label",
     short: "journey.today.short",
-    purpose: "journey.today.purpose",
     icon: Compass,
     entries: [
       {
@@ -83,7 +81,6 @@ export const JOURNEYS: Journey[] = [
     id: "profile",
     label: "journey.profile.label",
     short: "journey.profile.short",
-    purpose: "journey.profile.purpose",
     icon: UserRound,
     entries: [
       {
@@ -117,7 +114,6 @@ export const JOURNEYS: Journey[] = [
     id: "resumes",
     label: "journey.resumes.label",
     short: "journey.resumes.short",
-    purpose: "journey.resumes.purpose",
     icon: FileText,
     entries: [
       {
@@ -150,7 +146,6 @@ export const JOURNEYS: Journey[] = [
     id: "opportunities",
     label: "journey.opportunities.label",
     short: "journey.opportunities.short",
-    purpose: "journey.opportunities.purpose",
     icon: RadioTower,
     entries: [
       {
@@ -189,7 +184,6 @@ export const JOURNEYS: Journey[] = [
     id: "applications",
     label: "journey.applications.label",
     short: "journey.applications.short",
-    purpose: "journey.applications.purpose",
     icon: Kanban,
     entries: [
       {
@@ -234,7 +228,6 @@ export const JOURNEYS: Journey[] = [
     id: "system",
     label: "journey.system.label",
     short: "journey.system.short",
-    purpose: "journey.system.purpose",
     icon: Settings,
     entries: [
       {

@@ -3838,6 +3838,7 @@ function normalizeProfileItem(value: unknown): ProfileItem {
     source_ref: asString(raw.source_ref),
     confidence: normalizeProfileConfidence(raw.confidence),
     confirmed_by_user: asBoolean(raw.confirmed_by_user, false),
+    review_status: (asString(raw.review_status) || undefined) as ProfileItem["review_status"],
     sensitive: asBoolean(raw.sensitive, false),
     created_at: asString(raw.created_at) || now,
     updated_at: asString(raw.updated_at) || now,

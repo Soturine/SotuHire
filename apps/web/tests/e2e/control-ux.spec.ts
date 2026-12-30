@@ -72,7 +72,7 @@ test("a refused transition is said, and the proposal stays where it was", async 
 });
 
 test("settings say where the text goes for the chosen AI provider", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings#ia");
   const destination = page.getByTestId("ai-data-destination");
   await expect(destination).toContainText("Nada sai da sua máquina");
   await expect(page.getByTestId("ai-provider-local")).toHaveAttribute("aria-pressed", "true");
