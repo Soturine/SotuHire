@@ -3,7 +3,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import { getRouter } from "./router";
-import { startFromLauncher } from "./lib/api/mode";
+import { leaveLocalhost, startFromLauncher } from "./lib/api/mode";
 import { applyStoredAppearance } from "./lib/preferences";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/source-serif-4/opsz.css";
@@ -11,7 +11,6 @@ import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./styles.css";
 
 applyStoredAppearance();
-startFromLauncher();
 const router = getRouter();
 
 declare module "@tanstack/react-router" {
@@ -26,8 +25,11 @@ if (!root) {
   throw new Error("SotuHire web root element not found.");
 }
 
-ReactDOM.createRoot(root).render(
-  <React.StrictMode>
-    <RouterProvider router={router} />
-  </React.StrictMode>,
-);
+if (!leaveLocalhost()) {
+  startFromLauncher();
+  ReactDOM.createRoot(root).render(
+    <React.StrictMode>
+      <RouterProvider router={router} />
+    </React.StrictMode>,
+  );
+}

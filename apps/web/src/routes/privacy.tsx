@@ -37,6 +37,7 @@ import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type { DataArchive, DataHealthIssue } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
+import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 import { levelLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
@@ -225,12 +226,16 @@ function DataReliabilityPanel() {
     confirmation === "RESTAURAR" &&
     !restoreMutation.isPending;
 
-  const downloadArchive = (archive: DataArchive) => {
+  const downloadArchive = async ({ archive_name: name }: DataArchive) => {
     if (mode === "demo") {
-      toast.info(tx("O download fica disponível no modo API Real."));
+      toast.info(tx("Os dados de exemplo não têm cópia para baixar."));
       return;
     }
-    window.open(api.dataArchiveDownloadUrl(archive.archive_name), "_blank", "noopener,noreferrer");
+    try {
+      saveFile(await api.dataArchive(name), name);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
   };
 
   return (
@@ -357,7 +362,7 @@ function DataReliabilityPanel() {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      onClick={() => downloadArchive(selected)}
+                      onClick={() => void downloadArchive(selected)}
                     >
                       <Download />
                       {tx("Baixar")}

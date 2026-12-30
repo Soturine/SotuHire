@@ -1,3 +1,4 @@
+import { saveFile } from "@/lib/save-file";
 import type { ResumeExportFormat, ResumeExportResult } from "@/lib/api/types";
 import { tx } from "@/lib/i18n/tx";
 
@@ -34,10 +35,5 @@ export function resumeExportBlob(result: ResumeExportResult): Blob {
 }
 
 export function downloadResumeExport(result: ResumeExportResult): void {
-  const href = URL.createObjectURL(resumeExportBlob(result));
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = result.export.file_name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(href), 0);
+  saveFile(resumeExportBlob(result), result.export.file_name);
 }

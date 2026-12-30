@@ -55,6 +55,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     app.state.local_auth = LocalAuthManager(
         installation_token=resolved.installation_token,
         pairing_bootstrap=resolved.pairing_bootstrap,
+        bootstrap_single_use=resolved.pairing_single_use,
         token_path=resolved.auth_path,
     )
     app.add_middleware(

@@ -27,7 +27,7 @@ O launcher sobe:
 
 - API: `http://127.0.0.1:8787`
 - API docs: `http://127.0.0.1:8787/docs`
-- Frontend: `http://localhost:5173`
+- Frontend: `http://127.0.0.1:5173`
 - Local Companion opcional: `http://127.0.0.1:8765`
 
 Manual:

@@ -216,22 +216,24 @@ async function call<T>(
     },
   });
 
-  if (!res.ok) {
-    let detail = "";
-    try {
-      const j = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
-      detail = j.error?.message ?? "";
-    } catch {
-      /* API may return an empty body for transport-level failures. */
-    }
-    throw new ApiHttpError(res.status, detail || tx`Erro HTTP ${res.status} ao chamar ${path}`);
-  }
+  if (!res.ok) throw await refusal(res, path);
 
   const json = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
   if (!json.ok || json.data === undefined) {
     throw new Error(json.error?.message ?? tx("Resposta inválida da API."));
   }
   return normalize(withEnvelopeMetadata(json.data, json));
+}
+
+async function refusal(res: Response, path: string): Promise<ApiHttpError> {
+  let detail = "";
+  try {
+    const j = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
+    detail = j.error?.message ?? "";
+  } catch {
+    /* API may return an empty body for transport-level failures. */
+  }
+  return new ApiHttpError(res.status, detail || tx`Erro HTTP ${res.status} ao chamar ${path}`);
 }
 
 function withEnvelopeMetadata(value: unknown, envelope: ApiEnvelope<unknown>): unknown {
@@ -289,8 +291,13 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeDataRestore,
       ),
 
-    dataArchiveDownloadUrl: (archiveName: string) =>
-      `${baseUrl.replace(/\/+$/, "")}/data/backups/${encodeURIComponent(archiveName)}`,
+    /* Fetched, not opened in a tab: a plain visit carries no origin, and the API refuses it. */
+    dataArchive: async (archiveName: string): Promise<Blob> => {
+      const path = `/data/backups/${encodeURIComponent(archiveName)}`;
+      const res = await pairedApiFetch(baseUrl, path);
+      if (!res.ok) throw await refusal(res, path);
+      return res.blob();
+    },
 
     profile: () =>
       call<ProfileResult>(
@@ -2441,7 +2448,7 @@ function mockSourceDirectory(query: string): SourceDirectoryResult {
       name: tx("CSV/JSON recorrente"),
       kind: "recurring_csv_json",
       status: "available",
-      observation: tx("Importação manual recorrente com preview e confirmação."),
+      observation: tx("Importação manual, com conferência antes de entrar."),
       requires_manual_review: true,
     },
     {

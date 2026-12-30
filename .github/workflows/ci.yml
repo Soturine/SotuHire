@@ -186,6 +186,13 @@ jobs:
       - name: Browser journeys against a real local API
         run: python scripts/run_real_api_e2e.py
 
+      # The package itself, loaded in Chromium: alone, with the Companion and with the whole app.
+      - name: Extension in a real Chromium
+        run: |
+          playwright install chromium
+          python scripts/package_extension.py
+          python scripts/verify_extension_modes.py --out "$RUNNER_TEMP/extension-modes.json"
+
       # The tree has no known advisory since 2026-12, so high blocks too. A new high with no fix
       # needs a written decision in docs/00-audit before it can be allowed.
       - name: npm audit (blocking on high)

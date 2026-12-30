@@ -57,11 +57,12 @@ class LocalSecurityMiddleware:
             self._validate_client(scope)
             self._validate_host(headers.get("host", ""))
             self._validate_origin(origin)
-            self._validate_rate(scope, path)
+            authenticated = self._is_authenticated(method, origin, headers)
+            self._validate_rate(scope, path, authenticated)
             if method == "OPTIONS":
                 await self.app(scope, receive, send)
                 return
-            self._authenticate(method, path, origin, headers)
+            self._require_authentication(path, origin, authenticated)
             body, replay = await self._bounded_body(method, headers, receive)
             self._validate_body(method, body, headers)
             async with asyncio.timeout(self.policy.timeout_seconds):
@@ -103,15 +104,27 @@ class LocalSecurityMiddleware:
                 "origin_not_allowed", "A origem não está autorizada.", status_code=403
             )
 
-    def _validate_rate(self, scope: Scope, path: str) -> None:
+    def _validate_rate(self, scope: Scope, path: str, authenticated: bool) -> None:
         client = scope.get("client")
         client_host = str(client[0]) if client else "unknown"
-        if not self.rate_limiter.allow(f"{client_host}:{path}"):
+        # Counted apart, so whoever has no session cannot use up the turns of who has one.
+        who = "session" if authenticated else "unknown"
+        if not self.rate_limiter.allow(f"{client_host}:{path}:{who}"):
             raise RequestLimitError(
                 "rate_limit", "Muitas requisições locais; tente novamente.", status_code=429
             )
 
-    def _authenticate(self, method: str, path: str, origin: str, headers: dict[str, str]) -> None:
+    def _is_authenticated(self, method: str, origin: str, headers: dict[str, str]) -> bool:
+        return self.auth.authenticate_installation(
+            headers.get("x-sotuhire-token", "")
+        ) or self.auth.authenticate_session(
+            _cookie(headers.get("cookie", ""), SESSION_COOKIE),
+            origin=origin,
+            csrf_token=headers.get("x-sotuhire-csrf", ""),
+            require_csrf=method not in SAFE_METHODS,
+        )
+
+    def _require_authentication(self, path: str, origin: str, authenticated: bool) -> None:
         if path in PUBLIC_PATHS:
             if path.startswith("/api/v1/security/") and not origin:
                 raise RequestLimitError(
@@ -120,22 +133,12 @@ class LocalSecurityMiddleware:
                     status_code=403,
                 )
             return
-        installation_token = headers.get("x-sotuhire-token", "")
-        if self.auth.authenticate_installation(installation_token):
-            return
-        session_token = _cookie(headers.get("cookie", ""), SESSION_COOKIE)
-        if self.auth.authenticate_session(
-            session_token,
-            origin=origin,
-            csrf_token=headers.get("x-sotuhire-csrf", ""),
-            require_csrf=method not in SAFE_METHODS,
-        ):
-            return
-        raise RequestLimitError(
-            "authentication_required",
-            "Pareamento ou token local válido é obrigatório.",
-            status_code=401,
-        )
+        if not authenticated:
+            raise RequestLimitError(
+                "authentication_required",
+                "Pareamento ou token local válido é obrigatório.",
+                status_code=401,
+            )
 
     async def _bounded_body(
         self, method: str, headers: dict[str, str], receive: Receive

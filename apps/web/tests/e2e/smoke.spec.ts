@@ -410,7 +410,7 @@ test("sources supports browser CSV/JSON upload preview, duplicate merge, export 
       'cargo,empresa,link,local,descricao,fonte,status,observacoes\nAnalista de Dados,Empresa Exemplo,https://example.com/jobs/123,Remoto,"Python e SQL",CSV Manual,nova,"vaga fictícia"',
     ),
   });
-  await expect(page.getByTestId("source-file-preview")).toContainText("Preview antes de confirmar");
+  await expect(page.getByTestId("source-file-preview")).toContainText("Confira antes de importar");
   await page.getByTestId("source-upload-confirm").click();
   await expect(page.getByTestId("source-file-preview")).toBeHidden();
   await expect(page.getByText(/CSV importado|Modo Demo/i).first()).toBeVisible();

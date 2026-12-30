@@ -31,7 +31,7 @@ desenvolvimento, e sem `-WithCompanion` a ponte da extensão fica desligada.
 
 | Serviço | Endereço |
 | --- | --- |
-| Páginas | `http://localhost:5173` |
+| Páginas | `http://127.0.0.1:5173` |
 | API e sua documentação | `http://127.0.0.1:8787/docs` |
 | Ponte da extensão | `http://127.0.0.1:8765` |
 

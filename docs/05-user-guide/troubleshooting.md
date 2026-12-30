@@ -6,7 +6,7 @@
 | --- | --- |
 | `É preciso Python 3.11 ou mais novo` | Instale em [python.org](https://www.python.org/downloads/). No Windows, marque **Add python.exe to PATH**. |
 | `Falta o Node.js 22 ou mais novo` | Instale em [nodejs.org](https://nodejs.org/) e abra um terminal novo. |
-| `A porta 8787 já está em uso` | O SotuHire pode já estar aberto em `http://localhost:5173`. Se não estiver, feche a outra janela dele. |
+| `A porta 8787 já está em uso` | O SotuHire pode já estar aberto em `http://127.0.0.1:5173`. Se não estiver, feche a outra janela dele. |
 | `Não deu para instalar…` | Abra o arquivo indicado na mensagem. Quase sempre é a internet ou um proxy; rode `python start.py` de novo. |
 | O PowerShell bloqueia o `.ps1` | Use `python start.py`. Faz a mesma coisa. |
 

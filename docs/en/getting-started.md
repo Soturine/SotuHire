@@ -47,7 +47,7 @@ of the ad appears in your resume. Neither one predicts what a company will decid
 | What you see | What to do |
 | --- | --- |
 | Sample data on every screen | The browser is not connected. Close SotuHire with Ctrl+C and run `python start.py` again. |
-| "A porta 8787 já está em uso" | The port is taken. SotuHire may already be open at `http://localhost:5173`. |
+| "A porta 8787 já está em uso" | The port is taken. SotuHire may already be open at `http://127.0.0.1:5173`. |
 | The extension says standalone mode | SotuHire is closed. What you save waits in the browser. |
 | No score, only a request to fill in the Profile | There is no confirmed fact to compare with yet. |
 | An imported PDF comes in empty | Scanned PDFs have no text. Use DOCX or paste the text. |

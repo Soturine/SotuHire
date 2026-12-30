@@ -20,7 +20,9 @@ class RequestLimitError(ValueError):
 @dataclass(frozen=True)
 class RequestPolicy:
     max_body_bytes: int = 1_048_576
-    max_batch_items: int = 100
+    # A ceiling against abuse, for any list at any depth. How many files, cities or applications
+    # make sense is said by the model of each route, where the person gets a reason.
+    max_batch_items: int = 1_000
     max_json_depth: int = 16
     timeout_seconds: float = 30.0
     rate_limit_requests: int = 120

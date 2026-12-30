@@ -101,6 +101,7 @@ class LocalAuthManager:
         *,
         installation_token: str = "",
         pairing_bootstrap: str = "",
+        bootstrap_single_use: bool = False,
         token_path: str | Path | None = None,
         pairing_ttl_seconds: int = DEFAULT_PAIRING_TTL_SECONDS,
         session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS,
@@ -110,6 +111,8 @@ class LocalAuthManager:
         self._pairing_bootstrap_digest = (
             _digest(pairing_bootstrap.strip()) if pairing_bootstrap.strip() else ""
         )
+        self._bootstrap_single_use = bootstrap_single_use
+        self._bootstrap_spent = False
         if token_path is None:
             # Imported here: modules.security must stay importable without the app's dependencies
             # (the extension packaging scans for secrets in a bare environment).
@@ -141,7 +144,8 @@ class LocalAuthManager:
         if not origin:
             raise PairingError("O pairing exige uma origem local explícita.")
         if self._pairing_bootstrap_digest and not (
-            bootstrap_proof
+            not self._bootstrap_spent
+            and bootstrap_proof
             and hmac.compare_digest(
                 self._pairing_bootstrap_digest,
                 _digest(bootstrap_proof),
@@ -190,6 +194,9 @@ class LocalAuthManager:
             )
             if not valid:
                 raise PairingError("A prova de pairing é inválida.")
+            if self._bootstrap_spent:  # two windows started with the same code; one arrived first
+                raise PairingError("O pairing já foi utilizado.")
+            self._bootstrap_spent = self._bootstrap_single_use
             session_token = secrets.token_urlsafe(48)
             csrf_token = secrets.token_urlsafe(32)
             expires_at = now + self.session_ttl_seconds

@@ -22,7 +22,7 @@ def main() -> None:
         os.environ["SOTUHIRE_PAIRING_BOOTSTRAP"] = bootstrap
         print(
             "Bootstrap local criado. Abra o frontend com o fragmento temporario: "
-            f"http://localhost:5173/#sotuhire-pairing={bootstrap}"
+            f"http://127.0.0.1:5173/#sotuhire-pairing={bootstrap}"
         )
     from apps.api.config import ApiSettings
 

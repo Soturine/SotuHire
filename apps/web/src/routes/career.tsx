@@ -14,6 +14,7 @@ import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
 import { levelLabel, stateLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
+import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/career")({
@@ -111,12 +112,7 @@ function CareerPage() {
       title,
       starts_at: startsAt,
     });
-    const url = URL.createObjectURL(new Blob([result.content], { type: result.media_type }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.file_name;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    saveFile(new Blob([result.content], { type: result.media_type }), result.file_name);
   }
 
   return (

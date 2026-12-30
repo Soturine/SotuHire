@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { ApplicationKit, ApplicationKitItem } from "@/lib/api/types";
 import { kitTextLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
+import { saveFile } from "@/lib/save-file";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { answered } from "./stages";
@@ -41,14 +42,10 @@ export function ApplicationKitReview({
 
   function save(): void {
     const text = approved.map((item) => `${kitTextLabel(item.type)}\n\n${kitText(item)}`);
-    const href = URL.createObjectURL(
+    saveFile(
       new Blob([text.join("\n\n\n")], { type: "text/plain;charset=utf-8" }),
+      "sotuhire-textos.txt",
     );
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = "sotuhire-textos.txt";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(href), 0);
   }
 
   return (

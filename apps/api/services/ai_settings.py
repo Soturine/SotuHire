@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import time
@@ -140,6 +141,13 @@ def get_ai_runtime(feature: AiFeature) -> AiRuntime:
     return AiSettingsStore.from_env().runtime(feature)
 
 
+def _installed(package: str) -> bool:
+    try:
+        return importlib.util.find_spec(package) is not None
+    except ImportError:  # the parent of a dotted name is missing
+        return False
+
+
 class AiSettingsStore:
     """File-backed local AI settings store.
 
@@ -221,6 +229,18 @@ class AiSettingsStore:
                 configured=False,
                 status="not_configured",
                 message="Não foi possível testar o provider. Verifique a chave e o modelo.",
+            )
+
+        package = {"gemini": "google.genai", "anthropic": "anthropic"}.get(provider)
+        if package and not _installed(package):
+            return AiSettingsTestResponse(
+                provider=provider,
+                model=model,
+                success=False,
+                configured=False,
+                status="error",
+                message="Falta instalar o pacote deste provedor. Feche o SotuHire e abra de novo "
+                "com python start.py.",
             )
 
         if provider == "gemini":

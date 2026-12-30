@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearInMemoryPairing, pairedApiFetch } from "@/features/local-security/api-pairing";
-import { onPageHost, startFromLauncher } from "./mode";
+import { leaveLocalhost, onPageHost, startFromLauncher } from "./mode";
 
 const BASE = "http://127.0.0.1:8787/api/v1";
 const answer = (data: unknown) => new Response(JSON.stringify({ ok: true, data }));
@@ -54,6 +54,22 @@ describe("opening SotuHire by its launcher", () => {
     startFromLauncher();
     expect(localStorage.getItem("sotuhire.api-mode")).toBeNull();
     expect(calls).toEqual([]);
+  });
+});
+
+describe("opening SotuHire at localhost", () => {
+  it("moves to the address of the launcher and the extension, keeping the page and the code", () => {
+    const replace = vi.fn();
+    const href = "http://localhost:5173/application-lab?job=1#sotuhire-pairing=code";
+    expect(leaveLocalhost({ hostname: "localhost", href, replace })).toBe(true);
+    expect(replace).toHaveBeenCalledWith(href.replace("localhost", "127.0.0.1"));
+  });
+
+  it("stays when already there", () => {
+    const replace = vi.fn();
+    const href = "http://127.0.0.1:5173/";
+    expect(leaveLocalhost({ hostname: "127.0.0.1", href, replace })).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 

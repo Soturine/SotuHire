@@ -46,6 +46,7 @@ import { isGitHubWebUrl } from "@/lib/security/url";
 import { TextField } from "@/components/field";
 import { levelLabel, stateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
+import { saveFile } from "@/lib/save-file";
 
 export const Route = createFileRoute("/sources")({
   head: () => ({
@@ -722,7 +723,7 @@ function OpportunityInboxPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold">{filePreview.name}</div>
-                    <div className="text-muted-foreground">{tx`Preview antes de confirmar · ${filePreview.kind.toUpperCase()}`}</div>
+                    <div className="text-muted-foreground">{tx`Confira antes de importar · ${filePreview.kind.toUpperCase()}`}</div>
                   </div>
                   <div className="flex gap-1.5">
                     <button
@@ -1315,15 +1316,10 @@ function validateFilePreview(
 }
 
 function downloadText(filename: string, content: string, type: string) {
-  const blob = new Blob([content], { type: `${type};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename || "sotuhire-opportunities.csv";
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  saveFile(
+    new Blob([content], { type: `${type};charset=utf-8` }),
+    filename || "sotuhire-opportunities.csv",
+  );
 }
 
 function LocalExtensionPanel() {

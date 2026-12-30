@@ -20,13 +20,16 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "apps" / "web"
 VENV = ROOT / ".venv"
 LOGS = ROOT / ".sotuhire" / "logs"
-PAGE = "http://localhost:5173"
+# Never "localhost": to a browser it is another site, with another session and other choices, and it
+# may be answered by another program that listens only on ::1.
+PAGE = "http://127.0.0.1:5173"
 MIN_PYTHON = (3, 11)
 MIN_NODE = 22
 
@@ -55,10 +58,17 @@ def main(argv: list[str] | None = None) -> int:
         if not options.api_only:
             _prepare_web(install=not options.skip_install, build=not options.dev)
         code = secrets.token_urlsafe(32)
-        environment = {**os.environ, "SOTUHIRE_PAIRING_BOOTSTRAP": code, "PYTHONUTF8": "1"}
+        environment = {
+            **os.environ,
+            "SOTUHIRE_PAIRING_BOOTSTRAP": code,
+            "SOTUHIRE_PAIRING_SINGLE_USE": "1",
+            "PYTHONUTF8": "1",
+        }
+        job = _close_with_this_program()
         for name, port, command, folder in wanted:
             command = [str(python) if part == "{python}" else part for part in command]
             running.append((name, _start(name, command, folder, environment)))
+            job(running[-1][1])
             _wait(name, port, running[-1][1])
         # The code is single use and pairs this browser with the API, so it goes only to the person.
         link = f"{PAGE}/#sotuhire-pairing={code}"
@@ -132,14 +142,32 @@ def _prepare_python(*, install: bool) -> Path:
     if not python.exists():
         print("Criando o ambiente Python em .venv (só na primeira vez)...")
         _run([sys.executable, "-m", "venv", str(VENV)], ROOT, "criar o ambiente Python")
-    needed = hashlib.sha256((ROOT / "pyproject.toml").read_bytes()).hexdigest()
+    lock = ROOT / "uv.lock"
+    needed = hashlib.sha256((ROOT / "pyproject.toml").read_bytes() + lock.read_bytes()).hexdigest()
     done = VENV / ".sotuhire-installed"
     if not done.exists() or done.read_text(encoding="utf-8") != needed:
         print("Instalando o SotuHire. Pode levar alguns minutos...")
+        tested = VENV / "sotuhire-versions.txt"
+        tested.write_text(_tested_versions(lock), encoding="utf-8")
         command = [str(python), "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
-        _run([*command, "-e", "."], ROOT, "instalar as dependências Python")
+        command += ["--constraint", str(tested), "--editable", ".[ai]"]
+        _run(command, ROOT, "instalar as dependências Python")
         done.write_text(needed, encoding="utf-8")
     return python
+
+
+def _tested_versions(lock: Path) -> str:
+    """The versions SotuHire was tested with, as pip reads them."""
+    import tomllib  # here because Python 3.10 lacks it, and must still be told to update
+
+    lines = []
+    for package in tomllib.loads(lock.read_text(encoding="utf-8"))["package"]:
+        if "registry" not in package["source"]:
+            continue  # SotuHire itself
+        pin = f"{package['name']}=={package['version']}"
+        # The same package may have one version per Python or system: each says where it applies.
+        lines += [f"{pin} ; {where}" for where in package.get("resolution-markers", [])] or [pin]
+    return "\n".join(lines) + "\n"
 
 
 def _prepare_web(*, install: bool, build: bool) -> None:
@@ -219,10 +247,53 @@ def _stop(process: subprocess.Popen) -> None:
         process.kill()
 
 
+def _close_with_this_program() -> Callable[[subprocess.Popen], object]:
+    """On Windows, ending this program in the Task Manager runs no cleanup: the system does it."""
+    if sys.platform != "win32":
+        return lambda _: None
+    import ctypes
+    from ctypes import wintypes
+
+    class Limits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        _fields_ = [
+            ("times", ctypes.c_int64 * 2),
+            ("flags", wintypes.DWORD),
+            ("sizes", ctypes.c_size_t * 2),
+            ("processes", wintypes.DWORD),
+            ("affinity", ctypes.c_size_t),
+            ("priority", wintypes.DWORD * 2),
+            ("io", ctypes.c_uint64 * 6),
+            ("memory", ctypes.c_size_t * 4),
+        ]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+    ]
+    kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    group = kernel.CreateJobObjectW(None, None)
+    limits = Limits(flags=0x2000)  # end every process of the group when its last handle closes
+    kernel.SetInformationJobObject(group, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+    return lambda process: kernel.AssignProcessToJobObject(
+        group,
+        int(process._handle),  # pyright: ignore[reportAttributeAccessIssue]
+    )
+
+
 def _port_in_use(port: int) -> bool:
-    with socket.socket() as probe:
-        probe.settimeout(0.3)
-        return probe.connect_ex(("127.0.0.1", port)) == 0
+    for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        try:
+            with socket.socket(family) as probe:
+                probe.settimeout(0.3)
+                if probe.connect_ex((address, port)) == 0:
+                    return True
+        except OSError:  # this computer has no IPv6
+            continue
+    return False
 
 
 if __name__ == "__main__":

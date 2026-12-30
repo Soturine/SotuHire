@@ -71,7 +71,7 @@ test("Resume Studio edits, reorders, previews and exports without changing the m
 
   await page.getByRole("button", { name: /Mover Competências para cima/ }).click();
   await page.getByRole("button", { name: "Visualizar" }).click();
-  await expect(page.getByText("Preview em tempo real").last()).toBeVisible();
+  await expect(page.getByText("A página como ela sai").last()).toBeVisible();
   await expect(page.getByText(/~1 pág/).last()).toBeVisible();
   await expect(page.locator(".resume-print-preview").last()).toContainText("Qualidade");
 

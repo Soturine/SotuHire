@@ -562,7 +562,7 @@ export const mockTemplates: ResumeTemplate[] = [
   {
     template_id: "classic",
     name: tx("Clássico"),
-    description: tx("Hierarquia tradicional e ATS-safe."),
+    description: tx("Hierarquia tradicional, fácil de ler por pessoas e por sistemas de triagem."),
     ats_safe: true,
     page_sizes: ["A4", "Letter"],
     configuration: {},

@@ -25,9 +25,22 @@ const ApiModeContext = createContext<Ctx | null>(null);
 const LOOPBACK = ["localhost", "127.0.0.1"];
 
 /**
- * To the browser `localhost` and `127.0.0.1` are different sites, and the session cookie of the API
- * (SameSite=Strict) is only kept within one. So the API is called by the name the page was opened
- * with: before, opening the app at `localhost` paired and was refused on every request.
+ * To the browser `localhost` and `127.0.0.1` are different sites, each with its own session and
+ * choices: opened by the extension at one and by the launcher at the other, the same app showed
+ * sample data in one of them. The launcher and the extension use 127.0.0.1, the address the pages
+ * are served at, and whoever arrives by an old favorite is taken there, with the pairing code.
+ */
+export function leaveLocalhost(page: Pick<Location, "href" | "hostname" | "replace"> = location) {
+  if (page.hostname !== "localhost") return false;
+  const url = new URL(page.href);
+  url.hostname = "127.0.0.1";
+  page.replace(url.toString());
+  return true;
+}
+
+/**
+ * The session cookie of the API (SameSite=Strict) is only kept within one site, so the API is
+ * called by the name the page was opened with.
  */
 export function onPageHost(apiUrl: string, pageHost = window.location.hostname): string {
   const url = new URL(apiUrl);

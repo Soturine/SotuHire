@@ -194,6 +194,17 @@ test.describe("real local API journey", () => {
     await expect(page.getByRole("list").filter({ hasText: "CNH B" }).first()).toBeVisible();
   });
 
+  test("a copy of the data is made and downloaded", async ({ page }) => {
+    await open(page, "/privacy");
+    await page.getByRole("button", { name: "Criar backup" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Baixar" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.zip$/);
+    const content = await (await file.createReadStream()).toArray();
+    expect(Buffer.concat(content).subarray(0, 2).toString()).toBe("PK");
+  });
+
   test("a feed that cannot be read is reported, not shown as no vacancies", async ({ page }) => {
     await open(page, "/radar");
     await page.getByRole("tab", { name: /Fontes/ }).click();

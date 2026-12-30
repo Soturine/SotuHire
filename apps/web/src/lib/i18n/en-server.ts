@@ -47,6 +47,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "Provider configurado com sucesso.": "Provider configured.",
   "Não foi possível testar o provider. Verifique a chave e o modelo.":
     "Could not test the provider. Check the key and the model.",
+  "Falta instalar o pacote deste provedor. Feche o SotuHire e abra de novo com python start.py.":
+    "This provider's package is not installed. Close SotuHire and open it again with python start.py.",
   "IA desativada para {0}; usei análise local.": "AI off for {0}; I used the local analysis.",
   "Gemini selecionado, mas nenhuma chave foi salva no backend local.":
     "Gemini selected, but no key was saved in the local backend.",

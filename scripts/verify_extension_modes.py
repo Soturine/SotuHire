@@ -1038,7 +1038,8 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                 check(
                     steps,
                     "the Lab receives the captured job snapshot, ready",
-                    snapshot[:12] in lab.content() and "PRONTO" in body.upper(),
+                    lab.locator("[data-testid='lab-job'] select").input_value() == snapshot
+                    and lab.locator("[data-testid='lab-job'] [role='status']").count() == 0,
                 )
                 check(
                     steps,

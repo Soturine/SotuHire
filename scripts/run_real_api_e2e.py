@@ -37,6 +37,9 @@ def main() -> int:
         print("npx não encontrado: instale o Node.js 22.")
         return 2
     specs = chosen or sorted(path.name for path in WEB.glob("tests/e2e/real-api-*.spec.ts"))
+    if not specs:
+        print("Nenhuma jornada encontrada em apps/web/tests/e2e/real-api-*.spec.ts.")
+        return 1
     failed = [spec for spec in specs if _journey(npx, spec)]
     print("Jornadas com a API real: " + ("falharam " + ", ".join(failed) if failed else "OK"))
     return 1 if failed else 0
@@ -70,6 +73,11 @@ def _journey(npx: str, spec: str) -> int:
         finally:
             api.terminate()
             api.wait(timeout=20)
+            # In a Windows venv the API is a child of the process ended here, and closes just after.
+            for _ in range(100):
+                if not _answers():
+                    break
+                time.sleep(0.1)
 
 
 def _answers() -> bool:

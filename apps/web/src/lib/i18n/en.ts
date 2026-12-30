@@ -754,7 +754,7 @@ export const en: Readonly<Record<string, string>> = {
     "Keys, cookies, tokens and extension storage in a backup or export.",
   "Export portátil criado sem segredos.": "Portable export created without secrets.",
   "Backup local criado e verificado.": "Local backup created and verified.",
-  "O download fica disponível no modo API Real.": "Download is available in real API mode.",
+  "Os dados de exemplo não têm cópia para baixar.": "Sample data has no copy to download.",
   "Confiabilidade dos dados": "Data reliability",
   "Diagnóstico somente leitura, arquivos com checksum e restauração protegida em duas etapas.":
     "Read-only diagnosis, files with checksums and protected restoration in two steps.",
@@ -1255,8 +1255,8 @@ export const en: Readonly<Record<string, string>> = {
   "DEMO: artefato fictício exportado; nenhum dado real foi alterado.":
     "DEMO: fictional file exported; no real data was changed.",
   "{0} exportado com o conteúdo renderizado.": "{0} exported with the rendered content.",
-  "Currículo Mestre, variantes rastreáveis, preview ATS-safe e export honesto.":
-    "Master Resume, traceable variants, ATS-safe preview and honest export.",
+  "Escreva de um lado e veja a página do outro, igual ao arquivo que você vai baixar.":
+    "Write on one side and see the page on the other, same as the file you will download.",
   "Abrindo seu estúdio local…": "Opening your local studio…",
   "Crie seu Currículo Mestre": "Create your Master Resume",
   "Confirme dados do Perfil ou importe um texto antes de criar variantes.":
@@ -1301,7 +1301,7 @@ export const en: Readonly<Record<string, string>> = {
   "Vem de {0} fato(s) do Perfil": "Comes from {0} Profile fact(s)",
   "Sem vínculo com o Perfil": "Not linked to the Profile",
   " · {0} fonte(s)": " · {0} source(s)",
-  "Preview em tempo real": "Live preview",
+  "A página como ela sai": "The page as it comes out",
   "~{0} pág. · {1}": "~{0} page(s) · {1}",
   "Nenhuma mudança registrada": "No recorded change",
   "O editor continuará rastreando as mudanças salvas nesta variante.":
@@ -1550,7 +1550,7 @@ export const en: Readonly<Record<string, string>> = {
   "Selecionar arquivo CSV": "Choose a CSV file",
   "Selecionar arquivo JSON": "Choose a JSON file",
   "ou arraste um arquivo aqui": "or drop a file here",
-  "Preview antes de confirmar · {0}": "Preview before confirming · {0}",
+  "Confira antes de importar · {0}": "Check before importing · {0}",
   "Confirmar importação": "Confirm import",
   "Buscar cargo, empresa, link, tag ou origem": "Search role, company, link, tag or source",
   "Buscar oportunidades capturadas": "Search captured opportunities",
@@ -1917,8 +1917,8 @@ export const en: Readonly<Record<string, string>> = {
   "Somente APIs documentadas, com chave do usuário quando aplicável.":
     "Documented APIs only, with your own key when one applies.",
   "CSV/JSON recorrente": "Recurring CSV/JSON",
-  "Importação manual recorrente com preview e confirmação.":
-    "Recurring manual import with preview and confirmation.",
+  "Importação manual, com conferência antes de entrar.":
+    "Manual import, checked before anything is added.",
   "Links manuais": "Manual links",
   "Links adicionados pelo usuário e revisados na Caixa de Entrada.":
     "Links you add and review in the Inbox.",
@@ -2229,7 +2229,8 @@ export const en: Readonly<Record<string, string>> = {
   "Criando variante": "Creating variant",
   "Salvando snapshots": "Saving snapshots",
   Clássico: "Classic",
-  "Hierarquia tradicional e ATS-safe.": "Traditional hierarchy, ATS-safe.",
+  "Hierarquia tradicional, fácil de ler por pessoas e por sistemas de triagem.":
+    "Traditional hierarchy, easy to read for people and screening systems.",
   "Mais conteúdo com leitura limpa.": "More content with a clean read.",
   "Pessoa Fictícia": "Fictional Person",
   "Desenvolvedora Backend Python": "Python Backend Developer",
