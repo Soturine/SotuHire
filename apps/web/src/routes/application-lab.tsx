@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { ApplicationKitReview } from "@/features/application-lab/application-kit-review";
+import { JobPicker } from "@/features/application-lab/job-picker";
 import { Progress } from "@/components/ui/progress";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
@@ -120,6 +121,8 @@ function ApplicationLabPage() {
     if (session && hydratedSessionId.current !== session.session_id) {
       hydratedSessionId.current = session.session_id;
       setViewStep(session.current_step);
+      // Without this a resumed session reached step 4 with no vacancy, and "Continuar" erased it.
+      setJobSnapshotId(session.job_snapshot_id);
     }
   }, [detailQ.data?.session]);
 
@@ -492,8 +495,8 @@ function LabStart({
 
       {captureId && (
         <div className="rounded-xl border border-accent/25 bg-accent/5 px-4 py-3 text-sm">
-          <strong>Vaga recebida da extensão.</strong> Somente o identificador de captura foi
-          compartilhado: <code className="text-xs">{captureId}</code>.
+          <strong>Vaga recebida da extensão.</strong> O link traz só identificadores; o texto da
+          vaga já está salvo neste computador.
         </div>
       )}
 
@@ -531,16 +534,7 @@ function LabStart({
           label="Vaga"
           ready={Boolean(jobSnapshotId)}
         >
-          <label className="text-xs font-medium" htmlFor="job-snapshot-id">
-            Snapshot da vaga
-          </label>
-          <input
-            id="job-snapshot-id"
-            value={jobSnapshotId}
-            onChange={(event) => onJobSnapshotId(event.target.value)}
-            placeholder="job_snapshot_id"
-            className="mt-2 h-9 w-full rounded-md border bg-background px-3 text-sm"
-          />
+          <JobPicker value={jobSnapshotId} onChange={onJobSnapshotId} />
           <p className="mt-2 text-xs text-muted-foreground">A vaga original permanece imutável.</p>
         </StartCard>
       </div>
@@ -862,16 +856,8 @@ function StepPanel({
     );
   if (step === 4)
     return (
-      <Panel title="Vaga e snapshot" eyebrow="Etapa 4">
-        <label htmlFor="job-snapshot-edit" className="text-sm font-medium">
-          Identificador imutável da vaga
-        </label>
-        <input
-          id="job-snapshot-edit"
-          value={jobSnapshotId}
-          onChange={(event) => onJobSnapshotId(event.target.value)}
-          className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
-        />
+      <Panel title="Vaga" eyebrow="Etapa 4">
+        <JobPicker value={jobSnapshotId} onChange={onJobSnapshotId} />
         <p className="mt-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
           Trocar a vaga invalida apenas as etapas 5–10. Sugestões já aceitas ficam registradas.
         </p>

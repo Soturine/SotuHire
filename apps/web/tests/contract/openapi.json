@@ -1399,6 +1399,29 @@
     ],
     "type": "object"
    },
+   "ApiEnvelope_ApplicationLabJobsResponse_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/ApplicationLabJobsResponse"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "type": "object"
+   },
    "ApiEnvelope_ApplicationLabSessionDetail_": {
     "properties": {
      "data": {
@@ -5116,6 +5139,49 @@
     "required": [
      "analysis_snapshot_id",
      "session"
+    ],
+    "type": "object"
+   },
+   "ApplicationLabJob": {
+    "properties": {
+     "captured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "job_snapshot_id": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "organization": {
+      "type": "string"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "captured_at",
+     "job_snapshot_id",
+     "title"
+    ],
+    "type": "object"
+   },
+   "ApplicationLabJobsResponse": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationLabJob"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
     ],
     "type": "object"
    },
@@ -20576,6 +20642,21 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiEnvelope_AiQualitySummary_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/application-lab/jobs": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_ApplicationLabJobsResponse_"
         }
        }
       }

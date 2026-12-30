@@ -4,6 +4,7 @@ import type {
   ApplicationKit,
   ApplicationLabAnalyzeResult,
   ApplicationLabDetail,
+  ApplicationLabJob,
   ApplicationLabSession,
   ApplicationReadinessReport,
   ApplicationSuggestion,
@@ -40,6 +41,17 @@ const entry = {
   created_at: now,
   updated_at: now,
 };
+
+export const mockLabJobs: ApplicationLabJob[] = [
+  {
+    job_snapshot_id: "job-snapshot-demo",
+    title: "Analista de Qualidade",
+    organization: "Empresa Fictícia Aurora",
+    location: "Recife, PE",
+    source_domain: "vagas.exemplo.com.br",
+    captured_at: now,
+  },
+];
 
 export const mockMasterResume: MasterResume = {
   master_resume_id: "master-demo",

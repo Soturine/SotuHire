@@ -1806,6 +1806,19 @@ export interface PaginationMeta {
   has_more: boolean;
 }
 
+export interface ApplicationLabJob {
+  job_snapshot_id: string;
+  title: string;
+  organization: string;
+  location: string;
+  source_domain: string;
+  captured_at: string;
+}
+
+export interface ApplicationLabJobsResult {
+  items: ApplicationLabJob[];
+}
+
 export interface ApplicationLabSessionsResult {
   items: ApplicationLabSession[];
   pagination: PaginationMeta;

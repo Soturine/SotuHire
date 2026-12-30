@@ -60,6 +60,21 @@ class ApplicationLabSessionPage(LabApiModel):
     pagination: PaginationMeta
 
 
+class ApplicationLabJob(LabApiModel):
+    """What a person needs to recognize a saved vacancy; its text stays on the server."""
+
+    job_snapshot_id: str
+    title: str
+    organization: str = ""
+    location: str = ""
+    source_domain: str = ""
+    captured_at: datetime
+
+
+class ApplicationLabJobsResponse(LabApiModel):
+    items: list[ApplicationLabJob]
+
+
 class ApplicationLabSessionDetail(LabApiModel):
     session: ApplicationLabSession
     analysis_bundle: ApplicationAnalysisBundle | None = None

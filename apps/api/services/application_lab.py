@@ -25,11 +25,14 @@ from modules.application_lab.profile_projection import (
 )
 from modules.application_lab.repository import StaleWriteError
 from modules.application_lab.service import ApplicationLabService
+from modules.core.opportunity_identity import source_domain
 from modules.profile.json_resume import section_for_item
 from modules.profile.service import UniversalCareerProfileService
 
 from apps.api.schemas.application_lab import (
     ApplicationLabAnalyzeResponse,
+    ApplicationLabJob,
+    ApplicationLabJobsResponse,
     ApplicationLabSessionCreateRequest,
     ApplicationLabSessionDetail,
     ApplicationLabSessionPage,
@@ -77,6 +80,26 @@ class ApplicationLabApiService:
             ),
         )
         return self.detail(session.session_id)
+
+    def list_jobs(self, *, selected: str = "") -> ApplicationLabJobsResponse:
+        """Saved vacancies to start from; ``selected`` is included even when an older version."""
+        jobs = self.domain.snapshots.list_jobs()
+        if selected and all(job.snapshot_id != selected for job in jobs):
+            linked = self.domain.snapshots.get_job(selected)
+            jobs = [linked, *jobs] if linked is not None else jobs
+        return ApplicationLabJobsResponse(
+            items=[
+                ApplicationLabJob(
+                    job_snapshot_id=job.snapshot_id,
+                    title=job.title or "Vaga sem título",
+                    organization=job.organization,
+                    location=job.location,
+                    source_domain=source_domain(job.source_url),
+                    captured_at=job.captured_at,
+                )
+                for job in jobs
+            ]
+        )
 
     def list_sessions(self, *, limit: int, offset: int) -> ApplicationLabSessionPage:
         bounded_limit, bounded_offset = _page(limit, offset)

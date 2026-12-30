@@ -20,6 +20,7 @@ import type {
   ApplicationKitItem,
   ApplicationLabAnalyzeResult,
   ApplicationLabDetail,
+  ApplicationLabJobsResult,
   ApplicationLabSessionsResult,
   ApplicationSuggestion,
   AtsReview,
@@ -156,6 +157,7 @@ import {
   mockKit,
   mockLabAnalyze,
   mockLabDetail,
+  mockLabJobs,
   mockLabSession,
   mockMasterResume,
   mockPlan,
@@ -754,6 +756,14 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeTrackerSources,
       ),
 
+    applicationLabJobs: (selected = "") =>
+      call<ApplicationLabJobsResult>(
+        mode,
+        baseUrl,
+        `/application-lab/jobs?selected=${encodeURIComponent(selected)}`,
+        undefined,
+        { items: mockLabJobs },
+      ),
     applicationLabSessions: (limit = 25, offset = 0) =>
       call<ApplicationLabSessionsResult>(
         mode,

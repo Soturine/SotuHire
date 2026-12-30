@@ -117,4 +117,29 @@ test("captured job opens Application Lab with identifiers, not profile payload",
   expect(url.searchParams.get("job_snapshot_id")).toBe("job-snapshot-demo");
   expect(url.search).not.toMatch(/profile|resume|visible_text/i);
   await expect(page.getByTestId("application-lab-start")).toBeVisible();
+
+  // The card names the vacancy; the snapshot id is only a technical detail (#59).
+  const job = page.getByTestId("lab-job");
+  await expect(job.getByText("Analista de Qualidade", { exact: true })).toBeVisible();
+  await expect(job.getByText(/Empresa Fictícia Aurora · Recife, PE/)).toBeVisible();
+  await expect(job.getByText("job-snapshot-demo")).toBeHidden();
+  await job.getByText("Detalhe técnico").click();
+  await expect(job.getByText("job-snapshot-demo")).toBeVisible();
+});
+
+test("a link to a vacancy that is not saved here says so instead of showing it as chosen", async ({
+  page,
+}) => {
+  await page.goto("/application-lab?novo=1&job_snapshot_id=unknown-snapshot");
+  await expect(page.getByText(/não está nos dados locais/)).toBeVisible();
+});
+
+test("a resumed preparation keeps its own vacancy, whatever the link says", async ({ page }) => {
+  await page.goto("/application-lab?job_snapshot_id=unknown-snapshot");
+  await page
+    .getByRole("button", { name: /^4\b.*Vaga|Vaga$/ })
+    .first()
+    .click();
+  const job = page.getByTestId("lab-job");
+  await expect(job.getByRole("combobox")).toHaveValue("job-snapshot-demo");
 });

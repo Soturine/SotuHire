@@ -19,6 +19,7 @@ from apps.api.schemas.application_lab import (
     ApplicationKitItemReviewRequest,
     ApplicationKitResponse,
     ApplicationLabAnalyzeResponse,
+    ApplicationLabJobsResponse,
     ApplicationLabSessionCreateRequest,
     ApplicationLabSessionDetail,
     ApplicationLabSessionPage,
@@ -59,6 +60,14 @@ def create_session(
     payload: ApplicationLabSessionCreateRequest, service: LabDependency
 ) -> ApiEnvelope[ApplicationLabSessionDetail]:
     return ok(service.create_session(payload), request_id=payload.request_id)
+
+
+@application_lab_router.get("/jobs", response_model=ApiEnvelope[ApplicationLabJobsResponse])
+def list_jobs(
+    service: LabDependency, selected: str = Query(default="", max_length=120)
+) -> ApiEnvelope[ApplicationLabJobsResponse]:
+    """Saved vacancies a preparation can start from."""
+    return ok(service.list_jobs(selected=selected))
 
 
 @application_lab_router.get("/sessions", response_model=ApiEnvelope[ApplicationLabSessionPage])
