@@ -16,6 +16,7 @@ from modules.matching.evidence_matcher import (
     resume_lines,
 )
 from modules.matching.explanation_builder import build_match_explanation
+from modules.matching.meaning import MeaningReader, add_meaning
 from modules.matching.models import (
     CandidateEvidence,
     EvidenceSource,
@@ -44,8 +45,9 @@ def analyze_match_v2(
     profile_items: list[str] | None = None,
     preferences_fit_score: int = 60,
     resume_text: str = "",
+    reader: MeaningReader | None = None,
 ) -> MatchResultV2:
-    """Run Match Engine 2 without calling external AI."""
+    """Answer each requirement by rules; ``reader`` may point at lines for what is still open."""
     requirements = _requirements(job)
     evidence = combine_evidence(
         collect_resume_evidence(resume),
@@ -60,6 +62,8 @@ def analyze_match_v2(
     }
     lines = {source: [line.strip(" \t*•·–—-") for line in texts] for source, texts in lines.items()}
     matches = match_requirements(requirements, evidence, lines)
+    if reader is not None:
+        matches = add_meaning(matches, lines, reader)
     transferable = find_transferable_skills(evidence, requirements)
     critical_gaps = build_critical_gaps(matches)
     scores = calculate_match_scores(

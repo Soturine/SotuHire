@@ -399,6 +399,11 @@ def _long_enough(
     return StatementAssessment("partial", evidence=claim.line, reason=_LESS_TIME)
 
 
+def asks_practice(statement: str) -> bool:
+    """ "Experiência com soldagem" asks for having done it; "Soldagem" does not say."""
+    return bool(_ASKS_PRACTICE.search(normalize_text(statement)))
+
+
 def is_qualified(statement: str) -> bool:
     """Tell whether a number, a level or a period says more than the name of the thing asked."""
     words = meaningful_words(statement)
@@ -423,7 +428,7 @@ def only_not_affirmed(term: str, lines: list[str]) -> bool:
 def _needs(statement: str) -> list[_Need]:
     unfinished = accepts_unfinished(statement)
     limited = accepts_limited(statement)
-    practice = bool(_ASKS_PRACTICE.search(normalize_text(statement)))
+    practice = asks_practice(statement)
     needs = [
         _Need(
             words=tuple(
@@ -670,6 +675,7 @@ def _root(word: str) -> str:
 
 __all__ = [
     "StatementAssessment",
+    "asks_practice",
     "assess_statement",
     "is_qualified",
     "meaningful_words",

@@ -116,6 +116,46 @@ JOB:
 {job_text}
 """
 
+REQUIREMENT_REVIEW_SYSTEM_PROMPT = """You compare job requirements with numbered lines of one \
+person's resume. You only classify; you never decide if the person is good for the job. Portuguese \
+and English are both used.
+
+For EACH requirement return one reading, with these fields in order:
+- requirement: its number.
+- line: number of the single line that best speaks to it, or 0 when no line does.
+- link: same (the line names the same thing) | equivalent (other words, and doing what the line says \
+always includes the thing asked) | related (near, but someone could do what the line says without \
+the thing asked) | denied (the line says the person does not have it) | unrelated.
+- who: candidate | someone_else (a relative, the team, a client, a student, an intern, the people \
+the candidate managed) | unclear. A line without a subject is about the candidate.
+- when: done_or_current | in_progress (still studying, not finished) | planned (wants to, will, \
+scheduled, to do) | expired.
+- depth: practice | training_only (a course, when experience is asked) | limited (little, basic, \
+superficial).
+
+Be skeptical. Similar spelling is not a link. A lower occupation is related, not equivalent. Another \
+public, another machine or another tool is related or unrelated.
+
+Examples (requirement <- line : link, who, when, depth):
+Jardinagem <- Podava as plantas e cortava a grama do clube : equivalent, candidate, done_or_current, practice
+Médico <- Meu pai é médico : same, someone_else, done_or_current, practice
+Ruby <- Contratei programadores que sabem Ruby : same, someone_else, done_or_current, practice
+NR-12 <- NR-12 prevista para agosto : same, candidate, planned, practice
+Direito trabalhista <- Curso de extensão em direito trabalhista : same, candidate, done_or_current, training_only
+Dentista <- Auxiliar de saúde bucal : related, candidate, done_or_current, practice
+Perl <- PHP : unrelated, candidate, done_or_current, practice
+Francês <- Francês: só o básico : same, candidate, done_or_current, limited
+Team leadership <- Ran a crew of six painters : equivalent, candidate, done_or_current, practice
+Salesforce <- My department works with Salesforce, I only handle mail : same, someone_else, done_or_current, limited
+Dirigir ônibus <- Cobrador de ônibus : related, candidate, done_or_current, practice"""  # noqa: E501
+
+REQUIREMENT_REVIEW_USER_TEMPLATE = """REQUIREMENTS
+{requirements}
+
+LINES
+{lines}
+"""
+
 ATS_ANALYSIS_SYSTEM_PROMPT = (
     "You review ATS keyword alignment using only the resume, job text and deterministic "
     "keyword review already provided. Return valid JSON only. Never recommend adding a "
@@ -500,6 +540,16 @@ def initial_prompt_specs(
             mode="match_analysis",
         ),
         PromptSpec(
+            prompt_id="requirement_review_v1",
+            version="1.0.0",
+            system_prompt=REQUIREMENT_REVIEW_SYSTEM_PROMPT,
+            user_template=REQUIREMENT_REVIEW_USER_TEMPLATE,
+            output_schema=schemas["requirement_review_v1"],
+            temperature=0,
+            mode="requirement_review",
+            untrusted_fields=("requirements", "lines"),
+        ),
+        PromptSpec(
             prompt_id="ats_analysis_v1",
             version="1.0.0",
             system_prompt=ATS_ANALYSIS_SYSTEM_PROMPT,
@@ -645,6 +695,7 @@ def _default_schemas() -> dict[str, type[BaseModel]]:
     )
     from modules.ai.schemas.domain_classification import DomainClassificationOutput
     from modules.ai.schemas.job_extraction import JobExtractionOutput
+    from modules.ai.schemas.requirement_review import RequirementReviewOutput
     from modules.ai.schemas.resume_extraction import ResumeExtractionOutput
     from modules.github_analyzer.schemas import GitHubRepoAnalysisOutput
     from modules.profile.models import ProfileImportDraft
@@ -657,6 +708,7 @@ def _default_schemas() -> dict[str, type[BaseModel]]:
         "domain_classification_v1": DomainClassificationOutput,
         "github_repo_analysis_v2": GitHubRepoAnalysisOutput,
         "match_analysis_evidence_based_v1": JobAnalysisSchema,
+        "requirement_review_v1": RequirementReviewOutput,
         "ats_analysis_v1": AtsAiReviewOutput,
         "resume_tailor_v1": ResumeTailorAiOutput,
         "career_advice_v1": SafeAiInsightOutput,

@@ -98,6 +98,8 @@ class RequirementMatch(MatchModel):
     gap_severity: GapSeverity = "medium"
     safe_action: str = ""
     note: str = ""
+    # "meaning": an optional model pointed at the line; the person has to confirm it.
+    basis: Literal["words", "meaning"] = "words"
 
 
 class CriticalGap(MatchModel):

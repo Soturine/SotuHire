@@ -138,6 +138,13 @@ def default_ai_task_registry(prompts: PromptRegistry | None = None) -> AiTaskReg
             "external_context_opt_in_confirmed_only",
         ),
         (
+            "requirement_review",
+            "requirement_review_v1",
+            "RequirementReviewInput@1",
+            "match",
+            "resume_lines_without_contact",
+        ),
+        (
             "ats_review",
             "ats_analysis_v1",
             "AtsReviewInput@1",
