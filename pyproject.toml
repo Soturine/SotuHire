@@ -44,7 +44,7 @@ dev = [
   "pytest-xdist>=3.8.0",
   # Reads the exported PDFs in tests, independently of the parser the app uses.
   "pypdf>=7.4.2,<8.0.0",
-  "ruff==0.17.5",
+  "ruff==0.17.8",
 ]
 ai = [
   "anthropic>=2.8.0,<3.0.0",
