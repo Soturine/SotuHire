@@ -64,13 +64,13 @@ _WORDS = {
         "greeting": "Olá! Vi a vaga de {title}{at} e tenho interesse.",
         "shown": "Do que o anúncio pede, meu currículo mostra: {met}.",
         "send": "Posso enviar o currículo completo?",
-        "team": "Olá, equipe {org},",
+        "team": "Olá, equipe de seleção ({org}),",
         "nobody": "Olá,",
         "apply": "Quero me candidatar à vaga de {title}.",
         "answers": "O anúncio pede pontos que fazem parte da minha trajetória:",
         "close": "Fico à disposição para conversar.",
-        "why": "A vaga pede {met}, que já fazem parte do meu trabalho.",
-        "at": " na {org}",
+        "why": "A vaga pede {met}, e isso já faz parte da minha trajetória.",
+        "at": " ({org})",
         "and": " e ",
         "checklist": (
             "Revisar cada fato. Conferir o nome da empresa e da vaga. Anexar o currículo "
@@ -87,7 +87,7 @@ _WORDS = {
         "apply": "I would like to apply for the {title} role.",
         "answers": "The ad asks for points that are part of my background:",
         "close": "I would be glad to talk.",
-        "why": "The role asks for {met}, which are already part of my work.",
+        "why": "The role asks for {met}, and that is already part of my background.",
         "at": " at {org}",
         "and": " and ",
         "checklist": (
@@ -151,6 +151,12 @@ def write_kit(
     ]
     names = [item.requirement for item in met][:4]
     listed = _joined(names, words["and"])
+
+    def besides(text: str, sentence: str) -> str:
+        """What the ad asks for and ``text`` does not already say."""
+        rest = _joined([name for name in names if not contains_term(text, name)], words["and"])
+        return words[sentence].format(met=rest) if rest else ""
+
     lead = [fact_line(entry) for entry in [*practice[:1], *projects[:1]]]
     facts = [entry for kind, group in entries.items() if kind != "contact" for entry in group]
     lead = lead or [fact_line(entry) for entry in facts[:2]]
@@ -162,7 +168,6 @@ def write_kit(
             )
         return KitDraft(kind, "\n\n".join(part for part in parts if part), warnings or [])
 
-    shows = words["shows"].format(met=listed) if listed else ""
     at = words["at"].format(org=organization) if organization else ""
     absent = (
         [f"O anúncio também pede {', '.join(missing[:4])}, que o seu currículo não mostra."]
@@ -170,32 +175,29 @@ def write_kit(
         else []
     )
     role = next(iter([*practice, *projects]), None)
+    about = "\n\n".join(
+        fact_line(entry) for entry in [*practice[:3], *projects[:2]]
+    ) or "\n\n".join(lead)
+    quoted = [_quoted(item.requirement, facts) for item in met]
+    answers = [_answer(item.requirement, said) for item, said in zip(met, quoted, strict=True)]
+    opening = next(iter([*practice, *projects, *facts]), None)  # the fact lead[0] tells
     headline = " | ".join(value for value in (role.title if role else "", *names[:3]) if value)
     return [
         draft("headline", headline),
-        draft("professional_summary", " ".join([*lead, shows]).strip()),
-        draft(
-            "about_section",
-            "\n\n".join(fact_line(entry) for entry in [*practice[:3], *projects[:2]])
-            or "\n\n".join(lead),
-            shows,
-        ),
+        draft("professional_summary", " ".join([*lead, besides(" ".join(lead), "shows")]).strip()),
+        draft("about_section", about, besides(about, "shows")),
         draft(
             "recruiter_message",
             words["greeting"].format(title=title, at=at),
-            " ".join([lead[0] if lead else "", words["shown"].format(met=listed)])
-            if listed
-            else "".join(lead[:1]),
+            " ".join([*lead[:1], besides("".join(lead[:1]), "shown")]).strip(),
             words["send"],
         ),
         draft(
             "cover_letter",
             words["team"].format(org=organization) if organization else words["nobody"],
             words["apply"].format(title=title),
-            "\n".join([words["answers"], *(_answer(item.requirement, facts) for item in met)])
-            if met
-            else "",
-            "".join(lead[:1]),
+            "\n".join([words["answers"], *answers]) if answers else "",
+            "" if opening is not None and opening in quoted else "".join(lead[:1]),
             words["close"],
             warnings=absent,
         ),
@@ -218,9 +220,12 @@ def write_kit(
     ]
 
 
-def _answer(requirement: str, entries: list[ResumeEntry]) -> str:
+def _quoted(requirement: str, entries: list[ResumeEntry]) -> ResumeEntry | None:
+    return next((entry for entry in entries if contains_term(fact_line(entry), requirement)), None)
+
+
+def _answer(requirement: str, said: ResumeEntry | None) -> str:
     """The requirement and the fact that answers it, in the person's words."""
-    said = next((entry for entry in entries if contains_term(fact_line(entry), requirement)), None)
     if said is None:
         return f"- {requirement}"
     if said.title.casefold() == requirement.casefold():

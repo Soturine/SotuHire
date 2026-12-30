@@ -69,13 +69,16 @@ class StatedRequirement:
     importance: Literal["required", "preferred"]
 
 
+_ONE_LETTER = frozenset({"c", "r"})  # the two languages whose whole name is a letter
+
+
 def stated_requirements(job_text: str) -> list[StatedRequirement]:
     """Read the requirement items; empty when the ad has no section that announces them."""
     found: dict[str, StatedRequirement] = {}
     for section, line in _sectioned_lines(job_text):
         for text, importance in _items(line, section):
             key = normalize_text(text)
-            if len(key) < 2 or key in found:
+            if (len(key) < 2 and key not in _ONE_LETTER) or key in found:
                 continue
             found[key] = StatedRequirement(text=text[:240], importance=importance)
     return list(found.values())[:MAX_REQUIREMENTS]

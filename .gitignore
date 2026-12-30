@@ -245,3 +245,6 @@ outputs/*.docx
 outputs/*.pdf
 outputs/*.json
 !outputs/.gitkeep
+
+# left beside a database while its schema is updated
+*.migrate.lock
