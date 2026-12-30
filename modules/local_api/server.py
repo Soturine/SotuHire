@@ -8,7 +8,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import cast
 
-from modules.local_api.app import LocalCompanionApp
+from modules.local_api.app import LocalCompanionApp, LocalCompanionService
 from modules.local_api.origins import canonical_companion_origin, companion_origin_allowed
 from modules.security import LocalRateLimiter, RequestLimitError, RequestPolicy
 
@@ -164,7 +164,10 @@ def server_status() -> dict[str, object]:
 
 def run_forever() -> None:
     """Run the local companion server until interrupted."""
-    start_server()
+    # Composition root of the Companion process: nothing else in modules/ knows apps/.
+    from apps.api.services.companion import CompanionAppBridge
+
+    start_server(app=LocalCompanionApp(LocalCompanionService(app_bridge=CompanionAppBridge())))
     print(f"SotuHire Local Companion API: http://{DEFAULT_HOST}:{DEFAULT_PORT}/health")
     try:
         while True:

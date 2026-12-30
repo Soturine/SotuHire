@@ -19,8 +19,9 @@ pagamento, mensagem ou envio de documentos.
 
 ## Integração local
 
-Dados escolhidos podem ser enviados à Local Companion API em `http://127.0.0.1:8765` ou à API local
-do SotuHire em `http://127.0.0.1:8787`. A integração cria capturas e snapshots locais revisáveis.
+Dados escolhidos podem ser enviados à Local Companion API em `http://127.0.0.1:8765`, depois de um
+pareamento feito no popup. A extensão não acessa a API do site. A integração cria capturas e
+snapshots locais revisáveis.
 O site não precisa estar aberto para a Companion receber uma ação.
 
 Se a conexão falhar, a ação pode permanecer em uma fila local com retry. O export da fila remove

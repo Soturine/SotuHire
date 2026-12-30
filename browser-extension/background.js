@@ -3,7 +3,6 @@
 importScripts("queue_runtime.js", "project_analysis.js");
 
 const COMPANION_API = "http://127.0.0.1:8765";
-const APP_API = "http://127.0.0.1:8787/api/v1";
 const CATALOG_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const PROVIDERS = {
   local: {
@@ -55,7 +54,7 @@ const EXTENSION_PAGE_ONLY = new Set([
 ]);
 // Every Local Companion route the extension uses; anything else never leaves the worker.
 const COMPANION_PATH =
-  /^\/(?:health|handshake|pairing\/(?:start|complete)|capture\/[a-z][a-z-]{1,40})$/;
+  /^\/(?:health|handshake|pairing\/(?:start|complete)|github\/repo\/analyze|ai\/feedback|capture\/[a-z][a-z-]{1,40})$/;
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   authorizeMessage(message, sender)
@@ -181,7 +180,8 @@ async function companionFetch(path, body, sessionToken, idempotencyKey = "") {
   const safeIdempotencyKey = /^[a-z0-9-]{12,120}$/i.test(idempotencyKey)
     ? idempotencyKey
     : "";
-  const response = await fetch(companionUrl(path), {
+  const url = companionUrl(path);
+  const response = await fetch(url, {
     method: body === undefined ? "GET" : "POST",
     headers: {
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
@@ -192,6 +192,9 @@ async function companionFetch(path, body, sessionToken, idempotencyKey = "") {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: "omit",
+  }).catch(() => {
+    // Only this is "offline"; a refusal keeps the reason the Companion gave.
+    throw new Error("Local Companion offline. Inicie o SotuHire local e tente novamente.");
   });
   const payload = await response.json();
   if (!response.ok || payload.ok === false) {
@@ -509,59 +512,58 @@ async function analyzeProject(project, options) {
 }
 
 async function analyzeWithSotuHire(project, localReport, trace) {
-  let apiFallbackReason = "";
-  if (project.page_type === "github_repo" && project.url) {
-    try {
-      const appResponse = await fetch(`${APP_API}/github/repo/analyze`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          repo_url: project.url,
-          mode: "full",
-          fallback_payload: project,
-          request_id: `extension-${Date.now()}`,
-        }),
-      });
-      const appPayload = await responseJson(appResponse);
-      const data = appPayload.data;
-      if (data?.report) {
-        const normalized = normalizeSotuHireReport(data.report);
-        return {
-          project,
-          report: {
-            ...normalized,
-            ...trace,
-            provider_requested:
-              data.provider_requested || data.requested_provider || "local",
-            provider_used:
-              data.provider_used || normalized.provider_used || "local",
-            model_requested: data.model_requested || "configurado-no-sotuhire",
-            model_used: data.model_used || data.model || "local",
-            prompt_id: data.prompt_id || trace.prompt_id,
-            prompt_version: data.prompt_version || trace.prompt_version,
-            analysis_mode: data.analysis_mode || "local",
-            fallback_used: Boolean(data.fallback_used),
-            fallback_reason: data.fallback_reason || "",
-            run_id: data.run_id || "",
-            task_id: data.task_id || "github_repo_analysis",
-            source_refs: data.source_refs || trace.source_refs,
-            evidence_used: data.evidence_used || [],
-            needs_user_review: true,
-          },
-        };
-      }
-      apiFallbackReason = "API local não retornou um relatório compatível.";
-    } catch (error) {
-      apiFallbackReason = `API local indisponível: ${safeError(error)}`;
-    }
-  }
-  let payload;
+  // Everything goes through the paired Local Companion: the site's API has its own session, which
+  // the extension does not hold, and it applies the AI provider and permissions set there.
   try {
-    payload = await companionRequest("/capture/repo-analysis", {
-      ...project,
-      provider_used: "local",
-      analysis_result: { ...(project.analysis_result || {}), use_ai: true },
+    if (project.page_type !== "github_repo") {
+      const payload = await companionRequest("/capture/repo-analysis", {
+        ...project,
+        provider_used: "local",
+        analysis_result: { ...(project.analysis_result || {}), use_ai: true },
+      });
+      const report = payload.report || localReport;
+      return {
+        project,
+        report: {
+          ...report,
+          ...trace,
+          provider_used: report.provider_used || "local",
+          model_used: report.model_used || "configurado-no-sotuhire",
+          analysis_mode:
+            report.provider_used && !report.provider_used.startsWith("local")
+              ? "ai"
+              : "local",
+          fallback_used: Boolean(report.fallback_used),
+          fallback_reason: report.fallback_reason || "",
+        },
+      };
+    }
+    const { result } = await companionRequest("/github/repo/analyze", {
+      project,
+      request_id: `extension-${Date.now()}`,
     });
+    const normalized = normalizeSotuHireReport(result.report);
+    return {
+      project,
+      report: {
+        ...normalized,
+        ...trace,
+        provider_requested: result.provider_requested || "local",
+        provider_used: result.provider_used || "local",
+        model_requested: result.model_requested || "configurado-no-sotuhire",
+        model_used: result.model_used || "local",
+        prompt_id: result.prompt_id || trace.prompt_id,
+        prompt_version: result.prompt_version || trace.prompt_version,
+        analysis_mode: result.analysis_mode || "local",
+        fallback_used: Boolean(result.fallback_used),
+        fallback_reason: result.fallback_reason || "",
+        run_id: result.run_id || "",
+        task_id: result.task_id || "github_repo_analysis",
+        source_refs: result.source_refs || trace.source_refs,
+        evidence_used: result.evidence_used || [],
+        needs_user_review: true,
+      },
+    };
   } catch (error) {
     // Same contract as an external provider that fails: the local report, with the reason said.
     return {
@@ -578,23 +580,6 @@ async function analyzeWithSotuHire(project, localReport, trace) {
       },
     };
   }
-  const report = payload.report || localReport;
-  return {
-    project,
-    report: {
-      ...report,
-      ...trace,
-      provider_used: report.provider_used || "local",
-      model_used: report.model_used || "configurado-no-sotuhire",
-      analysis_mode: apiFallbackReason
-        ? "fallback"
-        : report.provider_used && !report.provider_used.startsWith("local")
-          ? "ai"
-          : "local",
-      fallback_used: Boolean(report.fallback_used || apiFallbackReason),
-      fallback_reason: report.fallback_reason || apiFallbackReason,
-    },
-  };
 }
 
 async function submitAiFeedback(feedback) {
@@ -610,20 +595,15 @@ async function submitAiFeedback(feedback) {
   if (!ratings.has(feedback.rating) || !decisions.has(feedback.decision)) {
     throw new Error("Feedback inválido.");
   }
-  const response = await fetch(`${APP_API}/ai/feedback`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      run_id: runId,
-      task_id: taskId,
-      rating: feedback.rating,
-      decision: feedback.decision,
-      edited: feedback.decision === "edited",
-      unsupported_claim: Boolean(feedback.unsupported_claim),
-    }),
+  const payload = await companionRequest("/ai/feedback", {
+    run_id: runId,
+    task_id: taskId,
+    rating: feedback.rating,
+    decision: feedback.decision,
+    edited: feedback.decision === "edited",
+    unsupported_claim: Boolean(feedback.unsupported_claim),
   });
-  const payload = await responseJson(response);
-  return { feedback_id: payload.data?.feedback_id || "" };
+  return { feedback_id: payload.feedback_id || "" };
 }
 
 function normalizeSotuHireReport(report) {

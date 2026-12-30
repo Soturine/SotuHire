@@ -22,12 +22,52 @@ const posting = {
   },
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  mainEntity: { list: [{ "@type": "Thing" }, posting] },
+const deep = (levels) => {
+  let value = "end";
+  for (let i = 0; i < levels; i += 1) value = { next: value };
+  return value;
 };
-
-const body = { innerText: "Texto genérico visível da página" };
+// JSON.stringify overflows on the deep case that JSON.parse accepts.
+const serialize = (value) => {
+  let depth = 0;
+  let node = value;
+  while (node && typeof node === "object" && "next" in node && depth < 1000) {
+    node = node.next;
+    depth += 1;
+  }
+  if (depth < 1000) return JSON.stringify(value);
+  return `${'{"next":'.repeat(30_000)}1${"}".repeat(30_000)}`;
+};
+const SCENARIOS = {
+  nested: { scripts: [{ mainEntity: { list: [{ "@type": "Thing" }, posting] } }] },
+  // A results page: the vacancy open in it is the one whose title the heading repeats.
+  several: {
+    heading: "Analista de Dados",
+    scripts: [[posting, { ...posting, title: "Analista de Dados", description: "SQL" }]],
+  },
+  unrelated: {
+    heading: "Vagas em Recife",
+    scripts: [[posting, { ...posting, title: "Analista de Dados" }]],
+  },
+  hostile: {
+    scripts: [
+      {
+        ...posting,
+        title: { "@value": "not text" },
+        name: "Título em texto",
+        hiringOrganization: { name: { nested: true } },
+        baseSalary: deep(40),
+        identifier: "x".repeat(50_000),
+        unknownField: "dropped",
+      },
+    ],
+  },
+  tooDeep: { scripts: [deep(30_000)] },
+  tooLarge: { scripts: [{ ...posting, padding: "x".repeat(600 * 1024) }] },
+};
+const scenario = SCENARIOS[process.argv[3] || "nested"];
+const heading = scenario.heading ? { innerText: scenario.heading } : null;
+const body = { innerText: "Requisitos\n\n  Python   e SQL\nTexto visível" };
 let listener;
 
 global.window = {
@@ -40,26 +80,23 @@ global.window = {
 global.document = {
   title: "Título genérico",
   body,
-  querySelector: () => null,
+  querySelector: (selector) => (selector === "h1" ? heading : null),
   querySelectorAll: (selector) => {
     if (selector === "main, article, [role='main']") return [body];
     if (selector === "script[type='application/ld+json']") {
-      return [{ textContent: JSON.stringify(jsonLd) }];
+      return scenario.scripts.map((value) => ({ textContent: serialize(value) }));
     }
     return [];
   },
-  createElement: () => {
-    const node = { innerText: "" };
-    Object.defineProperty(node, "innerHTML", {
-      set(value) {
-        node.innerText = String(value)
-          .replace(/<[^>]+>/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-      },
-    });
-    return node;
-  },
+};
+// Enough of an inert document for stripHtml: tags dropped, line breaks kept.
+global.DOMParser = class {
+  parseFromString(html) {
+    return {
+      querySelectorAll: () => [],
+      body: { textContent: html.replace(/<[^>]+>/g, "") },
+    };
+  }
 };
 global.chrome = {
   runtime: {

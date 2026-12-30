@@ -37,9 +37,7 @@ def test_extension_model_selection_drives_real_provider_request():
     assert "analyzeWithGemini(key, model" in background
     assert "analyzeWithOpenAi(key, model" in background
     assert "SOTUHIRE_GITHUB_ENRICH" in background
-    assert "http://127.0.0.1:8787/api/v1" in background
     assert "provider_requested:" in background
-    assert "data.provider_requested" in background
 
 
 def test_extension_keeps_failed_companion_actions_for_retry():

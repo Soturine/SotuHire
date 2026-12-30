@@ -26,6 +26,7 @@ const UI_MESSAGES = {
     heroDescription: "Transforme sinais públicos em evidências revisáveis, sem auto-apply.",
     analyzeProject: "✦ Analisar GitHub/portfólio",
     saveJob: "Salvar vaga",
+    pairNow: "Parear",
     captureTab: "Capturar",
     projectsTab: "Projetos",
     aiTab: "IA",
@@ -44,6 +45,7 @@ const UI_MESSAGES = {
     heroDescription: "Turn public signals into reviewable evidence, without auto-apply.",
     analyzeProject: "✦ Analyze GitHub/portfolio",
     saveJob: "Save job",
+    pairNow: "Pair",
     captureTab: "Capture",
     projectsTab: "Projects",
     aiTab: "AI",
@@ -195,9 +197,16 @@ const request = async (path, body) => {
         body === undefined ? "" : queueRuntime.idempotencyKey(path, body),
     });
   } catch (error) {
-    throw new Error(
-      `Local Companion offline. Inicie o SotuHire local e tente novamente. ${error.message}`,
-    );
+    // The session ended: offer to pair again right where the status is shown.
+    if (/pare(?:ie|amento)/i.test(error.message)) {
+      const companion = await checkCompanion();
+      if (companion.ok === false) {
+        throw new Error(
+          "Local Companion offline. Inicie o SotuHire local e pareie a extensão.",
+        );
+      }
+    }
+    throw error;
   }
 };
 
@@ -209,8 +218,8 @@ async function checkCompanion() {
     const pairing = await backgroundRequest({ type: "SOTUHIRE_COMPANION_STATUS" });
     if (!pairing.paired) {
       compatibilityStatus.textContent =
-        "Companion online. Autorize uma sessão com o botão Parear extensão.";
-      setCompanionState(false, "Companion online · pareamento necessário");
+        "Companion online. Autorize uma sessão com o botão Parear.";
+      setCompanionState(false, "Companion online · pareamento necessário", true);
       return { ...payload, paired: false };
     }
     let handshake;
@@ -252,7 +261,8 @@ async function pairLocalCompanion() {
   };
 }
 
-function setCompanionState(online, label) {
+function setCompanionState(online, label, needsPairing = false) {
+  document.querySelector("#pair-now").hidden = !needsPairing;
   document.querySelector("#companion-dot").className =
     `status-dot ${online ? "online" : "offline"}`;
   document.querySelector("#companion-status").textContent = label;

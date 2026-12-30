@@ -7,7 +7,6 @@
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": [
     "http://127.0.0.1:8765/*",
-    "http://127.0.0.1:8787/*",
     "https://github.com/*",
     "https://api.github.com/*",
     "https://generativelanguage.googleapis.com/*",

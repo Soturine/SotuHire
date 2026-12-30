@@ -51,7 +51,6 @@ teste a cada mudança de permissão, provider, storage ou coleta.
 | `scripting` | executa o extrator assistivo na aba selecionada |
 | `storage` | preferências, lote e fila offline; nunca `chrome.storage.sync` para segredo |
 | `127.0.0.1:8765` | Local Companion |
-| `127.0.0.1:8787` | API local do SotuHire |
 | `github.com` e `api.github.com` | botão contextual e sinais públicos |
 | Gemini/OpenAI | catálogo e análise quando a pessoa escolhe provider próprio |
 

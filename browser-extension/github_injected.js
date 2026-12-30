@@ -6,6 +6,18 @@
 
   const text = (element) =>
     (element?.innerText || "").replace(/\s+/g, " ").trim();
+  // Reads the page as GitHub drew it: what SotuHire injected is hidden only while reading.
+  const readWithoutInjected = (read) => {
+    const nodes = [...document.querySelectorAll("[data-sotuhire-injected]")];
+    const displays = nodes.map((node) => node.style.display);
+    nodes.forEach((node) => (node.style.display = "none"));
+    try {
+      return read();
+    } finally {
+      nodes.forEach((node, index) => (node.style.display = displays[index]));
+    }
+  };
+  globalThis.SotuHireReadWithoutInjected = readWithoutInjected;
   const unique = (values) => [...new Set(values.filter(Boolean))];
   const isRepo = () =>
     /^\/[^/]+\/[^/]+(?:\/(?:tree|blob)\/.*)?\/?$/.test(location.pathname);
@@ -38,6 +50,10 @@
 
   const captureProject = async () => {
     const saved = await settings();
+    return readWithoutInjected(() => readProject(saved));
+  };
+
+  const readProject = (saved) => {
     const deep = Boolean(saved.deepProjectAnalysis);
     const limit = deep ? 200 : 80;
     const parts = location.pathname.split("/").filter(Boolean);
@@ -72,9 +88,7 @@
       owner: parts[0] || "",
       repo: isRepo() ? parts[1] || "" : "",
       title:
-        text(document.querySelector("h1"))
-          .replace(/SotuHire AI$/, "")
-          .trim() || document.title,
+        text(document.querySelector("h1")) || document.title,
       page_type: pageType(),
       visible_text: visible.slice(0, deep ? 200000 : 100000),
       readme_text: readme.slice(0, deep ? 100000 : 50000),
@@ -185,6 +199,7 @@
     document.getElementById(ROOT_ID)?.remove();
     const host = document.createElement("div");
     host.id = ROOT_ID;
+    host.setAttribute("data-sotuhire-injected", "");
     const shadow = host.attachShadow({ mode: "open" });
     shadow.innerHTML = `<style>${styles}</style><div class="backdrop"><div class="modal">
       <header><strong>SotuHire AI · GitHub Analyzer</strong><button class="close" data-action="close">×</button></header>
@@ -363,6 +378,7 @@
       ? "✦ SotuHire Insight"
       : "✦ Analisar perfil com SotuHire";
     button.setAttribute("data-testid", "sotuhire-github-button");
+    button.setAttribute("data-sotuhire-injected", "");
     button.style.cssText =
       "margin-left:8px;padding:7px 13px;border:1px solid #35d8b4;border-radius:9px;background:linear-gradient(135deg,#1fbf9f,#107e6d);color:#031d18;font-weight:750;cursor:pointer;box-shadow:0 5px 18px #0fa08133";
     button.addEventListener("click", modal);

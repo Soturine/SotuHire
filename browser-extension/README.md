@@ -118,8 +118,10 @@ Abra a aba **IA** do popup e escolha um modo.
 
 ### IA configurada no SotuHire
 
-A extensão envia os sinais públicos ao backend local. O backend escolhe provider e modelo conforme
-a configuração do SotuHire e devolve apenas o relatório e metadados de execução. A chave do app
+A extensão pareada envia os sinais públicos ao Local Companion. Ele usa o provider, o modelo e as
+permissões salvas no SotuHire e devolve apenas o relatório e os metadados de execução; nada vai para
+o Perfil ou a memória. Sem pareamento, ou com o Companion desligado, o relatório é local e diz por
+quê. A chave do app
 nunca é enviada ao popup, à página ou ao content script.
 
 ### Gemini ou OpenAI próprios
@@ -253,7 +255,6 @@ gerenciados pelo app local.
 | `scripting` | executar o extrator assistivo na aba selecionada |
 | `storage` | guardar preferências, fila e segredo consentido nos storages descritos acima |
 | `127.0.0.1:8765` | Local Companion |
-| `127.0.0.1:8787` | API local do SotuHire |
 | `github.com` e `api.github.com` | botão contextual e dados públicos de projetos |
 | APIs Gemini/OpenAI | catálogo e análise somente quando o provider próprio é escolhido |
 

@@ -10,7 +10,7 @@ import threading
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 from pydantic import BaseModel, ValidationError
 
@@ -41,8 +41,12 @@ from modules.local_api.schemas import (
     CompanionAnalysisContext,
     CompanionCaptureRecord,
     CompanionContextSummaryResponse,
+    CompanionFeedbackRequest,
+    CompanionFeedbackResponse,
     CompanionHandshakeRequest,
     CompanionHandshakeResponse,
+    CompanionRepositoryRequest,
+    CompanionRepositoryResponse,
     CompanionResponse,
     ProjectCompanionResponse,
     utc_now,
@@ -75,6 +79,7 @@ from modules.storage import (
     SnapshotStore,
 )
 from modules.storage.json_recovery import (
+    JsonStoreError,
     atomic_write_json,
     atomic_write_jsonl,
     load_jsonl,
@@ -174,6 +179,22 @@ class CompanionCaptureStore:
         )
 
 
+class CompanionUnavailableError(Exception):
+    """The analysis could not be made now; the caller keeps its own local result."""
+
+
+class AppBridge(Protocol):
+    """What only the web app's services know: the AI provider, permissions and traces saved there.
+
+    The extension is paired with the Companion, not with the web app's API, so these calls reach
+    those services through here. apps/api/services/companion.py implements it.
+    """
+
+    def analyze_repository(self, request: CompanionRepositoryRequest) -> dict[str, object]: ...
+
+    def save_feedback(self, request: CompanionFeedbackRequest) -> str: ...
+
+
 class LocalCompanionService:
     """Capture, analyze, and track browser-assisted opportunities locally."""
 
@@ -186,7 +207,9 @@ class LocalCompanionService:
         tracker: JobTracker | None = None,
         context_path: str | Path | None = None,
         project_store: ProjectAnalysisStore | None = None,
+        app_bridge: AppBridge | None = None,
     ) -> None:
+        self.app_bridge = app_bridge
         base = Path(os.getenv("SOTUHIRE_DATA_DIR", "data"))
         self.capture_store = capture_store or CompanionCaptureStore()
         self.opportunity_store = opportunity_store or OpportunityStore(
@@ -620,6 +643,23 @@ class LocalCompanionService:
             saved_to_memory=save_to_memory,
         )
 
+    def analyze_repository(
+        self, request: CompanionRepositoryRequest
+    ) -> CompanionRepositoryResponse:
+        """Analyze with the provider and permissions saved in SotuHire; saves only the AI trace."""
+        return CompanionRepositoryResponse(result=self._bridge().analyze_repository(request))
+
+    def save_ai_feedback(self, request: CompanionFeedbackRequest) -> CompanionFeedbackResponse:
+        return CompanionFeedbackResponse(feedback_id=self._bridge().save_feedback(request))
+
+    def _bridge(self) -> AppBridge:
+        if self.app_bridge is None:
+            raise CompanionUnavailableError(
+                "Este Companion foi iniciado sem os serviços do SotuHire. "
+                "Inicie-o com python -m modules.local_api.server."
+            )
+        return self.app_bridge
+
     def _analyze_project_or_repository(
         self,
         payload: ProjectAnalysisPayload,
@@ -689,6 +729,8 @@ AUTHENTICATED_ROUTES: dict[str, _Route] = {
     "/capture/project": _PROJECT_ROUTE,
     "/capture/repo-analysis": _PROJECT_ROUTE,
     "/capture/commit-analysis": _PROJECT_ROUTE,
+    "/github/repo/analyze": _Route("POST", "analyze_repository", CompanionRepositoryRequest),
+    "/ai/feedback": _Route("POST", "save_ai_feedback", CompanionFeedbackRequest),
 }
 
 
@@ -767,6 +809,14 @@ class LocalCompanionApp:
             return exc.status_code, {"ok": False, "message": str(exc)}
         except PairingError as exc:
             return 401, {"ok": False, "message": str(exc)}
+        except CompanionUnavailableError as exc:
+            return 502, {"ok": False, "message": str(exc)}
+        except JsonStoreError:
+            return 503, {
+                "ok": False,
+                "message": "Os dados locais estão ocupados ou precisam de recuperação. Nada foi "
+                "gravado; tente de novo ou abra Privacidade no SotuHire.",
+            }
         except (ValidationError, ValueError) as exc:
             return 422, {"ok": False, "message": str(exc)}
         except KeyError as exc:

@@ -60,7 +60,8 @@ def test_every_path_the_extension_calls_is_a_declared_route():
     for source in (ROOT / "browser-extension").glob("*.js"):
         called |= set(
             re.findall(
-                r"[\"'`](/(?:capture/[a-z-]+|handshake|pairing/[a-z]+|health))[\"'`]",
+                r"[\"'`](/(?:capture/[a-z-]+|handshake|pairing/[a-z]+|health"
+                r"|github/repo/analyze|ai/feedback))[\"'`]",
                 source.read_text(encoding="utf-8"),
             )
         )

@@ -448,9 +448,11 @@ def tailor_resume(request: ResumeTailorRequest) -> tuple[ResumeTailorResponse, l
 
 def analyze_github_repo(
     request: GitHubRepoAnalyzeRequest,
+    *,
+    runtime: AiRuntime | None = None,
 ) -> tuple[GitHubRepoAnalyzeResponse, list[str]]:
     """Analyze a public GitHub repository through the existing analyzer."""
-    runtime = get_ai_runtime("github")
+    runtime = runtime or get_ai_runtime("github")
     career_context = _build_career_context(
         CareerContextPurpose.GITHUB,
         query=" ".join([request.repo_url, request.target_role]),

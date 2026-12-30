@@ -119,6 +119,15 @@ small {
 .status-strip strong {
   font-size: 12px;
 }
+.compact {
+  flex: none;
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.compact[hidden] {
+  display: none;
+}
 .status-dot {
   width: 9px;
   height: 9px;

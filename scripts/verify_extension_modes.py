@@ -34,6 +34,7 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,8 @@ JOB_URL = "https://github.com/sotuhire-fixture/vaga-ficticia"
 REPO_URL = "https://github.com/sotuhire-fixture/projeto-ficticio"
 BOOTSTRAP = "ext-modes-disposable-bootstrap-0123456789"
 JOB_TITLE = "Pessoa Desenvolvedora Python Pleno"
+PLAIN_JOB_URL = "https://github.com/sotuhire-fixture/vaga-sem-dados-estruturados"
+PLAIN_JOB_TITLE = "Analista de Dados Júnior"
 
 JOB_PAGE = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <title>Pessoa Desenvolvedora Python Pleno — Empresa Fictícia</title>
@@ -76,6 +79,11 @@ REPO_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <article class="markdown-body" id="readme"><h2>Projeto fictício</h2>
 <p>API de exemplo em Python com FastAPI, testes automatizados com pytest e CI.</p></article>
 </main></body></html>"""
+
+# GitHub's own layout and no JSON-LD: the injected button lands inside the h1 the capture reads.
+PLAIN_JOB_PAGE = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<title>{PLAIN_JOB_TITLE}</title></head><body><main><h1>{PLAIN_JOB_TITLE}</h1>
+<h2>Requisitos</h2><ul><li>SQL</li><li>Power BI</li></ul></main></body></html>"""
 
 INSIGHTS = {
     "summary": "Projeto fictício com API Python e testes automatizados.",
@@ -155,7 +163,7 @@ def install_fixtures(context: BrowserContext, recorder: Recorder, github_down: d
     def pages(route):
         recorder.add(route.request)
         url = route.request.url.split("?")[0].rstrip("/")
-        body = JOB_PAGE if url == JOB_URL else REPO_PAGE if url == REPO_URL else None
+        body = {JOB_URL: JOB_PAGE, REPO_URL: REPO_PAGE, PLAIN_JOB_URL: PLAIN_JOB_PAGE}.get(url)
         if body is None:
             return route.fulfill(status=404, body="not found")
         return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body)
@@ -324,7 +332,7 @@ class Popup:
 
         Like a person: switch to the panel that holds the button and open its <details> first."""
         reveal = (
-            "(a) => { const b = document.querySelector(`button[data-action='${a}']`);"
+            "(a) => { const b = document.querySelector(`button[data-action='${a}']:not([hidden])`);"
             " const d = b?.closest('details'); if (d) d.open = true;"
             " return b?.closest(\"section[id$='-panel']\")?.id || null; }"
         )
@@ -332,7 +340,7 @@ class Popup:
         if panel:
             self.tab(panel)
             self.page.evaluate(reveal, action)
-        self.page.click(f"button[data-action='{action}']")
+        self.page.click(f"button[data-action='{action}']:not([hidden])")
         deadline = time.time() + timeout
         text = ""
         while time.time() < deadline:
@@ -455,6 +463,25 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         popup.act("capture")
         queue = popup.storage().get("pendingCompanionActions", [])
         check(steps, "the same capture is queued once", len(queue) == 1, queued=len(queue))
+
+        plain = context.new_page()
+        plain.goto(PLAIN_JOB_URL)
+        injected = plain.locator("h1 [data-testid='sotuhire-github-button']")
+        injected.wait_for()
+        popup.open(plain)
+        popup.act("capture")
+        captured = json.dumps(
+            popup.storage().get("pendingCompanionActions", [])[-1], ensure_ascii=False
+        )
+        check(
+            steps,
+            "SotuHire's own button never enters what is captured (#61)",
+            f'"job_title": "{PLAIN_JOB_TITLE}"' in captured
+            and "SotuHire Insight" not in captured
+            and "Requisitos\\nSQL\\nPower BI" in captured
+            and injected.is_visible(),
+            captured=captured[:300],
+        )
 
         repo = context.new_page()
         repo.goto(REPO_URL)
@@ -706,7 +733,19 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             popup.open(job)
             status = popup.page.inner_text("#companion-status")
             check(steps, "Companion online asks for pairing", "pareamento" in status, status=status)
-            paired = popup.act("pair-companion")
+            check(
+                steps,
+                "the status card itself offers to pair (#58)",
+                popup.page.is_visible("#pair-now") and not popup.page.is_visible("#ai-panel"),
+            )
+            popup.page.click("#pair-now")
+            popup.page.wait_for_function(
+                "() => document.querySelector('#companion-status').textContent"
+                ".includes('conectado')",
+                timeout=15_000,
+            )
+            paired = {"text": popup.page.inner_text("body")}
+            check(steps, "once paired the offer goes away", not popup.page.is_visible("#pair-now"))
             compat = popup.page.inner_text("#compatibility-status")
             check(
                 steps,
@@ -762,7 +801,10 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             check(
                 steps,
                 "an expired session is refused and the capture is kept",
-                expired["error"] and "Pareie" in expired["text"],
+                expired["error"]
+                and "Pareie" in expired["text"]
+                and "offline" not in expired["text"].split("\n\n")[0].split("Você ainda")[0]
+                and popup.page.is_visible("#pair-now"),
                 result=expired["text"][:240],
             )
             popup.act("pair-companion")
@@ -877,7 +919,13 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                     steps,
                     "the Lab receives the captured job snapshot, ready",
                     snapshot[:12] in lab.content() and "PRONTO" in body.upper(),
-                    note="the card shows the snapshot id, not the job title (UX issue recorded)",
+                )
+                check(
+                    steps,
+                    "the Lab names the vacancy and its company, not the snapshot id (#59)",
+                    lab.locator("[data-testid='lab-job'] p", has_text=JOB_TITLE).is_visible()
+                    and "Empresa Fictícia Ltda." in body
+                    and snapshot not in body,
                 )
                 if shots:
                     lab.screenshot(path=str(shots / "integrated-application-lab.png"))
@@ -917,9 +965,38 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             via = popup.act("project-standalone", timeout=40)
             check(
                 steps,
-                "'IA configurada no SotuHire' answers and says which path it took",
-                not via["error"] and "/100" in via["text"],
+                "'IA configurada no SotuHire' answers through the paired Companion (#60)",
+                not via["error"]
+                and "/100" in via["text"]
+                and "SotuHire local indisponível" not in via["text"],
                 result=via["text"][:240],
+            )
+            popup.close()
+            repo.bring_to_front()
+            repo.get_by_test_id("sotuhire-github-button").click()
+            panel = repo.locator("#sotuhire-github-companion")
+            panel.locator("[data-setting=aiProvider]").select_option("sotuhire")
+            panel.get_by_role("button", name="Analisar com o modelo selecionado").click()
+            useful = panel.get_by_role("button", name="Útil e aceito")
+            useful.wait_for(timeout=40_000)
+            useful.click()
+            panel.get_by_text("Feedback registrado").wait_for(timeout=15_000)
+            with sqlite3.connect(data / "sotuhire.db") as database:
+                ratings = database.execute("SELECT rating, decision FROM ai_feedback").fetchall()
+            check(
+                steps,
+                "feedback given on the page reaches the local trace (#60)",
+                ratings == [("useful", "accepted")],
+                ratings=ratings,
+            )
+            check(
+                steps,
+                "the extension never calls the web app API",
+                not any(
+                    ":8787" in r["url"]
+                    and r["headers"].get("origin", "").startswith("chrome-extension")
+                    for r in recorder.requests
+                ),
             )
         finally:
             popup.close()

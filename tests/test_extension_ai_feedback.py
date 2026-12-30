@@ -8,7 +8,9 @@ def test_extension_feedback_requires_a_persisted_trace_and_uses_safe_fields() ->
     injected = (ROOT / "browser-extension" / "github_injected.js").read_text(encoding="utf-8")
 
     assert 'message.type === "SOTUHIRE_AI_FEEDBACK"' in background
-    assert "fetch(`${APP_API}/ai/feedback`" in background
+    # Through the paired Companion: the web app API answers 401 to the extension (#60).
+    assert 'companionRequest("/ai/feedback"' in background
+    assert ":8787" not in background
     assert "if (!runId || !taskId)" in background
     assert 'type: "SOTUHIRE_AI_FEEDBACK"' in injected
     assert "currentReport?.run_id" in injected

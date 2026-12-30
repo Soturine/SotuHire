@@ -11,12 +11,13 @@ from modules.local_api import LocalCompanionApp
 from scripts.package_extension import scan_for_secrets
 
 
-def _run_node(harness: str) -> dict[str, Any]:
+def _run_node(harness: str, *arguments: str) -> dict[str, Any]:
     result = subprocess.run(
-        ["node", f"tests/fixtures/extension/{harness}", "browser-extension"],
+        ["node", f"tests/fixtures/extension/{harness}", "browser-extension", *arguments],
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     return json.loads(result.stdout)
 
@@ -61,8 +62,33 @@ def test_content_runtime_prioritizes_nested_schema_org_jobposting() -> None:
     assert capture["job_title"] == "Pessoa Desenvolvedora Backend"
     assert capture["company"] == "Empresa Exemplo"
     assert capture["location"] == "Recife, PE, Brasil"
-    assert capture["description"] == "Construa APIs Python ."
+    assert capture["description"] == "Construa APIs Python."
     assert capture["structured_data"]["@type"].endswith("/JobPosting")
+    # A vacancy's requirement lines survive the capture; the ATS review reads them by heading.
+    assert capture["visible_text"] == "Requisitos\nPython e SQL\nTexto visível"
+
+
+def test_a_page_listing_several_vacancies_never_captures_the_wrong_one() -> None:
+    chosen = _run_node("content_jobposting_harness.js", "several")
+    assert (chosen["job_title"], chosen["description"]) == ("Analista de Dados", "SQL")
+
+    none = _run_node("content_jobposting_harness.js", "unrelated")
+    assert none["extraction_strategy"] == "semantic_visible_text"
+    assert none["job_title"] == "Vagas em Recife"
+    assert none["structured_data"] == {}
+
+
+def test_hostile_json_ld_never_breaks_or_inflates_the_capture() -> None:
+    capture = _run_node("content_jobposting_harness.js", "hostile")
+    assert capture["job_title"] == "Título em texto"
+    assert capture["company"] == ""
+    assert not {"baseSalary", "unknownField"} & capture["structured_data"].keys()
+    assert len(capture["structured_data"]["identifier"]) == 20_000
+
+    for scenario in ("tooDeep", "tooLarge"):
+        fallback = _run_node("content_jobposting_harness.js", scenario)
+        assert fallback["extraction_strategy"] == "semantic_visible_text", scenario
+        assert "Python e SQL" in fallback["visible_text"]
 
 
 @pytest.mark.parametrize(
@@ -181,10 +207,25 @@ def test_companion_replays_idempotent_capture_and_rejects_key_reuse(
     assert len(app.service.capture_store.list()) == 1
 
 
-def test_sotuhire_provider_fallback_is_explicit() -> None:
-    background = Path("browser-extension/background.js").read_text(encoding="utf-8")
+def test_sotuhire_provider_goes_through_the_paired_companion_and_says_when_it_fell_back() -> None:
+    result = _run_node("background_sotuhire_harness.js")
 
-    assert "apiFallbackReason" in background
-    assert "analysis_mode: apiFallbackReason" in background
-    assert '? "fallback"' in background
-    assert "fallback_used: Boolean(report.fallback_used || apiFallbackReason)" in background
+    answered = result["answered"]
+    assert (answered["analysis_mode"], answered["provider_used"]) == ("ai", "anthropic")
+    assert (answered["overall_score"], answered["run_id"]) == (71, "run-1")
+    assert answered["fallback_used"] is False
+    assert result["feedback"]["feedback_id"] == "feedback-1"
+
+    # Refused by the Companion, or never asked because the session is gone: the local report,
+    # marked as a fallback and with the reason.
+    for name, reason in (("refused", "dados ocupados"), ("unpaired", "Pareie")):
+        report = result[name]
+        assert (report["analysis_mode"], report["fallback_used"]) == ("fallback", True), name
+        assert reason in report["fallback_reason"], name
+        assert "run_id" not in report, name
+    assert result["unpairedCalls"] == 0
+
+    paths = [call["path"] for call in result["calls"]]
+    assert paths == ["/github/repo/analyze", "/ai/feedback", "/github/repo/analyze"]
+    assert all(call["token"] == "synthetic-session-token" for call in result["calls"])
+    assert "page_text" not in result["calls"][1]["keys"]
