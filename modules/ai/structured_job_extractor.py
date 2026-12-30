@@ -131,9 +131,16 @@ def _job_output_from_local(
 ) -> JobExtractionOutput:
     domain_output = classify_domain(job.raw_text, text_type="job", known_context=source)
     primary = domain_output.primary_domain
+    # What the ad states in its own words is read below, once the licenses are known.
+    stated = {item.text for item in stated_requirements(job.raw_text)}
     requirements = [
-        *[_requirement_from_text(skill, "required", job.raw_text) for skill in job.required_skills],
-        *[_requirement_from_text(skill, "preferred", job.raw_text) for skill in job.desired_skills],
+        _requirement_from_text(skill, importance, job.raw_text)
+        for importance, skills in (
+            ("required", job.required_skills),
+            ("preferred", job.desired_skills),
+        )
+        for skill in skills
+        if skill not in stated
     ]
     optional_text = _only_preferred_text(job.raw_text)
     for alias in domain_output.aliases_detected:

@@ -19532,7 +19532,14 @@
       "type": "integer"
      },
      "average_match": {
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "number"
+       }
+      ]
      },
      "interviews": {
       "type": "integer"
@@ -20551,6 +20558,16 @@
    },
    "TrackerMetricsResponse": {
     "properties": {
+     "average_ats": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     },
      "average_match_by_status": {
       "type": "object"
      },
@@ -20574,6 +20591,12 @@
      },
      "total_saved": {
       "type": "integer"
+     },
+     "weekly_applications": {
+      "items": {
+       "$ref": "#/components/schemas/WeeklyApplications"
+      },
+      "type": "array"
      }
     },
     "required": [
@@ -20896,6 +20919,21 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "WeeklyApplications": {
+    "properties": {
+     "count": {
+      "type": "integer"
+     },
+     "week": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "count",
+     "week"
+    ],
     "type": "object"
    },
    "WishlistDraftPayload": {

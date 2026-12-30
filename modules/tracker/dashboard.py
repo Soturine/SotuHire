@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from modules.core.opportunity_identity import source_domain
+from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.storage.models import StoredAnalysis
 from modules.tracker.status import JobStatus
 
@@ -64,8 +66,33 @@ class SourcePerformanceMetric(BaseModel):
     saved: int = 0
     applied: int = 0
     interviews: int = 0
-    average_match: float = 0
+    average_match: float | None = None
     top_requirements: list[str] = Field(default_factory=list)
+
+
+def was_compared(analysis: JobAnalysisSchema) -> bool:
+    """A vacancy saved by hand has no comparison yet: its zeros are not a result."""
+    return bool(
+        analysis.match_score
+        or analysis.ats_score
+        or analysis.matched_requirements
+        or analysis.partial_requirements
+        or analysis.missing_requirements
+    )
+
+
+def average_match(records: Iterable[StoredAnalysis]) -> float | None:
+    """Mean match of the vacancies that were compared, or None when none was."""
+    return _mean(item.analysis.match_score for item in records if was_compared(item.analysis))
+
+
+def average_ats(records: Iterable[StoredAnalysis]) -> float | None:
+    return _mean(item.analysis.ats_score for item in records if was_compared(item.analysis))
+
+
+def _mean(values: Iterable[int]) -> float | None:
+    scores = list(values)
+    return round(sum(scores) / len(scores), 1) if scores else None
 
 
 def calculate_dashboard_metrics(records: list[StoredAnalysis]) -> DashboardMetrics:
@@ -76,8 +103,8 @@ def calculate_dashboard_metrics(records: list[StoredAnalysis]) -> DashboardMetri
     total = len(records)
     return DashboardMetrics(
         total_analyzed=total,
-        average_match_score=round(sum(item.analysis.match_score for item in records) / total, 1),
-        average_ats_score=round(sum(item.analysis.ats_score for item in records) / total, 1),
+        average_match_score=average_match(records) or 0,
+        average_ats_score=average_ats(records) or 0,
         average_opportunity_fit=round(
             sum(item.analysis.opportunity_fit_score for item in records) / total,
             1,
@@ -275,9 +302,7 @@ def calculate_source_metrics(
                     in {JobStatus.INTERVIEW, JobStatus.TECHNICAL_TEST, JobStatus.OFFER}
                     for record in bucket
                 ),
-                average_match=round(
-                    sum(record.analysis.match_score for record in bucket) / len(bucket), 1
-                ),
+                average_match=average_match(bucket),
                 top_requirements=top_requirements,
             )
         )

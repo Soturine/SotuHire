@@ -219,6 +219,13 @@ def parse_job_description(text: str) -> JobPostingSchema:
     else:
         desired_skills = _detect_skills(_desired_section(clean_text))
     required_skills = [skill for skill in _detect_skills(clean_text) if skill not in desired_skills]
+    # The skill list only knows some trades: what the ad asks for in its own words counts as well.
+    for importance, names in (("required", required_skills), ("preferred", desired_skills)):
+        names += [
+            item.text
+            for item in stated
+            if item.importance == importance and not _detect_skills(item.text)
+        ]
     salary_min, salary_max = _detect_salary(clean_text)
     job = JobPostingSchema(
         title=_detect_title(lines),

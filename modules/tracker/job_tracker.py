@@ -18,13 +18,14 @@ from modules.storage.database import default_data_dir
 from modules.storage.json_recovery import JsonStoreError
 from modules.storage.models import StoredAnalysis, utc_now
 from modules.storage.snapshots import AnalysisSnapshot, JobSnapshot, ResumeSnapshot, SnapshotStore
+from modules.tracker.dashboard import was_compared
 from modules.tracker.legacy_cards import adopt_legacy_cards
 from modules.tracker.status import JobStatus
 
 LOGGER = logging.getLogger("sotuhire.tracker")
 
 # Only these stages may be recomputed by an analysis; every later one was set by the person.
-_PRE_APPLICATION = frozenset({JobStatus.FOUND, JobStatus.ANALYZED, JobStatus.GOOD_FIT})
+PRE_APPLICATION = frozenset({JobStatus.FOUND, JobStatus.ANALYZED, JobStatus.GOOD_FIT})
 
 
 class JobTracker:
@@ -70,11 +71,14 @@ class JobTracker:
         existing_resume_snapshot_id: str = "",
     ) -> StoredAnalysis:
         """Store a reviewed analysis without raw resume or vacancy text."""
-        existing = self._find_duplicate(job_title, company, source_url)
+        existing = self.find_same(job_title, company, source_url)
         if existing is not None:
+            # saved again without a comparison: the one it had stays
+            if not was_compared(analysis):
+                analysis = existing.analysis
             previous_status = existing.status
             status = existing.status
-            if status in _PRE_APPLICATION:
+            if status in PRE_APPLICATION:
                 status = JobStatus.GOOD_FIT if analysis.should_apply() else JobStatus.ANALYZED
             now = utc_now()
             candidate = existing.model_copy(
@@ -229,10 +233,10 @@ class JobTracker:
             risk_score=0,
             recommendation="save_for_later",
         )
-        existing = self._find_duplicate(job_title, company, source_url)
+        existing = self.find_same(job_title, company, source_url)
         if existing is not None:
             # An interview, offer or rejection already implies the application; never step back.
-            advances = existing.status in {*_PRE_APPLICATION, JobStatus.ARCHIVED}
+            advances = existing.status in {*PRE_APPLICATION, JobStatus.ARCHIVED}
             status = JobStatus.APPLIED if advances else existing.status
             applied_at = existing.applied_at or utc_now()
             saved = existing.model_copy(
@@ -477,7 +481,7 @@ class JobTracker:
         if saved is None:
             self.applications.save(_application_from_stored(record))
 
-    def _find_duplicate(
+    def find_same(
         self,
         job_title: str,
         company: str,

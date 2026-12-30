@@ -4,12 +4,20 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 from modules.context import CareerContext, CareerContextEngine, CareerContextPurpose, context_brief
+from modules.copilot_v2.profile_facts import load_profile
 from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
+from modules.matching.proven import proven_requirements
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.storage.models import StoredAnalysis
-from modules.tracker.career_analytics import CareerAnalyticsReport, build_career_analytics
+from modules.tracker.career_analytics import (
+    CareerAnalyticsReport,
+    applications_per_week,
+    build_career_analytics,
+)
 from modules.tracker.dashboard import (
+    average_ats,
+    average_match,
     calculate_application_funnel,
     calculate_dashboard_metrics,
     calculate_source_metrics,
@@ -18,7 +26,7 @@ from modules.tracker.dashboard import (
     rank_requirements_by_source,
     rank_requirements_by_status,
 )
-from modules.tracker.job_tracker import JobTracker
+from modules.tracker.job_tracker import PRE_APPLICATION, JobTracker
 from modules.tracker.status import JobStatus
 
 from apps.api.schemas.analysis import (
@@ -36,6 +44,7 @@ from apps.api.schemas.analysis import (
     TrackerMetricsResponse,
     TrackerRequirementsResponse,
     TrackerSourcesResponse,
+    WeeklyApplications,
 )
 
 
@@ -63,8 +72,8 @@ class TrackerService:
             opportunity_fit_score=request.opportunity_fit_score,
             risk_score=request.risk_score,
             recommendation=request.recommendation,
-            missing_keywords=request.requirements,
         )
+        known = self.tracker.find_same(request.title, request.company, request.source_url)
         try:
             saved = self.tracker.add_analysis(
                 analysis=analysis,
@@ -83,7 +92,9 @@ class TrackerService:
                 resume_variant_id=request.resume_variant_id,
                 source_capture_id=request.source_capture_id,
             )
-            if saved.status != request.status:
+            # saving a known vacancy again never takes it back to an earlier stage
+            forward = known is None or request.status not in PRE_APPLICATION
+            if forward and saved.status != request.status:
                 saved = self.tracker.change_status(saved.id, request.status)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -123,14 +134,28 @@ class TrackerService:
             total_applied=stages.get("applied", 0),
             by_status=by_status,
             average_match_by_status=average_by_status,
+            average_ats=average_ats(records),
+            weekly_applications=[
+                WeeklyApplications(week=week, count=count)
+                for week, count in applications_per_week(records)
+            ],
             response_rate=_rate(stages.get("response", 0), stages.get("applied", 0)),
             interview_rate=_rate(stages.get("interview", 0), stages.get("applied", 0)),
-            offer_rate=_rate(stages.get("offer", 0), stages.get("saved", 0)),
+            offer_rate=_rate(stages.get("offer", 0), stages.get("applied", 0)),
         )
 
     def requirements(self) -> TrackerRequirementsResponse:
         """Return Application Intelligence requirement aggregates."""
         records = self.tracker.list_analyses()
+        asked = rank_requirements_by_status(records)
+        missing = rank_missing_requirements(records)
+        repeated = [(name, count) for name, count in asked if count > 1]
+        critical = _merge_counts(rank_critical_gaps(records), repeated)
+        # The Profile answers today, a comparison only says what was true when it ran.
+        proven = proven_requirements(
+            [name for name, _ in (*asked, *missing, *critical)], load_profile(self.tracker.data_dir)
+        )
+        proven |= {name for name, _ in asked if _has_candidate_evidence(records, name)}
         return TrackerRequirementsResponse(
             top_requirements=[
                 RequirementRankItem(
@@ -138,19 +163,21 @@ class TrackerService:
                     count=count,
                     status_scope="all",
                     sources=_sources_for_requirement(records, name),
-                    candidate_has_evidence=_has_candidate_evidence(records, name),
+                    candidate_has_evidence=name in proven,
                 )
-                for name, count in rank_requirements_by_status(records)
+                for name, count in asked
             ],
             missing_requirements=[
                 _gap_item(name, count, safe_action="Tratar como gap real até existir evidência.")
-                for name, count in rank_missing_requirements(records)
+                for name, count in missing
+                if name not in proven
             ],
             critical_gaps=[
                 _gap_item(
                     name, count, safe_action="Priorizar plano de estudo ou projeto com evidência."
                 )
-                for name, count in rank_critical_gaps(records)
+                for name, count in critical
+                if name not in proven
             ],
             requirements_by_source=[
                 RequirementBySourceItem(source=source, requirement=requirement, count=count)
@@ -216,14 +243,11 @@ def _status_counts(records: list[StoredAnalysis]) -> dict[str, int]:
 
 
 def _average_match_by_status(records: list[StoredAnalysis]) -> dict[str, float]:
-    grouped: dict[str, list[int]] = {}
-    for record in records:
-        grouped.setdefault(record.status.value, []).append(record.analysis.match_score)
-    return {
-        status: round(sum(scores) / len(scores), 1)
-        for status, scores in sorted(grouped.items())
-        if scores
+    averages = {
+        status: average_match(item for item in records if item.status.value == status)
+        for status in sorted({item.status.value for item in records})
     }
+    return {status: value for status, value in averages.items() if value is not None}
 
 
 def _sources_for_requirement(records: list[StoredAnalysis], requirement: str) -> list[str]:
@@ -245,6 +269,16 @@ def _has_candidate_evidence(records: list[StoredAnalysis], requirement: str) -> 
         if any(terms_overlap(item, requirement) for item in evidence):
             return True
     return False
+
+
+def _merge_counts(*ranks: list[tuple[str, int]], limit: int = 20) -> list[tuple[str, int]]:
+    """One ranking of the same names, keeping the higher count of each."""
+    merged: dict[str, tuple[str, int]] = {}
+    for name, count in (item for rank in ranks for item in rank):
+        known = merged.get(name.casefold())
+        if known is None or known[1] < count:
+            merged[name.casefold()] = (known[0] if known else name, count)
+    return sorted(merged.values(), key=lambda item: (-item[1], item[0]))[:limit]
 
 
 def _gap_item(name: str, count: int, *, safe_action: str) -> CriticalGapItem:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from modules.core.text_utils import normalize_text
 from modules.matching import policy_for_domain
 from modules.storage.models import StoredAnalysis
+from modules.tracker.dashboard import average_match
 
 
 class AnalyticsRate(BaseModel):
@@ -104,7 +105,6 @@ def _segments(records: list[StoredAnalysis], key_fn) -> list[AnalyticsSegment]: 
         responses = sum(_responded(item) for item in applied)
         interviews = sum(_reached(item, "interview") for item in applied)
         offers = sum(_reached(item, "offer") for item in applied)
-        scores = [item.analysis.match_score for item in selected]
         result.append(
             AnalyticsSegment(
                 segment=name,
@@ -115,7 +115,7 @@ def _segments(records: list[StoredAnalysis], key_fn) -> list[AnalyticsSegment]: 
                 response_rate=_ratio(responses, len(applied)),
                 interview_rate=_ratio(interviews, len(applied)),
                 offer_rate=_ratio(offers, len(applied)),
-                average_match=round(sum(scores) / len(scores), 1) if scores else None,
+                average_match=average_match(selected),
                 sample_warning="Amostra pequena (n<5)." if len(selected) < 5 else "",
             )
         )
@@ -163,10 +163,20 @@ def _responded(record: StoredAnalysis) -> bool:
     )
 
 
+def _applied_at(record: StoredAnalysis) -> datetime | None:
+    return record.applied_at or next(
+        (at for status, at in _events(record) if status == "applied"), None
+    )
+
+
+def applications_per_week(records: list[StoredAnalysis]) -> list[tuple[str, int]]:
+    """ISO weeks in which applications were sent, oldest first; unknown dates are left out."""
+    sent = [at.isocalendar() for record in records if (at := _applied_at(record))]
+    return sorted(Counter(f"{week.year}-W{week.week:02d}" for week in sent).items())
+
+
 def _response_hours(record: StoredAnalysis) -> float | None:
-    applied_at = record.applied_at
-    if applied_at is None:
-        applied_at = next((at for status, at in _events(record) if status == "applied"), None)
+    applied_at = _applied_at(record)
     response_at = next(
         (
             at

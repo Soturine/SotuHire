@@ -311,6 +311,15 @@ class TrackerJobsResponse(BaseModel):
     job_contexts: dict[str, TrackerJobContext] = Field(default_factory=dict)
 
 
+class WeeklyApplications(BaseModel):
+    """Applications sent in one ISO week ("2026-W23")."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    week: str
+    count: int
+
+
 class TrackerMetricsResponse(BaseModel):
     """Tracker KPI response."""
 
@@ -321,6 +330,8 @@ class TrackerMetricsResponse(BaseModel):
     total_applied: int = 0
     by_status: dict[str, int] = Field(default_factory=dict)
     average_match_by_status: dict[str, float] = Field(default_factory=dict)
+    average_ats: float | None = None
+    weekly_applications: list[WeeklyApplications] = Field(default_factory=list)
     response_rate: float = 0
     interview_rate: float = 0
     offer_rate: float = 0
@@ -408,7 +419,7 @@ class SourceMetricsItem(BaseModel):
     saved: int = 0
     applied: int = 0
     interviews: int = 0
-    average_match: float = 0
+    average_match: float | None = None
     top_requirements: list[str] = Field(default_factory=list)
 
 
