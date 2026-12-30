@@ -249,6 +249,7 @@ def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
         return extraction
 
     decoded, replaced = _decode(content)
+    decoded = decoded.replace("\r\n", "\n").replace("\r", "\n")
     structured_data: dict[str, Any] = {}
     active_content = 0
     if document_type == "html":
@@ -404,7 +405,7 @@ def _sections(pages: list[DocumentPage], blocks: list[str]) -> list[DocumentSect
             )
             for positions in split_entries(section)
         ]
-        if not entries:
+        if not entries and section.name == "header":
             continue
         sections.append(
             DocumentSection(
@@ -419,20 +420,25 @@ def _sections(pages: list[DocumentPage], blocks: list[str]) -> list[DocumentSect
 
 
 def _sections_from_blocks(blocks: list[str]) -> list[DocumentSection]:
-    sections: list[DocumentSection] = []
-    current_title = "Conteúdo"
-    current: list[str] = []
+    """A short block is the title of what follows it; with nothing under it, it is content."""
+    found: list[tuple[str, list[str]]] = [("Conteúdo", [])]
+    waiting = ""
     for block in blocks:
-        if len(block) <= 80 and "\n" not in block and not block.endswith((".", ";")):
-            if current:
-                sections.append(DocumentSection(title=current_title, content="\n\n".join(current)))
-            current_title = block
-            current = []
-        else:
-            current.append(block)
-    if current:
-        sections.append(DocumentSection(title=current_title, content="\n\n".join(current)))
-    return sections
+        short = len(block) <= 80 and "\n" not in block and not block.endswith((".", ";"))
+        if waiting and short:
+            found[-1][1].append(waiting)
+        elif waiting:
+            found.append((waiting, [block]))
+        elif not short:
+            found[-1][1].append(block)
+        waiting = block if short else ""
+    if waiting:
+        found[-1][1].append(waiting)
+    return [
+        DocumentSection(title=title, content="\n\n".join(content))
+        for title, content in found
+        if content
+    ]
 
 
 class _VisibleTextParser(HTMLParser):

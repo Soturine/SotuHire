@@ -6,8 +6,14 @@ import json
 from pathlib import Path
 from typing import Literal, cast
 
+from modules.application_lab.kit_texts import text_language
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection, utc_now
-from modules.parsers.document_ingestion import IngestedDocument, LocalDocumentIngestionPipeline
+from modules.parsers.document_ingestion import (
+    DocumentSection,
+    IngestedDocument,
+    LocalDocumentIngestionPipeline,
+)
+from modules.parsers.resume_parser import names_a_period, split_header
 from modules.storage.database import connect_database, default_database_path
 from modules.storage.migrations import ensure_database
 
@@ -28,7 +34,34 @@ _SECTION_TYPES = {
     "publications": "publications",
     "awards": "awards",
     "volunteer": "volunteer",
+    "interests": "interests",
+    "references": "references",
 }
+
+
+_Part = tuple[str, str, list[tuple[str, list[int]]]]  # type, title and (text, pages) of entries
+
+
+def _parts(section: DocumentSection, all_pages: list[int]) -> list[_Part]:
+    """The draft sections of one document section: only the contact of the header is contact."""
+    section_type = _SECTION_TYPES.get(section.kind, "imported")
+    entries = [(entry.content, entry.pages) for entry in section.entries] or [
+        (section.content, all_pages)
+    ]
+    if section.kind != "header":
+        return [(section_type, section.title, [entry for entry in entries if entry[0]])]
+    lines = section.content.splitlines()
+    contact, rest = split_header(lines)
+    pages = entries[0][1]
+    parts: list[_Part] = [(section_type, section.title, [("\n".join(contact), pages)])]
+    if rest:
+        text = "\n".join(rest)
+        if any(names_a_period(line) for line in rest):
+            parts.append(("imported", "Conteúdo", [(text, pages)]))
+        else:
+            title = "Summary" if text_language(text) == "en" else "Apresentação"
+            parts.append(("summary", title, [(text, pages)]))
+    return [part for part in parts if part[2][0][0]]
 
 
 class ResumeIngestionService:
@@ -45,46 +78,24 @@ class ResumeIngestionService:
         source_refs = list(refs.values())
         sections = [
             ResumeSection(
-                section_type=_SECTION_TYPES.get(section.kind, "imported"),
-                title=section.title,
+                section_type=section_type,
+                title=title,
                 position=position,
                 entries=[
                     ResumeEntry(
                         entry_type="imported_block",
-                        content=entry.content,
+                        content=text,
                         position=index,
-                        source_refs=[refs[page] for page in entry.pages if page in refs],
+                        source_refs=[refs[page] for page in pages if page in refs],
                         confirmed_by_user=False,
                     )
-                    for index, entry in enumerate(section.entries)
-                ]
-                or [
-                    ResumeEntry(
-                        entry_type="imported_block",
-                        content=section.content,
-                        source_refs=source_refs,
-                        confirmed_by_user=False,
-                    )
+                    for index, (text, pages) in enumerate(entries)
                 ],
             )
-            for position, section in enumerate(document.sections)
+            for position, (section_type, title, entries) in enumerate(
+                part for section in document.sections for part in _parts(section, list(refs))
+            )
         ]
-        if not sections and document.text_blocks:
-            sections = [
-                ResumeSection(
-                    section_type="imported",
-                    title="Conteúdo importado",
-                    entries=[
-                        ResumeEntry(
-                            entry_type="imported_block",
-                            content=block,
-                            source_refs=source_refs,
-                            confirmed_by_user=False,
-                        )
-                        for block in document.text_blocks
-                    ],
-                )
-            ]
         source_type = cast(
             Literal["manual", "profile", "pdf", "docx", "txt", "json_resume"],
             {"json": "json_resume", "html": "txt"}.get(
