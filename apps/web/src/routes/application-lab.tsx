@@ -21,6 +21,7 @@ import {
   type StageState,
 } from "@/features/application-lab/stages";
 import { AdherenceSection, AtsAnswers } from "@/features/ats/ats-report";
+import { keepSaved } from "@/lib/api/keep";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type {
@@ -177,10 +178,7 @@ function ApplicationLabPage() {
           master={masterQ.data?.resume}
           captureId={search.capture_id}
           onDetail={(change) =>
-            qc.setQueryData<ApplicationLabDetail>(
-              detailKey,
-              (current) => current && change(current),
-            )
+            keepSaved<ApplicationLabDetail>(qc, detailKey, (current) => current && change(current))
           }
           onSessions={() => void qc.invalidateQueries({ queryKey: ["application-lab-sessions"] })}
         />
@@ -311,7 +309,7 @@ function Preparation({
   detail: ApplicationLabDetail;
   master: MasterResume | undefined;
   captureId: string | undefined;
-  onDetail: (change: (current: ApplicationLabDetail) => ApplicationLabDetail) => void;
+  onDetail: (change: (current: ApplicationLabDetail) => ApplicationLabDetail) => Promise<void>;
   onSessions: () => void;
 }) {
   const api = useApi();

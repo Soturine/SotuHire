@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ResumeImport } from "@/features/document-ingestion/resume-import";
 import { MasterOnboarding, ProfileUpdatesPanel } from "@/features/resume-studio/profile-sync";
+import { keepSaved } from "@/lib/api/keep";
 import { ApiHttpError, isNotFound } from "@/lib/api/client";
 import { draftKey, pickDraft, readDraft, safeStorage } from "@/features/resume-studio/draft";
 import { ProfessionalAssetsPanel } from "@/features/professional-assets/professional-assets-panel";
@@ -238,7 +239,7 @@ function ResumeStudioPage() {
         master,
       ),
     onSuccess: (result) => {
-      queryClient.setQueryData(["resume-studio-master", mode, baseUrl], result);
+      void keepSaved(queryClient, ["resume-studio-master", mode, baseUrl], result);
       toast.success(tx("Os próximos currículos já nascem com este contato."));
     },
     onError: (error: Error) => toast.error(error.message),
@@ -265,7 +266,7 @@ function ResumeStudioPage() {
       {masterQ.isError && isNotFound(masterQ.error) ? (
         <MasterOnboarding
           onCreated={(resume) => {
-            queryClient.setQueryData(["resume-studio-master", mode, baseUrl], { resume });
+            void keepSaved(queryClient, ["resume-studio-master", mode, baseUrl], { resume });
             void queryClient.invalidateQueries({ queryKey: ["resume-studio-variants"] });
           }}
         />
@@ -335,7 +336,7 @@ function ResumeStudioPage() {
             <div className="min-w-0 space-y-4">
               <ProfileUpdatesPanel
                 onApplied={(resume) =>
-                  queryClient.setQueryData(["resume-studio-master", mode, baseUrl], { resume })
+                  void keepSaved(queryClient, ["resume-studio-master", mode, baseUrl], { resume })
                 }
               />
               {view === "editor" ? (
@@ -389,7 +390,7 @@ function ResumeStudioPage() {
               <ResumeImport
                 current={masterQ.data?.resume ?? null}
                 onImported={(resume) => {
-                  queryClient.setQueryData(["resume-studio-master", mode, baseUrl], { resume });
+                  void keepSaved(queryClient, ["resume-studio-master", mode, baseUrl], { resume });
                   dispatch({ type: "replace", variant: variantFromMaster(resume) });
                 }}
               />

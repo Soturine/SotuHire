@@ -2,6 +2,7 @@ import { Archive, Check, ClipboardCopy, Copy, Loader2, Pencil, RotateCcw } from 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { keepSaved } from "@/lib/api/keep";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type {
@@ -57,7 +58,7 @@ export function ProfessionalAssetsPanel() {
   );
 
   function cache(asset: ProfessionalAsset, append = false): void {
-    queryClient.setQueryData<ProfessionalAssetsResult>(queryKey, (current) => {
+    void keepSaved<ProfessionalAssetsResult>(queryClient, queryKey, (current) => {
       if (!current) return { items: [asset], limit: 50, offset: 0 };
       return {
         ...current,
