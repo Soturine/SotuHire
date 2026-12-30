@@ -21,6 +21,7 @@ from modules.matching.claims import (
     EDUCATION_WORDS,
     LANGUAGE_SKILL,
     LEVELS,
+    LIKELY_DEGREE,
     Claim,
     accepts_unfinished,
     education_asked,
@@ -156,6 +157,78 @@ _SAME = {
     "certificado": "certificacao",
     "certified": "certification",
 }
+# The same work, said by the thing, by the action or by who does it. Only one direction for people:
+# a nurse has worked in nursing, but working in nursing does not make someone a nurse.
+_WORK = {
+    "atendimento": "atendi atender atendendo atendo atendia",
+    "assentamento": "assentei assentar",
+    "emissao": "emiti emitir emito emitindo emissoes",
+    "vendas": "vendi vender vendendo",
+    "solda": "soldagem soldei soldar",
+    "limpeza": "limpei limpar",
+    "gestao": "gerenciamento gerenciei gerenciar gerencio geri gerir",
+    "instalacao": "instalei instalar",
+    "organizacao": "organizei organizar",
+    "elaboracao": "elaborei elaborar",
+    "analise": "analisei analisar",
+    "desenvolvimento": "desenvolvi desenvolver desenvolvo",
+    "controle": "controlei controlar",
+    "negociacao": "negociei negociar",
+    "treinamento": "treinei treinar",
+    "coordenacao": "coordenei coordenar",
+    "supervisao": "supervisionei supervisionar",
+    "planejamento": "planejei planejar",
+    "conciliacao": "conciliei conciliar",
+    "recrutamento": "recrutei recrutar",
+    "operacao": "operei operar opero",
+    "cobranca": "cobrei cobrar",
+    "lancamento": "lancei lancar",
+    "montagem": "montei montar",
+    "pintura": "pintei pintar",
+    "costura": "costurei costurar",
+    "producao": "produzi produzir",
+    "entrega": "entreguei entregar",
+    "administration": "administered administering administer",
+    "teaching": "taught teach",
+    "management": "managed managing manage",
+    "development": "developed developing develop",
+    "maintenance": "maintained maintaining maintain",
+    "analysis": "analyzed analysed analyzing analyze",
+    "negotiation": "negotiated negotiating negotiate",
+    "installation": "installed installing install",
+    "coordination": "coordinated coordinating coordinate",
+    "supervision": "supervised supervising supervise",
+    "implementation": "implemented implementing implement",
+    "sales": "sold selling sell",
+    "delivery": "delivered delivering deliver",
+    "operation": "operated operating operate",
+    "inspection": "inspected inspecting inspect",
+    "preparation": "prepared preparing prepare",
+}
+_SAME |= {form: work for work, forms in _WORK.items() for form in forms.split()}
+_SAME["garconete"] = "garcom"
+_DONE_BY = {
+    "vendas": "vendedor vendedora vendedores",
+    "solda": "soldador soldadora",
+    "operacao": "operador operadora",
+    "instalacao": "instalador instaladora",
+    "montagem": "montador montadora",
+    "pintura": "pintor pintora",
+    "costura": "costureiro costureira",
+    "entrega": "entregador entregadora",
+    "cozinha": "cozinheiro cozinheira",
+    "enfermagem": "enfermeiro enfermeira",
+    "pedagogia": "pedagogo pedagoga",
+    "psicologia": "psicologo psicologa",
+    "direito": "advogado advogada",
+    "contabilidade": "contador contadora",
+    "farmacia": "farmaceutico farmaceutica",
+    "nutricao": "nutricionista",
+    "fisioterapia": "fisioterapeuta",
+    "engenharia": "engenheiro engenheira",
+    "arquitetura": "arquiteto arquiteta",
+}
+_DOES = {person: work for work, people in _DONE_BY.items() for person in people.split()}
 _PERSONAL = re.compile(
     r"\b(?:idade|boa aparencia|sexo (?:masculino|feminino)|estado civil|solteir[oa]s?|casad[oa]s?|"
     r"sem filhos|gravid[ae]z?|nacionalidade|naturalidade|religiao|etnia|ate \d{2} anos|"
@@ -200,6 +273,7 @@ _RANK: dict[MatchStatus, int] = {
 _LEVEL_UNCLEAR = "O nível aparece no currículo, mas não fica claro que é deste item. Confira."
 _LEVEL_BELOW = "O nível que aparece no currículo é menor que o pedido."
 _OTHER_DEGREE = "A área aparece, mas a formação encontrada é de outro nível."
+_MAYBE_DEGREE = "Costuma ser curso superior ou vir depois de um, mas o currículo não diz."
 _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação."
 
 
@@ -368,7 +442,9 @@ def _assess_degree(need: _Need, claims: list[Claim]) -> StatementAssessment:
     for unfinished in (False, True):
         for claim in claims:
             if not any(
-                item.degree(unfinished=unfinished) >= need.education for item in claim.segments
+                item.degree(unfinished=unfinished) >= need.education
+                and not (need.education == 4 and LIKELY_DEGREE.search(item.text))
+                for item in claim.segments
             ):
                 continue
             if not unfinished or need.unfinished_is_enough:
@@ -376,6 +452,13 @@ def _assess_degree(need: _Need, claims: list[Claim]) -> StatementAssessment:
             return StatementAssessment(
                 "partial", evidence=claim.line, reason=_unfinished(claim.line)
             )
+    if need.education == 4:
+        for claim in claims:
+            if any(
+                item.standing == "affirmed" and LIKELY_DEGREE.search(item.text)
+                for item in claim.segments
+            ):
+                return StatementAssessment("partial", evidence=claim.line, reason=_MAYBE_DEGREE)
     return StatementAssessment("missing")
 
 
@@ -455,7 +538,9 @@ def mentions_all(text: str, phrase: str) -> bool:
 
 @lru_cache(maxsize=4096)
 def _roots(text: str) -> frozenset[str]:
-    return frozenset(_root(_SAME.get(word, word)) for word in tokenize(text))
+    words = tokenize(text)
+    done = [_DOES[word] for word in words if word in _DOES]
+    return frozenset(_root(_SAME.get(word, word)) for word in [*words, *done])
 
 
 def _root(word: str) -> str:

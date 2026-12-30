@@ -6,6 +6,8 @@ their meaning (a number, a level, a denial, an unfinished course) was thrown awa
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from modules.ai.structured_job_extractor import extract_structured_job_local
 from modules.ai.structured_resume_extractor import extract_structured_resume_local
@@ -136,3 +138,73 @@ def test_a_time_asked_in_words_is_a_time(requirement: str) -> None:
 def test_an_ad_in_prose_is_not_reduced_to_its_verbs() -> None:
     ad = "Precisamos de vendedor. Não é necessário experiência. Exigimos pontualidade."
     assert job_terms(ad) == ["vendedor", "pontualidade"]
+
+
+@pytest.mark.parametrize(
+    ("line", "requirement", "expected"),
+    [
+        # the classes of a licence, however they are written
+        ("CNH A e B", "CNH B", "met"),
+        ("CNH: A e D", "CNH D", "met"),
+        ("CNH categoria: B", "CNH B", "met"),
+        ("CNH, categoria B", "CNH B", "met"),
+        ("CNH definitiva categoria B", "CNH B", "met"),
+        ("Habilitação categoria D", "CNH D", "met"),
+        ("Carteira D com EAR", "CNH D", "met"),
+        ("Carteira de clientes e B2B", "CNH B", "missing"),
+        # a number is a number
+        ("NR-6", "NR-06", "met"),
+        ("NR 01", "NR-1", "met"),
+        ("NRs 10 e 35", "NR-35", "met"),
+        # a place is not a degree, and neither is a course that does not say so
+        ("Secretária da graduação da UFRJ", "Ensino superior completo", "missing"),
+        ("Professora no ensino médio", "Ensino médio completo", "missing"),
+        ("Conclusão do ensino médio em 2015", "Ensino médio completo", "met"),
+        ("Diploma de graduação em Direito", "Ensino superior completo", "met"),
+        ("Especialização em solda subaquática", "Ensino superior completo", "partial"),
+        ("Associate degree in Accounting", "Bachelor's degree in Accounting", "partial"),
+        # denied, wished, not valid
+        ("COREN inativo", "COREN ativo", "partial"),
+        ("CRM cancelado", "CRM ativo", "partial"),
+        ("SAP: não", "SAP", "missing"),
+        ("Excel: sim, SAP: não", "Excel", "met"),
+        ("Não fiz curso de NR-10", "NR-10", "missing"),
+        ("Pretendo tirar CNH B em 2027", "CNH B", "missing"),
+        ("Learning Docker", "Docker", "missing"),
+        ("Machine learning com Python", "Machine learning", "met"),
+        ("Learning management systems", "Learning management systems", "met"),
+        # someone else's course, and work about what is not finished
+        ("Orientei estudante de mestrado em estatística aplicada", "Estatística aplicada", "met"),
+        ("Gestão de turmas em formação de professores", "Formação de professores", "met"),
+        ("Taught high school student groups in biology", "Biology", "met"),
+        ("Experiência em emissão de notas fiscais", "Emissão de notas fiscais", "met"),
+        ("Técnica de enfermagem em formação", "Técnico em enfermagem", "partial"),
+        ("Law student at USP", "Law degree", "partial"),
+        # one level said for the whole list
+        ("Fluent in English and Spanish", "Fluent Spanish", "met"),
+        ("Fluente em inglês e espanhol", "Espanhol fluente", "met"),
+        ("Inglês, francês e espanhol avançados", "Francês avançado", "met"),
+        ("Pacote Office (Word, Excel) nível intermediário", "Excel intermediário", "met"),
+        ("Inglês fluente e francês", "Francês fluente", "partial"),
+        # the work, said by who did it
+        ("Enfermeira no Hospital Alfa", "Experiência em enfermagem", "met"),
+        ("Técnica de enfermagem", "Enfermeiro", "missing"),
+        ("Operador de caixa", "Operação de empilhadeira", "missing"),
+        ("Vendedora de loja", "Gestão de vendas", "missing"),
+    ],
+)
+def test_ordinary_ways_of_saying_it(line: str, requirement: str, expected: str) -> None:
+    assert status(f"Resumo\n{line}", requirement)[0] == expected
+
+
+def test_a_degree_that_ends_in_the_future_is_not_finished() -> None:
+    later = date.today().year + 2
+    for line in (
+        f"Bacharelado em Direito, conclusão em {later}",
+        f"Bacharelado em Direito ({later - 4} - {later})",
+        f"Bacharelado em Direito ({later - 4} - atual)",
+    ):
+        assert status(f"Formação\n{line}", "Superior completo em Direito")[0] == "partial", line
+    assert (
+        status(f"Cursos\nNR-35 válido até {later}", "NR-35")[0] == "met"
+    )  # a validity is not a course under way

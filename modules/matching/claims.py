@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from typing import Literal
 
@@ -36,6 +37,46 @@ LEVELS = {
     "basica": 1,
     "intermediaria": 2,
 }
+_SHARED_LEVELS = {
+    "basicos": "basico",
+    "basicas": "basico",
+    "intermediarios": "intermediario",
+    "intermediarias": "intermediario",
+    "avancados": "avancado",
+    "avancadas": "avancado",
+    "fluentes": "fluente",
+}
+LEVELS |= {plural: LEVELS[level] for plural, level in _SHARED_LEVELS.items()}
+_LANGUAGES = frozenset(
+    [
+        "ingles",
+        "espanhol",
+        "frances",
+        "alemao",
+        "italiano",
+        "portugues",
+        "mandarim",
+        "chines",
+        "japones",
+        "coreano",
+        "russo",
+        "arabe",
+        "libras",
+        "english",
+        "spanish",
+        "french",
+        "german",
+        "italian",
+        "portuguese",
+        "mandarin",
+        "chinese",
+        "japanese",
+        "korean",
+        "russian",
+        "arabic",
+    ]
+)
+_OPENS_WITH_LEVEL = re.compile(rf"^(?P<level>{'|'.join(LEVELS)}) (?:em|in) ")
 LANGUAGE_SKILL = re.compile(
     r"\b(?:leitura|escrita|conversacao|fala|compreensao|reading|writing|speaking|listening)\b"
 )
@@ -56,7 +97,7 @@ _DEGREES: list[tuple[int, re.Pattern[str]]] = [
             r"\b(?:(?:ensino|nivel|curso|formacao|diploma) superior|graduacao|graduad[oa]|"
             r"superior (?:completo|incompleto|concluido|cursando|em|de)|bachare\w*|licenciatura|"
             r"licenciad[oa] em|tecnolog[oa] em|bachelors?|undergraduate|"
-            r"(?:college|university) degree|degree in)\b|\bsuperior$"
+            r"(?:college|university) degree|(?<!associate )degree in)\b|\bsuperior$"
         ),
     ),
     (
@@ -66,9 +107,16 @@ _DEGREES: list[tuple[int, re.Pattern[str]]] = [
             r"technical (?:degree|course|diploma))\b"
         ),
     ),
-    (2, re.compile(r"\b(?:(?:ensino|nivel) medio|segundo grau|high school)\b")),
+    (2, re.compile(r"\b(?:(?:ensino|nivel) medio|(?:segundo|2o) grau|high school)\b")),
     (1, re.compile(r"\b(?:ensino|nivel) fundamental\b")),
 ]
+# "Secretária da graduação", "professora no ensino médio": where someone works, not what they have.
+_A_PLACE = re.compile(r"\b(?:da|do|das|dos|na|no|nas|nos|para o|para a|of the|at the)$")
+_HOLDS_IT = re.compile(
+    r"\b(?:conclu\w+|diploma|certificado|formad[oa]|formacao|complet\w+|finished)\b"
+)
+# Usually taken after, or as, a university degree; the words alone do not say so.
+LIKELY_DEGREE = re.compile(r"^(?:especializacao|tecnologia) em\b")
 EDUCATION_WORDS = frozenset(
     [
         "superior",
@@ -105,7 +153,7 @@ EDUCATION_WORDS = frozenset(
 # An unfinished level still proves the one it requires: who is at university finished school.
 _ALREADY_FINISHED = {7: 4, 6: 4, 5: 4, 4: 2}
 
-_CATALOGUED = r"NR|ISO(?:/IEC)?|IEC|NBR|OHSAS|CPA|RDC|ASTM|ASME|SAE|DIN"
+_CATALOGUED = r"NRs?|ISO(?:/IEC)?|IEC|NBR|OHSAS|CPA|RDC|ASTM|ASME|SAE|DIN"
 _CODE = re.compile(
     rf"\b(?P<name>(?i:{_CATALOGUED})|[A-Z]{{2,8}})(?P<gap>[ -]?)(?P<first>\d{{1,6}})\b(?::\d{{4}}\b)?"
     r"(?P<more>(?:\s*(?:,|/|\be\b|\band\b|&)\s*\d{1,5}\b(?!\s*(?:anos?|mes|years?|months?)))*)"
@@ -113,11 +161,14 @@ _CODE = re.compile(
 )
 _STRICT = re.compile(r"(?:nr|iso|isoiec|iec|nbr|ohsas|cpa|rdc|astm|asme|sae|din)\d+|cnh[a-e]")
 _LICENCE = re.compile(
-    r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b", re.IGNORECASE
+    r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
+    r"\b(?:carteira|habilita[çc][ãa]o)(?=\s+(?:(?:categorias?|cat\.?)\s+)?(?-i:[A-E]{1,2})\b)",
+    re.IGNORECASE,
 )
 _CNH = re.compile(
-    r"\b[Cc][Nn][Hh]\b[\s:(–-]*(?:(?i:categorias?|cat\.?|tipo)\s*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
-    r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b)))"
+    r"\b[Cc][Nn][Hh]\b(?:\s+(?i:definitiva|v[áa]lida|ativa|profissional))?[\s:(–-]*"
+    r"(?:,?\s*(?i:categorias?|cat\.?|tipo)[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
+    r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|e\s+[A-E]\b)))"
     r"(?P<more>(?:\s*(?:,|/|\bou\b|\be\b)\s*[A-E]\b)*)"
 )
 _DRIVES_TOO = {"c": "bc", "d": "bcd", "e": "bcde"}
@@ -128,30 +179,48 @@ _BREAK = re.compile(
 )
 _DENIAL = re.compile(
     r"\b(?:nao (?:tenho|possuo|tive|trabalhei|atuei|sei|domino|conheco|uso|usei|utilizo|utilizei|"
-    r"falo|operei|sou|ha)|sem (?:nenhuma )?(?:experiencia|vivencia|conhecimento)|nunca|ainda nao|"
+    r"falo|operei|sou|ha|fiz|faco|cursei|realizei|obtive|tirei|estudei|atendi|trabalho|atuo)|"
+    r"nao$|(?<=: )no$|sem (?:nenhuma )?(?:experiencia|vivencia|conhecimento)|nunca|ainda nao|"
     r"(?:have|has|had|am|is) (?:not|never)|never|not yet|no (?:experience|knowledge)|"
     r"no (?=[^.;]*\byet\b)|(?:do|did|does) ?n[o'’]?t (?:have|know|use|speak)|dont (?:have|know|use|"
     r"speak)|lack(?:s|ing)?|not familiar|"
     r"(?:quero|gostaria de|pretendo|desejo|busco|espero) (?:aprender|estudar|conhecer|fazer|obter|"
-    r"trabalhar|atuar|me especializar)|(?:tenho )?interesse em|"
+    r"trabalhar|atuar|me especializar|tirar|cursar|iniciar|comecar|conseguir|realizar|concluir|"
+    r"ingressar|migrar|me formar)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
     r"(?:want|would like|hope|plan|hoping|wish) to|(?:interested|interest) in|"
-    r"(?:still|currently) learning|aprendendo)\b"
+    r"(?:still|currently) learning|aprendendo)\b|"
+    r"^learning (?!(?:and|disab\w+|develop\w+|manage\w+|support|experience|design\w*|center|"
+    r"centre|platform|technolog\w+|outcomes|analytics|environment)\b)"
 )
 _WITHOUT = re.compile(
-    r"\b(?:sem|without)\s+(?:an?\s+|o\s+|a\s+|any\s+|nenhuma?\s+)?\S+"
+    r"\b(?:sem|without)\s+(?:an?\s+|o\s+|a\s+|any\s+|nenhuma?\s+)?"
+    r"(?:(?:uso|utilizacao|apoio|auxilio|acesso|necessidade|use) (?:de|do|da|a|ao|of) )?\S+"
     r"(?:\s+(?!(?:com|em|para|por|no|na|with|in|for|at|de)\b)\S+){0,2}"
 )
 _NOT_FINISHED = re.compile(
     r"\b(?:incomplet[oa]|cursando|trancad[oa]|trancou|tranquei|interrompid[oa]|abandonad[oa]|"
     r"nao (?:conclui|terminei|completei|concluid[oa])|(?:em processo|em fase) de (?:emissao|obtencao|"
-    r"conclusao|formacao)|em (?:emissao|formacao)|previsao de (?:conclusao|formatura|termino)|"
-    r"(?:conclusao|formatura|termino) previst[oa]|estudante de|estudando|in progress|ongoing|"
-    r"incomplete|unfinished|pursuing|student|expected (?:in )?(?:\w+ )?\d{4}|"
+    r"conclusao|formacao)|em (?:emissao|formacao)$|previsao de (?:conclusao|formatura|termino)|"
+    r"(?:conclusao|formatura|termino) previst[oa]|estudando|in progress|ongoing|"
+    r"incomplete|unfinished|pursuing|expected (?:in )?(?:\w+ )?\d{4}|"
     r"expected (?:graduation|completion)|vencid[oa]|expirad[oa]|caducad[oa]|expired|lapsed)\b"
     r"|(?<!projetos )(?<!projeto )(?<!obras )(?<!obra )(?<!processos )(?<!contratos )"
     r"\bem andamento\b"
-    r"|\b(?:registro|licenca|carteira|inscricao|license|licence|registration)\b.{0,30}"
+    r"|\b(?:registro|licenca|carteira|inscricao|license|licence|registration|coren|crm|crea|crefito|"
+    r"crf|cro|crp|crc|cra|oab|cress|crmv|crn|cref|cau|creci|crbm|crq|mte|drt)\b.{0,30}"
     r"\b(?:suspens[oa]|cassad[oa]|cancelad[oa]|inativ[oa]|suspended|revoked|inactive)\b"
+    # The person is the student: "orientei estudante de mestrado" is about someone else.
+    r"|^(?:sou |atualmente |como )*estudante\b"
+    r"|^(?:(?!\w+ed\b|taught\b)\w+ ){0,3}student(?=$| at\b| of\b| in\b)"
+)
+_LATER = "|".join(str(date.today().year + years) for years in range(1, 12))
+_ENDS_LATER = re.compile(
+    rf"\b(?:conclusao|formatura|termino|formacao|graduation|graduating|completion|class of)\b"
+    rf"[^.;]{{0,12}}\b(?:{_LATER})\b"
+)
+_STILL_OPEN = re.compile(
+    r"\b(?:19|20)\d\d\s*(?:[–—-]|a|ate|to)\s*"
+    rf"(?:o momento|atual(?:mente)?|hoje|presente?|current|now|{_LATER})\b"
 )
 _AT_UNIVERSITY = re.compile(r"\b(?:cursando|estudante de|student|pursuing)\b")
 _ACCEPTS = re.compile(
@@ -215,6 +284,13 @@ class Segment:
 
     @property
     def education(self) -> int:
+        """The degree said here, unless it is only the name of where someone works or studies."""
+        found = next((m for _, p in _DEGREES if (m := p.search(self.text))), None)
+        if found is None:
+            return 0
+        before = self.text[: found.start()].rstrip()
+        if _A_PLACE.search(before) and not _HOLDS_IT.search(before):
+            return 0
         return _degree(self.text)
 
     def degree(self, *, unfinished: bool = False) -> int:
@@ -283,9 +359,10 @@ def accepts_unfinished(statement: str) -> bool:
 def read_claims(line: str) -> Claim:
     """Cut a line into segments and tell what the person says about each one."""
     segments: list[Segment] = []
+    joins: list[str] = []  # what comes before each segment
     after_denial = False
     text = plain(line)
-    start = 0
+    start, join, group = 0, "", 0
     for match in [*_BREAK.finditer(text), None]:
         piece = text[start : match.start()] if match else text[start:]
         for segment in _read(piece.strip()):
@@ -298,9 +375,13 @@ def read_claims(line: str) -> Claim:
                     segments[-1] = Segment(segments[-1].text, segment.standing)
                     after_denial = after_denial or segment.standing == "denied"
                     continue
-                segments[-1] = Segment(f"{segments[-1].text} {segment.text}", segments[-1].standing)
+                # "Pacote Office (Word, Excel) nível intermediário" speaks about all of them.
+                for index in range(group if join == ")" else len(segments) - 1, len(segments)):
+                    said = segments[index]
+                    segments[index] = Segment(f"{said.text} {segment.text}", said.standing)
                 continue
             segments.append(segment)
+            joins.append(join)
             after_denial = after_denial or (
                 segment.standing == "denied" and not _WITHOUT.fullmatch(segment.text)
             )
@@ -308,8 +389,38 @@ def read_claims(line: str) -> Claim:
             break
         if match["hard"]:
             after_denial = False
-        start = match.end()
+        start, join = match.end(), match.group(0).strip()
+        if join == "(":
+            group = max(len(segments) - 1, 0)
+    segments = _share_level(segments, joins)
+    if _STILL_OPEN.search(text):
+        segments = [
+            Segment(item.text, "unfinished")
+            if item.standing == "affirmed" and item.education and not _HOLDS_IT.search(item.text)
+            else item
+            for item in segments
+        ]
     return Claim(line=line, segments=tuple(segments))
+
+
+def _share_level(segments: list[Segment], joins: list[str]) -> list[Segment]:
+    """ "Fluente em inglês e espanhol", "inglês e espanhol avançados": one level, said once."""
+    shared = list(segments)
+    for index, segment in enumerate(segments):
+        plural = next((w for w in tokenize(segment.text) if w in _SHARED_LEVELS), "")
+        opening = _OPENS_WITH_LEVEL.match(segment.text)
+        level = _SHARED_LEVELS.get(plural, "") or (opening["level"] if opening else "")
+        step = -1 if plural else 1
+        other = index + step
+        while level and 0 <= other < len(segments):
+            item, join = segments[other], joins[max(other, other - step)]
+            is_language = bool(_LANGUAGES.intersection(tokenize(item.text)))
+            listed = join in {"e", "and"} or (join == "," and (is_language or bool(plural)))
+            if not listed or item.levels or len(item.text.split()) > 3:
+                break
+            shared[other] = Segment(f"{item.text} {level}", item.standing)
+            other += step
+    return shared
 
 
 def _read(piece: str) -> list[Segment]:
@@ -326,14 +437,14 @@ def _read(piece: str) -> list[Segment]:
         around = [piece[: without.start()].strip(), piece[without.end() :].strip()]
         kept = [segment for text in around for segment in _read(text) if _has_subject(text)]
         return [*kept[:1], Segment(without.group(0), "denied"), *kept[1:]]
-    if _NOT_FINISHED.search(piece):
+    if _NOT_FINISHED.search(piece) or _ENDS_LATER.search(piece):
         return [Segment(piece, "unfinished")]
     return [Segment(piece)]
 
 
 def _says_nothing_alone(segment: Segment) -> bool:
     """A segment with only a level or a qualifier belongs to what was said before it."""
-    text = _NOT_FINISHED.sub(" ", _DENIAL.sub(" ", segment.text))
+    text = _ENDS_LATER.sub(" ", _NOT_FINISHED.sub(" ", _DENIAL.sub(" ", segment.text)))
     words = [word for word in tokenize(text) if not word.isdigit()]
     if segment.standing == "affirmed":
         return bool(words) and all(word in LEVELS or word in {"nivel", "level"} for word in words)
@@ -349,12 +460,14 @@ def _degree(text: str) -> int:
 
 
 def _spell_code(match: re.Match[str]) -> str:
-    name = match["name"].replace("/", "")
+    name = re.sub(r"(?i)^nrs$", "NR", match["name"].replace("/", ""))
     catalogued = bool(re.fullmatch(_CATALOGUED, match["name"], re.IGNORECASE))
     first = match["first"]
     if not catalogued and (match["gap"] == "" or re.fullmatch(r"(?:19|20)\d\d", first)):
         return match.group(0)
     numbers = [first, *re.findall(r"\d+", match["more"])] if catalogued else [first]
+    if catalogued:
+        numbers = [str(int(number)) for number in numbers]  # NR-06 is NR-6
     rest = "" if catalogued else match["more"]
     return " ".join([name, *(f"{name}{number}" for number in numbers)]) + rest
 
@@ -380,6 +493,7 @@ __all__ = [
     "EDUCATION_WORDS",
     "LANGUAGE_SKILL",
     "LEVELS",
+    "LIKELY_DEGREE",
     "Claim",
     "Segment",
     "accepts_unfinished",

@@ -35,13 +35,29 @@ _OTHER = (
     r"(?:pay|salary|compensation)(?: range)?\b|compensation|faixa salarial|bolsa auxilio|"
     r"physical (?:demands|requirements)|work(?:ing)? (?:environment|conditions|schedule)|"
     r"(?:proximas )?etapas|(?:hiring|interview|selection) process|next steps|venha\b|join us|"
-    r"candidate-se|inscreva-se|apply now|observacoes?|informacoes adicionais"
+    r"candidate-se|inscreva-se|apply now|observacoes?|informacoes adicionais|"
+    r"o que (?:voce )?(?:vai|ira) fazer|(?:seu|no) dia a dia|suas? (?:principais )?(?:atividades|"
+    r"atribuicoes|responsabilidades)|sua missao|(?:seus )?desafios|vantagens|noss[oa]s? "
+    r"(?:cultura|empresa|historia|valores|time)|por que trabalhar|why (?:join|work)"
 )
 _HEADINGS = [
     ("preferred", re.compile(rf"{_LEAD}(?:{_PREFERRED})(?P<rest>.*)$")),
     ("required", re.compile(rf"{_LEAD}(?:{_REQUIRED})\b(?P<rest>.*)$")),
     ("other", re.compile(rf"{_LEAD}(?:{_OTHER})(?P<rest>.*)$")),
 ]
+# Titles inside the requirements: they group what is asked and are not asked themselves.
+_SUBTITLE = re.compile(
+    r"(?:documentos?|documentacao|certificacoes|certificados?|cursos|treinamentos|idiomas?|"
+    r"experiencias?(?: (?:profissional|previa|anterior|exigida))?|escolaridade|(?:requisitos )?"
+    r"(?:tecnicos|comportamentais|pessoais|obrigatorios)|ferramentas|tecnologias|"
+    r"registro profissional|hard skills|soft skills|education|certifications?|licen[cs]es?"
+    r"(?: (?:and|&) certifications?)?|languages?|experience|training|tools|technical|"
+    r"behaviou?ral)"
+)
+_OPEN_END = re.compile(
+    r"(?:,|\b(?:a|ao|com|da|das|de|do|dos|e|em|na|nas|no|nos|o|ou|para|por|and|at|for|in|of|on|or|"
+    r"the|to|with))$"
+)
 _PREFERRED_MARK = re.compile(
     r"\s*[(\[–—,-]*\s*(?:(?:ser[áa]|[ée]|seria)\s+(?:um\s+)?)?"
     r"(?:desej[áa]vel|diferencial|preferencialmente|nice to have|a plus|preferred)\s*[)\]]?\s*",
@@ -116,27 +132,48 @@ def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
     lines: list[tuple[str, str]] = []
     current = "other"
     bulleted = False
-    for raw in job_text.splitlines():
-        if not raw.strip():
-            continue
+    source = [raw for raw in job_text.splitlines() if raw.strip()]
+    for position, raw in enumerate(source):
         heading = _heading(raw)
-        if heading is None:
-            if _BULLET.match(raw):
-                bulleted = True
-            elif bulleted and raw.strip()[:1].isupper():
+        if heading is not None:
+            current, bulleted = heading, False
+            rest = raw.partition(":")[2]  # "Requisitos: Python, SQL" on one line
+            if rest.strip():
+                lines.append((current, rest))
+            continue
+        if _BULLET.match(raw):
+            bulleted = True
+        elif current != "other":
+            label, _, rest = raw.partition(":")
+            if _SUBTITLE.fullmatch(normalize_text(label)):
+                if rest.strip():  # "Idiomas: inglês avançado"
+                    lines.append((current, rest))
+                continue
+            if bulleted and _continues(lines[-1][1], raw):
+                lines[-1] = (current, f"{lines[-1][1].rstrip()} {raw.strip()}")
+                continue
+            before_a_list = position + 1 < len(source) and _BULLET.match(source[position + 1])
+            if before_a_list and _reads_as_title(raw, bulleted=bulleted):
+                continue
+            if bulleted and not _LEAD_IN.match(raw.strip()):
                 # The list has ended: what follows is another part of the ad, not one more item.
                 current, bulleted = "other", False
-            lines.append((current, raw))
-            continue
-        current, bulleted = heading, False
-        rest = raw.partition(":")[2]  # "Requisitos: Python, SQL" on one line
-        if rest.strip():
-            lines.append((current, rest))
+        lines.append((current, raw))
     return [
         item
         for section, line in lines
         for item in ([(section, line)] if section != "other" else _declared_in_prose(line))
     ]
+
+
+def _continues(previous: str, raw: str) -> bool:
+    """The item did not fit in one line of the ad and goes on in the next."""
+    return not raw.strip()[:1].isupper() or bool(_OPEN_END.search(normalize_text(previous)))
+
+
+def _reads_as_title(raw: str, *, bulleted: bool) -> bool:
+    text = raw.strip()
+    return text.endswith(":") or (bulleted and len(text.split()) <= 6 and text[-1] not in ".;!")
 
 
 def _declared_in_prose(line: str) -> list[tuple[str, str]]:
@@ -174,7 +211,9 @@ def _heading(raw: str) -> str | None:
 
 def _items(line: str, section: str) -> list[tuple[str, Literal["required", "preferred"]]]:
     items: list[tuple[str, Literal["required", "preferred"]]] = []
-    for part in re.split(r"\s*;\s*|(?<=\w)\.\s+(?=[A-ZÀ-Ý])", line.strip(" \t#*•·–—-")):
+    for part in re.split(
+        r"\s*;\s*|(?<=\w)\.\s+(?=[A-ZÀ-Ý])", line.lstrip(" \t#*•·–—-").rstrip(" \t*•·–—-")
+    ):
         plain = normalize_text(part)
         if _MONEY.search(part):
             continue
@@ -184,7 +223,8 @@ def _items(line: str, section: str) -> list[tuple[str, Literal["required", "pref
             wanted = _BUT_WANTED.search(plain) and part[: waived.start()].strip(" ,–—-")
             if wanted:
                 items.append((wanted, "preferred"))
-            continue
+                continue
+            part = _still_asked(part)
         for text in _split_list(part.rstrip(" .")):
             importance: Literal["required", "preferred"] = (
                 "preferred" if section == "preferred" else "required"
@@ -196,6 +236,19 @@ def _items(line: str, section: str) -> list[tuple[str, Literal["required", "pref
             if text:
                 items.append((text, importance))
     return items
+
+
+def _still_asked(part: str) -> str:
+    """ "Ensino médio completo, não é necessário experiência": only the experience is waived."""
+    before, after = [*re.split(r"[,;]?\s+(?:mas|porém|but)\s+", part, maxsplit=1), ""][:2]
+    clauses = re.split(r"\s*[,(]\s*|\s+[–—-]\s+", before)
+    position = next(
+        (i for i, clause in enumerate(clauses) if _WAIVED.search(normalize_text(clause))), 0
+    )
+    said = _WAIVED.sub(" ", normalize_text(clauses[position]))
+    # "Inglês (não obrigatório)": alone, the waiver is about what came before it.
+    kept = clauses[:position] if re.search(r"[a-z]{4,}", said) else []
+    return ", ".join([*kept, _DECLARATION.sub("", after).strip()] if after else kept)
 
 
 def _split_list(text: str) -> list[str]:

@@ -212,3 +212,54 @@ def test_the_requirements_end_where_the_list_ends(bullet: str, after: str) -> No
 def test_a_wrapped_bullet_is_still_the_same_list() -> None:
     ad = "Dados\nRequisitos:\n- Python e SQL para análise\nde dados em produção\n- Power BI"
     assert "Power BI" in [item.text for item in stated_requirements(ad)]
+
+
+@pytest.mark.parametrize(
+    ("job", "expected"),
+    [
+        (
+            "Requisitos\n- Ensino médio completo\nDocumentos\n- CNH D\n- Curso MOPP\n- NR-35",
+            ["Ensino médio completo", "CNH D", "Curso MOPP", "NR-35"],
+        ),
+        (
+            "Requisitos\n- Graduação em Enfermagem\nCertificações\n- ACLS\n- BLS\nIdiomas\n- Inglês",
+            ["Graduação em Enfermagem", "ACLS", "BLS", "Inglês"],
+        ),
+        (
+            "Requirements\n- RN license\nEducation\n- Bachelor of Nursing\nCertifications\n- BLS",
+            ["RN license", "Bachelor of Nursing", "BLS"],
+        ),
+        (
+            "Requisitos\nTécnicos:\n- Python\n- SQL\nIdiomas: inglês avançado",
+            ["Python", "SQL", "inglês avançado"],
+        ),
+        (
+            "Requisitos:\n- Atendimento ao público em lojas de\nShopping Center e varejo\n- CNH B",
+            ["Atendimento ao público em lojas de Shopping Center e varejo", "CNH B"],
+        ),
+        (
+            "Requisitos:\n- CNH B\nExperiência com vendas\nBenefícios\n- Plano de saúde",
+            ["CNH B", "Experiência com vendas"],
+        ),
+        (
+            "Requisitos\n- Excel\nO que você vai fazer\n- Emitir notas\nNossa cultura\n- Respeito",
+            ["Excel"],
+        ),
+    ],
+)
+def test_a_title_inside_the_requirements_does_not_end_them(job: str, expected: list[str]) -> None:
+    assert [item.text for item in stated_requirements(job)] == expected
+
+
+@pytest.mark.parametrize(
+    ("bullet", "expected"),
+    [
+        ("Ensino médio completo, não é necessário experiência", ["Ensino médio completo"]),
+        ("Ensino médio completo (sem necessidade de experiência)", ["Ensino médio completo"]),
+        ("Não é necessário experiência, mas CNH B é obrigatória", ["CNH B"]),
+        ("Inglês (não obrigatório)", []),
+        ("Não é necessário experiência em vendas, marketing ou SAP", []),
+    ],
+)
+def test_a_waiver_takes_only_what_it_waives(bullet: str, expected: list[str]) -> None:
+    assert [item.text for item in stated_requirements(f"Requisitos:\n- {bullet}")] == expected
