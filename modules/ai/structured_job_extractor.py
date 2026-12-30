@@ -30,7 +30,11 @@ from modules.core.terms import contains_term, terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.domain_intelligence.domain_classifier import classify_domain
 from modules.domain_intelligence.requirement_types import classify_requirement
-from modules.matching.statement_evidence import meaningful_words, offers_alternatives
+from modules.matching.statement_evidence import (
+    is_qualified,
+    meaningful_words,
+    offers_alternatives,
+)
 from modules.parsers.job_description_parser import parse_job_description
 from modules.parsers.job_requirements import stated_requirements
 from modules.schemas.job_posting import JobPostingSchema
@@ -246,7 +250,12 @@ def _with_stated_requirements(known: list[JobRequirement], job_text: str) -> lis
         for requirement in names:
             for word in meaningful_words(f"{requirement.text} {requirement.normalized_name}"):
                 rest = " ".join(part for part in rest.split() if part != word)
-        if names and not rest and not offers_alternatives(item.text):
+        if (
+            names
+            and not rest
+            and not offers_alternatives(item.text)
+            and not is_qualified(item.text)
+        ):
             # "COREN ativo", "Conhecimento em Python": the known name says it all.
             for requirement in names:
                 declared.setdefault(requirement.normalized_name, item.importance)

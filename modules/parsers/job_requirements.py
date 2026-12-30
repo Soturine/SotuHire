@@ -31,7 +31,11 @@ _OTHER = (
     r"oferecemos|what we offer|we offer|remuneracao|salario|salary|como se candidatar|how to apply|"
     r"processo seletivo|diversidade|equal opportunity|(?:principais )?(?:responsabilidades|"
     r"atividades|atribuicoes)|responsibilities|what you[\w'’]* ?(?:ll|will)? ?do|"
-    r"local(?:izacao)?|location|horario|jornada|modalidade|contrato|empresa"
+    r"local(?:izacao)?|location|horario|jornada|modalidade|contrato|empresa|"
+    r"(?:pay|salary|compensation)(?: range)?\b|compensation|faixa salarial|bolsa auxilio|"
+    r"physical (?:demands|requirements)|work(?:ing)? (?:environment|conditions|schedule)|"
+    r"(?:proximas )?etapas|(?:hiring|interview|selection) process|next steps|venha\b|join us|"
+    r"candidate-se|inscreva-se|apply now|observacoes?|informacoes adicionais"
 )
 _HEADINGS = [
     ("preferred", re.compile(rf"{_LEAD}(?:{_PREFERRED})(?P<rest>.*)$")),
@@ -53,6 +57,19 @@ _DECLARATION = re.compile(
     r"diferencia(?:l|is)|desej[áa]ve(?:l|is)|plus|preferred)\b[\s.;!]*$",
     re.IGNORECASE,
 )
+# "Não é necessário experiência", "Degree not required": the ad says it does not ask for it.
+_WAIVED = re.compile(
+    r"\bnao (?:e |sao |ha )?(?:necessari|obrigatori|preciso|exigid|exigimos|requerid|precisa|"
+    r"necessidade)|\bdispensa(?:mos|-se)?\b|\bsem necessidade\b|"
+    r"\bnot (?:\w+ )?(?:required|necessary|needed|mandatory|a requirement)\b|"
+    r"\bno (?:[\w'’-]+ ){1,5}(?:is |are )?(?:required|necessary|needed)\b|"
+    r"^sem experiencia\b|^no (?:prior |previous )?experience\b"
+)
+_BUT_WANTED = re.compile(r"\b(?:desejave|diferencia|preferencia|nice to have|a plus|preferred)")
+_MONEY = re.compile(
+    r"(?:R\$|US\$|[$€£])\s*\d|\bvale[- ](?:refeic|aliment|transport)", re.IGNORECASE
+)
+_BULLET = re.compile(r"^\s*(?:[*•·●▪◦➢✓–—-]\s*|\d{1,2}[.)]\s+)\S")
 _LEAD_IN = re.compile(
     r"^(?:(?:s[óo]lid[oa]s?|bom|boa|bons|boas|amplo|strong|solid|proven|good)\s+)?"
     r"(?:(?:experi[êe]ncias?|viv[êe]ncia|conhecimentos?|dom[íi]nio|no[çc][õo]es|familiaridade|"
@@ -98,14 +115,20 @@ def job_terms(job_text: str, *, limit: int = MAX_JOB_TERMS) -> list[str]:
 def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
     lines: list[tuple[str, str]] = []
     current = "other"
+    bulleted = False
     for raw in job_text.splitlines():
         if not raw.strip():
             continue
         heading = _heading(raw)
         if heading is None:
+            if _BULLET.match(raw):
+                bulleted = True
+            elif bulleted and raw.strip()[:1].isupper():
+                # The list has ended: what follows is another part of the ad, not one more item.
+                current, bulleted = "other", False
             lines.append((current, raw))
             continue
-        current = heading
+        current, bulleted = heading, False
         rest = raw.partition(":")[2]  # "Requisitos: Python, SQL" on one line
         if rest.strip():
             lines.append((current, rest))
@@ -121,7 +144,8 @@ def _declared_in_prose(line: str) -> list[tuple[str, str]]:
     declared: list[tuple[str, str]] = []
     for sentence in re.split(r"(?<=[.;!])\s+", line):
         match = _DECLARATION.search(sentence)
-        if match and sentence[: match.start()].strip():
+        waived = _WAIVED.search(normalize_text(sentence))
+        if match and sentence[: match.start()].strip() and not waived:
             section = "required" if match["required"] else "preferred"
             declared.append((section, sentence[: match.start()]))
     return declared
@@ -151,6 +175,16 @@ def _heading(raw: str) -> str | None:
 def _items(line: str, section: str) -> list[tuple[str, Literal["required", "preferred"]]]:
     items: list[tuple[str, Literal["required", "preferred"]]] = []
     for part in re.split(r"\s*;\s*|(?<=\w)\.\s+(?=[A-ZÀ-Ý])", line.strip(" \t#*•·–—-")):
+        plain = normalize_text(part)
+        if _MONEY.search(part):
+            continue
+        waived = _WAIVED.search(plain)
+        if waived:
+            # "Inglês não é obrigatório, mas é um diferencial" is still something they value.
+            wanted = _BUT_WANTED.search(plain) and part[: waived.start()].strip(" ,–—-")
+            if wanted:
+                items.append((wanted, "preferred"))
+            continue
         for text in _split_list(part.rstrip(" .")):
             importance: Literal["required", "preferred"] = (
                 "preferred" if section == "preferred" else "required"

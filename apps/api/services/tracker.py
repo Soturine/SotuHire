@@ -5,9 +5,9 @@ from __future__ import annotations
 from fastapi import HTTPException
 from modules.context import CareerContext, CareerContextEngine, CareerContextPurpose, context_brief
 from modules.copilot_v2.profile_facts import load_profile
-from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.matching.proven import proven_requirements
+from modules.matching.statement_evidence import assess_statement
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.storage.models import StoredAnalysis
 from modules.tracker.career_analytics import (
@@ -260,13 +260,12 @@ def _sources_for_requirement(records: list[StoredAnalysis], requirement: str) ->
 
 
 def _has_candidate_evidence(records: list[StoredAnalysis], requirement: str) -> bool:
+    """A card that shows "Inglês" does not prove "Inglês fluente"."""
     for record in records:
-        evidence = [
-            *record.analysis.matched_requirements,
-            *record.analysis.ats_present_keywords,
-            *record.analysis.evidence_used,
-        ]
-        if any(terms_overlap(item, requirement) for item in evidence):
+        proven = [*record.analysis.matched_requirements, *record.analysis.ats_present_keywords]
+        if requirement in proven:
+            return True
+        if assess_statement(requirement, [*proven, *record.analysis.evidence_used]).status == "met":
             return True
     return False
 

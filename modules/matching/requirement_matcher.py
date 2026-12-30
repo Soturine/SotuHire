@@ -9,6 +9,7 @@ from modules.ai.schemas.job_extraction import JobExtractionOutput, JobRequiremen
 from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.domain_intelligence.aliases import AliasEntry, normalize_alias
+from modules.matching.claims import is_strict_code, read_claims
 from modules.matching.models import (
     CandidateEvidence,
     EvidenceSource,
@@ -20,7 +21,12 @@ from modules.matching.models import (
     RequirementImportance,
     RequirementMatch,
 )
-from modules.matching.statement_evidence import assess_statement, meaningful_words
+from modules.matching.statement_evidence import (
+    assess_statement,
+    is_qualified,
+    meaningful_words,
+    only_not_affirmed,
+)
 
 
 @dataclass(frozen=True)
@@ -219,9 +225,14 @@ def match_requirements(
     lines: dict[EvidenceSource, list[str]] | None = None,
 ) -> list[RequirementMatch]:
     """Match each requirement against candidate evidence and, when given, its source lines."""
+    known = lines or {}
+    claimed = [
+        item
+        for item in evidence
+        if not only_not_affirmed(item.skill, known.get(item.evidence_source, []))
+    ]
     return [
-        _match_lines(match_requirement(requirement, evidence), lines or {})
-        for requirement in requirements
+        _match_lines(match_requirement(requirement, claimed), known) for requirement in requirements
     ]
 
 
@@ -230,6 +241,22 @@ def _match_lines(
 ) -> RequirementMatch:
     """Let the person's own sentences prove, qualify or deny what the known names say."""
     requirement = match.requirement
+    if match.match_status == "met" and is_qualified(requirement.requirement_text):
+        # The name alone does not say the level, the number or the period that is asked.
+        named = match.candidate_evidence
+        lines = {**{item.evidence_source: [item.evidence_text] for item in named}, **lines}
+        strict = any(
+            is_strict_code(word) for word in meaningful_words(requirement.requirement_text)
+        )
+        match = (
+            _missing(requirement)
+            if strict
+            else _partial(
+                requirement,
+                named,
+                note="O tema aparece, mas não o nível, o número ou o tempo pedido. Confira.",
+            )
+        )
     for source, texts in lines.items():
         found = assess_statement(requirement.requirement_text, texts)
         if found.status == "not_applicable":
@@ -275,6 +302,8 @@ def _match_lines(
                 else "Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
                 note=found.reason or _not_seen(requirement.requirement_text, found.missing),
             )
+        elif found.status == match.match_status == "missing" and found.reason and not match.note:
+            match = match.model_copy(update={"note": found.reason})
         elif found.status == "unknown" and match.match_status == "missing":
             match = match.model_copy(
                 update={"match_status": "unknown", "gap_severity": "none", "note": found.reason}
@@ -284,11 +313,8 @@ def _match_lines(
 
 def _not_seen(statement: str, words: tuple[str, ...]) -> str:
     """Name the absent words as the ad wrote them, accents included."""
-    written = [
-        word.strip(".,;:()")
-        for word in statement.split()
-        if set(meaningful_words(word)) & set(words)
-    ]
+    parts = re.findall(r"[A-Za-z]{2,8}[ -]\d+|\S+", statement)
+    written = [word.strip(".,;:()") for word in parts if set(meaningful_words(word)) & set(words)]
     return f"Não encontrei: {', '.join(written or words)}." if words else ""
 
 
@@ -312,15 +338,7 @@ def match_requirement(
 
     partial = [_evidence for _evidence in evidence if _partial_matches(requirement, _evidence)]
     if partial:
-        return RequirementMatch(
-            requirement=requirement,
-            match_status="partial",
-            candidate_evidence=partial,
-            evidence_source=partial[0].evidence_source,
-            confidence=max(0.35, min(0.75, max(item.confidence for item in partial))),
-            gap_severity="medium" if requirement.importance == "required" else "low",
-            safe_action="Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
-        )
+        return _partial(requirement, partial)
 
     if requirement.confidence < 0.55 or requirement.importance == "unclear":
         return RequirementMatch(
@@ -333,6 +351,21 @@ def match_requirement(
             safe_action="Confirmar o requisito e buscar evidência antes de concluir o fit.",
         )
     return _missing(requirement)
+
+
+def _partial(
+    requirement: MatchRequirement, evidence: list[CandidateEvidence], *, note: str = ""
+) -> RequirementMatch:
+    return RequirementMatch(
+        requirement=requirement,
+        match_status="partial",
+        candidate_evidence=evidence,
+        evidence_source=evidence[0].evidence_source,
+        confidence=max(0.35, min(0.75, max(item.confidence for item in evidence))),
+        gap_severity="medium" if requirement.importance == "required" else "low",
+        safe_action="Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
+        note=note,
+    )
 
 
 def _missing(requirement: MatchRequirement, *, note: str = "") -> RequirementMatch:
@@ -358,6 +391,9 @@ def evidence_from_text(
 ) -> list[CandidateEvidence]:
     """Create candidate evidence from plain text and known aliases."""
     evidence: list[CandidateEvidence] = []
+    claims = [read_claims(line) for line in text.splitlines() if line.strip()]
+    if any(item.standing != "affirmed" for claim in claims for item in claim.segments):
+        text = " , ".join(claim.affirmed for claim in claims if claim.affirmed)
     for credential in detect_professional_credentials(text):
         evidence.append(
             CandidateEvidence(

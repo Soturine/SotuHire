@@ -10,6 +10,7 @@ from modules.matching.engine import analyze_match_v2
 from modules.matching.models import MatchResultV2, RequirementMatch
 from modules.matching.statement_evidence import assess_statement
 from modules.parsers.job_description_parser import parse_job_description
+from modules.parsers.job_requirements import stated_requirements
 from tests.adherence_corpus import DEVELOPMENT, HELD_OUT, Case
 
 
@@ -60,7 +61,7 @@ def test_evidence_quotes_the_line_that_supports_it() -> None:
     denied = _find(result, "UTI neonatal")
     assert "Não tenho experiência com UTI neonatal" in denied.note
     partial = _find(result, "Inglês avançado")
-    assert partial.note == "Não encontrei: avançado."
+    assert partial.note == "O nível que aparece no currículo é menor que o pedido."
 
 
 def test_a_known_skill_denied_by_the_person_is_not_evidence() -> None:
@@ -153,3 +154,61 @@ def test_ats_terms_come_from_the_requirements_not_from_the_company_pitch() -> No
 )
 def test_wording_and_levels(statement: str, line: str, status: str) -> None:
     assert assess_statement(statement, [line]).status == status
+
+
+@pytest.mark.parametrize(
+    "waived",
+    [
+        "Não é necessário experiência",
+        "Não exigimos inglês",
+        "Experiência não é obrigatória",
+        "Dispensa experiência anterior",
+        "Degree not required",
+        "No experience required",
+        "No prior sales experience is needed",
+    ],
+)
+def test_what_the_ad_says_it_does_not_ask_is_not_a_requirement(waived: str) -> None:
+    ad = f"Atendente\nRequisitos:\n- Boa digitação\n- {waived}\n- Ensino médio completo"
+    assert [item.text for item in stated_requirements(ad)] == [
+        "Boa digitação",
+        "Ensino médio completo",
+    ]
+
+
+def test_not_mandatory_but_valued_is_preferred() -> None:
+    ad = "Atendente\nRequisitos:\n- Boa digitação\n- Inglês não é obrigatório, mas é um diferencial"
+    assert [(item.text, item.importance) for item in stated_requirements(ad)] == [
+        ("Boa digitação", "required"),
+        ("Inglês", "preferred"),
+    ]
+
+
+_AFTER_THE_LIST = [
+    "Pay range\n$20 - $30 per hour",
+    "Physical demands\nStanding for long periods",
+    "Etapas do processo\nEntrevista com RH",
+    "Vale-refeição de R$ 30",
+    "Venha fazer parte!",
+]
+
+
+@pytest.mark.parametrize(
+    ("bullet", "after"),
+    [
+        *[(bullet, after) for bullet in ("- ", "") for after in _AFTER_THE_LIST],
+        # Without bullets nothing marks a plain sentence as outside the list.
+        ("- ", "A empresa oferece um ambiente acolhedor para crescer."),
+    ],
+)
+def test_the_requirements_end_where_the_list_ends(bullet: str, after: str) -> None:
+    ad = f"Vendas\nRequisitos\n{bullet}Boa digitação\n{bullet}Ensino médio completo\n{after}"
+    assert [item.text for item in stated_requirements(ad)] == [
+        "Boa digitação",
+        "Ensino médio completo",
+    ]
+
+
+def test_a_wrapped_bullet_is_still_the_same_list() -> None:
+    ad = "Dados\nRequisitos:\n- Python e SQL para análise\nde dados em produção\n- Power BI"
+    assert "Power BI" in [item.text for item in stated_requirements(ad)]
