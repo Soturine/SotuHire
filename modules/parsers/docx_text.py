@@ -135,7 +135,10 @@ def _is_list_item(paragraph: Any) -> bool:
     if name.startswith(("heading", "titulo", "título", "ttulo", "title")):
         return False
     numbered = paragraph.find(f"{_W}pPr/{_W}numPr") is not None
-    return numbered or name.startswith(("list", "lista", "commarcadores", "pargrafodalista"))
+    # "List Paragraph" is only the indentation; Word also puts it on lines without a bullet.
+    return numbered or (
+        name.startswith(("list", "lista", "commarcadores")) and name != "listparagraph"
+    )
 
 
 def _own(cell: Any, row: Any) -> bool:

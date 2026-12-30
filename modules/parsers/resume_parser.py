@@ -246,23 +246,43 @@ def split_entries(section: ResumeSection) -> list[list[int]]:
     # When the section opens with "Cargo — Empresa | 2021 - 2024", every job is written that way
     # and the line above the next one is the last thing done in the previous job.
     title_above = not _names_a_period(first)
+    whole_line = _names_role_and_place(first)
     for position, line in enumerate(section.lines):
         if not line.strip():
             continue
-        dated = section.name == "experiences" and _names_a_period(line)
+        # "• Projeto de 03/2022 a 06/2022" is something done in the job, not the next job.
+        duty = bool(_MARKED.match(line)) and not _MARKED.match(first)
+        dated = section.name == "experiences" and _names_a_period(line) and not duty
         if not entries or dated or (starts_entry is not None and starts_entry(line)):
             entries.append([])
             # "Analista de Qualidade" on the line above "Aurora, 2021 - 2024" is the same job.
-            if title_above and dated and len(entries) > 1 and len(entries[-2]) > 1:
+            above_it = title_above or (whole_line and not _names_role_and_place(line))
+            if above_it and dated and len(entries) > 1:
                 above = section.lines[entries[-2][-1]].strip()
-                if len(above) <= 60 and above[0].isalnum() and above[-1] not in ".;:,":
+                if (
+                    len(above) <= 60
+                    and above[0].isalnum()
+                    and above[-1] not in ".;:,"
+                    and not _names_a_period(above)
+                ):
                     entries[-1].append(entries[-2].pop())
+                    if not entries[-2]:
+                        del entries[-2]
         entries[-1].append(position)
     return entries
 
 
+_MARKED = re.compile(r"\s*[•*·●▪◦➢✓–—-]\s")
+
+
 def _names_a_period(line: str) -> bool:
     return len(line) <= 120 and bool(PERIOD_PATTERN.search(normalize_text(line)))
+
+
+def _names_role_and_place(line: str) -> bool:
+    """ "Recepcionista — Beta | 2018 - 2020" says both; "Clínica Beta, 2018 - 2020" only one."""
+    said = PERIOD_PATTERN.sub(" ", normalize_text(line))
+    return len([p for p in re.split(r"\s[—–-]\s|[|,]", said) if re.search(r"[a-z]{2}", p)]) > 1
 
 
 def split_sections(lines: list[str]) -> list[ResumeSection]:

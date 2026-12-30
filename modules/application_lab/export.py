@@ -407,7 +407,7 @@ def _entry_payload(entry: CanonicalDocumentEntry, bucket: str) -> dict[str, Any]
     elif bucket == "skills":
         values = {"name": entry.title, "keywords": [entry.title] if entry.title else []}
     elif bucket == "languages":
-        values = {"language": entry.title, "fluency": entry.content}
+        values = {"language": entry.title, "fluency": entry.subtitle or entry.content}
     elif bucket == "interests":
         values = {"name": entry.title, "keywords": [entry.content] if entry.content else []}
     elif bucket == "references":

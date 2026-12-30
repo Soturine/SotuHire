@@ -343,11 +343,16 @@ def _sections(items: list[ProfileItem]) -> list[ResumeSection]:
 
 
 def _entry(item: ProfileItem, *, position: int) -> ResumeEntry:
+    # "Bacharelado" and "Inglês" say little without the area and the level the person confirmed.
+    area = str(item.structured_data.get("area") or "") if item.type == "education" else ""
+    level = (item.status or "") if _section_of(item) == "languages" else ""
+    named = area.casefold() in item.title.casefold()
     return ResumeEntry(
         entry_type=item.type,
-        title=item.title,
-        subtitle=item.organization or item.institution or "",
-        content=item.description or item.evidence or "",
+        title=item.title if named else f"{item.title}, {area}",
+        subtitle=item.organization or item.institution or level,
+        # The evidence of an imported JSON is the JSON itself; nobody writes that in a resume.
+        content=item.description or ("" if item.source == "json_resume" else item.evidence) or "",
         start_date=item.start_date or "",
         end_date=item.end_date or "",
         position=position,

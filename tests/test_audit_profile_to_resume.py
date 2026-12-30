@@ -23,7 +23,10 @@ from modules.application_lab.profile_projection import master_resume_from_profil
 from modules.application_lab.service import ApplicationLabService
 from modules.ats.report import build_structure_report
 from modules.parsers.document_ingestion import LocalDocumentIngestionPipeline
+from modules.parsers.resume_parser import ResumeSection as ParsedSection
+from modules.parsers.resume_parser import split_entries
 from modules.profile import ProfileItem, UniversalCareerProfileService
+from modules.profile.json_resume import json_resume_to_profile
 from modules.storage.snapshots import JobSnapshot
 from pypdf import PdfReader
 
@@ -247,3 +250,83 @@ def test_the_period_of_a_job_counts_in_the_structure_report() -> None:
     assert "Analista — Acme | 01/2020 – 02/2024" in text
     dates = next(item for item in build_structure_report(text).checks if item.code == "dates")
     assert dates.status == "ok"
+
+
+@pytest.mark.parametrize("style", ["List Paragraph", "Normal"])
+def test_a_title_above_the_company_opens_its_own_job(style: str) -> None:
+    word = Document()
+    word.add_paragraph("Bruna Teste")
+    word.add_heading("Experiência", 1)
+    for text, kind in (
+        ("Enfermeira — Hospital Alfa | 01/2021 - 02/2024", style),
+        ("Escala da equipe", "List Bullet"),
+        ("Recepcionista", style),
+        ("Clínica Beta, 01/2018 - 12/2020", style),
+        ("Agenda", "List Bullet"),
+    ):
+        word.add_paragraph(text, style=kind)
+    file = io.BytesIO()
+    word.save(file)
+    document = LocalDocumentIngestionPipeline().ingest("cv.docx", file.getvalue())
+    jobs = [
+        entry.content
+        for section in document.sections
+        if section.kind == "experiences"
+        for entry in section.entries
+    ]
+    assert len(jobs) == 2
+    assert "Recepcionista" in jobs[1] and "Recepcionista" not in jobs[0]
+
+
+def test_the_first_title_is_not_a_job_of_its_own_and_a_dated_duty_is_not_a_job() -> None:
+    section = ParsedSection(
+        name="experiences",
+        title="Experiência",
+        lines=[
+            "Enfermeira",
+            "Hospital Alfa, 01/2021 - 02/2024",
+            "• Projeto de sepse de 03/2022 a 06/2022",
+            "Recepcionista",
+            "Clínica Beta, 01/2018 - 12/2020",
+            "Agenda",
+        ],
+    )
+    assert split_entries(section) == [[0, 1, 2], [3, 4, 5]]
+
+
+def test_the_level_of_a_language_and_the_area_of_a_degree_reach_the_resume() -> None:
+    profile = json_resume_to_profile(
+        {
+            "basics": {"name": "Ana Teste"},
+            "languages": [{"language": "Inglês", "fluency": "Avançado"}],
+            "education": [
+                {"institution": "USP", "studyType": "Bacharelado", "area": "Enfermagem"},
+                {"institution": "USP", "studyType": "Mestrado em Enfermagem", "area": "Enfermagem"},
+            ],
+        }
+    )
+    for item in profile.items:
+        item.confirmed_by_user = True
+    text = resume_plain_text(master_resume_from_profile(profile))
+    assert "Inglês — Avançado" in text
+    assert "Bacharelado, Enfermagem — USP" in text
+    assert "Mestrado em Enfermagem — USP" in text
+
+
+def test_an_imported_json_resume_is_written_as_a_person_would() -> None:
+    profile = json_resume_to_profile(
+        {
+            "basics": {"name": "Ana Teste"},
+            "work": [
+                {"name": "Alfa", "position": "Enfermeira", "highlights": ["Escala de 40 pessoas"]}
+            ],
+            "certificates": [{"name": "ACLS", "issuer": "AHA", "date": "2024-02"}],
+            "skills": [{"name": "Informática", "keywords": ["Excel", "SAP"]}],
+        }
+    )
+    for item in profile.items:
+        item.confirmed_by_user = True
+    text = resume_plain_text(master_resume_from_profile(profile))
+    assert "{" not in text
+    for line in ("Enfermeira — Alfa", "• Escala de 40 pessoas", "ACLS — AHA", "Excel, SAP"):
+        assert line in text

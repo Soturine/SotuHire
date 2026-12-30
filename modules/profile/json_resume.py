@@ -396,21 +396,29 @@ def _candidate(item_type: str, title: str, entry: dict[str, Any]) -> ProfileItem
     digest = hashlib.sha256(f"{item_type}:{encoded}".encode()).hexdigest()[:24]
     keywords = entry.get("keywords")
     skills = [str(value) for value in keywords] if isinstance(keywords, list) else []
+    highlights = entry.get("highlights")
+    said = [
+        _optional_string(
+            entry.get("summary") or entry.get("description") or entry.get("reference")
+        ),
+        *([f"• {value}" for value in highlights] if isinstance(highlights, list) else []),
+        ", ".join(skill for skill in skills if skill != title),
+    ]
+    # In a certificate "name" is the certificate, already the title; its issuer is another field.
+    owners = ("organization", "name", "issuer", "publisher", "awarder", "authority")
     return ProfileItem(
         type=item_type,
         title=title[:240],
-        description=_optional_string(
-            entry.get("summary") or entry.get("description") or entry.get("reference")
-        ),
+        description="\n".join(line for line in said if line) or None,
         area=_optional_string(entry.get("area")),
         institution=_optional_string(entry.get("institution")),
-        organization=_optional_string(
-            entry.get("organization")
-            or entry.get("name")
-            or entry.get("issuer")
-            or entry.get("publisher")
-            or entry.get("awarder")
-            or entry.get("authority")
+        organization=next(
+            (
+                owner
+                for owner in (_optional_string(entry.get(key)) for key in owners)
+                if owner and owner != title
+            ),
+            None,
         ),
         status=_optional_string(entry.get("status") or entry.get("level") or entry.get("fluency")),
         start_date=_optional_string(entry.get("startDate")),
