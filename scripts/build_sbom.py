@@ -5,8 +5,8 @@ Scope, stated in the document itself (``metadata.properties``):
 - web: every package resolved in ``apps/web/package-lock.json`` (direct and transitive),
   with its lockfile version, scope (dev or runtime) and dependency edges;
 - Python: the transitive closure of the project requirements (runtime + ``dev`` + ``ai``
-  extras) as installed in the environment that runs this script. SotuHire has no Python
-  lockfile, so these versions describe *that* environment, not a pinned resolution.
+  extras) as installed in the environment that runs this script. CI installs ``uv.lock``, so there
+  they are the pinned versions; elsewhere they describe that environment only.
   Requirements that are not installed are listed with version ``not-installed`` and the
   document is marked incomplete instead of silently dropping them.
 """
@@ -225,7 +225,7 @@ def build_sbom() -> dict[str, Any]:
                 {"name": "sotuhire:sbom:web-source", "value": "apps/web/package-lock.json"},
                 {
                     "name": "sotuhire:sbom:python-source",
-                    "value": "installed-environment (no Python lockfile)",
+                    "value": "installed-environment (CI installs uv.lock)",
                 },
                 {
                     "name": "sotuhire:sbom:python-complete",

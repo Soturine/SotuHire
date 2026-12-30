@@ -170,7 +170,7 @@ def test_companion_handshake_negotiates_current_and_old_extension(
 
     assert status == 200
     assert current["extension_version"] == MAX_TESTED_EXTENSION_VERSION
-    assert current["companion_version"] == "2.1.0"
+    assert current["companion_version"] == "2.2.0"
     assert current["compatible"] is True
     capabilities = cast(list[str], current["capabilities"])
     assert "queue.retry" in capabilities
