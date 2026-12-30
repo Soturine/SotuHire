@@ -264,6 +264,7 @@ function RadarPage() {
       setLastRunAlerts(data.alerts);
       const notice = data.run.errors.length ? toast.warning : toast.success;
       notice(data.message || tx("Radar concluído."));
+      if (data.run.warnings.length) toast.warning(data.run.warnings.join(" "));
       invalidateRadar();
     },
     onError: (error) =>

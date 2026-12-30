@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.ai.deadline import ai_deadline, remaining_ai_seconds
 from modules.core.collection_method import CollectionMethod
 from modules.core.opportunity_identity import normalize_opportunity_url
 from modules.core.terms import contains_term, first_contained
@@ -52,6 +53,11 @@ MAX_SOURCES_PER_RUN = 10
 MAX_PARALLEL_HOSTS = 4
 MAX_RESULTS_PER_SOURCE = 50
 MAX_DESCRIPTION_CHARS = 20_000
+# One explanation is one paid call. The best new results come first; the rest keep the local one.
+MAX_AI_EXPLANATIONS_PER_RUN = 10
+MAX_AI_FAILURES_IN_A_ROW = 2
+AI_SECONDS_PER_RUN = 60.0
+MIN_AI_SECONDS_PER_EXPLANATION = 3.0
 DEFAULT_MAX_RUNS = 200
 DEFAULT_MAX_RESULTS = 2_000
 DEFAULT_MAX_ALERTS = 1_000
@@ -250,6 +256,7 @@ class JobRadarService:
                     "max_sources": MAX_SOURCES_PER_RUN,
                     "max_results_per_source": MAX_RESULTS_PER_SOURCE,
                     "timeout_seconds": 6,
+                    "max_ai_explanations": MAX_AI_EXPLANATIONS_PER_RUN,
                 },
                 "use_ai_requested": use_ai,
             },
@@ -264,6 +271,7 @@ class JobRadarService:
         tracker_items = self.tracker.list_analyses()
         known_keys = {item.dedupe_key for item in state.results if item.dedupe_key}
         candidates: list[RadarResult] = []
+        new_positions: list[int] = []
         collected = self._collect_sources(sources)
         for source, result in zip(sources, collected, strict=True):
             run.total_errors += len(result.failures)
@@ -282,14 +290,23 @@ class JobRadarService:
                     inbox_items=inbox_items,
                     tracker_items=tracker_items,
                 )
-                if use_ai and ai_enricher and candidate.dedupe_key not in known_keys:
-                    candidate = self._apply_ai_explanation(
-                        candidate,
-                        wishlist=wishlist,
-                        ai_enricher=ai_enricher,
-                    )
+                if candidate.dedupe_key not in known_keys:
+                    new_positions.append(len(candidates))
                 known_keys.add(candidate.dedupe_key)
                 candidates.append(candidate)
+
+        if use_ai and ai_enricher and new_positions:
+            explained = self._explain_the_best(
+                candidates, new_positions, wishlist=wishlist, ai_enricher=ai_enricher
+            )
+            left = len(new_positions) - explained
+            run.metadata["ai_explained"] = explained
+            run.metadata["ai_left_out"] = left
+            if left:
+                warnings.append(
+                    f"A IA explicou {explained} de {len(new_positions)} vagas novas, começando "
+                    f"pelas mais compatíveis. Outras {left} ficaram só com a análise local."
+                )
 
         run.finished_at = utc_now()
         run.duration_ms = int((time.perf_counter() - started) * 1000)
@@ -644,6 +661,33 @@ class JobRadarService:
                 "benefits": opportunity.benefits,
             },
         )
+
+    def _explain_the_best(
+        self,
+        candidates: list[RadarResult],
+        positions: list[int],
+        *,
+        wishlist: JobWishlist,
+        ai_enricher: Callable[[RadarResult, JobWishlist], dict[str, object]],
+    ) -> int:
+        """Replace the best new candidates by their explained version; return how many were."""
+        explained = failures = 0
+        best = sorted(positions, key=lambda index: candidates[index].radar_score, reverse=True)
+        with ai_deadline(AI_SECONDS_PER_RUN):
+            for index in best[:MAX_AI_EXPLANATIONS_PER_RUN]:
+                if (
+                    failures >= MAX_AI_FAILURES_IN_A_ROW
+                    or remaining_ai_seconds() < MIN_AI_SECONDS_PER_EXPLANATION
+                ):
+                    break
+                candidates[index] = self._apply_ai_explanation(
+                    candidates[index], wishlist=wishlist, ai_enricher=ai_enricher
+                )
+                if candidates[index].analysis_mode == "ai":
+                    explained, failures = explained + 1, 0
+                else:
+                    failures += 1
+        return explained
 
     def _apply_ai_explanation(
         self,

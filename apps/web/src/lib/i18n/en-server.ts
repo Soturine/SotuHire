@@ -1097,4 +1097,6 @@ export const enServer: Readonly<Record<string, string>> = {
     "I could not make the safety copy before restoring. Nothing was changed.",
   "O backup mais recente não tem este arquivo de dados. Crie outro backup.":
     "The latest backup does not have this data file. Create another backup.",
+  "A IA explicou {0} de {1} vagas novas, começando pelas mais compatíveis. Outras {2} ficaram só com a análise local.":
+    "The AI explained {0} of {1} new jobs, starting with the best matches. Another {2} only have the local analysis.",
 };

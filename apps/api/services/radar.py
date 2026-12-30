@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 from fastapi import HTTPException
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.provider_errors import sanitize_provider_message
@@ -28,7 +26,7 @@ from modules.radar import (
     ScheduledRadarService,
 )
 from modules.radar.wishlist_draft import build_local_wishlist_draft
-from modules.security.credentials import contains_secret_field
+from modules.security.credentials import contains_secret_field, redact_provider_secrets
 from pydantic import ValidationError
 
 from apps.api.schemas.radar import (
@@ -530,7 +528,7 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
         "job": {
             "title": result.title,
             "company": result.company,
-            "description": result.description,
+            "description": redact_provider_secrets(result.description),
             "source": result.source_name,
             "url": result.url,
         },
@@ -553,7 +551,8 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
         ),
         "language": "pt-BR",
     }
-    if "api_key" in json.dumps(payload).lower():
+    # Field names, not the text: a vacancy may ask for experience with `api_key` headers.
+    if contains_secret_field(payload):
         raise RuntimeError("Payload de IA contém campo inseguro.")
     try:
         output = runtime.provider.generate_structured(spec, payload)
