@@ -97,7 +97,8 @@ test.describe("real local API journey", () => {
     await expect(project).toContainText("1 evidência(s)");
     await project.getByRole("button", { name: /^Remover/ }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remover" }).click();
-    await expect(project).toHaveCount(0);
+    // The open confirmation hides the page from roles, so "no project" is only true when the page says so.
+    await expect(page.getByText("Nenhum projeto no portfólio")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Nenhum projeto no portfólio")).toBeVisible();
   });
