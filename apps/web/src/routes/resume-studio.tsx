@@ -354,16 +354,7 @@ function ResumeStudioPage() {
                 />
               ) : view === "diff" ? (
                 <VariantDiff variant={state.present} />
-              ) : (
-                <div className="xl:hidden">
-                  <ResumePreview
-                    variant={state.present}
-                    pageSize={pageSize}
-                    pages={pages}
-                    compact={templateId === "compact"}
-                  />
-                </div>
-              )}
+              ) : null}
             </div>
             <div className={cn("min-w-0", view === "preview" ? "block" : "hidden xl:block")}>
               <ResumePreview

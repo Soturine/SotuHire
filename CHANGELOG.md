@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
+## Unreleased
+
+### Corrigido
+
+- No Estúdio, em telas menores que 1280 px, **Visualizar** mostrava a página do currículo duas vezes.
+
 ## [2.2.1] - 2026-12-30
 
 Uma correção sobre a 2.2.0. Extensão 0.11.0 e schema SQLite 8, sem mudança

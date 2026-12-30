@@ -1,7 +1,8 @@
 """Capture the README screenshots and demo GIF/WebM from the real production build.
 
     cd apps/web && npx vite build && cd ../..
-    python scripts/capture_readme_media.py
+    python scripts/capture_readme_media.py            # everything
+    python scripts/capture_readme_media.py --mobile   # only the phone screens
 
 Serves apps/web/dist with `vite preview` on 127.0.0.1:4173, opens it in Chromium in sample mode
 (the fictional persona the app ships with; no API, no personal data) and writes:
@@ -15,6 +16,7 @@ Nothing is drawn or mocked up: every frame is a capture of the built app.
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -23,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 from PIL import Image
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Browser, Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "apps" / "web"
@@ -87,6 +89,43 @@ def show(page: Page, name: str, path: str) -> None:
         page.wait_for_timeout(1200)
 
 
+def capture_mobile(browser: Browser) -> None:
+    """Each phone screen opens where the README says something about it."""
+    context = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        device_scale_factor=2,
+        is_mobile=True,
+        has_touch=True,
+        locale="pt-BR",
+        reduced_motion="reduce",
+    )
+    context.add_init_script(INIT)
+    page = context.new_page()
+
+    def shoot(name: str, top: str | None = None) -> None:
+        if top:
+            # 72 px: the fixed bar at the top of the phone layout and a little air.
+            page.locator(top).first.evaluate(
+                "(node) => window.scrollBy(0, node.getBoundingClientRect().top - 72)"
+            )
+            page.wait_for_timeout(400)
+        page.screenshot(path=str(SHOTS / f"mobile-{name}.png"))
+
+    show(page, "cockpit", "/dashboard")
+    shoot("cockpit")
+    show(page, "tracker", "/tracker")
+    shoot("tracker")
+    show(page, "application-lab", "/application-lab")
+    shoot("application-lab", "main h2:has-text('O que dá para mostrar melhor')")
+    show(page, "resume-studio", "/resume-studio")
+    page.get_by_role("tab", name="Visualizar").or_(
+        page.get_by_role("button", name="Visualizar")
+    ).first.click()
+    page.wait_for_timeout(900)
+    shoot("resume-studio", "main :text('A página como ela sai')")
+    context.close()
+
+
 def frames_to_gif(frames: list[Path], target: Path, width: int = 960) -> None:
     hold_ms, fade_steps, fade_ms = 1700, 4, 70
     images = []
@@ -128,6 +167,9 @@ def save_video(recorded: Path, target: Path) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Capture the README pictures from the real build.")
+    parser.add_argument("--mobile", action="store_true", help="only the phone screens")
+    only_mobile = parser.parse_args().mobile
     SHOTS.mkdir(parents=True, exist_ok=True)
     DEMO.mkdir(parents=True, exist_ok=True)
     npx = shutil.which("npx") or "npx"
@@ -142,6 +184,10 @@ def main() -> int:
         wait_http(BASE + "/")
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
+            if only_mobile:
+                capture_mobile(browser)
+                browser.close()
+                return 0
             context = browser.new_context(
                 viewport={"width": 1440, "height": 900},
                 locale="pt-BR",
@@ -168,20 +214,7 @@ def main() -> int:
             page.screenshot(path=str(SHOTS / "cockpit-dark.png"))
             dark.close()
 
-            mobile = browser.new_context(
-                viewport={"width": 390, "height": 844},
-                device_scale_factor=2,
-                is_mobile=True,
-                has_touch=True,
-                locale="pt-BR",
-            )
-            mobile.add_init_script(INIT)
-            page = mobile.new_page()
-            show(page, "cockpit", "/dashboard")
-            page.screenshot(path=str(SHOTS / "mobile-cockpit.png"))
-            show(page, "tracker", "/tracker")
-            page.screenshot(path=str(SHOTS / "mobile-tracker.png"))
-            mobile.close()
+            capture_mobile(browser)
 
             frames_dir = ROOT / ".pytest_cache" / "readme-frames"
             shutil.rmtree(frames_dir, ignore_errors=True)

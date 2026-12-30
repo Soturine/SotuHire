@@ -36,8 +36,13 @@ def test_readme_references_only_current_product_visuals() -> None:
     assert Path("docs/assets/demo/sotuhire-demo.webm").exists()
 
 
-def test_readme_pictures_are_not_squeezed_into_a_table() -> None:
-    """In a table, a phone shows each screenshot about 120 px wide."""
+def test_readme_pictures_can_be_read_on_a_phone() -> None:
+    """A phone gets its own capture of the main screens; a table would show them 120 px wide."""
+    for screen in ("application-lab", "cockpit", "resume-studio"):
+        assert (
+            '<source media="(max-width: 600px)" '
+            f'srcset="docs/assets/screenshots/app/mobile-{screen}.png">'
+        ) in _readme()
     assert not [line for line in _readme().splitlines() if line.startswith("|") and "![" in line]
 
 
