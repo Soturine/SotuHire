@@ -11,13 +11,16 @@ from modules.core.text_utils import normalize_text
 from modules.domain_intelligence.aliases import AliasEntry, normalize_alias
 from modules.matching.models import (
     CandidateEvidence,
+    EvidenceSource,
     GapSeverity,
     MatchRequirement,
+    MatchStatus,
     RequirementCategory,
     RequirementCriticality,
     RequirementImportance,
     RequirementMatch,
 )
+from modules.matching.statement_evidence import assess_statement
 
 
 @dataclass(frozen=True)
@@ -120,6 +123,13 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
     ),
 }
 
+_STATUS_RANK: dict[MatchStatus, int] = {
+    "not_applicable": 0,
+    "unknown": 0,
+    "missing": 0,
+    "partial": 1,
+    "met": 2,
+}
 REQUIRED_TERMS = {
     "obrigatorio",
     "obrigatoria",
@@ -206,9 +216,74 @@ def requirements_from_job_extraction(job: JobExtractionOutput) -> list[MatchRequ
 def match_requirements(
     requirements: list[MatchRequirement],
     evidence: list[CandidateEvidence],
+    lines: dict[EvidenceSource, list[str]] | None = None,
 ) -> list[RequirementMatch]:
-    """Match each requirement against candidate evidence."""
-    return [match_requirement(requirement, evidence) for requirement in requirements]
+    """Match each requirement against candidate evidence and, when given, its source lines."""
+    return [
+        _match_lines(match_requirement(requirement, evidence), lines or {})
+        for requirement in requirements
+    ]
+
+
+def _match_lines(
+    match: RequirementMatch, lines: dict[EvidenceSource, list[str]]
+) -> RequirementMatch:
+    """Let the person's own sentences prove, qualify or deny what the known names say."""
+    requirement = match.requirement
+    for source, texts in lines.items():
+        found = assess_statement(requirement.requirement_text, texts)
+        if found.status == "not_applicable":
+            return match.model_copy(
+                update={
+                    "match_status": "not_applicable",
+                    "candidate_evidence": [],
+                    "evidence_source": "none",
+                    "gap_severity": "none",
+                    "safe_action": "",
+                    "note": found.reason,
+                }
+            )
+        from_lines_only = all(item.evidence_source == source for item in match.candidate_evidence)
+        if found.denied and from_lines_only:
+            return _missing(requirement, note=found.reason)
+        better = _STATUS_RANK[found.status] > _STATUS_RANK[match.match_status]
+        if better or found.status == match.match_status == "partial":
+            proven = found.status == "met"
+            match = RequirementMatch(
+                requirement=requirement,
+                match_status=found.status,
+                candidate_evidence=[
+                    CandidateEvidence(
+                        skill=found.evidence[:160],
+                        normalized_name=requirement.normalized_name,
+                        category=requirement.category,
+                        evidence_source=source,
+                        evidence_text=found.evidence,
+                        strength="medium" if proven else "weak",
+                        confidence=0.75 if proven else 0.5,
+                    )
+                ],
+                evidence_source=source,
+                confidence=0.75 if proven else 0.5,
+                gap_severity="none"
+                if proven
+                else "medium"
+                if requirement.importance == "required"
+                else "low",
+                safe_action="Manter essa evidência visível e conectada à vaga."
+                if proven
+                else "Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
+                note=found.reason or _not_seen(found.missing),
+            )
+        elif found.status == "unknown" and match.match_status == "missing":
+            match = match.model_copy(
+                update={"match_status": "unknown", "gap_severity": "none", "note": found.reason}
+            )
+    return match
+
+
+def _not_seen(words: tuple[str, ...]) -> str:
+    return f"Não encontrei: {', '.join(words)}." if words else ""
 
 
 def match_requirement(
@@ -251,6 +326,10 @@ def match_requirement(
             gap_severity="none",
             safe_action="Confirmar o requisito e buscar evidência antes de concluir o fit.",
         )
+    return _missing(requirement)
+
+
+def _missing(requirement: MatchRequirement, *, note: str = "") -> RequirementMatch:
     severity = _missing_gap_severity(requirement)
     return RequirementMatch(
         requirement=requirement,
@@ -260,6 +339,7 @@ def match_requirement(
         confidence=max(0.2, requirement.confidence),
         gap_severity=severity,
         safe_action=_missing_safe_action(requirement, severity),
+        note=note,
     )
 
 

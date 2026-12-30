@@ -109,6 +109,7 @@ def analyze_job_v2(
             memory_items=memory_items,
             profile_items=profile_items,
             preferences_fit_score=preferences_fit_score,
+            resume_text=fallback_resume_text,
         )
         return job_analysis_from_match_v2(result)
     except Exception:

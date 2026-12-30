@@ -26,10 +26,13 @@ from modules.ai.schemas.job_extraction import (
     SalaryInfo,
 )
 from modules.ai.structured_analysis import get_provider
+from modules.core.terms import contains_term, terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.domain_intelligence.domain_classifier import classify_domain
 from modules.domain_intelligence.requirement_types import classify_requirement
+from modules.matching.statement_evidence import meaningful_words, offers_alternatives
 from modules.parsers.job_description_parser import parse_job_description
+from modules.parsers.job_requirements import stated_requirements
 from modules.schemas.job_posting import JobPostingSchema
 
 
@@ -132,15 +135,16 @@ def _job_output_from_local(
         *[_requirement_from_text(skill, "required", job.raw_text) for skill in job.required_skills],
         *[_requirement_from_text(skill, "preferred", job.raw_text) for skill in job.desired_skills],
     ]
+    optional_text = _only_preferred_text(job.raw_text)
     for alias in domain_output.aliases_detected:
         if alias.normalized_name not in {item.normalized_name for item in requirements}:
+            importance = "required" if alias.category == "professional_license" else "unclear"
+            if contains_term(optional_text, alias.normalized_name):
+                importance = "preferred"
             requirements.append(
-                _requirement_from_text(
-                    alias.normalized_name,
-                    "required" if alias.category == "professional_license" else "unclear",
-                    job.raw_text,
-                )
+                _requirement_from_text(alias.normalized_name, importance, job.raw_text)
             )
+    requirements = _with_stated_requirements(requirements, job.raw_text)
     professional_licenses = [
         CredentialSignal(
             name=signal.credential,
@@ -202,6 +206,65 @@ def _job_output_from_local(
     )
 
 
+def _only_preferred_text(job_text: str) -> str:
+    """Return the desirable items that no mandatory item repeats."""
+    stated = stated_requirements(job_text)
+    required = " | ".join(item.text for item in stated if item.importance == "required")
+    return " | ".join(
+        item.text
+        for item in stated
+        if item.importance == "preferred" and not contains_term(required, item.text)
+    )
+
+
+def _with_stated_requirements(known: list[JobRequirement], job_text: str) -> list[JobRequirement]:
+    """Add what the ad asks for in its own words; a known name inside a phrase is not a second item."""
+    stated = stated_requirements(job_text)
+    if not stated:
+        return known
+    phrases: list[JobRequirement] = []
+    covered: set[str] = set()
+    declared: dict[str, RequirementImportance] = {}
+    for item in stated:
+        names = [
+            requirement
+            for requirement in known
+            if terms_overlap(item.text, requirement.text)
+            or (
+                requirement.normalized_name
+                and terms_overlap(item.text, requirement.normalized_name)
+            )
+        ]
+        rest = " ".join(meaningful_words(item.text))
+        for requirement in names:
+            for word in meaningful_words(f"{requirement.text} {requirement.normalized_name}"):
+                rest = " ".join(part for part in rest.split() if part != word)
+        if names and not rest and not offers_alternatives(item.text):
+            # "COREN ativo", "Conhecimento em Python": the known name says it all.
+            for requirement in names:
+                declared.setdefault(requirement.normalized_name, item.importance)
+            continue
+        covered.update(name.normalized_name for name in names)
+        phrases.append(
+            _requirement_from_text(item.text, item.importance, job_text).model_copy(
+                update={"normalized_name": "", "evidence": item.text, "confidence": 0.72}
+            )
+        )
+    kept = [
+        requirement.model_copy(
+            update={"importance": declared.get(requirement.normalized_name, requirement.importance)}
+        )
+        for requirement in known
+        if requirement.normalized_name in declared
+        or (
+            requirement.normalized_name not in covered
+            # Names seen only in the presentation or in the duties are not requirements.
+            and (requirement.importance != "unclear" or len(stated) < 3)
+        )
+    ]
+    return [*kept, *phrases]
+
+
 def _mark_job_disagreements(
     output: JobExtractionOutput,
     local_job: JobPostingSchema,
@@ -245,6 +308,8 @@ def _requirement_from_text(
         if classification.criticality in get_args(RequirementCriticality)
         else "medium"
     )
+    if requirement_importance != "required" and criticality == "knockout":
+        criticality = "medium"
     return JobRequirement(
         text=text,
         normalized_name=classification.normalized_name or text,

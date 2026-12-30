@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-from modules.core.text_utils import extract_keywords, normalize_text
+from modules.core.text_utils import normalize_text
+from modules.parsers.job_requirements import job_terms, stated_requirements
 from modules.schemas.job_posting import JobModality, JobPostingSchema
 
 SKILL_CATALOG = [
@@ -210,7 +211,13 @@ def parse_job_description(text: str) -> JobPostingSchema:
 
     lines = [line.strip() for line in clean_text.splitlines() if line.strip()]
     normalized = normalize_text(clean_text)
-    desired_skills = _detect_skills(_desired_section(clean_text))
+    stated = stated_requirements(clean_text)
+    if stated:
+        required = _detect_skills("\n".join(s.text for s in stated if s.importance == "required"))
+        preferred = _detect_skills("\n".join(s.text for s in stated if s.importance == "preferred"))
+        desired_skills = [skill for skill in preferred if skill not in required]
+    else:
+        desired_skills = _detect_skills(_desired_section(clean_text))
     required_skills = [skill for skill in _detect_skills(clean_text) if skill not in desired_skills]
     salary_min, salary_max = _detect_salary(clean_text)
     job = JobPostingSchema(
@@ -231,7 +238,7 @@ def parse_job_description(text: str) -> JobPostingSchema:
             )
         ),
         benefits=_detect_benefits(normalized),
-        ats_keywords=extract_keywords(clean_text, limit=30),
+        ats_keywords=job_terms(clean_text, limit=30),
         raw_text=clean_text,
     )
     return job.model_copy(update={"risk_flags": _missing_data_risks(job)})

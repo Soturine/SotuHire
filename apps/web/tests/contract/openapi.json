@@ -17499,6 +17499,9 @@
       ],
       "type": "string"
      },
+     "note": {
+      "type": "string"
+     },
      "requirement": {
       "$ref": "#/components/schemas/MatchRequirement"
      },

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from modules.ai.schemas.job_extraction import JobExtractionOutput
 from modules.ai.schemas.resume_extraction import ResumeExtractionOutput
-from modules.core.text_utils import normalize_text
+from modules.core.terms import split_by_mention
 from modules.github_analyzer.schemas import GitHubAnalyzerReport
 from modules.matching.domain_weights import weights_for_domain
 from modules.matching.evidence_matcher import (
@@ -13,9 +13,12 @@ from modules.matching.evidence_matcher import (
     collect_resume_evidence,
     collect_text_evidence,
     combine_evidence,
+    resume_lines,
 )
 from modules.matching.explanation_builder import build_match_explanation
 from modules.matching.models import (
+    CandidateEvidence,
+    EvidenceSource,
     MatchRequirement,
     MatchResultV2,
     RecommendationAction,
@@ -40,6 +43,7 @@ def analyze_match_v2(
     memory_items: list[str] | None = None,
     profile_items: list[str] | None = None,
     preferences_fit_score: int = 60,
+    resume_text: str = "",
 ) -> MatchResultV2:
     """Run Match Engine 2 without calling external AI."""
     requirements = _requirements(job)
@@ -50,7 +54,11 @@ def analyze_match_v2(
         collect_text_evidence(memory_items or [], source="memory"),
         collect_text_evidence(profile_items or [], source="profile"),
     )
-    matches = match_requirements(requirements, evidence)
+    lines: dict[EvidenceSource, list[str]] = {
+        "resume": resume_text.splitlines() if resume_text.strip() else resume_lines(resume),
+        "profile": [line for item in profile_items or [] for line in item.splitlines()],
+    }
+    matches = match_requirements(requirements, evidence, lines)
     transferable = find_transferable_skills(evidence, requirements)
     critical_gaps = build_critical_gaps(matches)
     scores = calculate_match_scores(
@@ -59,7 +67,7 @@ def analyze_match_v2(
         transferable_skills=transferable,
         domain_fit_score=_domain_fit(resume, job),
         seniority_fit_score=_seniority_fit(resume, job),
-        ats_keyword_alignment_score=_ats_alignment(job, evidence),
+        ats_keyword_alignment_score=_ats_alignment(job, evidence, lines["resume"]),
         preferences_fit_score=preferences_fit_score,
         resume_confidence=resume.extraction_confidence.overall or 0.55,
         job_confidence=job.extraction_confidence.overall or 0.55,
@@ -133,13 +141,15 @@ def _seniority_fit(resume: ResumeExtractionOutput, job: JobExtractionOutput) -> 
     return 35
 
 
-def _ats_alignment(job: JobExtractionOutput, evidence) -> int:
-    keywords = [normalize_text(keyword) for keyword in job.keywords_for_ats if keyword]
+def _ats_alignment(
+    job: JobExtractionOutput, evidence: list[CandidateEvidence], lines: list[str]
+) -> int:
+    keywords = [keyword for keyword in job.keywords_for_ats if keyword]
     if not keywords:
         return 60
-    corpus = normalize_text(" ".join(f"{item.skill} {item.evidence_text}" for item in evidence))
-    matched = sum(1 for keyword in keywords if keyword in corpus)
-    return round((matched / len(keywords)) * 100)
+    corpus = " \n ".join([*(f"{item.skill} {item.evidence_text}" for item in evidence), *lines])
+    present, _ = split_by_mention(keywords, corpus)
+    return round((len(present) / len(keywords)) * 100)
 
 
 def _recommendation(overall: int, risk_score: int) -> RecommendationAction:

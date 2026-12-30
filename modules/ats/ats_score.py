@@ -2,24 +2,12 @@
 
 from __future__ import annotations
 
-import re
-
 from modules.core.scoring import clamp_score
 from modules.core.terms import split_by_mention
-from modules.core.text_utils import extract_keywords, normalize_text
+from modules.core.text_utils import normalize_text
+from modules.parsers.job_requirements import job_terms
 from modules.parsers.resume_parser import detected_sections
 
-MAX_JOB_TERMS = 40
-_REQUIREMENTS_HEADING = re.compile(
-    r"^[\s#*•-]*(?:requisitos?|requirements?|qualificacoes|qualifications|o que (?:esperamos|buscamos|"
-    r"procuramos)|what (?:you|we)[\w' ]*(?:bring|need|looking for)|perfil (?:desejado|esperado)|"
-    r"conhecimentos?|habilidades|skills|must have|desejavel|diferenciais|nice to have)\b(?P<rest>.*)$"
-)
-_OTHER_HEADING = re.compile(
-    r"^[\s#*•-]*(?:beneficios?|benefits?|perks|sobre (?:a|o|nos)\b|about\b|o que oferecemos|"
-    r"what we offer|remuneracao|salario|como se candidatar|how to apply|processo seletivo|"
-    r"diversidade|equal opportunity)(?P<rest>.*)$"
-)
 FORMAT_RISK_MARKERS = {"│", "┃", "┌", "┐", "└", "┘"}
 
 
@@ -47,36 +35,6 @@ def analyze_ats_issues(resume_text: str, job_text: str = "") -> list[str]:
     return issues
 
 
-def job_terms(job_text: str, *, limit: int = MAX_JOB_TERMS) -> list[str]:
-    """Return the terms a vacancy asks for, read from its requirements when it has that section.
-
-    Company presentations and benefits usually come first; taking the first words of the ad made
-    coverage measure the employer's marketing instead of the requirements.
-    """
-    selected: list[str] = []
-    inside = False
-    for raw in job_text.splitlines():
-        line = normalize_text(raw)
-        if _is_heading(_REQUIREMENTS_HEADING, line):
-            inside = True
-            selected.append(raw.partition(":")[2])  # "Requisitos: Python, SQL" on one line
-        elif _is_heading(_OTHER_HEADING, line):
-            inside = False
-        elif inside:
-            selected.append(raw)
-    scoped = extract_keywords("\n".join(selected), limit=limit) if selected else []
-    return scoped if len(scoped) >= 3 else extract_keywords(job_text, limit=limit)
-
-
-def _is_heading(pattern: re.Pattern[str], line: str) -> bool:
-    match = pattern.match(line)
-    if match is None:
-        return False
-    rest = match["rest"]
-    # A sentence that merely starts with the word is not a heading.
-    return ":" in rest or len(rest.split()) <= 4
-
-
 def keyword_coverage_ratio(resume_text: str, job_text: str) -> float | None:
     """Return 0-1 coverage, or ``None`` when the vacancy has no term that can be assessed."""
     terms = job_terms(job_text)
@@ -102,3 +60,11 @@ def calculate_simple_ats_score(resume_text: str, job_text: str = "") -> int:
     for issue in issues:
         score -= penalties.get(issue, 10)
     return clamp_score(score) or 0
+
+
+__all__ = [
+    "analyze_ats_issues",
+    "calculate_simple_ats_score",
+    "job_terms",
+    "keyword_coverage_ratio",
+]

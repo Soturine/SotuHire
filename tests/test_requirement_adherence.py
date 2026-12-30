@@ -1,0 +1,155 @@
+"""Vacancy requirements are read as written, for any profession, and compared honestly."""
+
+from __future__ import annotations
+
+import pytest
+from modules.ai.structured_job_extractor import extract_structured_job_local
+from modules.ai.structured_resume_extractor import extract_structured_resume_local
+from modules.core.text_utils import normalize_text
+from modules.matching.engine import analyze_match_v2
+from modules.matching.models import MatchResultV2, RequirementMatch
+from modules.matching.statement_evidence import assess_statement
+from modules.parsers.job_description_parser import parse_job_description
+from tests.adherence_corpus import DEVELOPMENT, HELD_OUT, Case
+
+
+def _match(resume: str, job: str, *, profile: list[str] | None = None) -> MatchResultV2:
+    return analyze_match_v2(
+        resume=extract_structured_resume_local(resume).output,
+        job=extract_structured_job_local(job).output,
+        resume_text=resume,
+        profile_items=profile,
+    )
+
+
+def _requirements(job: str) -> dict[str, str]:
+    output = extract_structured_job_local(job).output
+    return {item.text: item.importance for item in output.requirements}
+
+
+def _find(result: MatchResultV2, text: str) -> RequirementMatch:
+    wanted = normalize_text(text)
+    return next(
+        match
+        for exact in (True, False)
+        for match in result.requirement_matches
+        if (name := normalize_text(match.requirement.requirement_text))
+        and (name == wanted if exact else wanted in name)
+    )
+
+
+@pytest.mark.parametrize("case", [*DEVELOPMENT, *HELD_OUT], ids=lambda case: case.name)
+def test_requirements_match_what_a_careful_recruiter_would_say(case: Case) -> None:
+    result = _match(case.resume, case.job)
+    found = {
+        text: (match.requirement.importance, match.match_status)
+        for text in case.expected
+        for match in [_find(result, text)]
+    }
+    assert found == case.expected
+    assert len(result.requirement_matches) == len(case.expected), "no invented requirement"
+    stated = [normalize_text(m.requirement.requirement_text) for m in result.requirement_matches]
+    assert not [w for w in case.never_required if any(normalize_text(w) in s for s in stated)]
+
+
+def test_evidence_quotes_the_line_that_supports_it() -> None:
+    nurse = DEVELOPMENT[0]
+    result = _match(nurse.resume, nurse.job)
+    proven = _find(result, "Protocolos de segurança do paciente")
+    assert "protocolos de segurança" in proven.candidate_evidence[0].evidence_text
+    denied = _find(result, "UTI neonatal")
+    assert "Não tenho experiência com UTI neonatal" in denied.note
+    partial = _find(result, "Inglês avançado")
+    assert partial.note == "Não encontrei: avancado."
+
+
+def test_a_known_skill_denied_by_the_person_is_not_evidence() -> None:
+    result = _match("Habilidades\nSQL\nNunca trabalhei com Python", "Requisitos: Python, SQL, Git")
+    assert _find(result, "Python").match_status == "missing"
+    assert _find(result, "SQL").match_status == "met"
+
+
+def test_confirmed_profile_facts_complete_a_thin_resume() -> None:
+    result = _match(
+        "Experiência\nVendedor", "Requisitos\n- Gestão de estoque", profile=["Gestão de estoque"]
+    )
+    match = _find(result, "Gestão de estoque")
+    assert (match.match_status, match.evidence_source) == ("met", "profile")
+
+
+@pytest.mark.parametrize(
+    ("job", "expected"),
+    [
+        (
+            "Requisitos: Python, PostgreSQL e inglês fluente obrigatório.\nDesejável: Docker e AWS.",
+            {
+                "Python": "required",
+                "PostgreSQL": "required",
+                "inglês fluente": "required",
+                "Docker": "preferred",
+                "AWS": "preferred",
+            },
+        ),
+        (
+            "Vamos criar APIs em Python. SQL será um diferencial.",
+            {"Python": "required", "SQL": "preferred"},
+        ),
+        (
+            "Requisitos\n- COREN (desejável)\n- Python ou Java",
+            {"COREN": "preferred", "Python ou Java": "required"},
+        ),
+        (
+            "Habilidades e Competências:\n• Pacote Office;\n• Organização\nLocal: Recife\nHorário: 8h às 17h",
+            {"Pacote Office": "required", "Organização": "required"},
+        ),
+        ("Nosso diferencial é a cultura. Venha crescer com a gente.", {}),
+    ],
+)
+def test_requirement_reading(job: str, expected: dict[str, str]) -> None:
+    assert _requirements(job) == expected
+
+
+def test_a_desirable_license_is_not_a_knockout() -> None:
+    result = _match("Experiência\nAuxiliar", "Requisitos\n- Atendimento\n- COREN (desejável)")
+    license_match = _find(result, "COREN")
+    assert license_match.gap_severity != "knockout"
+
+
+def test_a_long_list_of_requirements_does_not_sink_who_meets_most_of_it() -> None:
+    skills = [
+        "Excel",
+        "Vendas",
+        "Negociação",
+        "Estoque",
+        "Atendimento",
+        "Caixa",
+        "Logística",
+        "Compras",
+    ]
+    job = "Requisitos\n" + "\n".join(f"- {skill}" for skill in [*skills, "Francês", "Alemão"])
+    result = _match("Habilidades\n" + "\n".join(skills), job)
+    assert result.score_breakdown.required_requirements_score == 80
+    assert result.score_breakdown.risk_penalty <= 18
+
+
+def test_ats_terms_come_from_the_requirements_not_from_the_company_pitch() -> None:
+    assert parse_job_description(DEVELOPMENT[0].job).ats_keywords[:3] == [
+        "graduacao",
+        "enfermagem",
+        "coren",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("statement", "line", "status"),
+    [
+        ("Inglês intermediário", "Inglês fluente", "met"),
+        ("Inglês fluente", "Inglês básico", "partial"),
+        ("Pós-graduação em Finanças", "Graduação em Finanças", "missing"),
+        ("Java", "JavaScript e TypeScript", "missing"),
+        ("Gestão de pessoas", "Gestão de estoque", "missing"),
+        ("Graduação em Administração, Economia ou Contabilidade", "Bacharel em Economia", "met"),
+    ],
+)
+def test_wording_and_levels(statement: str, line: str, status: str) -> None:
+    assert assess_statement(statement, [line]).status == status

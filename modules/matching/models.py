@@ -97,6 +97,7 @@ class RequirementMatch(MatchModel):
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     gap_severity: GapSeverity = "medium"
     safe_action: str = ""
+    note: str = ""
 
 
 class CriticalGap(MatchModel):

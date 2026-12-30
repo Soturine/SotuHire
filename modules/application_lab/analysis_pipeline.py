@@ -90,6 +90,7 @@ def build_local_analysis_products(
         job=job_extraction.output,
         profile_items=[item.content or item.title for item in selected_evidence],
         preferences_fit_score=60,
+        resume_text=resume_text,
     )
     job_analysis = job_analysis_from_match_v2(match_result)
     job_keywords = job_terms(job_text)
@@ -113,7 +114,7 @@ def build_local_analysis_products(
         master_resume=scoped_master,
         job_snapshot=job,
         evidence_scope=scope,
-        engine_versions={"match": "2", "ats": "1", "readiness": "2", "tailor": "1"},
+        engine_versions={"match": "3", "ats": "2", "readiness": "2", "tailor": "1"},
     )
     return LocalAnalysisProducts(
         scope=scope,
