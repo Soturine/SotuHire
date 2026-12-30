@@ -641,6 +641,14 @@ export const enServer: Readonly<Record<string, string>> = {
     "The end of the file was not read: a script or object in the HTML was never closed. Open the page in a browser and save it as a PDF.",
   "Relações externas do DOCX foram ignoradas; nenhuma rede foi acessada.":
     "External DOCX relationships were ignored; no network was accessed.",
+  "Campos do JSON sem lugar no currículo ficaram de fora: {0}. Se importarem, escreva-os no editor.":
+    "JSON fields with no place in the resume were left out: {0}. If they matter, write them in the editor.",
+  "Sem confirmação, ficaram fora do JSON Resume: {0}. Confirme no editor e exporte de novo.":
+    "Not confirmed, so left out of the JSON Resume: {0}. Confirm them in the editor and export again.",
+  "O JSON Resume não tem lugar para estas seções: {0}. Baixe também em PDF ou DOCX.":
+    "JSON Resume has no place for these sections: {0}. Download it in PDF or DOCX too.",
+  "O JSON Resume não tem lugar para este contato: {0}.":
+    "JSON Resume has no place for this contact: {0}.",
   "JSON não atende ao contrato JSON Resume aceito.":
     "The JSON does not follow the accepted JSON Resume contract.",
   "DOCX excede o limite descompactado de segurança.": "The DOCX is over the safe unpacked size.",

@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Literal, cast
 
-from modules.application_lab.kit_texts import text_language
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection, utc_now
+from modules.core.text_utils import text_language
 from modules.parsers.document_ingestion import (
     DocumentSection,
     IngestedDocument,

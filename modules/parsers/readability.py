@@ -23,6 +23,7 @@ FindingCode = Literal[
     "replaced_characters",
     "external_relations",
     "active_content",
+    "fields_left_out",
 ]
 
 

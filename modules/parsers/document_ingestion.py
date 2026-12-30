@@ -14,6 +14,7 @@ from typing import Any, Literal, Protocol, cast
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from modules.parsers.docx_text import read_docx
+from modules.parsers.json_resume_text import json_resume_sections
 from modules.parsers.pdf_text import read_pdf
 from modules.parsers.readability import DocumentReadability, OmittedText, ReadabilityFinding
 from modules.parsers.resume_parser import split_entries, split_sections
@@ -152,6 +153,7 @@ class _Extraction:
         self.findings: list[ReadabilityFinding] = []
         self.links: list[str] = []
         self.omitted: list[OmittedText] = []
+        self.sections: list[DocumentSection] = []  # when the format already names them
         self.structured_data: dict[str, Any] = {}
 
     def find(self, code: Any, severity: Any, message: str) -> None:
@@ -236,7 +238,7 @@ class LocalDocumentIngestionPipeline:
             status=status,
             text_blocks=blocks,
             pages=pages,
-            sections=_sections(pages, blocks),
+            sections=extraction.sections or _sections(pages, blocks),
             structured_data=extraction.structured_data,
             source_hash=digest,
             warnings=warnings,
@@ -308,20 +310,16 @@ def _extract(content: bytes, document_type: DocumentType) -> _Extraction:
 
     decoded, broken = _decode(content)
     decoded = decoded.replace("\r\n", "\n").replace("\r", "\n")
-    structured_data: dict[str, Any] = {}
     page: _VisibleTextParser | None = None
     if document_type == "html":
         page = _VisibleTextParser()
         page.feed(decoded)
         page.close()
-        decoded, method = "\n".join(page.lines), "html.parser"
+        extraction = _Extraction(["\n".join(page.lines)], "html.parser")
     elif document_type == "json":
-        decoded, structured_data = _extract_json_resume(decoded)
-        method = "json_resume"
+        extraction = _extract_json_resume(decoded)
     else:
-        method = "text"
-    extraction = _Extraction([decoded], method)
-    extraction.structured_data = structured_data
+        extraction = _Extraction([decoded], "text")
     if broken:
         extraction.find("replaced_characters", "problem", broken)
     if page is None:
@@ -396,10 +394,10 @@ def _validate_docx_container(content: bytes) -> bool:
         raise ValueError("DOCX inválido.") from exc
 
 
-def _extract_json_resume(decoded: str) -> tuple[str, dict[str, Any]]:
+def _extract_json_resume(decoded: str) -> _Extraction:
     try:
         payload = json.loads(decoded)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("Documento JSON inválido.") from exc
     if not isinstance(payload, dict):
         raise ValueError("JSON Resume deve ser um objeto JSON.")
@@ -407,32 +405,34 @@ def _extract_json_resume(decoded: str) -> tuple[str, dict[str, Any]]:
         resume = JSONResume.model_validate(payload)
     except ValidationError as exc:
         raise ValueError("JSON não atende ao contrato JSON Resume aceito.") from exc
-    values: list[str] = []
-    values.extend(str(value) for value in resume.basics.values() if isinstance(value, str))
-    for bucket in (
-        resume.work,
-        resume.volunteer,
-        resume.education,
-        resume.awards,
-        resume.publications,
-        resume.skills,
-        resume.projects,
-        resume.certificates,
-        resume.languages,
-    ):
-        for item in bucket:
-            values.extend(_string_values(item))
-    return "\n".join(dict.fromkeys(filter(None, values))), resume.model_dump(mode="json")
-
-
-def _string_values(value: Any) -> list[str]:
-    if isinstance(value, str):
-        return [value.strip()] if value.strip() else []
-    if isinstance(value, list):
-        return [text for item in value for text in _string_values(item)]
-    if isinstance(value, dict):
-        return [text for item in value.values() for text in _string_values(item)]
-    return []
+    found, left_out = json_resume_sections(resume)
+    sections = [
+        DocumentSection(
+            title=title or "Identificação e contato",
+            kind=kind,
+            content="\n\n".join(entries),
+            pages=[1],
+            entries=[DocumentEntry(content=entry, pages=[1]) for entry in entries],
+        )
+        for kind, title, entries in found
+    ]
+    text = "\n\n".join(
+        "\n".join(part for part in (title, "\n\n".join(entries)) if part)
+        for _kind, title, entries in found
+    )
+    extraction = _Extraction([text], "json_resume")
+    extraction.sections = sections
+    extraction.structured_data = resume.model_dump(mode="json")
+    if left_out:
+        named = ", ".join(left_out[:12])
+        named += f" e mais {len(left_out) - 12}" if len(left_out) > 12 else ""
+        extraction.find(
+            "fields_left_out",
+            "problem",
+            f"Campos do JSON sem lugar no currículo ficaram de fora: {named}. "
+            "Se importarem, escreva-os no editor.",
+        )
+    return extraction
 
 
 def _media_type(document_type: DocumentType) -> str:

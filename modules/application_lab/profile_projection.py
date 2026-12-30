@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from modules.application_lab.kit_texts import text_language
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection
+from modules.core.text_utils import text_language
 from modules.profile.json_resume import is_professional_registration, section_for_item
 from modules.profile.models import ProfileItem, UniversalCareerProfile
 
