@@ -555,8 +555,20 @@ export const enServer: Readonly<Record<string, string>> = {
   "A vaga exige {0} e não há evidência desse registro nas fontes analisadas.":
     "The job requires {0} and there is no evidence of this license in the sources analyzed.",
   "Critério pessoal: não entra na avaliação.": "Personal criterion: not part of the assessment.",
-  "O tema aparece, mas o tempo de experiência não é calculado. Confira as datas.":
-    "The topic appears, but the length of experience is not computed. Check the dates.",
+  "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas.":
+    "The topic appears, but the line does not say for how long. Check the dates.",
+  "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira.":
+    "The time may reach what is asked, but without the months it is not certain. Check it.",
+  "O tempo escrito nesta linha é menor que o pedido. Confira se outras experiências somam.":
+    "The time written in this line is less than what is asked. Check if other experience adds up.",
+  "O currículo indica conhecimento limitado. Confira se basta para a vaga.":
+    "The resume shows limited knowledge. Check if it is enough for the job.",
+  "O currículo mostra um curso; a vaga pede experiência.":
+    "The resume shows a course; the job asks for experience.",
+  "A linha fala de pessoas com quem você trabalhou. Confira se vale para você.":
+    "The line is about people you worked with. Check if it applies to you.",
+  "A linha fala de outra pessoa, não de você: “{0}”.":
+    "The line is about someone else, not you: “{0}”.",
   "As palavras aparecem em trechos diferentes do currículo. Confira o contexto.":
     "The words appear in different parts of the resume. Check the context.",
   "O próprio currículo diz que não: “{0}”.": "The resume itself says no: “{0}”.",

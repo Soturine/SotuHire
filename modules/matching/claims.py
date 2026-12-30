@@ -1,4 +1,4 @@
-"""What a line really claims: which parts are affirmed, denied, wished or not finished.
+"""What a line really claims: which parts are affirmed, denied, wished, not finished or not hers.
 
 "Nunca usei SAP" names SAP and proves the opposite; "Superior incompleto" names a degree nobody has
 yet. A line is cut into segments and each one keeps its standing, so a denial never erases the rest
@@ -15,7 +15,9 @@ from typing import Literal
 
 from modules.core.text_utils import normalize_text, tokenize
 
-Standing = Literal["affirmed", "unfinished", "unsure", "denied"]
+# ``other`` is said about somebody else; ``theirs`` about people the person worked with, which may
+# or may not include the person.
+Standing = Literal["affirmed", "unfinished", "unsure", "theirs", "other", "denied"]
 
 LEVELS = {
     "basico": 1,
@@ -164,6 +166,7 @@ _CODE = re.compile(
     r"(?!\s*\+?\s*(?:anos?|mes|years?|months?|yrs?))"
 )
 _STRICT = re.compile(r"(?:nr|iso|isoiec|iec|nbr|ohsas|cpa|rdc|astm|asme|sae|din)\d+|cnh[a-e]")
+_IS = re.compile(r"(?<!\w)[ÉéÈè](?!\w)")
 _LICENCE = re.compile(
     r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
     r"\bhabilita[çc][ãa]o(?=[\s:]+(?:(?:categorias?|cat\.?)[\s:]+)?(?-i:[A-E]{1,2})\b)|"
@@ -184,21 +187,95 @@ _BREAK = re.compile(
     r"(?P<hard>[.;!?](?=\s|$)|\b(?:mas|porem|contudo|entretanto|but|however|although)\b)"
     r"|(?P<soft>,(?=\s)|[()|•·]|\s[–—-]\s|\s(?:e|and)\s)"
 )
+# Who a sentence is about is told by a closed set of words: family, and the people around a job.
+_KIN = (
+    r"(?:mae|pai|pais|irma|irmao|irmaos|irmas|espos[oa]|marido|mulher|filh[oa]s?|ti[oa]s?|avo|avos|"
+    r"prim[oa]s?|sobrinh[oa]s?|namorad[oa]|noiv[oa]|cunhad[oa]|sogr[oa]|padrasto|madrasta|"
+    r"mother|father|parents|sister|brother|wife|husband|son|daughter|uncle|aunt|cousin|"
+    r"grandmother|grandfather|girlfriend|boyfriend)"
+)
+_KIN_SPEAKS = re.compile(
+    rf"^(?:[oa]s? |que )?(?:minha|meu|minhas|meus|my) {_KIN}\b"
+    rf"|^{_KIN} (?:de|of|to) (?:uma? |an? )?\w+"
+)
+_AROUND = (
+    r"(?:equipes?|time|setor|departamento|empresa|clientes?|alun[oa]s?|colegas?|chefes?|gestor\w*|"
+    r"estagiari[oa]s?|funcionari[oa]s?|colaborador\w*|pacientes?|pessoas|pessoal|profissionais|"
+    r"analistas?|desenvolvedor\w*|programador\w*|professores|vendedores|operadores|tecnicos|"
+    r"medicos|advogad[oa]s|engenheir[oa]s|consultor\w*|instrutor\w*|terceir[oa]s|fornecedor\w*|"
+    r"teams?|company|department|clients?|customers?|students?|pupils|interns?|trainees|staff|"
+    r"colleagues?|coworkers?|boss|manager|employees|people|users|patients|developers|engineers|"
+    r"analysts|teachers|nurses|lawyers|contractors|vendors)"
+)
+_PEOPLE = re.compile(
+    rf"(?!client|customer|fornecedor|vendor|user|pa[ct]ient|alun|student|pupil|empresa|company)"
+    rf"{_AROUND}|\w+istas|\w+eiros|auxiliares|assistentes|mecanicos|atendentes|soldadores|"
+    r"pintores|coordenadores|supervisores|instaladores|agentes|voluntari[oa]s|workers|painters|"
+    r"assistants|volunteers|drivers|cooks|waiters|cleaners"
+)
+_DOES_VERB = (
+    r"(?:us\w+|utiliz\w+|trabalh\w+|tem|tinha|tinham|faz\w*|cuida\w*|fala\w*|opera\w*|sab\w+|"
+    r"conhec\w+|domina\w*|desenvolv\w+|atend\w+|possu\w+|mantinh\w+|mantem|era|eram|eh|sao|"
+    r"us(?:es?|ed)|works?|worked|has|have|had|handles?d?|speaks?|spoke|knows?|knew|runs?|ran|"
+    r"writes?|wrote|is|are|was|were|does|did|do|manages?d?|takes?|took)"
+)
+_AROUND_SPEAKS = re.compile(
+    rf"^(?:experiencia|conhecimentos?|atuacao|vivencia|trabalho) (?:d[ao]s?) (?:minha |meu )?{_AROUND}\b"
+    rf"|^(?:experience|knowledge|work) of (?:the |my )?{_AROUND}\b"
+    rf"|^(?:the |my |our )?{_AROUND}['s]* (?:experience|knowledge)\b"
+    rf"|^(?:[oa]s?|minhas?|meus?|noss[oa]s?|outr[oa]s?|the|my|our|other) (?:other |outr[oa]s? )?{_AROUND}"
+    rf"(?: (?:de|do|da|of) \w+)?(?: \w+)? {_DOES_VERB}\b"
+)
+# "Treinei estagiários que usam Java": what follows is said of them. "A equipe que liderei" is not.
+_RELATIVE = re.compile(
+    rf"\b{_AROUND}(?: \w+){{0,2}}? (?P<theirs>(?:que|who|that) (?!eu\b|i\b|\w+(?:ei|i)\b)(?:nao )?\w+)"
+)
+# "Secretária de advogados com OAB": the licence is theirs. "Equipe com metas" is not a person.
+_THEIR_LICENCE = re.compile(
+    r"\b(?:d[eoa]s?|para|aos?|of|for|to) (?:medic|advogad|enfermeir|engenheir|contador|psicolog|"
+    r"nutricionist|farmaceutic|dentist|corretor|tecnic|professor|lawyer|doctor|nurse|engineer|"
+    r"accountant|teacher)\w* (?P<theirs>(?:com|with) .+)"
+)
+# "O time usava Kubernetes; eu cuidava dos relatórios": the person says what was hers instead.
+_MINE_INSTEAD = re.compile(
+    r"^(?:eu|ja eu|minha (?:atuacao|funcao|parte|responsabilidade)|meu (?:papel|trabalho)|"
+    r"i|my (?:role|part|job|work))\b"
+)
+_LIMITED = re.compile(
+    r"\b(?:pouc[oa]s? (?:conhecimento|experiencia|vivencia|contato|pratica|dominio|nocao)|nocoes|"
+    r"(?:conhecimentos?|contato|experiencia|nivel|uso|ingles|dominio) (?:muito )?(?:basic[oa]s?|"
+    r"superficia(?:l|is)|limitad[oa]s?|inicia(?:l|is)|rudimentar\w*|elementar\w*)|"
+    r"(?:so|apenas|somente) (?:o )?(?:basico|nocoes)|(?:um )?pouco de|quase nada|"
+    r"(?:little|limited|minimal|some|basic|superficial|elementary) (?:experience|knowledge|exposure|"
+    r"familiarity|skills?|understanding|use)|beginner|rusty|only the basics|a (?:little|bit of))\b"
+)
+_A_COURSE = re.compile(
+    r"\b(?:cursos?|treinamentos?|capacitacao|oficina|workshop|palestra|aulas?|disciplina|bootcamp|"
+    r"certificad[oa] d[eo]|course|courses|training|class|classes|webinar|seminar)\b"
+)
+_TAUGHT = re.compile(
+    r"\b(?:ministr\w+|lecion\w+|dei|ensin\w+|instrutor\w*|professor\w*|palestrante|monitor\w*|"
+    r"taught|teach\w*|instructor|trainer|delivered|led)\b"
+)
 _DENIAL = re.compile(
-    r"\b(?:nao (?:tenho|possuo|tive|trabalhei|atuei|sei|domino|conheco|uso|usei|utilizo|utilizei|"
+    r"\b(?:nao (?!(?:so|apenas|somente|obstante)\b)(?!\w+(?:ado|ido|ivo|oso|ico|ario)\b)"
+    r"\w+(?:o|ei|ava|ia)|nao (?:tenho|possuo|tive|trabalhei|atuei|sei|domino|conheco|uso|usei|utilizo|utilizei|"
     r"falo|operei|sou|ha|fiz|faco|cursei|farei|realizei|obtive|tirei|estudei|atendi|trabalho|atuo)|"
     r"nao$|(?<=: )no$|zero (?:experiencia|experience|conhecimento)|(?:farei|cursarei|tirarei|"
     r"iniciarei|comecarei)|sem (?:nenhuma )?(?:experiencia|vivencia|conhecimento)|nunca|ainda nao|"
     r"(?:have|has|had|am|is) (?:not|never)|never|not yet|no (?:experience|knowledge)|"
-    r"no (?=[^.;]*\byet\b)|(?:do|did|does) ?n[o'’]?t (?:have|know|use|speak)|dont (?:have|know|use|"
-    r"speak)|lack(?:s|ing)?|not familiar|"
+    r"no (?=[^.;]*\byet\b)|(?:(?:do|did|does|have|has|had|can|could)(?: not|nt)|cannot) (?!only\b)\w+|lack(?:s|ing)?|not familiar|"
     r"(?:quero|gostaria de|pretendo|desejo|busco|espero) (?:aprender|estudar|conhecer|fazer|obter|"
     r"trabalhar|atuar|me especializar|tirar|cursar|iniciar|comecar|conseguir|realizar|concluir|"
-    r"ingressar|migrar|me formar)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
+    r"ingressar|migrar|me formar)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
+    r"planejo|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
+    r"(?:i )?will (?:take|start|begin|be|get|learn)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
     r"(?:want|would like|hope|plan|hoping|wish) to|(?:interested|interest) in|"
     r"(?:still|currently) learning|aprendendo)\b|"
     r"^learning (?!(?:and|disab\w+|develop\w+|manage\w+|support|experience|specialist|design\w*|center|"
     r"centre|platform|technolog\w+|outcomes|analytics|environment)\b)"
+    r"|^(?:meus? |my )?(?:proxim[oa]s? (?:passos?|metas?|objetivos?|cursos?)|metas?|next steps?|"
+    r"(?:career )?goals?)(?=\s*:)"
 )
 _WITHOUT = re.compile(
     r"\b(?:sem|without)\s+(?:an?\s+|o\s+|a\s+|any\s+|nenhuma?\s+)?"
@@ -210,7 +287,8 @@ _NOT_FINISHED = re.compile(
     r"nao (?:conclui|terminei|completei|concluid[oa])|(?:em processo|em fase) de (?:emissao|obtencao|"
     r"conclusao|formacao)|em (?:emissao|formacao)$|previsao de (?:conclusao|formatura|termino)|"
     r"(?:conclusao|formatura|termino) previst[oa]|estudando|in progress|ongoing|"
-    r"incomplete|unfinished|pursuing|expected (?:in )?(?:\w+ )?\d{4}|"
+    r"a (?:fazer|concluir|realizar|obter|tirar|iniciar|cursar|emitir)$|to be (?:taken|completed|"
+    r"scheduled)|incomplete|unfinished|pursuing|expected (?:in )?(?:\w+ )?\d{4}|"
     r"expected (?:graduation|completion)|vencid[oa]|expirad[oa]|caducad[oa]|expired|lapsed)\b"
     r"|(?<!projetos )(?<!projeto )(?<!obras )(?<!obra )(?<!processos )(?<!contratos )"
     r"\bem andamento\b"
@@ -221,6 +299,13 @@ _NOT_FINISHED = re.compile(
     r"|^(?:sou |atualmente |como )*estudante\b|^(?:i ?am |im )?(?:currently )?studying\b"
     r"|^student (?:nurse|teacher|pharmacist|doctor|intern)\b"
     r"|^(?:(?!\w+ed\b|taught\b)\w+ ){0,3}student(?=$| at\b| of\b| in\b)"
+)
+# A date set for an exam or a course; "manutenção programada" is work already done.
+_SCHEDULED = re.compile(
+    r"^(?=.*\b(?:provas?|exames?|cursos?|certifica\w+|treinamento|formacao|cnh\w*|exam|test|course|"
+    r"certification|training|(?:nr|iso|cpa|nbr)\d+)\b)"
+    r".*\b(?:agendad|marcad|programad|planejad|previst)[oa]s?\b|"
+    r"^(?=.*\b(?:exam|test|course|certification|training)\b).*\b(?:scheduled|booked|planned)\b"
 )
 _LATER = "|".join(str(date.today().year + years) for years in range(1, 12))
 _ENDS_LATER = re.compile(
@@ -295,6 +380,11 @@ class Segment:
     standing: Standing = "affirmed"
 
     @property
+    def limited(self) -> bool:
+        """Little, basic or superficial: enough to be named, not to be called a skill."""
+        return bool(_LIMITED.search(self.text)) or self.levels == (1,)
+
+    @property
     def levels(self) -> tuple[int, ...]:
         return tuple(LEVELS[word] for word in tokenize(self.text) if word in LEVELS)
 
@@ -321,6 +411,9 @@ class Segment:
         return 0
 
 
+_NOT_THE_PERSON = frozenset({"denied", "other", "theirs"})
+
+
 @dataclass(frozen=True, slots=True)
 class Claim:
     line: str
@@ -335,12 +428,25 @@ class Claim:
         return " , ".join(item.text for item in self.segments if item.standing == "denied")
 
     @property
+    def others(self) -> str:
+        return " , ".join(item.text for item in self.segments if item.standing == "other")
+
+    @property
+    def theirs(self) -> str:
+        return " , ".join(item.text for item in self.segments if item.standing == "theirs")
+
+    @property
+    def only_a_course(self) -> bool:
+        """Learning it is not doing it, unless the person is the one who taught."""
+        return names_a_course(self.line) and not _TAUGHT.search(plain(self.line))
+
+    @property
     def stated(self) -> str:
         return " , ".join(item.text for item in self.stated_segments)
 
     @property
     def stated_segments(self) -> tuple[Segment, ...]:
-        return tuple(item for item in self.segments if item.standing != "denied")
+        return tuple(item for item in self.segments if item.standing not in _NOT_THE_PERSON)
 
     @property
     def unfinished(self) -> bool:
@@ -349,7 +455,8 @@ class Claim:
 
 def plain(text: str) -> str:
     """Accent-free text where a code is one word: "NR 10 e 35" also reads "nr10 nr35"."""
-    named = _LICENCE.sub("CNH", text)
+    named = _IS.sub("eh", text)  # without its accent, "é" would read as "e", which starts a clause
+    named = _LICENCE.sub("CNH", named)
     named = _CNH.sub(_spell_licence, named)
     named = _CODE.sub(_spell_code, named)
     normalized = re.sub(r"\bpos[ -]graduacao\b", "posgraduacao", normalize_text(named))
@@ -365,6 +472,20 @@ def education_asked(statement: str) -> int:
     """The level of education a requirement asks for; technical courses are compared by name."""
     level = _degree(plain(statement))
     return 0 if level in {1, 3} else level
+
+
+def is_people(word: str) -> bool:
+    return bool(_PEOPLE.fullmatch(word))
+
+
+def names_a_course(statement: str) -> bool:
+    return bool(_A_COURSE.search(plain(statement)))
+
+
+def accepts_limited(statement: str) -> bool:
+    """ "Noções de Excel", "Conhecimento básico de SAP": a little is what is asked."""
+    text = plain(statement)
+    return bool(_LIMITED.search(text)) or any(LEVELS.get(word) == 1 for word in tokenize(text))
 
 
 def accepts_unfinished(statement: str) -> bool:
@@ -388,7 +509,9 @@ def read_claims(line: str) -> Claim:
             if _says_nothing_alone(segment) and segments:
                 # "Enfermagem (cursando)", "SAP: nunca usei" speak about what came before.
                 if segment.standing != "affirmed":
-                    segments[-1] = Segment(segments[-1].text, segment.standing)
+                    under_way = segment.standing == "unfinished"
+                    about = f"{segments[-1].text} {segment.text}" if under_way else ""
+                    segments[-1] = Segment(about or segments[-1].text, segment.standing)
                     after_denial = after_denial or segment.standing == "denied"
                     continue
                 # "Pacote Office (Word, Excel) nível intermediário" speaks about all of them.
@@ -408,7 +531,7 @@ def read_claims(line: str) -> Claim:
         start, join = match.end(), match.group(0).strip()
         if join == "(":
             group = max(len(segments) - 1, 0)
-    segments = _share_level(segments, joins)
+    segments = _hers_instead(_share_level(segments, joins))
     still_open = _STILL_OPEN.search(text)
     # "Bacharelado (2015), analista, 2018 - atual": the open period is the job's.
     if still_open and not re.search(r"\b(?:19|20)\d\d\b", text[: still_open.start()]):
@@ -419,6 +542,14 @@ def read_claims(line: str) -> Claim:
             for item in segments
         ]
     return Claim(line=line, segments=tuple(segments))
+
+
+def _hers_instead(segments: list[Segment]) -> list[Segment]:
+    contrast = next((i for i, s in enumerate(segments) if _MINE_INSTEAD.search(s.text)), 0)
+    return [
+        Segment(item.text, "other") if item.standing == "theirs" and index < contrast else item
+        for index, item in enumerate(segments)
+    ]
 
 
 def _share_level(segments: list[Segment], joins: list[str]) -> list[Segment]:
@@ -445,6 +576,14 @@ def _share_level(segments: list[Segment], joins: list[str]) -> list[Segment]:
 def _read(piece: str) -> list[Segment]:
     if not piece:
         return []
+    if _KIN_SPEAKS.search(piece):
+        return [Segment(piece, "other")]
+    if _AROUND_SPEAKS.search(piece):
+        return [Segment(piece, "theirs")]
+    relative = _RELATIVE.search(piece) or _THEIR_LICENCE.search(piece)
+    if relative:
+        cut = relative.start("theirs")
+        return [*_read(piece[:cut].strip()), Segment(piece[cut:], "theirs")]
     denial = _DENIAL.search(piece)
     if denial:
         before, after = piece[: denial.start()].strip(" :"), piece[denial.end() :].strip()
@@ -456,7 +595,7 @@ def _read(piece: str) -> list[Segment]:
         around = [piece[: without.start()].strip(), piece[without.end() :].strip()]
         kept = [segment for text in around for segment in _read(text) if _has_subject(text)]
         return [*kept[:1], Segment(without.group(0), "denied"), *kept[1:]]
-    if _NOT_FINISHED.search(piece) or _ENDS_LATER.search(piece):
+    if _NOT_FINISHED.search(piece) or _ENDS_LATER.search(piece) or _SCHEDULED.search(piece):
         return [Segment(piece, "unfinished")]
     return [Segment(piece)]
 
@@ -465,6 +604,8 @@ def _says_nothing_alone(segment: Segment) -> bool:
     """A segment with only a level or a qualifier belongs to what was said before it."""
     text = _ENDS_LATER.sub(" ", _NOT_FINISHED.sub(" ", _DENIAL.sub(" ", segment.text)))
     words = [word for word in tokenize(text) if not word.isdigit()]
+    if segment.standing in {"other", "theirs"}:
+        return False
     if segment.standing == "affirmed":
         return bool(words) and all(word in LEVELS or word in {"nivel", "level"} for word in words)
     return all(word in _VERB_ONLY for word in words)
@@ -515,9 +656,12 @@ __all__ = [
     "LIKELY_DEGREE",
     "Claim",
     "Segment",
+    "accepts_limited",
     "accepts_unfinished",
     "education_asked",
+    "is_people",
     "is_strict_code",
+    "names_a_course",
     "plain",
     "read_claims",
 ]

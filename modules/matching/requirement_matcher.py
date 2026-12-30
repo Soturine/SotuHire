@@ -274,7 +274,9 @@ def _match_lines(
         if found.denied and from_lines_only:
             return _missing(requirement, note=found.reason)
         better = _STATUS_RANK[found.status] > _STATUS_RANK[match.match_status]
-        if better or found.status == match.match_status == "partial":
+        # A name found by the extractor says less than the sentence it came from.
+        qualified = found.status == "partial" and bool(found.reason) and from_lines_only
+        if better or qualified or found.status == match.match_status == "partial":
             proven = found.status == "met"
             match = RequirementMatch(
                 requirement=requirement,

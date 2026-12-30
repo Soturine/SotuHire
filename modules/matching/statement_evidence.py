@@ -23,13 +23,17 @@ from modules.matching.claims import (
     LEVELS,
     LIKELY_DEGREE,
     Claim,
+    accepts_limited,
     accepts_unfinished,
     education_asked,
+    is_people,
     is_strict_code,
+    names_a_course,
     plain,
     read_claims,
 )
 from modules.matching.models import MatchStatus
+from modules.matching.periods import length_said, months_asked
 
 _FILLER = frozenset(
     [
@@ -69,6 +73,7 @@ _FILLER = frozenset(
         "das",
         "de",
         "degree",
+        "eh",
         "demonstrada",
         "desejavel",
         "do",
@@ -226,7 +231,7 @@ _DONE_BY = {
     "pedagogia": "pedagogo pedagoga",
     "psicologia": "psicologo psicologa",
     "direito": "advogado advogada",
-    "contabilidade": "contador contadora",  # but not "contador de histórias"
+    "contabilidade": "contador contadora",
     "farmacia": "farmaceutico farmaceutica",
     "nutricao": "nutricionista",
     "fisioterapia": "fisioterapeuta",
@@ -234,6 +239,23 @@ _DONE_BY = {
     "arquitetura": "arquiteto arquiteta",
 }
 _DOES = {person: work for work, people in _DONE_BY.items() for person in people.split()}
+# "Secretária de advogados", "notas para o contador": the role belongs to somebody else.
+_SOMEONE_ELSES_ROLE = re.compile(
+    r"(?<!cargo )(?<!funcao )(?<!experiencia )(?<!trabalho )(?<!atuacao )(?<!vaga )(?<!carreira )"
+    r"(?<!formacao )(?<!curso )(?<!servico )(?<!anos )(?<!work )(?<!experience )"
+    rf"\b(?:d[eoa]s?|para(?: [oa]s?)?|a[os]{{1,2}}|of(?: the| an?)?|for(?: the| an?)?|to(?: the| an?)?) "
+    rf"(?:{'|'.join(sorted(_DOES, key=len, reverse=True))})s?\b"
+    r"|\bcontador[ae]?s? de (?=historias?\b|causos\b|contos\b|piadas\b)"
+)
+# "Coordenei cinco analistas" is managing a team, whatever the job of the people is called.
+_LEADS = re.compile(
+    r"\b(?:coorden(?:ei|o|ava|ando|ar)|lider(?:ei|o|ava|ando|ar)|supervision(?:ei|o|ava|ando|ar)|"
+    r"gerenci(?:ei|o|ava|ando|ar)|geri|gerir|chefi(?:ei|o|ava|ando|ar)|comand(?:ei|o|ava|ando|ar)|"
+    r"managed|led|supervised|coordinated|managing|leading|supervising) "
+    r"(?:(?:an?|the|o|os|as|uma?|de|of|com|with|\d+|"
+    r"dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|two|three|four|five|six|seven|eight|"
+    r"nine|ten|twelve|up to|ate|mais|over) )*(?P<whom>\w+)"
+)
 _PERSONAL = re.compile(
     r"\b(?:idade|boa aparencia|sexo (?:masculino|feminino)|estado civil|solteir[oa]s?|casad[oa]s?|"
     r"sem filhos|gravid[ae]z?|nacionalidade|naturalidade|religiao|etnia|ate \d{2} anos|"
@@ -247,6 +269,17 @@ _NOT_IN_WORDS = re.compile(
     r"disponibilidade|disponivel|availability|available|residir|morar|mudanca|relocat\w+|"
     r"viagens|viajar|travel)\b"
 )
+
+_LEADING_PEOPLE = [
+    "gestao",
+    "lideranca",
+    "management",
+    "leadership",
+    "equipe",
+    "pessoas",
+    "team",
+    "people",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,6 +299,9 @@ class _Need:
     level: int = 0
     education: int = 0
     unfinished_is_enough: bool = False
+    limited_is_enough: bool = False
+    practice: bool = False
+    about_courses: bool = False
 
 
 _RANK: dict[MatchStatus, int] = {
@@ -280,6 +316,18 @@ _LEVEL_BELOW = "O nível que aparece no currículo é menor que o pedido."
 _OTHER_DEGREE = "A área aparece, mas a formação encontrada é de outro nível."
 _MAYBE_DEGREE = "Costuma ser curso superior ou vir depois de um, mas o currículo não diz."
 _OTHER_WORD = "O currículo fala da atividade com outra palavra. Confira se é o mesmo trabalho."
+_LIMITED = "O currículo indica conhecimento limitado. Confira se basta para a vaga."
+_ONLY_A_COURSE = "O currículo mostra um curso; a vaga pede experiência."
+_THEIRS = "A linha fala de pessoas com quem você trabalhou. Confira se vale para você."
+_NO_DATES = "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas."
+_ABOUT_THE_TIME = "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira."
+_LESS_TIME = (
+    "O tempo escrito nesta linha é menor que o pedido. Confira se outras experiências somam."
+)
+_ASKS_PRACTICE = re.compile(
+    r"\b(?:experiencias?|vivencia|atuacao|pratica|experienced?|background|hands-on)\b"
+)
+_PROFESSIONAL = re.compile(r"\b(experiencia|atuacao|vivencia|experience) profissional\b")
 _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação."
 
 
@@ -299,7 +347,7 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
             best = found
     if best.status == "missing":
         for need in needs:
-            contradicted = _best_words(need.words, claims, denied=True)
+            contradicted = _best_words(need.words, [(c.line, c.denied) for c in claims])
             if contradicted.status in {"met", "partial"}:
                 return StatementAssessment(
                     "missing",
@@ -307,18 +355,48 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
                     reason=f"O próprio currículo diz que não: “{contradicted.evidence}”.",
                     denied=True,
                 )
+        for need in needs:
+            other = _best_words(need.words, [(c.line, c.others) for c in claims])
+            if other.status == "met":
+                return StatementAssessment(
+                    "missing",
+                    missing=best.missing,
+                    reason=f"A linha fala de outra pessoa, não de você: “{other.evidence}”.",
+                    denied=True,
+                )
+        for need in needs:
+            theirs = _best_words(need.words, [(c.line, c.theirs) for c in claims])
+            if theirs.status == "met":
+                return StatementAssessment("partial", evidence=theirs.evidence, reason=_THEIRS)
         if _NOT_IN_WORDS.search(normalized):
             return StatementAssessment(
                 "unknown", reason="Não dá para comprovar por palavras. Confirme você."
             )
         return best
     if DURATION.search(normalized) and best.status == "met":
-        return StatementAssessment(
-            "partial",
-            evidence=best.evidence,
-            reason="O tema aparece, mas o tempo de experiência não é calculado. Confira as datas.",
-        )
+        return _long_enough(needs, claims, best, months_asked(statement))
     return best
+
+
+def _long_enough(
+    needs: list[_Need], claims: list[Claim], best: StatementAssessment, asked: int
+) -> StatementAssessment:
+    """Compare the time asked with the time the same line states; other lines may add to it."""
+    proving = [
+        claim
+        for claim in claims
+        if any(_assess(need, [claim]).status == "met" for need in needs if need.words)
+    ]
+    lengths = [(length_said(claim.line), claim) for claim in proving]
+    known = [(length, claim) for length, claim in lengths if length is not None]
+    if not asked or not known:
+        return StatementAssessment("partial", evidence=best.evidence, reason=_NO_DATES)
+    longest, claim = max(known, key=lambda item: item[0].least)
+    if longest.least >= asked:
+        return StatementAssessment("met", evidence=claim.line)
+    if longest.most >= asked:
+        return StatementAssessment("partial", evidence=claim.line, reason=_ABOUT_THE_TIME)
+    return StatementAssessment("partial", evidence=claim.line, reason=_LESS_TIME)
 
 
 def is_qualified(statement: str) -> bool:
@@ -327,6 +405,7 @@ def is_qualified(statement: str) -> bool:
     return bool(
         DURATION.search(normalize_text(statement))
         or education_asked(statement)
+        or accepts_limited(statement)
         or any(word in LEVELS or is_strict_code(word) for word in words)
     )
 
@@ -343,6 +422,8 @@ def only_not_affirmed(term: str, lines: list[str]) -> bool:
 
 def _needs(statement: str) -> list[_Need]:
     unfinished = accepts_unfinished(statement)
+    limited = accepts_limited(statement)
+    practice = bool(_ASKS_PRACTICE.search(normalize_text(statement)))
     needs = [
         _Need(
             words=tuple(
@@ -353,6 +434,9 @@ def _needs(statement: str) -> list[_Need]:
             level=max((LEVELS[w] for w in tokenize(plain(piece)) if w in LEVELS), default=0),
             education=education_asked(piece),
             unfinished_is_enough=unfinished,
+            limited_is_enough=limited,
+            practice=practice,
+            about_courses=names_a_course(statement),
         )
         for piece in _alternatives(statement)
     ]
@@ -373,7 +457,7 @@ def _needs(statement: str) -> list[_Need]:
 def _assess(need: _Need, claims: list[Claim]) -> StatementAssessment:
     if need.education and not need.words:
         return _assess_degree(need, claims)
-    best = _best_words(need.words, claims)
+    best = _best_words(need.words, [(claim.line, claim.affirmed) for claim in claims])
     if best.status != "met":
         return _with_unfinished(need, claims, best)
     results = [
@@ -447,6 +531,10 @@ def _qualified(need: _Need, claim: Claim, *, unfinished: bool = False) -> Statem
         if min([*said, *parts]) < need.level:
             reason = _LEVEL_UNCLEAR if max(said) >= need.level else _LEVEL_BELOW
             return StatementAssessment("partial", evidence=claim.line, reason=reason)
+    elif beside and not need.limited_is_enough and all(item.limited for item in beside):
+        return StatementAssessment("partial", evidence=claim.line, reason=_LIMITED)
+    if need.practice and not need.about_courses and claim.only_a_course:
+        return StatementAssessment("partial", evidence=claim.line, reason=_ONLY_A_COURSE)
     return StatementAssessment("met", evidence=claim.line)
 
 
@@ -475,10 +563,8 @@ def _assess_degree(need: _Need, claims: list[Claim]) -> StatementAssessment:
     return StatementAssessment("missing")
 
 
-def _best_words(
-    words: tuple[str, ...], claims: list[Claim], *, denied: bool = False
-) -> StatementAssessment:
-    texts = [(claim.line, claim.denied if denied else claim.affirmed) for claim in claims]
+def _best_words(words: tuple[str, ...], texts: list[tuple[str, str]]) -> StatementAssessment:
+    """The line that says most of ``words``; ``texts`` pairs each line with the part that counts."""
     if not words or not texts:
         return StatementAssessment("missing", missing=words)
     best_line, best_missing = "", list(words)
@@ -530,7 +616,7 @@ def offers_alternatives(statement: str) -> bool:
 
 
 def meaningful_words(text: str) -> list[str]:
-    normalized = DURATION.sub(" ", plain(text))
+    normalized = _PROFESSIONAL.sub(r"\1", DURATION.sub(" ", plain(text)))
     words = [_SAME.get(word, _ACTIONS.get(word, word)) for word in tokenize(normalized)]
     meaningful = [word for word in words if word not in _FILLER and not word.isdigit()]
     if not meaningful:  # "Superior completo", "Curso técnico": the filler is all there is.
@@ -539,6 +625,8 @@ def meaningful_words(text: str) -> list[str]:
 
 
 def _mentions(text: str, word: str) -> bool:
+    if word in _DOES or word in _DONE_BY:
+        text = _SOMEONE_ELSES_ROLE.sub(" ", text)
     return _root(word) in _roots(text) or contains_term(text, word)
 
 
@@ -552,13 +640,13 @@ def mentions_all(text: str, phrase: str) -> bool:
 @lru_cache(maxsize=4096)
 def _roots(text: str, *, actions: bool = True) -> frozenset[str]:
     words = tokenize(text)
-    # "Assistente do advogado" is not the lawyer, and "contador de histórias" is not an accountant.
+    if actions and any(is_people(found["whom"]) for found in _LEADS.finditer(text)):
+        words = [*words, *_LEADING_PEOPLE]
+    # "Assistente do advogado" is not the lawyer.
     done = [
         _DOES[word]
-        for before, word, after in zip(["", *words], words, [*words[1:], ""], strict=False)
-        if word in _DOES
-        and before not in {"do", "da", "dos", "das", "ao", "of", "the"}
-        and not (word.startswith("contador") and after == "de")
+        for before, word in zip(["", *words], words, strict=False)
+        if word in _DOES and before not in {"do", "da", "dos", "das", "ao", "of", "the"}
     ]
     if actions:
         done += [_ACTIONS[word] for word in words if word in _ACTIONS]
