@@ -60,7 +60,7 @@ def test_evidence_quotes_the_line_that_supports_it() -> None:
     denied = _find(result, "UTI neonatal")
     assert "Não tenho experiência com UTI neonatal" in denied.note
     partial = _find(result, "Inglês avançado")
-    assert partial.note == "Não encontrei: avancado."
+    assert partial.note == "Não encontrei: avançado."
 
 
 def test_a_known_skill_denied_by_the_person_is_not_evidence() -> None:

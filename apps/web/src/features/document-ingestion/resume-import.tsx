@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type { MasterResume, ResumeIngestionResult } from "@/lib/api/types";
+import { OriginalBesideText, ReadabilityReport, readingSummary } from "./readability-report";
 import { toast } from "@/lib/notify";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -119,6 +120,8 @@ export function ResumeImport({
     }
   }
 
+  const empty = result?.document.status === "rejected";
+
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -172,19 +175,36 @@ export function ResumeImport({
         <div className="mt-4 space-y-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold">
-              {result.document.status === "accepted" ? (
+              {readingSummary(result.document.readability).tone === "ok" ? (
                 <CheckCircle2 className="h-4 w-4 text-success-strong" />
               ) : (
                 <AlertTriangle className="h-4 w-4 text-warning-strong" />
               )}
-              {result.document.document_type.toUpperCase()} · {result.document.text_blocks.length}{" "}
-              bloco(s) · {result.document.pages.length} página(s)
+              {readingSummary(result.document.readability).text}
             </span>
             <code title="Hash SHA-256 do arquivo de origem">
               SHA-256 {result.document.source_hash.slice(0, 12)}…
             </code>
           </div>
-          <div className="space-y-2" data-testid="ingestion-block-review">
+          <ReadabilityReport readability={result.document.readability} />
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-xs font-semibold">
+              Comparar o arquivo com o texto lido
+            </summary>
+            <div className="mt-3">
+              <OriginalBesideText
+                file={mode === "demo" ? null : file}
+                pages={result.document.pages}
+              />
+            </div>
+          </details>
+          {empty && (
+            <p role="alert" className="text-sm font-medium text-destructive-strong">
+              Não há texto para importar. Exporte o currículo de novo a partir do editor de texto e
+              tente outra vez.
+            </p>
+          )}
+          <div className="space-y-2" data-testid="ingestion-block-review" hidden={empty}>
             <p className="text-xs font-semibold">Revisão de blocos</p>
             {result.master_resume_draft.sections.flatMap((section) =>
               section.entries.map((entry) => (
@@ -207,17 +227,14 @@ export function ResumeImport({
                   />
                   <span>
                     <strong>{entry.title || section.title}</strong>
-                    <span className="ml-2 rounded bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent-strong">
-                      sourced · confirmar ou rejeitar
-                    </span>
                     <span className="mt-1 block whitespace-pre-wrap">{entry.content}</span>
                   </span>
                 </label>
               )),
             )}
           </div>
-          <div className="rounded-lg border p-3 text-xs" data-testid="ingestion-provenance">
-            <strong>Proveniência preservada</strong>
+          <details className="rounded-lg border p-3 text-xs" data-testid="ingestion-provenance">
+            <summary className="cursor-pointer font-semibold">De onde veio cada página</summary>
             <ul className="mt-2 space-y-1 text-muted-foreground">
               {result.document.provenance.slice(0, 6).map((item) => (
                 <li key={`${item.source_ref}-${JSON.stringify(item.location)}`}>
@@ -230,12 +247,7 @@ export function ResumeImport({
                 </li>
               ))}
             </ul>
-          </div>
-          {result.document.warnings.map((warning) => (
-            <p key={warning} className="text-xs text-warning-strong">
-              {warning}
-            </p>
-          ))}
+          </details>
           <label className="flex items-start gap-2 text-xs">
             <input
               type="checkbox"

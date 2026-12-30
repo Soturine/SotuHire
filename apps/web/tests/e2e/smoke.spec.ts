@@ -134,7 +134,7 @@ test("analysis demo buttons show results", async ({ page }) => {
     { path: "/resume", result: /Perfil extra.do|Pessoa Fict/ },
     { path: "/job", result: /Vaga estruturada|Desenvolvedor Backend/ },
     { path: "/match", result: /Requisitos atendidos|Assistente de a..o para compatibilidade/ },
-    { path: "/ats", result: /Pontua..o ATS|Assistente de a..o ATS/ },
+    { path: "/ats", result: /requisitos obrigatórios visíveis no currículo/ },
     { path: "/tailor", result: /Bullets seguros|Assistente de a..o para ajuste/ },
     { path: "/github", result: /fictitious-api-lab|Assistente de a..o para GitHub/ },
   ];

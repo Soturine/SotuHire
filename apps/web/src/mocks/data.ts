@@ -1,6 +1,7 @@
 import type {
   AtsReview,
   AiSettings,
+  DocumentReadability,
   GithubReport,
   Health,
   JobPosting,
@@ -179,6 +180,80 @@ export const mockAts: AtsReview = {
   warnings: [
     "Adicionar Docker somente se houver experiência real.",
     "Não declarar Kubernetes sem evidência.",
+  ],
+  report: {
+    version: "ats-report-1",
+    structure: {
+      passed: 6,
+      total: 8,
+      checks: [
+        {
+          code: "contact",
+          status: "problem",
+          message: "Não encontrei e-mail nem telefone no texto.",
+          action: "Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.",
+        },
+        {
+          code: "length",
+          status: "attention",
+          message: "54 palavras: pouco texto para avaliar.",
+          action: "Descreva o que você fez em cada experiência, curso ou projeto.",
+        },
+        ...[
+          ["sections", "3 seções com título reconhecível."],
+          ["experience", "Há experiência ou projetos em seção própria."],
+          ["dates", "1 de 1 experiências têm período."],
+          ["long_paragraphs", "Nenhum parágrafo com mais de 80 palavras."],
+          ["repetition", "Nenhuma palavra repetida em excesso."],
+          ["unusual_characters", "Nenhum ícone ou símbolo ilegível no texto."],
+        ].map(([code, message]) => ({ code, message, status: "ok" as const, action: "" })),
+      ],
+    },
+    adherence: {
+      source: "requirements_section",
+      required: { met: 5, partial: 0, missing: 0, assessed: 5, not_assessed: 0 },
+      preferred: { met: 0, partial: 0, missing: 4, assessed: 4, not_assessed: 0 },
+      items: [
+        ...["Python", "FastAPI", "SQL", "Pytest", "APIs REST"].map((requirement) => ({
+          requirement,
+          importance: "required" as const,
+          status: "met" as const,
+          evidence: "Python, FastAPI, SQL, Pytest, APIs REST, Git",
+          note: "",
+        })),
+        {
+          requirement: "Docker",
+          importance: "preferred",
+          status: "in_profile",
+          evidence: "Projeto fictício com imagens Docker",
+          note: "Está confirmado no seu Perfil, mas o currículo não mostra.",
+        },
+        ...["AWS", "GCP", "CI/CD"].map((requirement) => ({
+          requirement,
+          importance: "preferred" as const,
+          status: "missing" as const,
+          evidence: "",
+          note: "",
+        })),
+      ],
+    },
+  },
+};
+
+export const mockReadability: DocumentReadability = {
+  parser: "exemplo",
+  pages_total: 1,
+  pages_with_text: 1,
+  words: 54,
+  links: [],
+  omitted: [],
+  findings: [
+    {
+      code: "demo",
+      severity: "info",
+      message: "Dados de exemplo: o arquivo não foi enviado nem lido.",
+      pages: [],
+    },
   ],
 };
 

@@ -579,6 +579,48 @@ export interface AtsReview extends AnalysisMeta {
   missing_without_evidence: string[];
   warnings?: string[];
   ai_insights?: string[];
+  report: AtsReport;
+}
+
+export interface StructureReport {
+  checks: Array<{
+    code: string;
+    status: "ok" | "attention" | "problem";
+    message: string;
+    action: string;
+  }>;
+  passed: number;
+  total: number;
+}
+
+export interface AdherenceItem {
+  requirement: string;
+  importance: "required" | "preferred";
+  status: "met" | "in_profile" | "partial" | "missing" | "unknown" | "not_applicable";
+  evidence: string;
+  note: string;
+}
+
+export interface AdherenceCount {
+  met: number;
+  partial: number;
+  missing: number;
+  /** met + partial + missing: the denominator shown to the person. */
+  assessed: number;
+  not_assessed: number;
+}
+
+export interface AdherenceReport {
+  source: "requirements_section" | "whole_text";
+  items: AdherenceItem[];
+  required: AdherenceCount;
+  preferred: AdherenceCount;
+}
+
+export interface AtsReport {
+  version: string;
+  structure: StructureReport | null;
+  adherence: AdherenceReport | null;
 }
 
 export interface ResumeTailor {
@@ -1863,9 +1905,48 @@ export interface DocumentPage {
   text: string;
 }
 
+export interface DocumentEntry {
+  content: string;
+  pages: number[];
+}
+
 export interface DocumentSection {
   title: string;
   content: string;
+  kind?: string;
+  pages?: number[];
+  entries?: DocumentEntry[];
+}
+
+export interface ReadabilityFinding {
+  code: string;
+  severity: "problem" | "attention" | "info";
+  message: string;
+  pages: number[];
+}
+
+/** What was read from a file and what was not. */
+export interface DocumentReadability {
+  parser: string;
+  pages_total: number;
+  pages_with_text: number;
+  words: number;
+  links: string[];
+  omitted: Array<{
+    page: number;
+    text: string;
+    reason: "repeated_header_or_footer" | "page_number";
+  }>;
+  findings: ReadabilityFinding[];
+}
+
+export interface ResumeFileReading {
+  file_name: string;
+  document_type: string;
+  status: string;
+  pages: DocumentPage[];
+  section_titles: string[];
+  readability: DocumentReadability;
 }
 
 export interface DocumentProvenance {
@@ -1880,7 +1961,7 @@ export interface IngestedDocument {
   document_type: "pdf" | "docx" | "html" | "txt" | "json";
   media_type: string;
   byte_size: number;
-  status: "accepted" | "needs_review";
+  status: "accepted" | "needs_review" | "rejected" | "failed";
   text_blocks: string[];
   pages: DocumentPage[];
   sections: DocumentSection[];
@@ -1888,6 +1969,7 @@ export interface IngestedDocument {
   source_hash: string;
   warnings: string[];
   provenance: DocumentProvenance[];
+  readability: DocumentReadability;
 }
 
 export interface ResumeIngestionResult {

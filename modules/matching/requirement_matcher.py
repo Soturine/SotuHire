@@ -20,7 +20,7 @@ from modules.matching.models import (
     RequirementImportance,
     RequirementMatch,
 )
-from modules.matching.statement_evidence import assess_statement
+from modules.matching.statement_evidence import assess_statement, meaningful_words
 
 
 @dataclass(frozen=True)
@@ -273,7 +273,7 @@ def _match_lines(
                 safe_action="Manter essa evidência visível e conectada à vaga."
                 if proven
                 else "Descrever a experiência relacionada sem afirmar domínio direto sem evidência.",
-                note=found.reason or _not_seen(found.missing),
+                note=found.reason or _not_seen(requirement.requirement_text, found.missing),
             )
         elif found.status == "unknown" and match.match_status == "missing":
             match = match.model_copy(
@@ -282,8 +282,14 @@ def _match_lines(
     return match
 
 
-def _not_seen(words: tuple[str, ...]) -> str:
-    return f"Não encontrei: {', '.join(words)}." if words else ""
+def _not_seen(statement: str, words: tuple[str, ...]) -> str:
+    """Name the absent words as the ad wrote them, accents included."""
+    written = [
+        word.strip(".,;:()")
+        for word in statement.split()
+        if set(meaningful_words(word)) & set(words)
+    ]
+    return f"Não encontrei: {', '.join(written or words)}." if words else ""
 
 
 def match_requirement(

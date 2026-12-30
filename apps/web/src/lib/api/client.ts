@@ -103,6 +103,7 @@ import type {
   ResumeExtractResult,
   ResumeExportFormat,
   ResumeExportResult,
+  ResumeFileReading,
   ResumeIngestionResult,
   MasterResume,
   ProfileUpdatesResult,
@@ -131,6 +132,7 @@ import type {
 import {
   mockAiSettings,
   mockAts,
+  mockReadability,
   mockFunnel,
   mockGithub,
   mockHealth,
@@ -165,6 +167,7 @@ import {
   mockTemplates,
   mockVariant,
 } from "@/mocks/application-lab";
+import { SAMPLE_RESUME } from "@/mocks/samples";
 import type { ApiMode } from "./mode";
 import { getActiveDemoPersona } from "@/mocks/personas";
 import { pairedApiFetch } from "@/features/local-security/api-pairing";
@@ -625,6 +628,26 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeAts,
       ),
 
+    /** Reads a file for review; the API stores nothing. */
+    resumeReadFile: (fileName: string, contentBase64: string) =>
+      call<ResumeFileReading>(
+        mode,
+        baseUrl,
+        "/resume/read-file",
+        {
+          method: "POST",
+          body: JSON.stringify({ file_name: fileName, content_base64: contentBase64 }),
+        },
+        {
+          file_name: fileName,
+          document_type: demoDocumentType(fileName),
+          status: "accepted",
+          pages: [{ number: 1, text: SAMPLE_RESUME }],
+          section_titles: [],
+          readability: mockReadability,
+        },
+      ),
+
     resumeTailor: (payload: {
       target_role: string;
       target_company?: string;
@@ -1067,11 +1090,11 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
               {
                 source: "local_upload",
                 source_ref: `fixture://document/${fileName}`,
-                extraction_method:
-                  demoDocumentType(fileName) === "pdf" ? "pypdf_text" : "local_parser",
+                extraction_method: demoDocumentType(fileName) === "pdf" ? "pdfium" : "local_parser",
                 location: { file_name: fileName, page: 1 },
               },
             ],
+            readability: mockReadability,
           },
           master_resume_draft: {
             ...mockMasterResume,
@@ -4354,6 +4377,7 @@ function normalizeAts(value: unknown): AtsReview {
     missing_without_evidence: stringList(raw.missing_without_evidence),
     warnings: stringList(raw.warnings),
     ai_insights: stringList(raw.ai_insights),
+    report: raw.report as AtsReview["report"],
   };
 }
 
