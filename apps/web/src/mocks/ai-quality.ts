@@ -167,21 +167,21 @@ export const mockFeedback: AiFeedbackPage = {
   ],
 };
 
-const demoRate = (numerator: number, denominator: number, label: string) => ({
+const demoRate = (numerator: number, denominator: number) => ({
   value: denominator ? numerator / denominator : 0,
   numerator,
   denominator,
   sample_size: denominator,
   confidence: "indicative" as const,
-  note: tx`${numerator} de ${denominator} candidaturas tiveram ${label}. Não demonstra causalidade.`,
+  note: tx`${numerator} de ${denominator} candidaturas. Isso não mostra a causa.`,
 });
 
 export const mockOutcomeSummary: OutcomeSummary = {
   sample_size: 8,
   confidence: "indicative",
-  response_rate: demoRate(3, 8, "resposta"),
-  interview_rate: demoRate(2, 8, "entrevista"),
-  offer_rate: demoRate(1, 8, "oferta"),
+  response_rate: demoRate(3, 8),
+  interview_rate: demoRate(2, 8),
+  offer_rate: demoRate(1, 8),
   average_time_to_response_hours: 72,
   average_time_in_stage_hours: 96,
   source_effectiveness: [

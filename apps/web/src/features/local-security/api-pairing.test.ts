@@ -77,6 +77,35 @@ describe("local API pairing", () => {
       /loopback/,
     );
   });
+
+  it("two writes right after a reload both go through", async () => {
+    // As the server does: each renewal makes the previous code worthless.
+    let valid = "";
+    let renewals = 0;
+    const wait = () => new Promise((done) => setTimeout(done, 5 * ++renewals));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        if (url.endsWith("/security/csrf")) {
+          valid = `code-${renewals + 1}`;
+          const mine = valid;
+          await wait();
+          return response(200, { data: { csrf_token: mine } });
+        }
+        const sent = (init.headers as Record<string, string>)["X-SotuHire-CSRF"];
+        return sent === valid && valid ? response(200, { data: {} }) : response(401, {});
+      }),
+    );
+
+    const base = "http://127.0.0.1:8787/api/v1";
+    const both = await Promise.all([
+      pairedApiFetch(base, "/profile/items", { method: "POST" }),
+      pairedApiFetch(base, "/tracker", { method: "POST" }),
+    ]);
+
+    expect(both.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(renewals).toBe(1);
+  });
 });
 
 function response(status: number, payload: unknown): Response {

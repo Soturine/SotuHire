@@ -6,6 +6,7 @@ const PAIRING_FRAGMENT_KEY = "sotuhire-pairing";
 interface OriginPairingState {
   csrfToken: string;
   pairingPromise: Promise<void> | null;
+  renewal: Promise<boolean> | null;
 }
 
 const pairingByOrigin = new Map<string, OriginPairingState>();
@@ -53,11 +54,14 @@ export async function pairedApiFetch(
   const target = apiVersion === "v2" ? normalized.replace(/\/api\/v1$/, "/api/v2") : normalized;
   // the exchange started when the app opened: asking before it ends would only be refused
   await stateFor(normalized).pairingPromise?.catch(() => undefined);
-  const first = await fetchWithSession(normalized, target, path, init);
-  if (first.status !== 401) return first;
-  if (await refreshCsrf(normalized)) {
-    const refreshed = await fetchWithSession(normalized, target, path, init);
-    if (refreshed.status !== 401) return refreshed;
+  // Each renewal makes the previous code worthless, here and in other tabs, so requests that fail
+  // together share one renewal, and a request sent with an old code first tries the current one.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const sent = stateFor(normalized).csrfToken;
+    const answer = await fetchWithSession(normalized, target, path, init);
+    if (answer.status !== 401) return answer;
+    if (stateFor(normalized).csrfToken !== sent) continue;
+    if (!(await refreshCsrf(normalized))) break;
   }
   await pairLocalApi(normalized);
   return fetchWithSession(normalized, target, path, init);
@@ -120,7 +124,15 @@ async function exchangePairing(baseUrl: string): Promise<void> {
   pairingBootstrap = "";
 }
 
-async function refreshCsrf(baseUrl: string): Promise<boolean> {
+function refreshCsrf(baseUrl: string): Promise<boolean> {
+  const state = stateFor(baseUrl);
+  state.renewal ??= renewCsrf(baseUrl).finally(() => {
+    state.renewal = null;
+  });
+  return state.renewal;
+}
+
+async function renewCsrf(baseUrl: string): Promise<boolean> {
   const response = await fetch(`${apiOrigin(baseUrl)}/api/v1/security/csrf`, {
     method: "GET",
     credentials: "include",
@@ -155,7 +167,7 @@ function stateFor(baseUrl: string): OriginPairingState {
   const origin = apiOrigin(baseUrl);
   let state = pairingByOrigin.get(origin);
   if (!state) {
-    state = { csrfToken: "", pairingPromise: null };
+    state = { csrfToken: "", pairingPromise: null, renewal: null };
     pairingByOrigin.set(origin, state);
   }
   return state;

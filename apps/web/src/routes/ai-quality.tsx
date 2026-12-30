@@ -305,7 +305,7 @@ function AiQualityPage() {
               >
                 <div className="space-y-4">
                   <Select value={runId} onValueChange={setRunId}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={tx("Execução")}>
                       <SelectValue placeholder={tx("Execução")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -321,7 +321,7 @@ function AiQualityPage() {
                       value={rating}
                       onValueChange={(value) => setRating(value as typeof rating)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={tx("O resultado ajudou?")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -334,7 +334,7 @@ function AiQualityPage() {
                       value={decision}
                       onValueChange={(value) => setDecision(value as typeof decision)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={tx("O que você fez com ele?")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

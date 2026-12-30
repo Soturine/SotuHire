@@ -150,18 +150,18 @@ function ProfilePage() {
 
           <Tabs value={tab} onValueChange={setTab} className="gap-5">
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1 sm:inline-flex sm:w-auto">
-              <TabsTrigger value="facts" className="rounded-lg px-3.5 py-2">
+              <TabsTrigger value="facts" className="rounded-lg px-2 py-2 sm:px-3.5">
                 <span className="sm:hidden">{tx("Fatos")}</span>
                 <span className="hidden sm:inline">{tx("Fatos e evidências")}</span>
                 <span className="tabular ml-1.5 rounded-full bg-muted px-1.5 text-xs text-muted-foreground">
                   {items.length}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="identity" className="rounded-lg px-3.5 py-2">
+              <TabsTrigger value="identity" className="rounded-lg px-2 py-2 sm:px-3.5">
                 <span className="sm:hidden">{tx("Identidade")}</span>
                 <span className="hidden sm:inline">{tx("Identidade e objetivos")}</span>
               </TabsTrigger>
-              <TabsTrigger value="import" className="rounded-lg px-3.5 py-2">
+              <TabsTrigger value="import" className="rounded-lg px-2 py-2 sm:px-3.5">
                 {tx("Importar")}
               </TabsTrigger>
             </TabsList>
@@ -367,7 +367,7 @@ function FactsPanel({
             </button>
           ))}
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
           <Button
             size="sm"
             variant="ghost"

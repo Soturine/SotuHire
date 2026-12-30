@@ -1511,7 +1511,7 @@ function LocalExtensionPanel() {
             />
             <InfoTile
               label={tx("Última sincronização")}
-              value={lastSync ? new Date(lastSync).toLocaleString(pageLocale) : "Sem capturas"}
+              value={lastSync ? new Date(lastSync).toLocaleString(pageLocale) : tx("Sem capturas")}
             />
             <InfoTile label={tx("Visíveis")} value={String(captures.length)} />
             <InfoTile
@@ -1673,31 +1673,22 @@ function ExtensionCaptureRow({
   onIgnore: () => void;
 }) {
   const kind = capture.kind || (isGitHubWebUrl(capture.url) ? "github_repo" : "job");
-  const origin = capture.source || capture.domain || capture.company || tx("Fonte local");
   const date = capture.captured_at || capture.updated_at;
   const isGithub = kind === "github_repo" || isGitHubWebUrl(capture.url);
   const isPublicExam = kind === "public_exam";
   return (
     <li data-testid="extension-capture-row" className="rounded-lg border border-border bg-card p-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="space-y-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{capture.title}</div>
           <div className="mt-0.5 truncate text-xs text-muted-foreground">
             {capture.company || capture.domain || tx("Fonte local")},{" "}
             {stateLabel(capture.status).toLowerCase()}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
-            <span className="rounded-md bg-muted px-2 py-0.5">{tx`Origem: ${origin}`}</span>
-            <span className="rounded-md bg-muted px-2 py-0.5">{tx`Tipo: ${isPublicExam ? tx("Edital/Concurso") : isGithub ? tx("GitHub/portfolio") : tx("Vaga")}`}</span>
-            <span className="rounded-md bg-muted px-2 py-0.5">{tx`Perfil: ${capture.profile_candidate_count ?? 0} candidato(s)`}</span>
-            {capture.snapshot_id && (
-              <span className="rounded-md bg-success/10 px-2 py-0.5 text-success-strong">
-                {tx("Snapshot preservado")}
-              </span>
-            )}
-            {date && (
-              <span className="rounded-md bg-muted px-2 py-0.5">{tx`Data: ${new Date(date).toLocaleString(pageLocale)}`}</span>
-            )}
+          <div className="mt-0.5 text-xs text-muted-foreground">
+            {isPublicExam ? tx("Edital/Concurso") : isGithub ? tx("GitHub/portfolio") : tx("Vaga")}
+            {date && `, ${new Date(date).toLocaleString(pageLocale)}`}
+            {capture.snapshot_id && `. ${tx("Cópia do anúncio guardada.")}`}
           </div>
           {capture.url && (
             <a
@@ -1714,14 +1705,14 @@ function ExtensionCaptureRow({
             <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{capture.context_signal}</p>
           )}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {!isGithub && !isPublicExam && (
             <button
               type="button"
               onClick={onPrepareApplication}
               disabled={busy}
               data-testid="prepare-capture-application"
-              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               <FlaskConical className="h-3 w-3" />
               {tx("Preparar candidatura")}
@@ -1732,7 +1723,7 @@ function ExtensionCaptureRow({
             onClick={onProfileCandidates}
             disabled={busy || isPublicExam}
             data-testid="view-extension-profile-candidates"
-            className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <CheckCircle2 className="h-3 w-3" />
             {isPublicExam
@@ -1757,7 +1748,7 @@ function ExtensionCaptureRow({
               onClick={onImportPublicExam}
               disabled={busy}
               data-testid="import-capture-public-exam"
-              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-strong hover:bg-accent/15 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               <ArrowRight className="h-3 w-3" />
               {tx("Importar como Edital/Concurso")}
@@ -1768,7 +1759,7 @@ function ExtensionCaptureRow({
             onClick={onImportTracker}
             disabled={busy || isPublicExam}
             data-testid="import-capture-tracker"
-            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <Save className="h-3 w-3" />
             {tx("Salvar em Candidaturas")}
@@ -2331,7 +2322,7 @@ function InfoTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3">
       <div className="text-xs font-semibold text-muted-foreground">{label}</div>
-      <div className="mt-1 font-mono text-xs text-foreground">{value}</div>
+      <div className="mt-1 font-mono text-xs text-foreground [overflow-wrap:anywhere]">{value}</div>
     </div>
   );
 }

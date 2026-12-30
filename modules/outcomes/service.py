@@ -116,9 +116,9 @@ class OutcomeStore:
         summary = OutcomeSummary(
             sample_size=sample_size,
             confidence=sample_confidence(sample_size),
-            response_rate=_rate(len(responses), sample_size, "resposta"),
-            interview_rate=_rate(len(interviews), sample_size, "entrevista"),
-            offer_rate=_rate(len(offers), sample_size, "oferta"),
+            response_rate=_rate(len(responses), sample_size),
+            interview_rate=_rate(len(interviews), sample_size),
+            offer_rate=_rate(len(offers), sample_size),
             average_time_to_response_hours=_average_time_to_response(eligible),
             average_time_in_stage_hours=_average_stage_time(eligible),
             source_effectiveness=_groups(eligible, "source"),
@@ -161,13 +161,13 @@ class OutcomeStore:
                 )
 
 
-def _rate(numerator: int, denominator: int, label: str) -> OutcomeRate:
+def _rate(numerator: int, denominator: int) -> OutcomeRate:
     confidence = sample_confidence(denominator)
     value = numerator / denominator if denominator else 0.0
-    note = f"{numerator} de {denominator} candidaturas tiveram {label}. " + (
-        "Amostra pequena; use como sinal exploratório."
+    note = (
+        f"{numerator} de {denominator} candidaturas. Amostra pequena: é só um sinal."
         if denominator < 5
-        else "Não demonstra causalidade."
+        else f"{numerator} de {denominator} candidaturas. Isso não mostra a causa."
     )
     return OutcomeRate(
         value=value,

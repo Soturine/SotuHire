@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 
 from modules.local_api import BrowserCapturePayload, CompanionCaptureRecord, CompanionCaptureStore
@@ -71,10 +72,22 @@ def test_extension_bridge_reports_empty_local_companion_store(tmp_path: Path, mo
     captures = client.get("/api/v1/extension/captures")
 
     assert status.status_code == 200
-    assert status.json()["data"]["available"] is True
     assert status.json()["data"]["capture_count"] == 0
     assert captures.status_code == 200
     assert captures.json()["data"]["captures"] == []
+
+
+def test_the_bridge_is_only_called_open_when_it_answers(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    with socket.create_server(("127.0.0.1", 0)) as companion:
+        port = companion.getsockname()[1]
+        monkeypatch.setattr("apps.api.services.extension.COMPANION_PORT", port)
+        opened = client.get("/api/v1/extension/status").json()["data"]
+    closed = client.get("/api/v1/extension/status").json()["data"]
+
+    assert opened["available"] is True
+    assert closed["available"] is False
 
 
 def test_extension_bridge_imports_fake_capture_to_tracker(tmp_path: Path, monkeypatch) -> None:

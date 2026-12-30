@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 from collections.abc import Iterable
 from hashlib import sha1
 from typing import cast
@@ -22,6 +23,7 @@ from modules.local_api.compatibility import (
     MIN_SUPPORTED_EXTENSION_VERSION,
     compatible_extension,
 )
+from modules.local_api.server import DEFAULT_PORT as COMPANION_PORT
 from modules.parsers.job_description_parser import parse_job_description
 from modules.portfolio import ProjectAnalysisStore
 from modules.portfolio.schemas import ProjectAnalysisPayload, ProjectAnalysisRecord
@@ -57,13 +59,13 @@ def extension_status() -> ExtensionStatusResponse:
     records = service.capture_store.list()
     last = records[0].updated_at if records else None
     return ExtensionStatusResponse(
-        available=True,
+        available=companion_is_open(),
         capture_count=len(records),
         last_capture_at=last,
         message=(
-            "Local Companion conectado ao backend FastAPI."
+            "Capturas da extensão prontas para revisar."
             if records
-            else "Local Companion disponivel; nenhuma captura local encontrada."
+            else "Nenhuma captura da extensão ainda."
         ),
         profile_available=bool(_safe_profile_summary()),
         profile_summary=_safe_profile_summary(),
@@ -74,6 +76,15 @@ def extension_status() -> ExtensionStatusResponse:
         api_version=API_VERSION,
         capabilities=list(EXTENSION_CAPABILITIES),
     )
+
+
+def companion_is_open() -> bool:
+    """Ask the extension's bridge itself: stored captures do not mean it is running."""
+    try:
+        with socket.create_connection(("127.0.0.1", COMPANION_PORT), timeout=0.3):
+            return True
+    except OSError:
+        return False
 
 
 def extension_handshake(request: ExtensionHandshakeRequest) -> ExtensionHandshakeResponse:

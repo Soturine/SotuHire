@@ -997,7 +997,6 @@ export const en: Readonly<Record<string, string>> = {
   "Troque o tipo ou mostre também os confirmados.":
     "Change the type or show the confirmed ones too.",
   Revisar: "Review",
-  "Origem: {0}": "Source: {0}",
   Remover: "Remove",
   "Remover “{0}” do Perfil?": "Remove “{0}” from the Profile?",
   "O fato sai do Perfil e deixa de aparecer em novas análises. Currículos já montados mantêm o texto que já têm.":
@@ -1829,12 +1828,8 @@ export const en: Readonly<Record<string, string>> = {
   "Nenhuma captura local encontrada. Use a extensão assistiva ou rode em modo Demo para ver exemplos fictícios.":
     "No local capture found. Use the assistive extension, or demo mode to see fictional examples.",
   "Fonte local": "Local source",
-  "Tipo: {0}": "Type: {0}",
   "Edital/Concurso": "Public exam",
   "GitHub/portfolio": "GitHub/portfolio",
-  "Perfil: {0} candidato(s)": "Profile: {0} candidate(s)",
-  "Snapshot preservado": "Snapshot kept",
-  "Data: {0}": "Date: {0}",
   "Perfil não alterado": "Profile not changed",
   "Adicionar projeto ao Perfil": "Add project to the Profile",
   "Ver evidências para Perfil": "See evidence for the Profile",
@@ -1965,7 +1960,6 @@ export const en: Readonly<Record<string, string>> = {
   "Sem análise": "No analysis",
   Empresa: "Company",
   Scores: "Scores",
-  "Última análise: {0}": "Latest analysis: {0}",
   "Sem notas": "No notes",
   "Status de {0}": "Status of {0}",
   "Será criada no estágio Encontrada.": "It will be created in the Found stage.",
@@ -2308,8 +2302,15 @@ export const en: Readonly<Record<string, string>> = {
   "Fallback local utilizado.": "Local fallback used.",
   "Exemplo fictício: bullet ajustado antes do uso.":
     "Fictional example: bullet adjusted before use.",
-  "{0} de {1} candidaturas tiveram {2}. Não demonstra causalidade.":
-    "{0} of {1} applications had {2}. This does not show causality.",
+  "{0} de {1} candidaturas. Isso não mostra a causa.":
+    "{0} of {1} applications. This does not show the cause.",
+  Comparada: "Compared",
+  "No Tracker": "In the Tracker",
+  "Origem: {0}": "Source: {0}",
+  "Cópia do anúncio guardada.": "A copy of the ad was kept.",
+  "O resultado ajudou?": "Did the result help?",
+  "O que você fez com ele?": "What did you do with it?",
+  "Sem capturas": "No captures",
   "Associação exploratória; não demonstra causalidade.":
     "Exploratory association; does not show causality.",
   "Dados fictícios. Sinais exploratórios não demonstram causalidade.":

@@ -3,6 +3,13 @@
  * translates what it recognizes (see `server.ts`). `tests/test_api_english.py` keeps this in step.
  */
 export const enServer: Readonly<Record<string, string>> = {
+  "Com resposta": "Got a reply",
+  "{0} de {1} candidaturas. Amostra pequena: é só um sinal.":
+    "{0} of {1} applications. Small sample: only a hint.",
+  "{0} de {1} candidaturas. Isso não mostra a causa.":
+    "{0} of {1} applications. This does not show the cause.",
+  "Capturas da extensão prontas para revisar.": "Extension captures ready for review.",
+  "Nenhuma captura da extensão ainda.": "No extension captures yet.",
   "A API local foi configurada com origin remota; revise o risco de exposição.":
     "The local API was set up with a remote origin; review the exposure risk.",
   "A API local deve permanecer vinculada a um endereço loopback.":

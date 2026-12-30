@@ -12,6 +12,7 @@ import { statusLabel } from "@/lib/labels";
 import { toast } from "@/lib/notify";
 import { normalize } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { SideScroll } from "@/components/ui/side-scroll";
 import { pageLocale, tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/tracker")({
@@ -518,8 +519,8 @@ function ListView({
   onChange: (id: string, status: TrackerStatus) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-sm">
+    <SideScroll className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full text-sm sm:min-w-[720px]">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-semibold">{tx("Vaga")}</th>
@@ -534,8 +535,9 @@ function ListView({
             <tr key={j.id} className="transition-colors hover:bg-muted/40">
               <td className="px-4 py-2.5">
                 <div className="font-medium">{j.title}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  {j.updated_at ? tx`Última análise: ${j.updated_at}` : tx("Sem análise")} ·{" "}
+                <div className="text-sm sm:hidden">{j.company}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {j.updated_at ? tx`Atualizada ${formatDate(j.updated_at)}` : tx("Sem análise")} ·{" "}
                   {j.notes || tx("Sem notas")}
                 </div>
               </td>
@@ -543,7 +545,8 @@ function ListView({
                 {j.company}
               </td>
               <td className="hidden px-4 py-2.5 text-xs text-muted-foreground md:table-cell">
-                {j.source ?? "—"} {j.created_at ? `· ${j.created_at}` : ""}
+                {j.source ?? "—"}
+                {j.created_at ? `, ${formatDate(j.created_at)}` : ""}
               </td>
               <td className="px-4 py-2.5">
                 <select
@@ -578,7 +581,7 @@ function ListView({
           ))}
         </tbody>
       </table>
-    </div>
+    </SideScroll>
   );
 }
 

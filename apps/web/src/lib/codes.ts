@@ -8,7 +8,10 @@ import { humanize } from "@/lib/profile-labels";
 const STATE: Record<string, string> = {
   accepted: tx("Aceita"),
   active: tx("Em uso"),
+  analyzed: tx("Comparada"),
   archived: tx("Arquivada"),
+  captured: tx("Salva"),
+  tracked: tx("No Tracker"),
   blocked: tx("Bloqueada"),
   cancelled: tx("Cancelada"),
   candidate: tx("Para confirmar"),

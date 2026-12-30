@@ -31,7 +31,7 @@ export function PageTabs({ label, tabs }: { label: string; tabs: PageTab[] }) {
           <TabsTrigger
             key={tab.id}
             value={tab.id}
-            className="-mb-px shrink-0 rounded-none border-b-[3px] border-transparent px-0.5 pb-2.5 pt-1 text-base data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:shadow-none"
+            className="-mb-px shrink-0 rounded-none border-b-[3px] focus-visible:ring-inset focus-visible:ring-offset-0 border-transparent px-0.5 pb-2.5 pt-1 text-base data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:shadow-none"
           >
             {tab.label}
             {tab.count ? (

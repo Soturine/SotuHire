@@ -570,7 +570,6 @@ class LocalCompanionService:
             analysis,
             job_title=record.capture.job_title or record.capture.page_title,
             company=record.capture.company,
-            notes=f"Capturada pela extensão: {record.capture.url}",
             privacy_acknowledged=True,
             source_url=record.capture.url,
             collection_method=record.capture.collection_method,

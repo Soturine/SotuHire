@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { SideScroll } from "@/components/ui/side-scroll";
 import { AppShell } from "@/components/app-shell";
 import { BarList, ColumnRow } from "@/components/bar-list";
 import { SectionCard } from "@/components/section-card";
@@ -183,7 +184,7 @@ function IntelPage() {
           </SectionCard>
 
           <SectionCard title={tx("Fontes com mais vagas")}>
-            <div className="overflow-x-auto">
+            <SideScroll className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr className="border-b border-rule">
@@ -219,7 +220,7 @@ function IntelPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </SideScroll>
           </SectionCard>
         </div>
 
