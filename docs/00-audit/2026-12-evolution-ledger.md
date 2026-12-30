@@ -215,6 +215,12 @@ Publicada em 2026-12-30: [release v2.2.0](https://github.com/Soturine/SotuHire/r
 limpo, sem Git, em 41 s, e os arquivos anexados foram baixados e conferidos com `SHA256SUMS`. O site foi aberto
 página por página depois do deploy: 333 páginas e 480 links, sem erro. A tabela é da execução local.
 
+A [2.2.1](https://github.com/Soturine/SotuHire/releases/tag/v2.2.1), do mesmo dia, no commit `9cfab39`, leva só a
+correção de uma leitura atrasada que escondia na tela uma decisão salva. Ela foi publicada com o CI da `main`
+vermelho nesse commit, por um erro no script de publicação, que devia ter parado. A falha era de um teste: ele
+recarregava a página antes de a remoção de um projeto terminar. Com a remoção atrasada em 400 ms, o teste antigo
+falha sempre e o corrigido passa.
+
 | Verificação | Resultado |
 | --- | --- |
 | Testes Python no Windows 3.12 | 1.632 aprovados, 5 pulados (chave de provedor ou sinal de outro sistema) |
