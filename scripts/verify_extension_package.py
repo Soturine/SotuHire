@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 from pathlib import Path, PurePosixPath
 from zipfile import BadZipFile, ZipFile
@@ -12,8 +13,21 @@ try:
 except ModuleNotFoundError:  # execução direta: python scripts/verify_extension_package.py
     from package_extension import DIST_DIR, RUNTIME_FILES, validate_extension
 
+COMPATIBILITY = Path(__file__).resolve().parents[1] / "modules/local_api/compatibility.py"
 
-from modules.local_api.compatibility import MAX_TESTED_EXTENSION_VERSION  # noqa: E402
+
+def _tested_extension_version() -> str:
+    """Read the constant without importing its package, which needs the installed app."""
+    for node in ast.parse(COMPATIBILITY.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "MAX_TESTED_EXTENSION_VERSION"
+            for target in node.targets
+        ):
+            return str(ast.literal_eval(node.value))
+    raise ValueError("MAX_TESTED_EXTENSION_VERSION não encontrado em compatibility.py.")
+
+
+MAX_TESTED_EXTENSION_VERSION = _tested_extension_version()
 
 
 def verify_package(path: Path) -> dict[str, object]:
