@@ -3,7 +3,7 @@ import { tx } from "@/lib/i18n/tx";
 // Centralized public-facing labels for SotuHire.
 // Keep internal API enum values intact; this file translates them for the UI.
 
-export const APP_VERSION = "2.2.0";
+export const APP_VERSION = "2.2.1";
 export const APP_NAME = "SotuHire";
 export const APP_TAGLINE = tx("Copiloto de carreira · evidências · aprovação humana");
 export const API_LOCAL_HOST = "127.0.0.1:8787";

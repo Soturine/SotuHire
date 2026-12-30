@@ -135,7 +135,8 @@ Use este índice para localizar a documentação atual. Documentos de versões a
 
 ## Releases
 
-- [Release atual — v2.2.0](releases/v2.2.md)
+- [Release atual — v2.2.1](releases/v2.2.1.md)
+- [v2.2.0](releases/v2.2.md)
 - [Release v2.0](releases/v2.0.md)
 - [CHANGELOG](https://github.com/Soturine/SotuHire/blob/main/CHANGELOG.md)
 - [Releases anteriores](https://github.com/Soturine/SotuHire/tree/main/docs/releases)
