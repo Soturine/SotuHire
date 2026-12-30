@@ -253,6 +253,23 @@ class CopilotRepository:
             )
         return item
 
+    def get_portfolio_item(self, item_id: str) -> PortfolioItem | None:
+        self._ensure()
+        with connect_database(self.database_path) as connection:
+            row = connection.execute(
+                "SELECT * FROM portfolio_items WHERE portfolio_item_id=?", (item_id,)
+            ).fetchone()
+        return self._portfolio(row) if row else None
+
+    def delete_portfolio_item(self, item_id: str) -> bool:
+        self._ensure()
+        with connect_database(self.database_path) as connection:
+            return bool(
+                connection.execute(
+                    "DELETE FROM portfolio_items WHERE portfolio_item_id=?", (item_id,)
+                ).rowcount
+            )
+
     def list_portfolio_items(self, *, limit: int = 200) -> list[PortfolioItem]:
         self._ensure()
         with connect_database(self.database_path) as connection:

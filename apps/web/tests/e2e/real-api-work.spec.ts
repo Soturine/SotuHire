@@ -72,7 +72,7 @@ test.describe("real local API journey", () => {
     await expect(page.getByRole("heading", { name: "Próximos passos" })).toBeVisible();
   });
 
-  test("a portfolio project is still there after a reload", async ({ page }) => {
+  test("a portfolio project is kept, corrected and removed", async ({ page }) => {
     await open(page, "/portfolio");
     await page.getByRole("button", { name: "Adicionar projeto" }).first().click();
     const dialog = page.getByRole("dialog");
@@ -85,6 +85,21 @@ test.describe("real local API journey", () => {
     await expect(
       page.getByRole("heading", { name: "Horta comunitária fictícia" }).first(),
     ).toBeVisible();
+
+    await page.getByRole("button", { name: /^Editar “Horta/ }).click();
+    await expect(dialog.getByRole("checkbox", { name: /Horta/ })).toBeChecked();
+    await dialog.getByLabel("Nome do projeto").fill("Horta do bairro fictício");
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    const project = page.getByRole("article").filter({ hasText: "Horta do bairro fictício" });
+    await expect(project).toContainText("Organizei a escala e o plantio.");
+    await expect(project).toContainText("1 evidência(s)");
+    await project.getByRole("button", { name: /^Remover/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remover" }).click();
+    await expect(project).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText("Nenhum projeto no portfólio")).toBeVisible();
   });
 
   test("suggestion → approval → local write → undo, each step in the audit trail", async ({

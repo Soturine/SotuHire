@@ -3023,4 +3023,12 @@ export const en: Readonly<Record<string, string>> = {
   "Conteúdo do texto": "Content of the text",
   "Mensagens, cartas e resumos que você já preparou, prontos para adaptar.":
     "Messages, letters and summaries you already prepared, ready to adapt.",
+  "Projeto atualizado.": "Project updated.",
+  "Projeto removido do portfólio.": "Project removed from the portfolio.",
+  "Editar projeto": "Edit project",
+  "Editar “{0}”": "Edit “{0}”",
+  "Remover “{0}”": "Remove “{0}”",
+  "Remover “{0}” do portfólio?": "Remove “{0}” from the portfolio?",
+  "As evidências ligadas a ele continuam no seu Perfil.":
+    "The evidence tied to it stays in your Profile.",
 };

@@ -13027,6 +13027,61 @@
       "$ref": "#/components/schemas/PortfolioType"
      },
      "visibility": {
+      "pattern": "^(private|exportable|public-link)$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "type"
+    ],
+    "type": "object"
+   },
+   "PortfolioItemUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "maxLength": 20000,
+      "type": "string"
+     },
+     "evidence_refs": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "links": {
+      "items": {
+       "format": "uri",
+       "maxLength": 2083,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "type": "array"
+     },
+     "role": {
+      "maxLength": 240,
+      "type": "string"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 240,
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/PortfolioType"
+     },
+     "visibility": {
+      "pattern": "^(private|exportable|public-link)$",
       "type": "string"
      }
     },
@@ -25278,6 +25333,43 @@
     },
     "responses": {
      "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_PortfolioItem_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/portfolio/{item_id}": {
+   "delete": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_dict_str__bool__"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortfolioItemUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
       "content": {
        "application/json": {
         "schema": {

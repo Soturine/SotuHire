@@ -1,12 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Loader2, Plus } from "lucide-react";
+import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Field, controlClass, textareaClass } from "@/components/field";
 import { ProofStrip } from "@/components/proof-strip";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,7 +38,8 @@ export const Route = createFileRoute("/portfolio")({ component: PortfolioPage })
 
 function PortfolioPage() {
   const { mode, baseUrl } = useApiMode();
-  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState<PortfolioItem | "new" | null>(null);
+  const add = () => setForm("new");
   const items = useQuery({
     queryKey: ["v2", "portfolio", mode, baseUrl],
     queryFn: () => v2Api(mode, baseUrl).portfolio(),
@@ -40,12 +52,14 @@ function PortfolioPage() {
       title={tx("Portfólio")}
       description={tx("Projetos, pesquisa, design, ensino e produção, cada um com sua prova.")}
       actions={
-        <Button onClick={() => setAdding(true)}>
+        <Button onClick={add}>
           <Plus aria-hidden /> {tx("Adicionar projeto")}
         </Button>
       }
     >
-      <AddProjectDialog open={adding} onOpenChange={setAdding} />
+      {form && (
+        <ProjectDialog item={form === "new" ? undefined : form} onClose={() => setForm(null)} />
+      )}
       {items.isError ? (
         <ErrorState error={items.error} onRetry={() => items.refetch()} />
       ) : items.isLoading ? (
@@ -56,7 +70,7 @@ function PortfolioPage() {
           description={tx(
             "Adicione um trabalho seu e ligue as evidências que o comprovam. Vale pesquisa, aula, design ou código.",
           )}
-          action={<Button onClick={() => setAdding(true)}>{tx("Adicionar projeto")}</Button>}
+          action={<Button onClick={add}>{tx("Adicionar projeto")}</Button>}
         />
       ) : (
         <div className="max-w-5xl space-y-8">
@@ -74,7 +88,7 @@ function PortfolioPage() {
           <ul className="grid gap-x-12 gap-y-10 md:grid-cols-2">
             {list.map((item) => (
               <li key={item.portfolio_item_id}>
-                <Project item={item} />
+                <Project item={item} onEdit={() => setForm(item)} />
               </li>
             ))}
           </ul>
@@ -86,49 +100,49 @@ function PortfolioPage() {
 
 const EMPTY = { title: "", type: "software", role: "", description: "", link: "", skills: "" };
 
-function AddProjectDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function ProjectDialog({ item, onClose }: { item?: PortfolioItem; onClose: () => void }) {
   const { mode, baseUrl } = useApiMode();
   const client = useQueryClient();
-  const [form, setForm] = useState(EMPTY);
-  const [proofs, setProofs] = useState<string[]>([]);
-  const [shareable, setShareable] = useState(false);
+  const [form, setForm] = useState(
+    item ? { ...item, link: item.links[0] ?? "", skills: item.skills.join(", ") } : EMPTY,
+  );
+  const [proofs, setProofs] = useState<string[]>(item?.evidence_refs ?? []);
+  const [shareable, setShareable] = useState(Boolean(item && item.visibility !== "private"));
   const [touched, setTouched] = useState(false);
   const evidence = useQuery({
     queryKey: ["v2", "evidence", mode, baseUrl],
     queryFn: () => v2Api(mode, baseUrl).evidence(),
-    enabled: open,
   });
   const confirmed = (evidence.data ?? []).filter(
     (item) => item.review_status === "confirmed" && !item.sensitive,
   );
   const save = useMutation({
-    mutationFn: () =>
-      v2Api(mode, baseUrl).addPortfolioItem({
+    mutationFn: () => {
+      const draft = {
         title: form.title.trim(),
         type: form.type,
         role: form.role.trim(),
         description: form.description.trim(),
-        links: form.link.trim() ? [form.link.trim()] : [],
+        links: [form.link.trim(), ...(item?.links.slice(1) ?? [])].filter(Boolean),
         skills: form.skills
           .split(",")
           .map((skill) => skill.trim())
           .filter(Boolean),
         evidence_refs: proofs,
-        visibility: shareable ? "exportable" : "private",
-      }),
+        visibility: !shareable
+          ? "private"
+          : item && item.visibility !== "private"
+            ? item.visibility
+            : "exportable",
+      };
+      const api = v2Api(mode, baseUrl);
+      return item
+        ? api.updatePortfolioItem(item.portfolio_item_id, draft)
+        : api.addPortfolioItem(draft);
+    },
     onSuccess: () => {
-      toast.success(tx("Projeto adicionado ao portfólio."));
-      setForm(EMPTY);
-      setProofs([]);
-      setShareable(false);
-      setTouched(false);
-      onOpenChange(false);
+      toast.success(item ? tx("Projeto atualizado.") : tx("Projeto adicionado ao portfólio."));
+      onClose();
       void client.invalidateQueries({ queryKey: ["v2"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -141,10 +155,10 @@ function AddProjectDialog({
   const set = (key: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
     setForm({ ...form, [key]: event.target.value });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{tx("Adicionar projeto")}</DialogTitle>
+          <DialogTitle>{item ? tx("Editar projeto") : tx("Adicionar projeto")}</DialogTitle>
           <DialogDescription>
             {tx("Diga o que foi feito e marque as evidências que comprovam.")}
           </DialogDescription>
@@ -271,12 +285,12 @@ function AddProjectDialog({
             {tx("Pode ser compartilhado")}
           </label>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={onClose}>
               {tx("Cancelar")}
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}
-              {tx("Adicionar projeto")}
+              {item ? tx("Salvar") : tx("Adicionar projeto")}
             </Button>
           </DialogFooter>
         </form>
@@ -285,7 +299,19 @@ function AddProjectDialog({
   );
 }
 
-function Project({ item }: { item: PortfolioItem }) {
+function Project({ item, onEdit }: { item: PortfolioItem; onEdit: () => void }) {
+  const { mode, baseUrl } = useApiMode();
+  const client = useQueryClient();
+  const remove = useMutation({
+    mutationFn: async () => {
+      await v2Api(mode, baseUrl).removePortfolioItem(item.portfolio_item_id);
+    },
+    onSuccess: () => {
+      toast.success(tx("Projeto removido do portfólio."));
+      void client.invalidateQueries({ queryKey: ["v2"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
   return (
     <article
       className={cn(
@@ -324,6 +350,41 @@ function Project({ item }: { item: PortfolioItem }) {
             {hostOf(link)} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
           </a>
         ))}
+      </div>
+      <div className="mt-2 flex gap-1">
+        <Button size="sm" variant="ghost" onClick={onEdit} aria-label={tx`Editar “${item.title}”`}>
+          <Pencil aria-hidden /> {tx("Editar")}
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={remove.isPending}
+              aria-label={tx`Remover “${item.title}”`}
+              className="text-destructive-strong hover:bg-destructive/10 hover:text-destructive-strong"
+            >
+              <Trash2 aria-hidden /> {tx("Remover")}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{tx`Remover “${item.title}” do portfólio?`}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {tx("As evidências ligadas a ele continuam no seu Perfil.")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{tx("Manter")}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => remove.mutate()}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {tx("Remover")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </article>
   );

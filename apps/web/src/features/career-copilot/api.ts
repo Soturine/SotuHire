@@ -137,6 +137,13 @@ function addSample(item: PortfolioItemDraft): PortfolioItem {
   return added;
 }
 
+function changeSample(id: string, change: PortfolioItemDraft | null): PortfolioItem {
+  const index = samplePortfolio.findIndex((item) => item.portfolio_item_id === id);
+  const next = { ...samplePortfolio[index]!, ...change };
+  samplePortfolio.splice(index, 1, ...(change ? [next] : []));
+  return next;
+}
+
 const demoState = (): CareerState => ({
   profile_summary: "",
   confirmed_facts: named("confirmed").length,
@@ -335,6 +342,19 @@ export const v2Api = (mode: ApiMode, baseUrl: string) => ({
       : request<PortfolioItem>(baseUrl, "/portfolio", {
           method: "POST",
           body: JSON.stringify(item),
+        }),
+  updatePortfolioItem: (id: string, item: PortfolioItemDraft) =>
+    mode === "demo"
+      ? Promise.resolve(changeSample(id, item))
+      : request<PortfolioItem>(baseUrl, `/portfolio/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify(item),
+        }),
+  removePortfolioItem: (id: string) =>
+    mode === "demo"
+      ? Promise.resolve(changeSample(id, null))
+      : request<{ deleted: boolean }>(baseUrl, `/portfolio/${encodeURIComponent(id)}`, {
+          method: "DELETE",
         }),
   approvals: () =>
     mode === "demo"

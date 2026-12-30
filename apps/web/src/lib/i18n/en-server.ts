@@ -73,6 +73,7 @@ export const enServer: Readonly<Record<string, string>> = {
     "The AI provider failed on the ATS analysis; I kept the local review.",
   "Provider de IA falhou no ajuste de currículo; mantive sugestões locais.":
     "The AI provider failed on the resume tailoring; I kept the local suggestions.",
+  "Projeto não encontrado no portfólio.": "Project not found in the portfolio.",
   "Sessão do Application Lab não encontrada.": "Application Lab session not found.",
   "Currículo Mestre ainda não foi criado.": "The Master Resume has not been created yet.",
   "Currículo Mestre já existe; use as atualizações do Perfil para trazer itens novos.":

@@ -73,7 +73,20 @@ class PortfolioItemCreate(StrictRequest):
     tools: list[str] = Field(default_factory=list, max_length=100)
     evidence_refs: list[str] = Field(default_factory=list, max_length=100)
     source_refs: list[str] = Field(default_factory=list, max_length=100)
-    visibility: str = "private"
+    visibility: str = Field(default="private", pattern="^(private|exportable|public-link)$")
+
+
+class PortfolioItemUpdate(StrictRequest):
+    """What the person edits; source, review state and creation date are kept."""
+
+    title: str = Field(min_length=1, max_length=240)
+    type: PortfolioType
+    description: str = Field(default="", max_length=20_000)
+    role: str = Field(default="", max_length=240)
+    links: list[HttpUrl] = Field(default_factory=list, max_length=20)
+    skills: list[str] = Field(default_factory=list, max_length=100)
+    evidence_refs: list[str] = Field(default_factory=list, max_length=100)
+    visibility: str = Field(default="private", pattern="^(private|exportable|public-link)$")
 
 
 class ProposalCreate(StrictRequest):
@@ -212,6 +225,27 @@ def create_portfolio_item(payload: PortfolioItemCreate) -> ApiEnvelope[Portfolio
         updated_at=now,
     )
     return ok(_repository().save_portfolio_item(item))
+
+
+@router.put("/portfolio/{item_id}", response_model=ApiEnvelope[PortfolioItem])
+def update_portfolio_item(item_id: str, payload: PortfolioItemUpdate) -> ApiEnvelope[PortfolioItem]:
+    repository = _repository()
+    current = repository.get_portfolio_item(item_id)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado no portfólio.")
+    changed = {name: getattr(payload, name) for name in PortfolioItemUpdate.model_fields}
+    return ok(
+        repository.save_portfolio_item(
+            current.model_copy(update={**changed, "updated_at": utc_now()})
+        )
+    )
+
+
+@router.delete("/portfolio/{item_id}", response_model=ApiEnvelope[dict[str, bool]])
+def delete_portfolio_item(item_id: str) -> ApiEnvelope[dict[str, bool]]:
+    if not _repository().delete_portfolio_item(item_id):
+        raise HTTPException(status_code=404, detail="Projeto não encontrado no portfólio.")
+    return ok({"deleted": True})
 
 
 @router.get("/approvals", response_model=ApiEnvelope[list[ProposedAction]])
