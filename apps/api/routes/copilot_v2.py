@@ -19,8 +19,10 @@ from modules.copilot_v2.models import (
     ProposedAction,
     ReviewStatus,
 )
+from modules.copilot_v2.profile_facts import PREFIX, as_node, filter_nodes, profile_nodes
 from modules.copilot_v2.repository import utc_now
 from modules.copilot_v2.search import SearchHit, rank
+from modules.evidence.models import EvidenceReviewStatus
 from modules.profile.service import UniversalCareerProfileService
 from modules.tracker.job_tracker import JobTracker
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -115,14 +117,17 @@ def list_evidence(
     query: str = Query(default="", max_length=200),
     limit: int = Query(default=200, ge=1, le=1_000),
 ) -> ApiEnvelope[list[EvidenceNode]]:
-    return ok(
-        _repository().list_nodes(
-            review_status=review_status,
-            node_type=node_type,
-            query=query,
-            limit=limit,
-        )
+    facts = filter_nodes(
+        profile_nodes(UniversalCareerProfileService().get_profile()),
+        review_status=review_status,
+        node_type=node_type,
+        query=query,
     )
+    stored = _repository().list_nodes(
+        review_status=review_status, node_type=node_type, query=query, limit=limit
+    )
+    rows = sorted([*facts, *stored], key=lambda node: node.updated_at, reverse=True)
+    return ok(rows[:limit])
 
 
 @router.post("/evidence", status_code=201, response_model=ApiEnvelope[EvidenceNode])
@@ -146,6 +151,11 @@ def create_evidence(payload: EvidenceNodeCreate) -> ApiEnvelope[EvidenceNode]:
 @router.patch("/evidence/{node_id}/review", response_model=ApiEnvelope[EvidenceNode])
 def review_evidence(node_id: str, payload: EvidenceReviewRequest) -> ApiEnvelope[EvidenceNode]:
     try:
+        if node_id.startswith(PREFIX):
+            item = UniversalCareerProfileService().review_item(
+                node_id.removeprefix(PREFIX), EvidenceReviewStatus(payload.review_status)
+            )
+            return ok(as_node(item))
         return ok(_repository().review_node(node_id, payload.review_status))
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Evidência não encontrada.") from exc

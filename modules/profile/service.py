@@ -107,6 +107,25 @@ class UniversalCareerProfileService:
         raise KeyError("Item de perfil não encontrado.")
 
     @serialized_write
+    def review_item(self, item_id: str, status: EvidenceReviewStatus) -> ProfileItem:
+        """Record the person's decision about one item without touching its content."""
+        profile = self.get_profile()
+        for group in (profile.items, profile.constraints):
+            for index, item in enumerate(group):
+                if item.item_id == item_id:
+                    group[index] = ProfileItem.model_validate(
+                        {
+                            **item.model_dump(),
+                            "review_status": status,
+                            "confirmed_by_user": status == EvidenceReviewStatus.CONFIRMED,
+                            "updated_at": utc_now(),
+                        }
+                    )
+                    self._save_with_summaries(profile.model_copy(update={"updated_at": utc_now()}))
+                    return group[index]
+        raise KeyError("Item de perfil não encontrado.")
+
+    @serialized_write
     def delete_item(self, item_id: str) -> UniversalCareerProfile:
         """Remove one profile item from the local profile."""
         profile = self.get_profile()

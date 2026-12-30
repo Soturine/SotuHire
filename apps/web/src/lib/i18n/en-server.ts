@@ -430,8 +430,9 @@ export const enServer: Readonly<Record<string, string>> = {
     "Increases coverage without turning inference into fact.",
   "Projetos confirmados ainda não possuem item de portfólio.":
     "Confirmed projects do not have a portfolio item yet.",
-  "Há skills confirmadas sem relação de demonstração confirmada.":
-    "Some confirmed skills have no confirmed demonstration.",
+  "{0} evidência(s) aguardam confirmação.": "{0} evidence item(s) await confirmation.",
+  "{0} competência(s) sem experiência ou projeto que as mostre.":
+    "{0} skill(s) with no experience or project that shows them.",
   "Explicita quais experiências ou projetos realmente comprovam cada skill.":
     "Shows which experiences or projects really prove each skill.",
   "Há oportunidades com fit determinístico alto e evidência suficiente.":
