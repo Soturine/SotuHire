@@ -347,12 +347,14 @@ def _entry(item: ProfileItem, *, position: int) -> ResumeEntry:
     area = str(item.structured_data.get("area") or "") if item.type == "education" else ""
     level = (item.status or "") if _section_of(item) == "languages" else ""
     named = area.casefold() in item.title.casefold()
+    undescribed = item.description is None and item.source != "json_resume"
     return ResumeEntry(
         entry_type=item.type,
         title=item.title if named else f"{item.title}, {area}",
         subtitle=item.organization or item.institution or level,
-        # The evidence of an imported JSON is the JSON itself; nobody writes that in a resume.
-        content=item.description or ("" if item.source == "json_resume" else item.evidence) or "",
+        # The evidence stands in for a description nobody wrote, not for one left empty. That of an
+        # imported JSON is the JSON itself; nobody writes that in a resume.
+        content=(item.evidence if undescribed else item.description) or "",
         start_date=item.start_date or "",
         end_date=item.end_date or "",
         position=position,

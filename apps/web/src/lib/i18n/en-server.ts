@@ -133,8 +133,6 @@ export const enServer: Readonly<Record<string, string>> = {
   "A captura não parece ser um repositório GitHub.":
     "The capture does not look like a GitHub repository.",
   "Captura sem texto visível para edital.": "The capture has no visible text for an exam notice.",
-  "Projeto capturado pela extensão; revise autoria e escopo antes de confirmar.":
-    "Project captured by the extension; review authorship and scope before confirming.",
   "Localidade observada em captura de vaga; confirmar se é preferência.":
     "Place seen in a job capture; confirm whether it is a preference.",
   "Modelo de trabalho observado em captura de vaga; confirmar preferência.":
@@ -143,10 +141,6 @@ export const enServer: Readonly<Record<string, string>> = {
     "Contract type seen in a job capture; confirm the preference.",
   "Requisito da vaga capturada; usar como gap/interesse, não como habilidade confirmada.":
     "Requirement of the captured job; use it as a gap or interest, not as a confirmed skill.",
-  "Skill detectada no projeto capturado; confirmar antes de salvar.":
-    "Skill detected in the captured project; confirm before saving.",
-  "Skill detectada em análise local de projeto; confirmar antes de salvar.":
-    "Skill detected in the local project analysis; confirm before saving.",
   "Vaga capturada para revisão: {0}": "Job captured for review: {0}",
   "Notificação não encontrada.": "Notification not found.",
   "Asset profissional não encontrado.": "Professional text not found.",

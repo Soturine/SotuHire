@@ -156,7 +156,7 @@ test.describe("real local API", () => {
       .filter({ hasText: fact })
       .getByRole("button", { name: "Editar" })
       .click();
-    await page.getByLabel("Evidência ou descrição").fill("Plantões em UTI adulto e pediátrica.");
+    await page.getByLabel("Descrição").fill("Plantões em UTI adulto e pediátrica.");
     await page.getByRole("button", { name: "Salvar edição" }).click();
     await expect(page.getByTestId("profile-items")).toContainText("UTI adulto e pediátrica");
 

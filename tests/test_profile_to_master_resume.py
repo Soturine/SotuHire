@@ -12,9 +12,16 @@ import base64
 import io
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
+from apps.api.services.extension import (
+    _profile_candidates_from_project,
+    _project_candidates_from_capture,
+)
 from docx import Document
-from modules.profile.models import ProfileItem
+from modules.application_lab.export import resume_plain_text
+from modules.application_lab.profile_projection import fact_text, master_resume_from_profile
+from modules.profile.models import ProfileItem, UniversalCareerProfile
 from modules.profile.service import UniversalCareerProfileService
 from tests.api_test_helpers import api_client
 
@@ -167,3 +174,55 @@ def test_an_empty_profile_gets_a_clear_message_instead_of_an_empty_resume(
     response = api_client().post(f"{STUDIO}/master/from-profile", json={})
     assert response.status_code == 422
     assert "confirmados" in response.json()["error"]["message"] or "confirmados" in response.text
+
+
+def test_a_note_to_the_reviewer_never_reaches_the_resume() -> None:
+    page = "Projeto fictício de triagem com Python e FastAPI."
+    capture = SimpleNamespace(
+        description=page,
+        visible_text="",
+        url="https://github.com/ana-teste/triagem",
+        page_title="",
+        job_title="",
+    )
+    report = SimpleNamespace(
+        page_type="github_repository",
+        summary="",
+        strengths=["Tem testes"],
+        resume_highlights=[],
+        title="Triagem",
+        repo="triagem",
+        url=capture.url,
+        overall_score=80,
+        owner="ana-teste",
+        stack=["Python"],
+        technical_keywords=[],
+        grade="B",
+    )
+    captured = _project_candidates_from_capture(
+        SimpleNamespace(id="c1", capture=capture), source="github_capture"
+    )
+    analyzed = _profile_candidates_from_project(SimpleNamespace(report=report), "p1")
+    confirmed = [
+        item.model_copy(update={"confirmed_by_user": True}) for item in [*captured, *analyzed]
+    ]
+    text = resume_plain_text(master_resume_from_profile(UniversalCareerProfile(items=confirmed)))
+    # Before: "Skill detectada em análise local de projeto; confirmar antes de salvar."
+    assert set(text.split("\n")) == {
+        "Projetos",
+        "triagem — ana-teste",
+        "Triagem — ana-teste",
+        "Competências",
+        "Python",
+        "FastAPI",
+    }
+
+
+def test_the_evidence_stands_in_only_for_a_description_nobody_wrote() -> None:
+    def content(**fields: str) -> str:
+        item = ProfileItem(type="project", title="Triagem", confirmed_by_user=True, **fields)
+        return fact_text(item)
+
+    assert content(evidence="README") == "Triagem\nREADME"
+    assert content(evidence="README", description="") == "Triagem"
+    assert content(evidence="README", description="App da UTI") == "Triagem\nApp da UTI"
