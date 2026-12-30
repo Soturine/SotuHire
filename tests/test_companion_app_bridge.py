@@ -126,6 +126,9 @@ def test_without_the_app_services_or_the_data_the_answer_says_so(app: LocalCompa
         def analyze_repository(self, request: object) -> dict[str, object]:
             raise JsonStoreUnavailableError(Path("C:/private/secret.json"))
 
+        def refine_project(self, payload: object, report: Any) -> Any:
+            return report
+
         def save_feedback(self, request: object) -> str:
             return ""
 

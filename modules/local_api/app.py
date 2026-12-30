@@ -66,7 +66,6 @@ from modules.portfolio import (
     ProjectAnalysisReport,
     ProjectAnalysisStore,
     analyze_project,
-    enhance_project_report,
 )
 from modules.schemas.job_analysis import JobAnalysisSchema, Recommendation
 from modules.schemas.user_preferences import UserPreferences
@@ -191,6 +190,10 @@ class AppBridge(Protocol):
     """
 
     def analyze_repository(self, request: CompanionRepositoryRequest) -> dict[str, object]: ...
+
+    def refine_project(
+        self, payload: ProjectAnalysisPayload, report: ProjectAnalysisReport
+    ) -> ProjectAnalysisReport: ...
 
     def save_feedback(self, request: CompanionFeedbackRequest) -> str: ...
 
@@ -494,7 +497,9 @@ class LocalCompanionService:
             resume_text,
             job_text,
             UserPreferences.model_validate(context.preferences),
-            provider=get_provider(context.provider if request.use_ai else "local"),
+            # By rules, always: the AI choices saved in Settings are applied by the app itself, and
+            # the provider named in an old context file is not the person's current permission.
+            provider=get_provider("local"),
             memory_evidence=evidence,
         )
         job = parse_job_description(job_text)
@@ -526,7 +531,7 @@ class LocalCompanionService:
                 analysis_type="extension_match",
                 job_snapshot_id=record.snapshot_id,
                 resume_snapshot_id=resume_snapshot_id,
-                provider_requested=context.provider if request.use_ai else "local",
+                provider_requested="local",
                 provider_used=result.provider,
                 model_requested=getattr(result, "model", "local"),
                 model_used=getattr(result, "model", "local"),
@@ -644,17 +649,27 @@ class LocalCompanionService:
 
     def preview_project(self, payload: ProjectAnalysisPayload) -> ProjectCompanionResponse:
         """Analyze a public page without keeping anything: looking is not saving."""
+        report = self._project_report(payload)
+        if payload.analysis_result.get("use_ai") is True and self.app_bridge is not None:
+            report = self.app_bridge.refine_project(payload, report)
         return ProjectCompanionResponse(
             message="Projeto analisado. Nada foi salvo.",
-            report=self._project_report(payload),
+            report=report,
             saved_to_memory=False,
         )
 
     def analyze_project_capture(
         self, payload: ProjectAnalysisPayload, *, save_to_memory: bool = True
     ) -> ProjectCompanionResponse:
-        """Analyze and optionally persist a public GitHub/project/portfolio capture."""
+        """Analyze and optionally persist a public GitHub/project/portfolio capture.
+
+        Saving never calls an AI provider: it keeps the report the person has already read, when
+        there is one, and the reading by rules otherwise.
+        """
         report = self._project_report(payload)
+        extension_report = payload.analysis_result.get("extension_ai_report")
+        if isinstance(extension_report, dict):
+            report = _merge_extension_ai_report(report, extension_report)
         self.project_store.save(ProjectAnalysisRecord(payload=payload, report=report))
         if save_to_memory:
             self.memory.remember_project_analysis(report)
@@ -663,15 +678,6 @@ class LocalCompanionService:
             report=report,
             saved_to_memory=save_to_memory,
         )
-
-    def _project_report(self, payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
-        report = self._analyze_project_or_repository(payload)
-        extension_report = payload.analysis_result.get("extension_ai_report")
-        if isinstance(extension_report, dict):
-            report = _merge_extension_ai_report(report, extension_report)
-        elif payload.analysis_result.get("use_ai") is True:
-            report = enhance_project_report(payload, report)
-        return report
 
     def analyze_repository(
         self, request: CompanionRepositoryRequest
@@ -690,11 +696,8 @@ class LocalCompanionService:
             )
         return self.app_bridge
 
-    def _analyze_project_or_repository(
-        self,
-        payload: ProjectAnalysisPayload,
-    ) -> ProjectAnalysisReport:
-        """Use GitHub Analyzer 2 when requested, preserving the legacy fallback."""
+    def _project_report(self, payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
+        """The reading by rules: from GitHub's public API when it answers, else from the page."""
         use_github_api = payload.analysis_result.get("use_github_api") is True
         if payload.page_type == "github_repo" and use_github_api:
             try:
@@ -812,10 +815,7 @@ class LocalCompanionApp:
         try:
             if path in PUBLIC_PATHS:
                 return self._handle_public(method, path, body=body, origin=origin)
-            authenticated = self.auth.authenticate_installation(token) or (
-                bool(origin) and self.auth.authenticate_session(token, origin=origin)
-            )
-            if not authenticated:
+            if not self.is_authenticated(token, origin):
                 return 401, {"ok": False, "message": "Pareamento local obrigatório."}
             route = AUTHENTICATED_ROUTES.get(path)
             if route is None:
@@ -848,10 +848,23 @@ class LocalCompanionApp:
                 "message": "Os dados locais estão ocupados ou precisam de recuperação. Nada foi "
                 "gravado; tente de novo ou abra Privacidade no SotuHire.",
             }
-        except (ValidationError, ValueError) as exc:
+        except ValidationError as exc:
+            # Pydantic answers in English and quotes what it was given; the person needs neither.
+            fields = {str(error["loc"][-1]) for error in exc.errors() if error["loc"]}
+            return 422, {
+                "ok": False,
+                "message": "A página trouxe dados que o SotuHire não aceita "
+                f"({', '.join(sorted(fields))}). Nada foi salvo.",
+            }
+        except ValueError as exc:
             return 422, {"ok": False, "message": str(exc)}
         except KeyError as exc:
             return 404, {"ok": False, "message": str(exc)}
+
+    def is_authenticated(self, token: str, origin: str) -> bool:
+        return self.auth.authenticate_installation(token) or (
+            bool(origin) and self.auth.authenticate_session(token, origin=origin)
+        )
 
     def _handle_public(
         self, method: str, path: str, *, body: bytes, origin: str
@@ -944,7 +957,7 @@ def _merge_extension_ai_report(
 ) -> ProjectAnalysisReport:
     """Keep deterministic scores while consuming reviewed qualitative extension output."""
     provider = str(external.get("provider_used", "")).strip().lower()
-    if provider not in {"gemini", "openai", "local-browser", "local"}:
+    if provider not in {"gemini", "openai", "anthropic", "local-browser", "local"}:
         provider = "local"
 
     def strings(key: str) -> list[str]:

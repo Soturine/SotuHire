@@ -199,6 +199,8 @@
       return "";
     }
   };
+  // SotuHire keeps up to 2048 characters: past that, what is after "?" is tracking, not the vacancy.
+  const address = (value) => (value.length > 2048 ? value.split(/[?#]/)[0].slice(0, 2048) : value);
   const readVacancy = () => {
     const visible = pageText();
     const heading = firstText(["h1", "[role='heading'][aria-level='1']", "h2"]);
@@ -207,8 +209,8 @@
     const title = plain(posting?.title) || plain(posting?.name) || heading || document.title;
     const captured = {
       kind: "job",
-      page_title: document.title,
-      url: window.location.href,
+      page_title: document.title.slice(0, 500),
+      url: address(window.location.href),
       domain: window.location.hostname,
       visible_text: visible,
       job_title: title.slice(0, 500),
@@ -239,7 +241,7 @@
     const seen = new Set();
     return rows
       .map((row) => {
-        const rowText = text(row);
+        const rowText = text(row).slice(0, 4000);
         const anchor = row.querySelector("a[href]");
         const title = text(row.querySelector("h1,h2,h3,[class*='title'],[data-testid*='title']")) || text(anchor);
         const rowCompany = text(row.querySelector("[class*='company'],[class*='employer'],[data-testid*='company']"));
@@ -247,13 +249,13 @@
         const url = anchor?.href || window.location.href;
         return {
           kind: "job",
-          page_title: title || document.title,
-          url,
+          page_title: (title || document.title).slice(0, 500),
+          url: address(url),
           domain: new URL(url).hostname,
           visible_text: rowText,
-          job_title: title,
-          company: rowCompany,
-          location: rowLocation,
+          job_title: title.slice(0, 500),
+          company: rowCompany.slice(0, 500),
+          location: rowLocation.slice(0, 500),
           description: rowText,
           captured_at: new Date().toISOString(),
           collection_method: "browser_assisted_capture"
@@ -292,10 +294,10 @@
       "[class*='readme']"
     ]);
     return {
-      url: window.location.href,
+      url: address(window.location.href),
       owner: github ? (parts[0] || "") : "",
       repo: github ? (parts[1] || "") : "",
-      title: firstText(["h1", "title"]) || document.title,
+      title: (firstText(["h1", "title"]) || document.title).slice(0, 500),
       page_type: pageType,
       visible_text: pageText(),
       readme_text: readme.slice(0, 100000),

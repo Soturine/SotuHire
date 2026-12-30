@@ -40,8 +40,15 @@ global.chrome = {
 };
 global.importScripts = (...files) =>
   files.forEach((file) => require(path.join(extensionRoot, file)));
+/* GitHub answers for the public repository only; for anything else it says it does not exist. */
+const github = (pathname) => {
+  const known = pathname.startsWith("/repos/example/atlas");
+  const body = pathname.endsWith("/commits") ? [] : {};
+  return { ok: known, status: known ? 200 : 404, json: async () => body, text: async () => "" };
+};
 let companion = () => ({ status: 200, body: { ok: true } });
 global.fetch = async (url, options = {}) => {
+  if (String(url).startsWith("https://api.github.com/")) return github(new URL(url).pathname);
   if (!String(url).startsWith("http://127.0.0.1:8765/")) throw new Error("offline");
   const body = options.body ? JSON.parse(options.body) : null;
   calls.push({

@@ -25,20 +25,9 @@
   };
   globalThis.SotuHireReadWithoutInjected = readWithoutInjected;
   const unique = (values) => [...new Set(values.filter(Boolean))];
-  const isRepo = () =>
-    /^\/[^/]+\/[^/]+(?:\/(?:tree|blob)\/.*)?\/?$/.test(location.pathname);
-  const isProfile = () => {
-    const reserved = new Set([
-      "settings",
-      "marketplace",
-      "explore",
-      "topics",
-      "collections",
-      "orgs",
-    ]);
-    const parts = location.pathname.split("/").filter(Boolean);
-    return parts.length === 1 && !reserved.has(parts[0].toLowerCase());
-  };
+  const kind = () => globalThis.SotuHireProjectAnalyzer.githubKind(location.href);
+  const isRepo = () => kind() === "repository";
+  const isProfile = () => kind() === "profile";
   const pageType = () => (isRepo() ? "github_repo" : "github_profile");
   const settings = async () =>
     chrome.storage.local.get([
@@ -93,11 +82,10 @@
     );
     const visible = text(document.querySelector("main") || document.body);
     return {
-      url: location.href,
+      url: location.href.slice(0, 2048),
       owner: parts[0] || "",
       repo: isRepo() ? parts[1] || "" : "",
-      title:
-        text(document.querySelector("h1")) || document.title,
+      title: (text(document.querySelector("h1")) || document.title).slice(0, 500),
       page_type: pageType(),
       visible_text: visible.slice(0, deep ? 200000 : 100000),
       readme_text: readme.slice(0, deep ? 100000 : 50000),
@@ -119,7 +107,6 @@
       ).slice(0, 100),
       analysis_result: {
         use_github_api: pageType() === "github_repo",
-        use_ai: saved.aiProvider === "sotuhire",
       },
       provider_used: "local",
     };
@@ -361,7 +348,7 @@
         element("div", {
           className: "report empty",
           textContent: t(
-            "Só o que é público entra na análise: README, arquivos, commits e linguagens.",
+            "Para a IA vai só o que o GitHub mostra a qualquer pessoa: README, arquivos, commits e linguagens.",
           ),
         }),
       ),
@@ -458,7 +445,6 @@
             analysis_result: {
               ...(currentProject.analysis_result || {}),
               extension_ai_report: currentReport,
-              use_ai: provider.value === "sotuhire",
             },
           },
         });

@@ -93,5 +93,28 @@ globalThis.SotuHireProjectAnalyzer = (() => {
     ].filter(Boolean);
   };
 
-  return { analyze, notes };
+  // First words of GitHub's own pages, where a person's name would be: "/settings/tokens" is not a
+  // repository called "tokens".
+  const NOT_A_PERSON = new Set(
+    (
+      "about account apps codespaces collections contact customer-stories dashboard discussions " +
+      "enterprise events explore features issues login logout marketplace new notifications " +
+      "organizations orgs pricing pulls readme search security sessions settings signup site " +
+      "sponsors stars team topics trending users watching"
+    ).split(" "),
+  );
+  // Issues and discussions are where many communities post vacancies: those read as a job.
+  const githubKind = (url) => {
+    try {
+      const { hostname, pathname } = new URL(url);
+      const [owner, repository, section] = pathname.split("/").filter(Boolean);
+      if (hostname !== "github.com" || !owner || NOT_A_PERSON.has(owner.toLowerCase())) return "";
+      if (!repository) return "profile";
+      return !section || ["tree", "blob", "commits"].includes(section) ? "repository" : "";
+    } catch (_error) {
+      return "";
+    }
+  };
+
+  return { analyze, notes, githubKind };
 })();

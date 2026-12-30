@@ -87,6 +87,11 @@ Em **Configurações**:
 
 Se a opção escolhida falhar, o relatório é feito pelas regras e diz por quê.
 
+De uma página do GitHub, a IA recebe só o que a API pública responde sem login. Num repositório
+privado aberto na sua conta, essa consulta falha e nada é enviado: a análise fica nas regras, no seu
+navegador. De outra página, vai o texto que está na tela, e só quando você clica em analisar. Salvar
+um projeto não chama IA.
+
 A sua chave some quando o navegador fecha, a menos que você marque **Guardar neste navegador**. Ela
 nunca vai para a página aberta nem para o SotuHire. **Remover chave** apaga tudo. Guardar no
 navegador isola a chave das páginas, mas não a protege de quem usa a sua conta no computador.

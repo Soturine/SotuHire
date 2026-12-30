@@ -5,6 +5,8 @@ from __future__ import annotations
 from fastapi import HTTPException
 from modules.local_api.app import CompanionUnavailableError
 from modules.local_api.schemas import CompanionFeedbackRequest, CompanionRepositoryRequest
+from modules.portfolio import enhance_project_report
+from modules.portfolio.schemas import ProjectAnalysisPayload, ProjectAnalysisReport
 
 from apps.api.schemas.ai_quality import AiFeedbackCreate
 from apps.api.schemas.analysis import GitHubRepoAnalyzeRequest
@@ -31,6 +33,14 @@ class CompanionAppBridge:
         except HTTPException as exc:
             raise CompanionUnavailableError(str(exc.detail)) from exc
         return response.model_dump(mode="json", exclude={"profile_evidence_candidates"})
+
+    def refine_project(
+        self, payload: ProjectAnalysisPayload, report: ProjectAnalysisReport
+    ) -> ProjectAnalysisReport:
+        extension, github = get_ai_runtime("extension"), get_ai_runtime("github")
+        if "local" in {extension.provider_name, github.provider_name}:
+            return report
+        return enhance_project_report(payload, report, provider=extension.provider)
 
     def save_feedback(self, request: CompanionFeedbackRequest) -> str:
         try:

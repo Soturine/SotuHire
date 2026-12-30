@@ -48,10 +48,15 @@ globalThis.SotuHireI18n = (() => {
     "Ler mais arquivos e commits": "Read more files and commits",
     "Demora mais e usa mais da cota pública do GitHub":
       "Takes longer and uses more of GitHub's public quota",
+    "A página trouxe dados que o SotuHire não aceita ({0}). Nada foi salvo.":
+      "The page brought data SotuHire does not accept ({0}). Nothing was saved.",
+    "{0} candidaturas enviadas.": "{0} applications sent.",
     "Analisar este projeto": "Analyze this project",
     "Salvar no SotuHire": "Save to SotuHire",
-    "Só o que é público entra na análise: README, arquivos, commits e linguagens. Projetos salvos ficam em Fontes e Captura; nada entra no seu Perfil sem você confirmar.":
-      "Only what is public is analyzed: README, files, commits and languages. Saved projects stay in Sources & Capture; nothing enters your Profile until you confirm it.",
+    "Do GitHub, vai para a IA só o que ele mostra a qualquer pessoa: README, arquivos, commits e linguagens. De outra página, vai o texto que está na tela. Projetos salvos ficam em Fontes e Captura; nada entra no seu Perfil sem você confirmar.":
+      "From GitHub, AI gets only what it shows to anyone: README, files, commits and languages. From another page, it gets the text on screen. Saved projects stay in Sources & Capture; nothing enters your Profile until you confirm it.",
+    "O GitHub não confirmou que esta página é pública, então nada foi enviado para IA.":
+      "GitHub did not confirm that this page is public, so nothing was sent to AI.",
     "Quem analisa os projetos": "Who analyzes the projects",
     "Análise feita por": "Analysis by",
     "Análise por: {0}": "Analysis by: {0}",
@@ -234,8 +239,8 @@ globalThis.SotuHireI18n = (() => {
     "SotuHire Insight: análise de {0}": "SotuHire Insight: analysis of {0}",
     "Analisar este repositório": "Analyze this repository",
     "Analisar este perfil": "Analyze this profile",
-    "Só o que é público entra na análise: README, arquivos, commits e linguagens.":
-      "Only what is public is analyzed: README, files, commits and languages.",
+    "Para a IA vai só o que o GitHub mostra a qualquer pessoa: README, arquivos, commits e linguagens.":
+      "AI gets only what GitHub shows to anyone: README, files, commits and languages.",
     "Lendo README, arquivos e commits públicos…": "Reading the public README, files and commits…",
     "Copiar resumo": "Copy summary",
     "Baixar relatório": "Download report",

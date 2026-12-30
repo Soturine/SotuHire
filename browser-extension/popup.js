@@ -239,18 +239,7 @@ const extract = async (type = "SOTUHIRE_CAPTURE") => {
   return answer;
 };
 
-// Issues and discussions are where many communities post vacancies: those read as a job.
-const githubKind = (url) => {
-  try {
-    const { hostname, pathname } = new URL(url);
-    const [owner, repository, section] = pathname.split("/").filter(Boolean);
-    if (hostname !== "github.com" || !owner) return "";
-    if (!repository) return "profile";
-    return !section || ["tree", "blob", "commits"].includes(section) ? "repository" : "";
-  } catch (_error) {
-    return "";
-  }
-};
+const { githubKind } = globalThis.SotuHireProjectAnalyzer;
 
 // Opening this panel is the person's gesture: the page is read once, here, and goes nowhere.
 async function readPage() {
@@ -392,14 +381,17 @@ const savedOutcome = (saved, link) => ({
 const storedQueue = async () =>
   (await chrome.storage.local.get(["pendingCompanionActions"])).pendingCompanionActions || [];
 
-async function saveQueue(items) {
-  await chrome.storage.local.set({ pendingCompanionActions: items });
-  pendingItems = items;
-  paintQueue();
-}
+// Read, change and write as one step, even with this panel open in two windows.
+const changeQueue = (change) =>
+  navigator.locks.request("sotuhire-queue", async () => {
+    const items = change(await storedQueue());
+    await chrome.storage.local.set({ pendingCompanionActions: items });
+    pendingItems = items;
+    paintQueue();
+  });
 
-const queuePendingAction = async (path, body, label) =>
-  saveQueue(queueRuntime.upsert(await storedQueue(), { path, body, label }));
+const queuePendingAction = (path, body, label) =>
+  changeQueue((items) => queueRuntime.upsert(items, { path, body, label }));
 
 const WAITS = {
   offline: "O SotuHire está fechado. Assim que você abrir e parear, ela é enviada.",
@@ -426,7 +418,7 @@ const retryPending = async (restart = false) => {
     force: restart,
     restart,
   });
-  await saveQueue(remaining);
+  await changeQueue((items) => queueRuntime.settle(items, pending, remaining));
   if (unreachable) return WAITS[unreachable];
   const delivered = sent === 1 ? "1 captura enviada." : say("{0} capturas enviadas.", sent);
   if (!remaining.length) return delivered;
@@ -450,7 +442,7 @@ function paintQueue() {
       const remove = element("button", { className: "link", textContent: t("Descartar") });
       remove.setAttribute("aria-label", t("Descartar {0}", capture.job_title || t(item.label)));
       remove.addEventListener("click", async () => {
-        await saveQueue((await storedQueue()).filter((other) => other.identity !== item.identity));
+        await changeQueue((items) => items.filter((other) => other.identity !== item.identity));
         byId("queue").querySelector("summary").focus();
       });
       return element(
@@ -492,8 +484,8 @@ queueImportFile.addEventListener("change", async () => {
   const file = queueImportFile.files?.[0];
   if (!file) return;
   try {
-    const items = queueRuntime.importPayload(JSON.parse(await file.text()), await storedQueue());
-    await saveQueue(items);
+    const saved = JSON.parse(await file.text());
+    await changeQueue((items) => queueRuntime.importPayload(saved, items));
     show({ title: "Cópia trazida", message: "Repetidas foram juntadas." });
   } catch (_error) {
     show({
@@ -623,12 +615,23 @@ async function collectPage() {
   };
 }
 
+const BATCH = 50;
 async function sendBatch() {
-  const response = await request("/capture/applications", { applications: await storedBatch() });
-  await chrome.storage.local.remove(["applicationBatch"]);
-  batchSize = 0;
-  paintQueue();
-  return savedOutcome(response, { path: "/tracker", label: "Ver no Tracker" });
+  let waiting = await storedBatch();
+  const total = waiting.length;
+  let response;
+  // In parts, and each part leaves the batch once saved: a failure in the middle repeats nothing.
+  while (waiting.length || !response) {
+    response = await request("/capture/applications", { applications: waiting.slice(0, BATCH) });
+    waiting = waiting.slice(BATCH);
+    await chrome.storage.local.set({ applicationBatch: waiting });
+    batchSize = waiting.length;
+    paintQueue();
+  }
+  return savedOutcome(
+    total > BATCH ? { ...response, message: say("{0} candidaturas enviadas.", total) } : response,
+    { path: "/tracker", label: "Ver no Tracker" },
+  );
 }
 
 async function analyzeCurrentProject() {
@@ -659,7 +662,6 @@ async function saveProject() {
   project.provider_used = "local";
   project.analysis_result = {
     ...(project.analysis_result || {}),
-    use_ai: aiProvider.value === "sotuhire",
     // Only the report of this very page: the last one may be about another project.
     extension_ai_report:
       lastProjectAnalysis?.url === project.url ? lastProjectAnalysis.report : null,
@@ -720,7 +722,7 @@ const saveVacancy = async (path, body, link) => {
   const { capture } = await extract();
   return savedOutcome(await sendOrQueue(path, body(capture), "Vaga"), link);
 };
-const withAnalysis = (capture) => ({ capture, use_ai: aiProvider.value === "sotuhire" });
+const asCapture = (capture) => ({ capture });
 
 const ACTIONS = {
   "pair-companion": pairLocalCompanion,
@@ -754,9 +756,9 @@ const ACTIONS = {
       label: "Ver em Fontes e Captura",
     }),
   analyze: () =>
-    saveVacancy("/capture/analyze", withAnalysis, { path: "/sources#extensao", label: "Ver em Fontes e Captura" }),
+    saveVacancy("/capture/analyze", asCapture, { path: "/sources#extensao", label: "Ver em Fontes e Captura" }),
   tracker: () =>
-    saveVacancy("/capture/tracker", withAnalysis, { path: "/tracker", label: "Ver no Tracker" }),
+    saveVacancy("/capture/tracker", asCapture, { path: "/tracker", label: "Ver no Tracker" }),
   "capture-public-exam": async () => {
     const { capture } = await extract();
     const exam = { ...capture, kind: "public_exam", job_title: "", company: "" };

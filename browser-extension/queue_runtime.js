@@ -92,7 +92,7 @@
   };
 
   // SotuHire closed or not paired yet: nothing is wrong with the item, so it costs no attempt.
-  const NOT_THE_ITEMS_FAULT = new Set(["offline", "unpaired", "timeout"]);
+  const NOT_THE_ITEMS_FAULT = new Set(["offline", "unpaired"]);
 
   // `restart`: the person pressed the button, so an item that had given up gets a new chance.
   const retry = async (
@@ -103,6 +103,7 @@
     const remaining = [];
     let sent = 0;
     let unreachable = "";
+    let slow = 0;
     for (const item of pending) {
       if (unreachable) {
         remaining.push(item);
@@ -127,12 +128,16 @@
       try {
         await sender(item.path, item.body);
         sent += 1;
+        slow = 0;
       } catch (error) {
         if (NOT_THE_ITEMS_FAULT.has(error?.code)) {
           unreachable = error.code;
           remaining.push(item);
           continue;
         }
+        // One slow item must not hold the others; two in a row, and it is SotuHire that is stuck.
+        slow = error?.code === "timeout" ? slow + 1 : 0;
+        if (slow === 2) unreachable = "timeout";
         const retryCount = attempts + 1;
         remaining.push({
           ...item,
@@ -149,6 +154,22 @@
       }
     }
     return { remaining, sent, unreachable };
+  };
+
+  /* What stays stored after a send: `current` is read again then, because sending takes time, and
+     meanwhile the person may have captured something else or discarded what was waiting. */
+  const settle = (current, tried, remaining) => {
+    const byIdentity = (items) =>
+      new Map(items.map((item) => [identityFor(item.path, item.body), item]));
+    const before = byIdentity(tried);
+    const after = byIdentity(remaining);
+    return current.flatMap((item) => {
+      const identity = identityFor(item.path, item.body);
+      const known = before.get(identity);
+      const changed =
+        !known || idempotencyKey(item.path, item.body) !== idempotencyKey(known.path, known.body);
+      return changed ? [item] : after.has(identity) ? [after.get(identity)] : [];
+    });
   };
 
   const sanitize = (value) => {
@@ -244,6 +265,7 @@
     idempotencyKey,
     upsert,
     retry,
+    settle,
     sanitize,
     looksLikeModernGeminiSecret,
     exportPayload,
