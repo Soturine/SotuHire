@@ -1,6 +1,6 @@
 {
   "name": "sotuhire-web",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "private": true,
   "sideEffects": false,
   "type": "module",

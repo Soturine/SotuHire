@@ -137,7 +137,7 @@ export const mockBenchmarks: AiBenchmarkSummary[] = [
   {
     benchmark_run_id: "demo-benchmark-local-001",
     git_sha: "fictitious",
-    app_version: "2.2.2",
+    app_version: "2.2.3",
     suite: "golden",
     providers: ["local"],
     models: ["local"],
