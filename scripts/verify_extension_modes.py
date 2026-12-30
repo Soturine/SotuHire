@@ -259,6 +259,8 @@ def launch(
         headless=True,
         viewport={"width": 1280, "height": 900},
         locale="pt-BR",
+        # On Linux the browser ignores --lang and reads this; the extension follows the browser.
+        env={**os.environ, "LANGUAGE": "pt_BR"},
         device_scale_factor=scale,
         args=[
             "--lang=pt-BR",

@@ -132,6 +132,8 @@ test("profile page extracts Lattes candidates and confirms selected items", asyn
 });
 
 test("analysis demo buttons show results", async ({ page }) => {
+  // Six full page loads: 12 s alone in Firefox, up to 30 s beside other workers.
+  test.setTimeout(90_000);
   const demos = [
     { path: "/resume", result: /Perfil extra.do|Pessoa Fict/ },
     { path: "/job", result: /Vaga estruturada|Desenvolvedor Backend/ },
