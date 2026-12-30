@@ -251,7 +251,7 @@ def split_entries(section: ResumeSection) -> list[list[int]]:
         if not line.strip():
             continue
         # "• Projeto de 03/2022 a 06/2022" is something done in the job, not the next job.
-        duty = bool(_MARKED.match(line)) and not _MARKED.match(first)
+        duty = bool(_MARKED.match(line.lstrip())) and not _MARKED.match(first.lstrip())
         dated = section.name == "experiences" and _names_a_period(line) and not duty
         if not entries or dated or (starts_entry is not None and starts_entry(line)):
             entries.append([])
@@ -272,7 +272,7 @@ def split_entries(section: ResumeSection) -> list[list[int]]:
     return entries
 
 
-_MARKED = re.compile(r"\s*[•*·●▪◦➢✓–—-]\s")
+_MARKED = re.compile(r"[•*·●▪◦➢✓–—-]\s")
 
 
 def _names_a_period(line: str) -> bool:

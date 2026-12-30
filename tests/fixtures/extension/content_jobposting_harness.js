@@ -92,10 +92,9 @@ global.document = {
 // Enough of an inert document for stripHtml: tags dropped, line breaks kept.
 global.DOMParser = class {
   parseFromString(html) {
-    return {
-      querySelectorAll: () => [],
-      body: { textContent: html.replace(/<[^>]+>/g, "") },
-    };
+    const [first, ...rest] = html.split("<");
+    const text = rest.map((part) => part.slice(part.indexOf(">") + 1));
+    return { querySelectorAll: () => [], body: { textContent: [first, ...text].join("") } };
   }
 };
 global.chrome = {

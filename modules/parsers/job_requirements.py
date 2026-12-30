@@ -60,17 +60,20 @@ _OPEN_END = re.compile(
     r"(?:,|\b(?:a|ao|com|da|das|de|do|dos|e|em|na|nas|no|nos|o|ou|para|por|and|at|for|in|of|on|or|"
     r"the|to|with))$"
 )
+# What may stand between an item and its mark. It is read from its first character only: tried from
+# each one, "Python----…" costs the square of its length.
+_RUN = r"(?<![\s(\[–—,-])[\s(\[–—,-]*"
 _PREFERRED_MARK = re.compile(
-    r"\s*[(\[–—,-]*\s*(?:(?:ser[áa]|[ée]|seria)\s+(?:um\s+)?)?"
-    r"(?:desej[áa]vel|diferencial|preferencialmente|nice to have|a plus|preferred)\s*[)\]]?\s*",
+    rf"{_RUN}(?:(?:ser[áa]|[ée]|seria) (?:um )?)?"
+    r"(?:desej[áa]vel|diferencial|preferencialmente|nice to have|a plus|preferred) ?[)\]]? ?",
     re.IGNORECASE,
 )
 _REQUIRED_MARK = re.compile(
-    r"\s*[(\[–—,-]*\s*(?:obrigat[óo]ri[oa]s?|necess[áa]ri[oa]s?|required|mandatory)\s*[)\]]?\s*$",
+    rf"{_RUN}(?:obrigat[óo]ri[oa]s?|necess[áa]ri[oa]s?|required|mandatory) ?[)\]]? ?$",
     re.IGNORECASE,
 )
 _DECLARATION = re.compile(
-    r"\s+(?:ser[áa]|seria|[ée]|s[ãa]o|is|are)\s+(?:consideradas?\s+|considerados?\s+)?(?:um\s+|a\s+)?"
+    r" (?:ser[áa]|seria|[ée]|s[ãa]o|is|are) (?:consideradas? |considerados? )?(?:um |a )?"
     r"(?:(?P<required>obrigat[óo]ri\w+|necess[áa]ri\w+|required|mandatory)|"
     r"diferencia(?:l|is)|desej[áa]ve(?:l|is)|plus|preferred)\b[\s.;!]*$",
     re.IGNORECASE,
@@ -94,11 +97,11 @@ _MONEY = re.compile(
 )
 _BULLET = re.compile(r"^\s*(?:[*•·●▪◦➢✓–—-]\s*|\d{1,2}[.)]\s+)\S")
 _LEAD_IN = re.compile(
-    r"^(?:(?:s[óo]lid[oa]s?|bom|boa|bons|boas|amplo|strong|solid|proven|good)\s+)?"
+    r"^(?:(?:s[óo]lid[oa]s?|bom|boa|bons|boas|amplo|strong|solid|proven|good) )?"
     r"(?:(?:experi[êe]ncias?|viv[êe]ncia|conhecimentos?|dom[íi]nio|no[çc][õo]es|familiaridade|"
-    r"habilidades?|profici[êe]ncia)(?:\s+(?:pr[ée]vi[oa]s?|comprovad[oa]s?|avan[çc]ad[oa]s?|"
-    r"b[áa]sic[oa]s?|s[óo]lid[oa]s?|pr[áa]tic[oa]s?))?\s+(?:com|em|de|do|da|no|na|nos|nas)\s+|"
-    r"(?:experience|knowledge|proficiency|familiarity|expertise)\s+(?:with|in|of|using)?\s*)",
+    r"habilidades?|profici[êe]ncia)(?: (?:pr[ée]vi[oa]s?|comprovad[oa]s?|avan[çc]ad[oa]s?|"
+    r"b[áa]sic[oa]s?|s[óo]lid[oa]s?|pr[áa]tic[oa]s?))? (?:com|em|de|do|da|no|na|nos|nas) |"
+    r"(?:experience|knowledge|proficiency|familiarity|expertise) (?:with|in|of|using)? ?)",
     re.IGNORECASE,
 )
 
@@ -139,7 +142,8 @@ def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
     lines: list[tuple[str, str]] = []
     current = "other"
     bulleted = False
-    source = [raw for raw in job_text.splitlines() if raw.strip()]
+    # A page pasted as text brings long runs of spaces; the patterns here expect single ones.
+    source = [" ".join(raw.split()) for raw in job_text.splitlines() if raw.strip()]
     for raw in source:
         heading = _heading(raw)
         if heading is not None:
@@ -152,7 +156,7 @@ def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
             bulleted = True
         elif current != "other":
             label, _, rest = raw.partition(":")
-            titles = re.split(r"\s+(?:e|and|&)\s+|\s*/\s*", normalize_text(label))
+            titles = re.split(r" (?:e|and|&) | ?/ ?", normalize_text(label))
             if all(_SUBTITLE.fullmatch(title) for title in titles):
                 bulleted = False
                 if rest.strip():  # "Idiomas: inglês avançado"
@@ -184,7 +188,7 @@ def _continues(previous: str, raw: str) -> bool:
 def _declared_in_prose(line: str) -> list[tuple[str, str]]:
     """ "SQL será um diferencial" outside any section still says what it is."""
     declared: list[tuple[str, str]] = []
-    for sentence in re.split(r"(?<=[.;!])\s+", line):
+    for sentence in re.split(r"(?<=[.;!]) ", line):
         match = _DECLARATION.search(sentence)
         waived = _WAIVED.search(normalize_text(sentence))
         if match and sentence[: match.start()].strip() and not waived:
@@ -217,7 +221,7 @@ def _heading(raw: str) -> str | None:
 def _items(line: str, section: str) -> list[tuple[str, Literal["required", "preferred"]]]:
     items: list[tuple[str, Literal["required", "preferred"]]] = []
     for part in re.split(
-        r"\s*;\s*|(?<=\w)\.\s+(?=[A-ZÀ-Ý])", line.lstrip(" \t#*•·–—-").rstrip(" \t*•·–—-")
+        r" ?; ?|(?<=\w)\. (?=[A-ZÀ-Ý])", line.lstrip(" \t#*•·–—-").rstrip(" \t*•·–—-")
     ):
         plain = normalize_text(part)
         if _MONEY.search(part):
@@ -245,8 +249,8 @@ def _items(line: str, section: str) -> list[tuple[str, Literal["required", "pref
 
 def _still_asked(part: str) -> str:
     """ "Ensino médio completo, não é necessário experiência": only the experience is waived."""
-    before, after = [*re.split(r"[,;]?\s+(?:mas|porém|but)\s+", part, maxsplit=1), ""][:2]
-    clauses = re.split(r"\s*[,(]\s*|\s+[–—-]\s+", before)
+    before, after = [*re.split(r"[,;]? (?:mas|porém|but) ", part, maxsplit=1), ""][:2]
+    clauses = re.split(r" ?[,(] ?| [–—-] ", before)
     position = next(
         (i for i, clause in enumerate(clauses) if _WAIVED.search(normalize_text(clause))), 0
     )
@@ -263,9 +267,7 @@ def _split_list(text: str) -> list[str]:
         return [text]
     lead = _LEAD_IN.match(text)
     body = text[lead.end() :] if lead else text
-    pieces = [
-        piece.strip() for piece in re.split(r",\s*(?:e\s+|and\s+)?|\s+(?:e|and)\s+", body) if piece
-    ]
+    pieces = [piece.strip() for piece in re.split(r", ?(?:e |and )?| (?:e|and) ", body) if piece]
     if len(pieces) < 2 or any(len(piece.split()) > 3 for piece in pieces):
         return [text]
     # "direito do trabalho e audiências" is one requirement; a list has commas or proper names.

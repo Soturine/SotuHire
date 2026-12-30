@@ -182,16 +182,16 @@ def short_technical_terms(text: str | None) -> set[str]:
 def _reads_as_skill(source: str, match: re.Match[str]) -> bool:
     if _names_a_grade(source, match):
         return False
-    before = source[: match.start()].rstrip(" \t")
-    after = source[match.end() :]
-    if len(match.group()) == 1 and re.match(r"\.\s*[A-ZÀ-Ý]", after) and before[-1:].isalpha():
+    before = source[max(0, match.start() - 40) : match.start()].rstrip(" \t")
+    after = source[match.end() : match.end() + 40]
+    if len(match.group()) == 1 and re.match(r"\.\s{0,9}[A-ZÀ-Ý]", after) and before[-1:].isalpha():
         return False  # middle initial: "Ana C. Souza"
     if match.group() != "Go":
         return True
-    if re.match(r"\s+to\b", after):
+    if re.match(r"\s{1,9}to\b", after):
         return False
     starts_sentence = not before or before[-1] in ".!?\n"
-    return not (starts_sentence and re.match(r"\s+(?!(?:e|ou|and|or)\b)[a-zà-ÿ]", after))
+    return not (starts_sentence and re.match(r"\s{1,9}(?!(?:e|ou|and|or)\b)[a-zà-ÿ]", after))
 
 
 def _names_a_grade(source: str, match: re.Match[str]) -> bool:
@@ -205,7 +205,8 @@ def _names_a_grade(source: str, match: re.Match[str]) -> bool:
     if words and words[-1] in _GRADED_BY:
         return True
     # A run of single letters ("B, C, D") is a list of grades.
-    return bool(re.match(r"\s*(?:,|/|e|ou)\s*[ABDE](?!\w)", source[match.end() :]))
+    after = source[match.end() : match.end() + 40]
+    return bool(re.match(r"\s{0,9}(?:,|/|e|ou)\s{0,9}[ABDE](?!\w)", after))
 
 
 def unique_texts(values: Iterable[object]) -> list[str]:
