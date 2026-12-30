@@ -170,6 +170,228 @@
         "tests/test_local_api_route_boundary.py::test_without_a_credential_every_route_is_401_whatever_the_body",
         "tests/test_local_api_route_boundary.py::test_the_public_surface_is_exactly_health_and_pairing"
       ]
+    },
+    {
+      "id": "PROFILE-FACTS",
+      "statement": "O Cockpit e as Evidências contam os fatos confirmados no Perfil",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_profile_facts_in_career_state.py::test_confirmed_profile_facts_are_counted_and_named",
+        "tests/test_profile_facts_in_career_state.py::test_the_evidence_page_lists_and_reviews_profile_facts",
+        "tests/test_profile_facts_in_career_state.py::test_sensitive_facts_are_counted_but_never_named"
+      ]
+    },
+    {
+      "id": "PROOF-PERSON",
+      "statement": "Só um fato confirmado sobre a pessoa prova um requisito",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_evidence_is_about_the_person.py::test_a_saved_vacancy_does_not_prove_its_own_requirements",
+        "tests/test_evidence_is_about_the_person.py::test_only_what_is_about_the_person_counts",
+        "tests/test_evidence_is_about_the_person.py::test_every_type_a_person_can_add_by_hand_counts_as_a_fact",
+        "tests/test_evidence_is_about_the_person.py::test_ordinary_words_are_not_taken_for_personal_data"
+      ]
+    },
+    {
+      "id": "PROOF-QUALIFIER",
+      "statement": "Um requisito só é atendido no número, no nível e no estado pedidos",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_requirement_claims.py::test_the_qualifier_decides",
+        "tests/test_requirement_claims.py::test_a_denial_is_quoted_and_a_pending_course_is_explained",
+        "tests/test_requirement_claims.py::test_a_time_asked_in_words_is_a_time",
+        "tests/test_requirement_claims.py::test_an_ad_in_prose_is_not_reduced_to_its_verbs"
+      ]
+    },
+    {
+      "id": "TRACKER-INSIGHTS",
+      "statement": "Os indicadores vêm do que se sabe de cada vaga, sem zero falso",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_application_insights.py::test_a_vacancy_that_was_never_compared_is_not_a_zero",
+        "tests/test_application_insights.py::test_no_average_when_nothing_was_compared",
+        "tests/test_application_insights.py::test_a_requirement_asked_once_is_not_a_repeated_gap"
+      ]
+    },
+    {
+      "id": "TRACKER-LEGACY",
+      "statement": "Cartões antigos entram no SQLite uma vez, com cópia e volta",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_legacy_tracker_cards.py::test_editing_one_old_card_does_not_hide_the_others",
+        "tests/test_legacy_tracker_cards.py::test_the_old_file_stays_and_is_not_imported_twice",
+        "tests/test_legacy_tracker_cards.py::test_the_backup_made_before_the_import_undoes_it",
+        "tests/test_legacy_tracker_cards.py::test_a_failure_in_the_middle_imports_nothing"
+      ]
+    },
+    {
+      "id": "VACANCY-IDENTITY",
+      "statement": "Duas vagas diferentes nunca viram uma só",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_identity_and_saving.py::test_when_two_records_are_the_same_vacancy",
+        "tests/test_audit_identity_and_saving.py::test_what_in_an_address_names_the_vacancy",
+        "tests/test_audit_identity_and_saving.py::test_a_list_without_links_keeps_every_application"
+      ]
+    },
+    {
+      "id": "SAVE-KEEPS-EDITS",
+      "statement": "Salvar de novo mantém o que a pessoa escreveu",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_identity_and_saving.py::test_the_persons_notes_are_never_replaced",
+        "tests/test_audit_identity_and_saving.py::test_an_edit_made_while_the_card_is_saved_again_survives"
+      ]
+    },
+    {
+      "id": "PROFILE-TO-RESUME",
+      "statement": "Todo fato confirmado chega ao currículo, com data e no emprego certo",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_profile_to_resume.py::test_every_confirmed_fact_reaches_the_resume",
+        "tests/test_audit_profile_to_resume.py::test_each_duty_stays_with_its_job",
+        "tests/test_audit_profile_to_resume.py::test_importing_the_same_file_again_does_not_touch_the_edited_resume"
+      ]
+    },
+    {
+      "id": "RESUME-PDF",
+      "statement": "O PDF mantém as letras do nome e diz o que trocou",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_profile_to_resume.py::test_the_pdf_keeps_every_letter_of_a_name_and_says_what_it_changed"
+      ]
+    },
+    {
+      "id": "LAB-REAL-PROFILE",
+      "statement": "Preparar candidatura usa o Perfil e o currículo escolhidos",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_application_lab_with_real_profile.py::test_the_facts_inside_the_chosen_resume_are_read",
+        "tests/test_application_lab_with_real_profile.py::test_an_added_fact_keeps_the_words_the_person_edited",
+        "tests/test_application_lab_with_real_profile.py::test_the_vacancy_already_in_the_tracker_gets_the_preparation",
+        "tests/test_application_lab_with_real_profile.py::test_only_the_ad_states_requirements"
+      ]
+    },
+    {
+      "id": "LAB-EXPORT",
+      "statement": "O currículo exportado começa pela pessoa e é relido inteiro",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_application_lab_with_real_profile.py::test_the_exported_resume_opens_with_the_person_not_with_our_label",
+        "tests/test_application_lab_with_real_profile.py::test_what_we_export_is_read_back_whole_by_our_own_reader"
+      ]
+    },
+    {
+      "id": "LAB-JOBS",
+      "statement": "As vagas salvas são escolhidas pelo nome",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_application_lab_jobs.py::test_saved_vacancies_are_listed_once_by_name_without_their_text"
+      ]
+    },
+    {
+      "id": "DRAFTS-TRUE",
+      "statement": "Um rascunho não afirma o que ninguém informou",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_draft_evaluation.py::test_the_grader_catches_what_nobody_stated",
+        "tests/test_draft_evaluation.py::test_every_draft_is_true_and_in_the_language_of_the_ad"
+      ]
+    },
+    {
+      "id": "AI-ONLY-PUBLIC",
+      "statement": "Só o que o GitHub mostra a qualquer pessoa chega a um provedor de IA",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_extension_standalone_vs_connected_mode.py::test_only_what_github_shows_to_anyone_reaches_an_ai_provider",
+        "tests/test_extension_standalone_vs_connected_mode.py::test_ai_reads_a_portfolio_only_when_asked_to_analyze_it",
+        "tests/test_extension_standalone_vs_connected_mode.py::test_looking_at_a_project_saves_nothing"
+      ]
+    },
+    {
+      "id": "AI-PERMISSION",
+      "statement": "O provedor salvo só é usado com as duas permissões",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_companion_app_bridge.py::test_the_saved_provider_is_used_only_with_both_permissions"
+      ]
+    },
+    {
+      "id": "EXTENSION-QUEUE",
+      "statement": "A fila da extensão não perde capturas nem desfaz decisões",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_extension_and_launcher.py::test_a_long_but_valid_capture_is_accepted",
+        "tests/test_audit_extension_and_launcher.py::test_a_send_never_undoes_what_the_person_did_meanwhile",
+        "tests/test_audit_extension_and_launcher.py::test_one_slow_capture_does_not_hold_the_others"
+      ]
+    },
+    {
+      "id": "LAUNCHER",
+      "statement": "Um comando instala as versões testadas e mantém tudo neste computador",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_start.py::test_it_needs_nothing_that_is_not_in_python_itself",
+        "tests/test_start.py::test_every_service_stays_on_this_computer",
+        "tests/test_start.py::test_a_busy_port_is_said_before_anything_is_installed"
+      ]
+    },
+    {
+      "id": "LAUNCHER-SAFETY",
+      "statement": "O código de abertura vale para uma janela e fechar encerra os serviços",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_extension_and_launcher.py::test_the_launcher_code_pairs_one_window_only",
+        "tests/test_audit_extension_and_launcher.py::test_ending_the_launcher_ends_its_services",
+        "tests/test_audit_extension_and_launcher.py::test_the_launcher_installs_the_tested_versions",
+        "tests/test_audit_extension_and_launcher.py::test_whoever_has_no_session_cannot_lock_the_person_out",
+        "tests/test_audit_extension_and_launcher.py::test_closing_the_terminal_ends_the_services"
+      ]
+    },
+    {
+      "id": "DOCS-SITE",
+      "statement": "O site não carrega nada de fora e conta a mesma história nos dois idiomas",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_docs_site.py::test_reading_the_docs_loads_nothing_from_elsewhere",
+        "tests/test_docs_site.py::test_both_home_pages_tell_the_same_story"
+      ]
+    },
+    {
+      "id": "AD-SECTIONS",
+      "statement": "Só um título sobre requisitos continua a lista deles, e uma dispensa tira só o que dispensa",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_requirement_adherence.py::test_a_title_inside_the_requirements_does_not_end_them",
+        "tests/test_requirement_adherence.py::test_only_a_title_about_requirements_goes_on_with_them",
+        "tests/test_requirement_adherence.py::test_a_waiver_takes_only_what_it_waives"
+      ]
+    },
+    {
+      "id": "ORDINARY-WORDING",
+      "statement": "Frases comuns de várias profissões recebem a resposta que uma pessoa daria",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_adherence_review_set.py::test_the_answer_is_the_one_a_person_would_give"
+      ]
+    },
+    {
+      "id": "PORTAL-ADDRESSES",
+      "statement": "Os endereços que um portal usa para a mesma vaga viram um cartão",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_identity_and_saving.py::test_the_ways_a_portal_opens_one_vacancy_are_one_card",
+        "tests/test_audit_identity_and_saving.py::test_a_number_in_the_address_still_names_the_vacancy"
+      ]
+    },
+    {
+      "id": "JSON-RESUME-TEXT",
+      "statement": "Um JSON Resume importado vira texto de currículo",
+      "source": "docs/00-audit/2026-12-evolution-ledger.md",
+      "verified_by": [
+        "tests/test_audit_profile_to_resume.py::test_an_imported_json_resume_is_written_as_a_person_would",
+        "tests/test_audit_profile_to_resume.py::test_the_level_of_a_language_and_the_area_of_a_degree_reach_the_resume"
+      ]
     }
   ]
 }

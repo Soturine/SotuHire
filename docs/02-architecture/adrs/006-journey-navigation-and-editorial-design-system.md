@@ -42,3 +42,16 @@ barra marinho como ilha de tema escuro, superfícies em camadas (`canvas`, `surf
 `surface-raised`, `surface-muted`, `surface-accent`, `surface-interactive`), petróleo como cor de
 marca, gradiente reservado ao hero e a ações principais. Os itens 1 a 4 da decisão continuam
 valendo; o nome "editorial" passa a valer só para a tipografia dos títulos.
+
+## Revisão (2026-12, identidade em torno da prova)
+
+- As fontes passam a ser Atkinson Hyperlegible Next (interface e títulos), Atkinson Hyperlegible
+  Mono (código e identificadores) e Source Serif 4, reservada ao que vem dos documentos da pessoa ou do
+  anúncio, nunca ao que o SotuHire diz. Todas variáveis, OFL e empacotadas. A Atkinson foi
+  desenhada para distinguir letras parecidas, o que importa em nomes, registros e datas. IBM Plex saiu.
+- A cor segue o estado da prova: confirmado, a confirmar, sem prova. Nenhuma tela usa só a cor para dizer
+  isso; sempre há texto ou ícone.
+- Páginas longas (Radar, Fontes, Configurações) viraram abas.
+- Gráficos são HTML; a biblioteca de gráficos (414 kB) saiu.
+
+Os itens 1 a 3 da decisão continuam valendo. Implementação em `1c93067`.

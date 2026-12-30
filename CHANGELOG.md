@@ -4,6 +4,77 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 ## Unreleased
 
+## [2.2.0] - 2026-12-30
+
+O SotuHire abre com um comando, fala português e inglês em todas as telas, tem identidade nova e só
+afirma o que a pessoa confirmou. Resultado de uma revisão integral com auditoria independente
+([ledger](docs/00-audit/2026-12-evolution-ledger.md), [notas da release](docs/releases/v2.2.md)).
+Extensão 0.11.0. Schema SQLite continua 8.
+
+### Adicionado
+
+- `python start.py` instala as versões testadas, prepara as páginas, abre a API, o Local Companion e o
+  navegador já pareado, no Windows, no Linux e no macOS. Precisa só de Python 3.11+ e Node.js 22+.
+- Interface e mensagens da API em inglês, com testes que falham quando um texto novo fica sem tradução.
+- Comparação de duas a quatro vagas lado a lado pelo que a pessoa confirmou, sem nota nem ranking.
+- Revisão ATS em três respostas separadas: o arquivo foi lido, está bem estruturado, atende à vaga. Cada
+  uma mostra a linha que a sustenta, com o arquivo ao lado do que foi lido dele.
+- Copilot: um objetivo escrito vira passos explicados, diferentes conforme o objetivo e o momento.
+- Perfil, Cockpit e Evidências leem os mesmos fatos; projetos do portfólio podem ser corrigidos e removidos.
+- Extensão 0.11.0: identidade nova, inglês, modos claros, IA e feedback pelo Companion pareado e capturas
+  que esperam o SotuHire abrir para serem enviadas.
+- Avaliação dos rascunhos pelo que eles afirmam, com pessoas de áreas que as regras nunca viram, e onze
+  jornadas de navegador contra a API e o SQLite reais no CI.
+- Site e README novos, nos dois idiomas, com capturas e vídeos do build real e dados fictícios.
+
+### Alterado
+
+- Identidade visual nova, construída em torno da prova: tipografia Atkinson Hyperlegible, temas claro e
+  escuro, páginas longas divididas em abas, de 320 px a telas largas.
+- Preparar candidatura passou de dez etapas para cinco e começa por uma vaga salva, escolhida pelo nome.
+- Requisitos são lidos como o anúncio os escreve, para qualquer profissão, com anos, nível, idioma,
+  curso e registro. Benefício e texto institucional não viram exigência.
+- PDF e DOCX são lidos na ordem em que uma pessoa lê; o que não pôde ser lido é informado.
+- O endereço do aplicativo é sempre `http://127.0.0.1:5173`. `localhost` leva até ele. Idioma e tema
+  escolhidos antes em `localhost` precisam ser escolhidos de novo; os dados não mudam.
+- Os cartões antigos do Tracker em JSON entram no SQLite uma única vez, com cópia antes; o arquivo antigo
+  fica onde está.
+- O CI instala e audita exatamente o `uv.lock`; `pypdf` 7, Ruff 0.17.5. A biblioteca de gráficos e 26
+  pacotes web sem uso saíram.
+
+### Corrigido
+
+- Edições simultâneas no Perfil, no Tracker e no Radar se sobrescreviam; um arquivo danificado ou
+  bloqueado era lido como vazio e apagado no salvamento seguinte.
+- Vagas diferentes com o mesmo endereço viravam uma só, e salvar de novo apagava anotações.
+- "Java" era encontrado em "JavaScript"; número de anos, nível de idioma, negação, curso não concluído e o
+  próprio texto da vaga contavam como prova.
+- Curso, licença, registro profissional e datas do Perfil não chegavam ao currículo; tarefas de um emprego
+  iam para o seguinte; letras fora da fonte sumiam do PDF sem aviso.
+- Baixar uma cópia dos dados respondia 401; uma vaga colada no Lab nunca era salva; falhas de leitura
+  apareciam como lista vazia.
+- A fila da extensão perdia capturas feitas ao mesmo tempo e parava numa resposta lenta.
+- A mesma vaga aberta por links diferentes do LinkedIn, do Gupy ou do Indeed virava dois cartões.
+- Um JSON Resume importado colocava o próprio JSON no texto do currículo; nível de idioma e área do curso
+  não apareciam.
+- Requisitos depois de um título como "Documentos" ou "Certificações" não eram lidos.
+- Checksums de release saíam com fim de linha do Windows ([#73](https://github.com/Soturine/SotuHire/issues/73)).
+
+### Segurança
+
+- Uma página do GitHub só vai para um provedor de IA se a API pública também a mostra; repositório
+  privado nunca vai. Salvar um projeto não chama IA.
+- O código de pareamento do `start.py` vale para uma janela. Quem não tem sessão não consegue esgotar o
+  limite de tentativas de quem tem.
+- Chaves de IA são gravadas de forma atômica e sem cópia; `npm audit` de 11 avisos para 0. Um aviso do
+  Pillow sem correção publicada fica documentado, com teste que garante que o SotuHire não usa a função
+  afetada.
+
+### Removido
+
+- Armazenamento de cartões em JSON (`LocalStore`), componentes web inalcançáveis e
+  `scripts/capture_screenshots.py`, que gravava dados de exemplo sobre os dados da pessoa.
+
 ## [2.1.0] - 2026-11-16
 
 Redesign da interface (identidade 2.1), Perfil → Currículo Mestre sem redigitação e o trabalho da

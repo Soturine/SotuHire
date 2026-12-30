@@ -92,20 +92,20 @@
       },
       "SotuHire's own button never enters what is captured (#61)": {
         "ok": true,
-        "captured": "{\"body\": {\"captured_at\": \"2026-12-30T09:11:16.682Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
+        "captured": "{\"body\": {\"captured_at\": \"2026-12-30T12:05:27.076Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
       },
       "default provider (IA configurada no SotuHire) with nothing running: local report, fallback stated": {
         "ok": true,
-        "result": "Nota 49/100\nFechar\n\nsotuhire-fixture/projeto-ficticio recebeu nota 49/100.\n\nFeita por regras no navegador, sem IA. O SotuHire está fechado.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire In"
+        "result": "Nota 52/100\nFechar\n\nsotuhire-fixture/projeto-ficticio recebeu nota 52/100.\n\nFeita por regras no navegador, sem IA. O SotuHire está fechado.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire In"
       },
       "deterministic project analysis with no service and no key": {
         "ok": true,
-        "result": "Nota 49/100\nFechar\n\nsotuhire-fixture/projeto-ficticio recebeu nota 49/100.\n\nFeita por regras no navegador, sem IA.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria página."
+        "result": "Nota 52/100\nFechar\n\nsotuhire-fixture/projeto-ficticio recebeu nota 52/100.\n\nFeita por regras no navegador, sem IA.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria página."
       },
       "SotuHire Insight button opens a report on the repository": {
         "ok": true,
         "label": "SotuHire Insight",
-        "score": "49/100"
+        "score": "52/100"
       },
       "the Insight panel has no axe violation, closes with Escape and gives the focus back": {
         "ok": true,
@@ -136,7 +136,7 @@
       },
       "Gemini: the analysis goes through the provider": {
         "ok": true,
-        "result": "Nota 49/100\nFechar\n\nProjeto fictício com API Python e testes automatizados.\n\nFeita por gemini, modelo gemini-2.5-flash.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria pá"
+        "result": "Nota 52/100\nFechar\n\nProjeto fictício com API Python e testes automatizados.\n\nFeita por gemini, modelo gemini-2.5-flash.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria pá"
       },
       "OpenAI: a rejected key is not kept (negative control)": {
         "ok": true,
@@ -148,7 +148,7 @@
       },
       "OpenAI: the analysis goes through the Responses API (fixture rejects response_format)": {
         "ok": true,
-        "result": "Nota 49/100\nFechar\n\nProjeto fictício com API Python e testes automatizados.\n\nFeita por openai, modelo gpt-4.1-mini.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria página"
+        "result": "Nota 52/100\nFechar\n\nProjeto fictício com API Python e testes automatizados.\n\nFeita por openai, modelo gpt-4.1-mini.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria página"
       },
       "keys never in chrome.storage.local; the session key only in session storage": {
         "ok": true,
@@ -275,7 +275,7 @@
       },
       "'IA configurada no SotuHire' answers through the paired Companion (#60)": {
         "ok": true,
-        "result": "Nota 46/100\nFechar\n\nprojeto-ficticio\nmain\nProjeto fictício\nAPI de exemplo em Python com FastAPI, testes automatizados com pytest e CI.\n\nFeita por regras no navegador, sem IA. Provider solicitado indisponivel; analise local utilizada.\n\nLi 44"
+        "result": "Nota 60/100\nFechar\n\nAPI fictícia em Python\n\nFeita por regras no navegador, sem IA. Provider solicitado indisponivel; analise local utilizada.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire "
       },
       "feedback given on the page reaches the local trace (#60)": {
         "ok": true,

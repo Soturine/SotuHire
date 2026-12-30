@@ -1,22 +1,23 @@
-# Roadmap pós-v2
+# Roadmap
 
 ## Estado atual
 
-V2 conecta Evidence Graph, portfólio, Career State, Next Best Actions, Copilot, approval, audit e
-undo. O escopo vigente está em [current-product-scope](current-product-scope.md) e a implementação
-em [v2.0](../07-development/v2.0-implementation.md).
+O escopo vigente está em [current-product-scope](current-product-scope.md). O que foi feito e medido na
+2.2 está no [ledger da evolução](../00-audit/2026-12-evolution-ledger.md).
 
-## Próximos investimentos orientados por evidência
+## Próximos passos, por valor para quem usa
 
-- medir acceptance/edit/rejection/stale/undo com `n`, sem causalidade;
-- completar strings históricas pt-BR/en-US e auditoria WCAG por feedback real;
-- reduzir stores de compatibilidade após migração comprovada e reversível;
-- melhorar criação/merge visual do graph e exports locais de portfólio;
-- avaliar plugins/connectors e MCP somente com transporte, token, scopes e audit completos.
-- fechar as pendências da [auditoria de 2026-11](../00-audit/2026-11-independent-assurance-audit.md):
-  validação de afirmações no ponto de aceite, lockfile Python, migração para zod 4, módulos
-  inalcançáveis listados na [triagem](../00-audit/2026-11-dead-dedupe-triage.md) e
-  Firefox/WebKit fora do CI.
+1. **Avaliar com pessoas.** Leitor de tela real nas jornadas principais
+   ([#66](https://github.com/Soturine/SotuHire/issues/66)) e uso acompanhado por quem não programa.
+2. **Provar os provedores de IA com chamadas reais**, quando houver chave autorizada. A troca para
+   google-genai 3 depende disso.
+3. **Avisar quando duas abas editam o Perfil.** Currículos já avisam; o Perfil ainda não.
+4. **Relatório da extensão em inglês.** O painel está traduzido; o texto que vem do servidor, não.
+5. **Lembretes que podem ser dispensados** e planos do Copilot que podem ser cancelados pela tela.
+6. **Extensão em Edge e Firefox**, só depois de testada neles.
+7. **Site em um gerador mantido.** O MkDocs Material deixa de receber correções em 2027-05-05.
 
-Não há versão artificial prometida. Continuam fora: auto-apply, login, envio, CAPTCHA e decisões
-críticas autônomas.
+## Fica fora
+
+Candidatura automática, login, envio em nome da pessoa, CAPTCHA, nota que promete entrevista e decisão
+crítica sem aprovação. Conectores e MCP só com token, escopos e auditoria equivalentes aos internos.
