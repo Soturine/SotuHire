@@ -228,6 +228,7 @@ def test_ai_settings_anthropic_saves_key_backend_side_tests_and_routes(
             return "ok"
 
     monkeypatch.setattr("apps.api.services.ai_settings.AnthropicProvider", FakeAnthropicProvider)
+    monkeypatch.setattr("apps.api.services.ai_settings._installed", lambda _: True)
     client = api_client()
 
     before = client.get("/api/v1/settings/ai/providers").json()["data"]["providers"]
