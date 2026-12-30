@@ -1543,7 +1543,7 @@ function LocalExtensionPanel() {
         {companionOffline && (
           <div className="rounded-lg border border-dashed border-warning/40 bg-warning/5 p-3 text-xs text-muted-foreground">
             {tx("Companion offline: rode")}{" "}
-            <code className="rounded bg-card px-1 py-0.5">.\start-sotuhire.ps1 -WithCompanion</code>{" "}
+            <code className="rounded bg-card px-1 py-0.5">python start.py</code>{" "}
             {tx("ou use o modo Demo para validar a interface com capturas fictícias.")}
           </div>
         )}
@@ -2122,7 +2122,7 @@ function AuthenticatedBrowserPanel() {
           <div className="space-y-1.5 font-mono text-xs">
             <Command text='pip install -e ".[browser]"' />
             <Command text={"playwright install chromium"} />
-            <Command text={"python scripts/run_api.py"} />
+            <Command text={"python start.py"} />
           </div>
         </div>
 

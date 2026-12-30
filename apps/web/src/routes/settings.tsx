@@ -538,8 +538,7 @@ function ApiStatusPanel({
       )}
       {status === "offline" && (
         <p className="mt-3 rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
-          {tx("Dica: rode")}{" "}
-          <code className="rounded bg-card px-1 py-0.5">python scripts/run_api.py</code>{" "}
+          {tx("Dica: rode")} <code className="rounded bg-card px-1 py-0.5">python start.py</code>{" "}
           {tx("ou use o modo Demo enquanto a API local não estiver disponível.")}
         </p>
       )}

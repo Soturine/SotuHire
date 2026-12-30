@@ -51,10 +51,10 @@ npm run test:e2e
 npm run test:e2e:cross-browser
 ```
 
-Para iniciar também a Local Companion API usada pela extensão assistiva:
+Para abrir tudo (API, ponte da extensão e estas páginas em modo de desenvolvimento), na raiz:
 
-```powershell
-.\start-sotuhire.ps1 -WithCompanion
+```bash
+python start.py --dev
 ```
 
 ## Configuração da API
