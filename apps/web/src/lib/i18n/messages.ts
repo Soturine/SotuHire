@@ -92,6 +92,9 @@ export const ptBRMessages = {
   "route.radar.title": "Radar de Vagas",
   "route.radar.description":
     "Encontre oportunidades a partir de fontes e preferências confirmadas.",
+  "route.compare.label": "Comparar vagas",
+  "route.compare.title": "Comparar vagas",
+  "route.compare.description": "Veja lado a lado o que cada anúncio pede e o que você já comprova.",
   "route.job.label": "Vagas",
   "route.job.title": "Vaga",
   "route.job.description": "Estruture e revise os requisitos de uma oportunidade.",
@@ -323,6 +326,10 @@ export const enUSMessages = {
   "route.radar.label": "Radar",
   "route.radar.title": "Job Radar",
   "route.radar.description": "Find opportunities from sources and confirmed preferences.",
+  "route.compare.label": "Compare jobs",
+  "route.compare.title": "Compare jobs",
+  "route.compare.description":
+    "See side by side what each posting asks for and what you can already prove.",
   "route.job.label": "Jobs",
   "route.job.title": "Job",
   "route.job.description": "Structure and review an opportunity's requirements.",

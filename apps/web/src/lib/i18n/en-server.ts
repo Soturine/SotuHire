@@ -1040,4 +1040,6 @@ export const enServer: Readonly<Record<string, string>> = {
   "Schema atual {0}; esperado {1}.": "Current schema {0}; expected {1}.",
   "Arquivo legado inválido: {0}.": "Invalid legacy file: {0}.",
   "Snapshots distintos possuem conteúdo idêntico.": "Different snapshots have identical content.",
+  "Uma das vagas escolhidas não está mais salva.": "One of the chosen jobs is no longer saved.",
+  "Escolha vagas diferentes para comparar.": "Choose different jobs to compare.",
 };

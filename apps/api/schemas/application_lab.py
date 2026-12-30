@@ -20,7 +20,9 @@ from modules.application_lab.models import (
     ResumeTemplate,
     ResumeVariant,
 )
+from modules.ats.report import AdherenceReport
 from modules.parsers.document_ingestion import IngestedDocument
+from modules.schemas.job_posting import JobModality
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -73,6 +75,28 @@ class ApplicationLabJob(LabApiModel):
 
 class ApplicationLabJobsResponse(LabApiModel):
     items: list[ApplicationLabJob]
+
+
+class JobComparisonRequest(LabApiModel):
+    job_snapshot_ids: list[str] = Field(min_length=2, max_length=4)
+
+
+class ComparedJob(ApplicationLabJob):
+    """What the posting says and how the person answers it; there is no ranking score."""
+
+    source_url: str = ""
+    modality: JobModality = "unknown"
+    contract: str = ""
+    seniority: str = ""
+    salary_min: int | None = None
+    salary_max: int | None = None
+    adherence: AdherenceReport
+
+
+class JobComparisonResponse(LabApiModel):
+    #: empty when there is no Master Resume and only confirmed Profile facts were used
+    resume_title: str = ""
+    jobs: list[ComparedJob]
 
 
 class ApplicationLabSessionDetail(LabApiModel):

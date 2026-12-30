@@ -123,6 +123,9 @@ def test_full_application_lab_journey_links_snapshots_and_tracker(tmp_path) -> N
         "application_tailor",
     }
     assert bundle.ats_result.ats_score >= 0
+    assert bundle.ats_result.report is not None
+    assert bundle.ats_result.report.adherence is not None
+    assert bundle.ats_result.report.adherence.items
     assert bundle.match_result.provider_used == "local"
     assert "Conteúdo ainda sem confirmação" not in str(bundle.tailor_result.model_dump())
 

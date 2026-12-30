@@ -19,6 +19,7 @@ const ROUTES = [
   "/ats",
   "/radar",
   "/job",
+  "/compare?jobs=job-snapshot-demo,job-snapshot-demo-2,job-snapshot-demo-3",
   "/public-exams",
   "/sources",
   "/application-lab",
@@ -33,8 +34,9 @@ const ROUTES = [
   "/help",
 ];
 
-// Names of places and people, and the language's own name in the language switch.
-const NAMES = /https?:\S+|Português(?: \(Brasil\))?|São (?:Paulo|José dos Campos)|Brasília|Aurora/g;
+// Site addresses, names of places and people, and the language's own name in the language switch.
+const NAMES =
+  /https?:\S+|\S+\.com\.br|Português(?: \(Brasil\))?|São (?:Paulo|José dos Campos)|Brasília|Aurora/g;
 const PORTUGUESE =
   /[ãõçêôáâéíóú]|\b(?:não|você|para|com|uma|das|dos|sem|seu|sua|pelo|pela|vaga|vagas|nenhum|nenhuma|salvar|abrir|editar|fonte|fontes|perfil|dados|ainda|captura|capturas|empresa|cargo)\b/i;
 

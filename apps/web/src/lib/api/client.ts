@@ -21,6 +21,7 @@ import type {
   ApplicationLabAnalyzeResult,
   ApplicationLabDetail,
   ApplicationLabJobsResult,
+  JobComparison,
   ApplicationLabSessionsResult,
   ApplicationSuggestion,
   AtsReview,
@@ -159,6 +160,7 @@ import {
   mockKit,
   mockLabAnalyze,
   mockLabDetail,
+  mockComparedJobs,
   mockLabJobs,
   mockLabSession,
   mockMasterResume,
@@ -790,6 +792,17 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         `/application-lab/jobs?selected=${encodeURIComponent(selected)}`,
         undefined,
         { items: mockLabJobs },
+      ),
+    compareJobs: (jobSnapshotIds: string[]) =>
+      call<JobComparison>(
+        mode,
+        baseUrl,
+        "/application-lab/jobs/compare",
+        { method: "POST", body: JSON.stringify({ job_snapshot_ids: jobSnapshotIds }) },
+        {
+          resume_title: mockMasterResume.title,
+          jobs: mockComparedJobs.filter((job) => jobSnapshotIds.includes(job.job_snapshot_id)),
+        },
       ),
     applicationLabSessions: (limit = 25, offset = 0) =>
       call<ApplicationLabSessionsResult>(

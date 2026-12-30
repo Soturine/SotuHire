@@ -4,7 +4,10 @@ import type {
   ApplicationKit,
   ApplicationLabAnalyzeResult,
   ApplicationLabDetail,
+  AdherenceItem,
+  AdherenceReport,
   ApplicationLabJob,
+  ComparedJob,
   ApplicationLabSession,
   ApplicationReadinessReport,
   ApplicationSuggestion,
@@ -53,6 +56,107 @@ export const mockLabJobs: ApplicationLabJob[] = [
     location: "Recife, PE",
     source_domain: "vagas.exemplo.com.br",
     captured_at: now,
+  },
+  {
+    job_snapshot_id: "job-snapshot-demo-2",
+    title: tx("Assistente de Processos"),
+    organization: tx("Empresa Fictícia Horizonte"),
+    location: "Olinda, PE",
+    source_domain: "carreiras.exemplo.com.br",
+    captured_at: now,
+  },
+  {
+    job_snapshot_id: "job-snapshot-demo-3",
+    title: tx("Analista de Melhoria Contínua"),
+    organization: tx("Indústria Exemplo"),
+    location: "",
+    source_domain: "exemplo.com.br",
+    captured_at: now,
+  },
+];
+
+type DemoRequirement = [string, AdherenceItem["status"], AdherenceItem["importance"]?];
+
+function mockAdherence(...requirements: DemoRequirement[]): AdherenceReport {
+  const items = requirements.map(
+    ([requirement, status, importance = "required"]): AdherenceItem => ({
+      requirement,
+      importance,
+      status,
+      evidence: status === "met" ? tx("Projeto de qualidade com checklist e indicadores.") : "",
+      note: "",
+    }),
+  );
+  const count = (importance: AdherenceItem["importance"]) => {
+    const of = (...statuses: AdherenceItem["status"][]) =>
+      items.filter((item) => item.importance === importance && statuses.includes(item.status))
+        .length;
+    const [met, partial, missing] = [of("met"), of("partial"), of("missing", "in_profile")];
+    return {
+      met,
+      partial,
+      missing,
+      assessed: met + partial + missing,
+      not_assessed: of("unknown", "not_applicable"),
+    };
+  };
+  return {
+    source: "requirements_section",
+    items,
+    required: count("required"),
+    preferred: count("preferred"),
+  };
+}
+
+const [mockJob1, mockJob2, mockJob3] = mockLabJobs as [
+  ApplicationLabJob,
+  ApplicationLabJob,
+  ApplicationLabJob,
+];
+
+export const mockComparedJobs: ComparedJob[] = [
+  {
+    ...mockJob1,
+    source_url: "https://vagas.exemplo.com.br/1",
+    modality: "hybrid",
+    contract: "CLT",
+    seniority: "",
+    salary_min: 4500,
+    salary_max: 5200,
+    adherence: mockAdherence(
+      [tx("Experiência com indicadores de qualidade"), "met"],
+      [tx("Checklist e auditoria interna"), "in_profile"],
+      ["ISO 9001", "missing"],
+      [tx("Excel avançado"), "met", "preferred"],
+    ),
+  },
+  {
+    ...mockJob2,
+    source_url: "https://carreiras.exemplo.com.br/2",
+    modality: "onsite",
+    contract: "CLT",
+    seniority: "",
+    salary_min: null,
+    salary_max: null,
+    adherence: mockAdherence(
+      [tx("Mapeamento de processos"), "met"],
+      [tx("Boa comunicação"), "unknown"],
+      [tx("Inglês intermediário"), "missing", "preferred"],
+    ),
+  },
+  {
+    ...mockJob3,
+    source_url: "",
+    modality: "unknown",
+    contract: "",
+    seniority: "",
+    salary_min: 6000,
+    salary_max: null,
+    adherence: mockAdherence(
+      [tx("Dois anos em melhoria contínua"), "partial"],
+      ["Lean Six Sigma", "missing"],
+      [tx("Experiência com indicadores de qualidade"), "met"],
+    ),
   },
 ];
 
@@ -242,6 +346,14 @@ export const mockAnalysisBundle: ApplicationAnalysisBundle = {
     provider_used: "local",
   },
   ats_result: {
+    report: {
+      version: "ats-report-1",
+      structure: null,
+      adherence: mockAdherence(
+        [tx("Experiência com indicadores de qualidade"), "met"],
+        ["ISO 9001", "missing"],
+      ),
+    },
     ats_score: 76,
     issues: [tx("ISO 9001 não aparece no currículo confirmado.")],
     present_keywords: ["qualidade", "indicadores"],

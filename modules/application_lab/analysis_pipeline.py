@@ -18,6 +18,7 @@ from modules.application_lab.models import (
 )
 from modules.application_lab.readiness import build_readiness_report
 from modules.ats.ats_score import analyze_ats_issues, calculate_simple_ats_score, job_terms
+from modules.ats.report import AtsReport, build_adherence_report, build_structure_report
 from modules.context import (
     CareerContext,
     CareerContextEvidence,
@@ -79,7 +80,7 @@ def build_local_analysis_products(
     ]
     scoped_master = _scoped_master(master, selected_evidence)
     resume_text = resume_plain_text(scoped_master)
-    job_text = _job_text(job)
+    job_text = job_snapshot_text(job)
     resume_extraction = extract_structured_resume_local(resume_text)
     job_extraction = extract_structured_job_local(
         job_text,
@@ -92,10 +93,20 @@ def build_local_analysis_products(
         preferences_fit_score=60,
         resume_text=resume_text,
     )
+    # the same engine without the profile tells what the resume shows on its own
+    shown_in_resume = analyze_match_v2(
+        resume=resume_extraction.output,
+        job=job_extraction.output,
+        resume_text=resume_text,
+    )
     job_analysis = job_analysis_from_match_v2(match_result)
     job_keywords = job_terms(job_text)
     present_keywords, missing_keywords = split_by_mention(job_keywords, resume_text)
     ats_result = ApplicationAtsAnalysis(
+        report=AtsReport(
+            structure=build_structure_report(resume_text),
+            adherence=build_adherence_report(shown_in_resume, match_result, job_text=job_text),
+        ),
         ats_score=calculate_simple_ats_score(resume_text, job_text),
         issues=analyze_ats_issues(resume_text, job_text),
         present_keywords=present_keywords,
@@ -114,7 +125,7 @@ def build_local_analysis_products(
         master_resume=scoped_master,
         job_snapshot=job,
         evidence_scope=scope,
-        engine_versions={"match": "3", "ats": "2", "readiness": "2", "tailor": "1"},
+        engine_versions={"match": "3", "ats": "3", "readiness": "2", "tailor": "1"},
     )
     return LocalAnalysisProducts(
         scope=scope,
@@ -205,7 +216,8 @@ def _scoped_master(
     )
 
 
-def _job_text(job: JobSnapshot) -> str:
+def job_snapshot_text(job: JobSnapshot) -> str:
+    """Everything the saved vacancy says, for the local readers."""
     return "\n".join(
         value
         for value in (
@@ -223,5 +235,6 @@ def _job_text(job: JobSnapshot) -> str:
 __all__ = [
     "LocalAnalysisProducts",
     "build_local_analysis_products",
+    "job_snapshot_text",
     "match_result_to_job_analysis",
 ]

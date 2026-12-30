@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BrainCircuit,
   Briefcase,
+  Columns3,
   CalendarCheck,
   Compass,
   Files,
@@ -163,6 +164,12 @@ export const JOURNEYS: Journey[] = [
         label: "route.job.label",
         icon: Briefcase,
         keywords: "vaga vagas job jobs descrição colar analisar",
+      },
+      {
+        path: "/compare",
+        label: "route.compare.label",
+        icon: Columns3,
+        keywords: "comparar vagas lado a lado compare jobs side by side",
       },
       {
         path: "/public-exams",

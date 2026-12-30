@@ -1,4 +1,5 @@
 import { resolveLocale, type LocalePreference } from "./index";
+import { fill, type Value } from "./fill";
 import type { ServerTranslator } from "./server";
 
 /**
@@ -9,8 +10,6 @@ import type { ServerTranslator } from "./server";
  *
  * `src/lib/i18n/catalog.test.ts` fails if a text has no English version.
  */
-type Value = string | number | boolean | null | undefined;
-
 export const PREFERENCES_KEY = "sotuhire.ui-preferences.v1";
 
 function storedPreference(): LocalePreference {
@@ -27,6 +26,8 @@ function storedPreference(): LocalePreference {
 /** The language this page was loaded in. */
 export const pageLocale = resolveLocale(storedPreference());
 
+// What is awaited here must never import this module back: each would wait for the other and the
+// page would stay blank (`catalog.test.ts` checks it).
 let catalog: Readonly<Record<string, string>> = {};
 /** Puts the messages of an API answer in the page's language (see `server.ts`). */
 export let translateAnswer: ServerTranslator = (answer) => answer;
@@ -42,13 +43,6 @@ if (pageLocale === "en-US") {
   } catch {
     // the page still works in Portuguese
   }
-}
-
-export function fill(text: string, values: readonly Value[]): string {
-  return text.replace(/\{(\d+)\}/g, (_, index: string) => {
-    const value = values[Number(index)];
-    return value === null || value === undefined || typeof value === "boolean" ? "" : String(value);
-  });
 }
 
 export function sourceKey(strings: readonly string[]): string {

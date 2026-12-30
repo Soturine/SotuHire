@@ -8,7 +8,9 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import HTTPException
-from modules.application_lab.export import prepare_resume_export
+from modules.ai.structured_job_extractor import extract_structured_job_local
+from modules.application_lab.analysis_pipeline import job_snapshot_text
+from modules.application_lab.export import prepare_resume_export, resume_plain_text
 from modules.application_lab.ingestion_service import ResumeIngestionService
 from modules.application_lab.models import (
     ApplicationLabSession,
@@ -25,9 +27,11 @@ from modules.application_lab.profile_projection import (
 )
 from modules.application_lab.repository import StaleWriteError
 from modules.application_lab.service import ApplicationLabService
+from modules.ats.review import review_adherence
 from modules.core.opportunity_identity import source_domain
 from modules.profile.json_resume import section_for_item
 from modules.profile.service import UniversalCareerProfileService
+from modules.storage.snapshots import JobSnapshot
 
 from apps.api.schemas.application_lab import (
     ApplicationLabAnalyzeResponse,
@@ -36,6 +40,8 @@ from apps.api.schemas.application_lab import (
     ApplicationLabSessionCreateRequest,
     ApplicationLabSessionDetail,
     ApplicationLabSessionPage,
+    ComparedJob,
+    JobComparisonResponse,
     MasterResumeResponse,
     PaginationMeta,
     ProfileChangedItem,
@@ -48,6 +54,7 @@ from apps.api.schemas.application_lab import (
     ResumeVariantPage,
     ResumeVariantResponse,
 )
+from apps.api.services.analysis import confirmed_statements
 
 ANALYSIS_PROGRESS = [
     "Extraindo currículo",
@@ -59,6 +66,26 @@ ANALYSIS_PROGRESS = [
     "Criando variante",
     "Salvando snapshots",
 ]
+
+
+def _compared_job(job: JobSnapshot, resume_text: str) -> ComparedJob:
+    text = job_snapshot_text(job)
+    stated = extract_structured_job_local(text).local_job
+    return ComparedJob(
+        job_snapshot_id=job.snapshot_id,
+        title=job.title or "Vaga sem título",
+        organization=job.organization,
+        location=job.location or stated.location,
+        source_domain=source_domain(job.source_url),
+        source_url=job.source_url,
+        captured_at=job.captured_at,
+        modality=stated.modality,
+        contract=stated.contract,
+        seniority=stated.seniority,
+        salary_min=stated.salary_min,
+        salary_max=stated.salary_max,
+        adherence=review_adherence(resume_text, text, confirmed_statements(text)),
+    )
 
 
 class ApplicationLabApiService:
@@ -99,6 +126,25 @@ class ApplicationLabApiService:
                 )
                 for job in jobs
             ]
+        )
+
+    def compare_jobs(self, job_snapshot_ids: list[str]) -> JobComparisonResponse:
+        """Answer each vacancy with the same resume and facts; nothing is saved or ranked."""
+        snapshots = [
+            self.domain.snapshots.get_job(item) for item in dict.fromkeys(job_snapshot_ids)
+        ]
+        jobs = [job for job in snapshots if job is not None]
+        if len(jobs) != len(snapshots):
+            raise HTTPException(
+                status_code=404, detail="Uma das vagas escolhidas não está mais salva."
+            )
+        if len(jobs) < 2:
+            raise HTTPException(status_code=422, detail="Escolha vagas diferentes para comparar.")
+        master = self.repository.get_master_resume()
+        resume_text = resume_plain_text(master) if master else ""
+        return JobComparisonResponse(
+            resume_title=master.title if master else "",
+            jobs=[_compared_job(job, resume_text) for job in jobs],
         )
 
     def list_sessions(self, *, limit: int, offset: int) -> ApplicationLabSessionPage:

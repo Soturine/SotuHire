@@ -34,6 +34,7 @@ import type {
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { AdherenceSection, AtsAnswers } from "@/features/ats/ats-report";
 import { tx } from "@/lib/i18n/tx";
 
 type LabSearch = {
@@ -1186,6 +1187,7 @@ function AnalysisBundleSummary({
   bundle: NonNullable<ApplicationLabDetail["analysis_bundle"]>;
 }) {
   const match = bundle.match_result.score_breakdown;
+  const report = bundle.ats_result.report;
   return (
     <section className="space-y-3" data-testid="application-analysis-bundle">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1218,7 +1220,7 @@ function AnalysisBundleSummary({
           <span>{tx`Risco ${match.risk_score}/100`}</span>
           <span>{tx`${match.unknown_requirement_count} requisito(s) unknown`}</span>
         </BundleCard>
-        <BundleCard title="ATS" score={bundle.ats_result.ats_score}>
+        <BundleCard title="ATS" score={report ? null : bundle.ats_result.ats_score}>
           <span>{tx`${bundle.ats_result.present_keywords.length} termo(s) sustentado(s)`}</span>
           <span>{tx`${bundle.ats_result.missing_keywords.length} termo(s) ausente(s)`}</span>
           <span>{bundle.ats_result.assessment_status}</span>
@@ -1231,9 +1233,18 @@ function AnalysisBundleSummary({
         <BundleCard title={tx("Tailor")} score={null}>
           <span>{tx`${bundle.tailor_result.improved_bullets.length} bullet(s) revisável(is)`}</span>
           <span>{tx`${bundle.tailor_result.evidence_used.length} evidência(s) usada(s)`}</span>
-          <span>{tx("0 afirmações inventadas")}</span>
         </BundleCard>
       </div>
+      {report && (
+        <>
+          <AtsAnswers
+            report={report}
+            readability={null}
+            unreadNote={tx("Confira a leitura no PDF ou DOCX depois de exportar a variante.")}
+          />
+          {report.adherence && <AdherenceSection adherence={report.adherence} />}
+        </>
+      )}
     </section>
   );
 }

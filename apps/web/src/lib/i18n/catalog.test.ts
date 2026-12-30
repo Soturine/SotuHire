@@ -4,7 +4,8 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { en } from "./en";
-import { fill, sourceKey, tx } from "./tx";
+import { fill } from "./fill";
+import { sourceKey, tx } from "./tx";
 
 /** Every text given to `tx` in the source, by reading the code rather than running it. */
 function sourceTexts(directory: string, found = new Map<string, string>()): Map<string, string> {
@@ -67,5 +68,25 @@ describe("tx", () => {
 
   it("shows nothing for an absent value, never the word undefined", () => {
     expect(fill("a {0} b {1}{2}", [undefined, null, false])).toBe("a  b ");
+  });
+});
+
+describe("loading the English catalog", () => {
+  /** Files a module needs before it can run (type imports are erased). */
+  const needs = (file: string, found = new Set<string>()): Set<string> => {
+    const code = readFileSync(join(process.cwd(), "src/lib/i18n", file), "utf8");
+    for (const [, name] of code.matchAll(/^(?:import|export) (?!type)[^;]*?from "\.\/([\w-]+)"/gm))
+      if (name && !found.has(`${name}.ts`)) {
+        found.add(`${name}.ts`);
+        needs(`${name}.ts`, found);
+      }
+    return found;
+  };
+
+  it("never waits for a module that waits for it", () => {
+    const code = readFileSync(join(process.cwd(), "src/lib/i18n/tx.ts"), "utf8");
+    const awaited = [...code.matchAll(/import\("\.\/([\w-]+)"\)/g)].map(([, name]) => `${name}.ts`);
+    expect(awaited).toHaveLength(3);
+    expect(awaited.filter((file) => needs(file).has("tx.ts"))).toEqual([]);
   });
 });

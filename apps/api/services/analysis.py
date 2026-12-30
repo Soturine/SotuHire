@@ -15,15 +15,14 @@ from modules.ai.schemas.analysis_insights import AtsAiReviewOutput, ResumeTailor
 from modules.ai.structured_analysis import analyze_structured
 from modules.ai.structured_job_extractor import (
     extract_structured_job,
-    extract_structured_job_local,
 )
 from modules.ai.structured_resume_extractor import (
     extract_structured_resume,
-    extract_structured_resume_local,
 )
 from modules.ai.task_registry import default_ai_task_registry
 from modules.ats.match_keywords import review_keywords_with_match
-from modules.ats.report import AtsReport, build_adherence_report, build_structure_report
+from modules.ats.report import AtsReport, build_structure_report
+from modules.ats.review import review_adherence
 from modules.context import (
     CareerContext,
     CareerContextEngine,
@@ -38,7 +37,6 @@ from modules.core.entity_identity import content_fingerprint
 from modules.core.text_utils import normalize_text
 from modules.github_analyzer.analyzer_service import analyze_github_repository
 from modules.github_analyzer.exceptions import GitHubAnalyzerError
-from modules.matching.engine import analyze_match_v2
 from modules.parsers.document_ingestion import LocalDocumentIngestionPipeline
 from modules.parsers.job_description_parser import parse_job_description
 from modules.parsers.resume_parser import parse_resume_text
@@ -379,25 +377,21 @@ def _ats_report(request: AtsAnalyzeRequest) -> AtsReport:
     structure = build_structure_report(request.resume_text)
     if not request.job_text.strip():
         return AtsReport(structure=structure)
-    resume = extract_structured_resume_local(request.resume_text).output
-    job = extract_structured_job_local(request.job_text).output
-    confirmed = [
-        f"{item.title}: {item.content}" if item.content else item.title
-        for item in _build_career_context(CareerContextPurpose.ATS, query=request.job_text).evidence
-        if item.confirmed_by_user and not item.sensitive
-    ]
-    in_resume = analyze_match_v2(resume=resume, job=job, resume_text=request.resume_text)
-    with_profile = (
-        analyze_match_v2(
-            resume=resume, job=job, resume_text=request.resume_text, profile_items=confirmed
-        )
-        if confirmed
-        else in_resume
-    )
     return AtsReport(
         structure=structure,
-        adherence=build_adherence_report(in_resume, with_profile, job_text=request.job_text),
+        adherence=review_adherence(
+            request.resume_text, request.job_text, confirmed_statements(request.job_text)
+        ),
     )
+
+
+def confirmed_statements(job_text: str) -> list[str]:
+    """Facts the person confirmed that may answer this vacancy; sensitive ones stay out."""
+    return [
+        f"{item.title}: {item.content}" if item.content else item.title
+        for item in _build_career_context(CareerContextPurpose.ATS, query=job_text).evidence
+        if item.confirmed_by_user and not item.sensitive
+    ]
 
 
 def read_resume_file(request: ResumeFileReadRequest) -> tuple[ResumeFileReadResponse, list[str]]:

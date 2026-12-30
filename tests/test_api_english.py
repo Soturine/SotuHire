@@ -52,7 +52,9 @@ def test_every_message_and_error_of_the_api_has_an_english_version() -> None:
         if "apps" not in path.relative_to(ROOT).parts[:1]:
             continue
         for node in ast.walk(tree):
-            for keyword in node.keywords if isinstance(node, ast.Call) else []:
+            if not isinstance(node, ast.Call):
+                continue
+            for keyword in node.keywords:
                 text = _template(keyword.value) if keyword.arg in {"detail", "message"} else None
                 # a detail that only repeats another message has nothing of its own to translate
                 words = re.search(r"[^\W\d_]{3,} ", re.sub(r"\{\d+\}", "", text or ""))

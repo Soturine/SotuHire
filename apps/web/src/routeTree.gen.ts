@@ -15,6 +15,7 @@ import { Route as ApplicationLabRouteImport } from './routes/application-lab'
 import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as AtsRouteImport } from './routes/ats'
 import { Route as CareerRouteImport } from './routes/career'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EvidenceRouteImport } from './routes/evidence'
 import { Route as GithubRouteImport } from './routes/github'
@@ -63,6 +64,11 @@ const AtsRoute = AtsRouteImport.update({
 const CareerRoute = CareerRouteImport.update({
   id: '/career',
   path: '/career',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/approvals': typeof ApprovalsRoute
   '/ats': typeof AtsRoute
   '/career': typeof CareerRoute
+  '/compare': typeof CompareRoute
   '/dashboard': typeof DashboardRoute
   '/evidence': typeof EvidenceRoute
   '/github': typeof GithubRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/approvals': typeof ApprovalsRoute
   '/ats': typeof AtsRoute
   '/career': typeof CareerRoute
+  '/compare': typeof CompareRoute
   '/dashboard': typeof DashboardRoute
   '/evidence': typeof EvidenceRoute
   '/github': typeof GithubRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/approvals': typeof ApprovalsRoute
   '/ats': typeof AtsRoute
   '/career': typeof CareerRoute
+  '/compare': typeof CompareRoute
   '/dashboard': typeof DashboardRoute
   '/evidence': typeof EvidenceRoute
   '/github': typeof GithubRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/ats'
     | '/career'
+    | '/compare'
     | '/dashboard'
     | '/evidence'
     | '/github'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/ats'
     | '/career'
+    | '/compare'
     | '/dashboard'
     | '/evidence'
     | '/github'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/ats'
     | '/career'
+    | '/compare'
     | '/dashboard'
     | '/evidence'
     | '/github'
@@ -334,6 +346,7 @@ export interface RootRouteChildren {
   ApprovalsRoute: typeof ApprovalsRoute
   AtsRoute: typeof AtsRoute
   CareerRoute: typeof CareerRoute
+  CompareRoute: typeof CompareRoute
   DashboardRoute: typeof DashboardRoute
   EvidenceRoute: typeof EvidenceRoute
   GithubRoute: typeof GithubRoute
@@ -397,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/career'
       fullPath: '/career'
       preLoaderRoute: typeof CareerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -542,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApprovalsRoute: ApprovalsRoute,
   AtsRoute: AtsRoute,
   CareerRoute: CareerRoute,
+  CompareRoute: CompareRoute,
   DashboardRoute: DashboardRoute,
   EvidenceRoute: EvidenceRoute,
   GithubRoute: GithubRoute,

@@ -1708,6 +1708,7 @@ export interface ApplicationAnalysisBundle {
     provider_used: string;
   };
   ats_result: {
+    report?: AtsReport | null;
     ats_score: number;
     issues: string[];
     present_keywords: string[];
@@ -1855,6 +1856,22 @@ export interface ApplicationLabJob {
   location: string;
   source_domain: string;
   captured_at: string;
+}
+
+export interface ComparedJob extends ApplicationLabJob {
+  source_url: string;
+  modality: "remote" | "hybrid" | "onsite" | "unknown";
+  contract: string;
+  seniority: string;
+  salary_min: number | null;
+  salary_max: number | null;
+  adherence: AdherenceReport;
+}
+
+export interface JobComparison {
+  /** Empty when only confirmed Profile facts were compared. */
+  resume_title: string;
+  jobs: ComparedJob[];
 }
 
 export interface ApplicationLabJobsResult {

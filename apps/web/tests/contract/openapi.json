@@ -2440,6 +2440,29 @@
     ],
     "type": "object"
    },
+   "ApiEnvelope_JobComparisonResponse_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/JobComparisonResponse"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "type": "object"
+   },
    "ApiEnvelope_JobExtractResponse_": {
     "properties": {
      "data": {
@@ -5013,6 +5036,16 @@
        "type": "string"
       },
       "type": "array"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AtsReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -7053,6 +7086,77 @@
      "conventional_ratio",
      "maintenance_signal_score",
      "professionalism_score"
+    ],
+    "type": "object"
+   },
+   "ComparedJob": {
+    "properties": {
+     "adherence": {
+      "$ref": "#/components/schemas/AdherenceReport"
+     },
+     "captured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "contract": {
+      "type": "string"
+     },
+     "job_snapshot_id": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "modality": {
+      "enum": [
+       "remote",
+       "hybrid",
+       "onsite",
+       "unknown"
+      ],
+      "type": "string"
+     },
+     "organization": {
+      "type": "string"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "seniority": {
+      "type": "string"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "source_url": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "adherence",
+     "captured_at",
+     "job_snapshot_id",
+     "title"
     ],
     "type": "object"
    },
@@ -10393,6 +10497,40 @@
      "opportunity_fit_score",
      "recommendation",
      "risk_score"
+    ],
+    "type": "object"
+   },
+   "JobComparisonRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "job_snapshot_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "type": "array"
+     }
+    },
+    "required": [
+     "job_snapshot_ids"
+    ],
+    "type": "object"
+   },
+   "JobComparisonResponse": {
+    "properties": {
+     "jobs": {
+      "items": {
+       "$ref": "#/components/schemas/ComparedJob"
+      },
+      "type": "array"
+     },
+     "resume_title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobs"
     ],
     "type": "object"
    },
@@ -21077,6 +21215,30 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiEnvelope_ApplicationLabJobsResponse_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/application-lab/jobs/compare": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobComparisonRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiEnvelope_JobComparisonResponse_"
         }
        }
       }

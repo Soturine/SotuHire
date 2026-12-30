@@ -41,9 +41,12 @@ const ORDER = Object.keys(STATUS);
 export function AtsAnswers({
   report,
   readability,
+  unreadNote = tx("Você colou o texto. Envie o arquivo para conferir a leitura."),
 }: {
   report: AtsReport;
   readability: DocumentReadability | null;
+  /** Why there is no file to report on. */
+  unreadNote?: string;
 }) {
   const reading = readability ? readingSummary(readability) : null;
   const { structure, adherence } = report;
@@ -60,7 +63,7 @@ export function AtsAnswers({
         detail={
           readability
             ? tx`${readability.words} palavras, ${readability.pages_with_text} de ${readability.pages_total} página(s)`
-            : tx("Você colou o texto. Envie o arquivo para conferir a leitura.")
+            : unreadNote
         }
       />
       <Answer
