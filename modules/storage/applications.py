@@ -72,7 +72,7 @@ class ApplicationRepository:
     def save(self, record: ApplicationRecord) -> ApplicationRecord:
         ensure_database(self.database_path)
         with connect_database(self.database_path) as connection:
-            return _save_record(connection, record)
+            return save_in_transaction(connection, record)
 
     def get(self, application_id: str) -> ApplicationRecord | None:
         ensure_database(self.database_path)
@@ -98,7 +98,7 @@ class ApplicationRepository:
             row = connection.execute(
                 "SELECT * FROM applications WHERE id = ?", (application_id,)
             ).fetchone()
-            return None if row is None else _save_record(connection, change(_from_row(row)))
+            return None if row is None else save_in_transaction(connection, change(_from_row(row)))
 
     def list_all(self) -> list[ApplicationRecord]:
         """Return every record, newest first (metrics and exports must not be truncated)."""
@@ -142,7 +142,7 @@ class ApplicationRepository:
                     raise RuntimeError("Registro idempotente sem candidatura vinculada.")
                 return _from_row(row)
 
-            saved = _save_record(connection, record)
+            saved = save_in_transaction(connection, record)
             connection.execute(
                 """INSERT INTO outcome_events
                 (event_id, application_id, event_type, occurred_at, source,
@@ -182,7 +182,9 @@ class ApplicationRepository:
         return saved
 
 
-def _save_record(connection: sqlite3.Connection, record: ApplicationRecord) -> ApplicationRecord:
+def save_in_transaction(
+    connection: sqlite3.Connection, record: ApplicationRecord
+) -> ApplicationRecord:
     requested_capture = record.source_capture_id or record.source_capture_external_reference
     capture_exists = bool(
         requested_capture

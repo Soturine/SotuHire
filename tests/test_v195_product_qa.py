@@ -16,7 +16,7 @@ def test_release_versions_are_aligned_and_extension_is_independent():
     assert manifest["version"] == "0.10.1"
     assert web_package["version"] == "2.1.0"
     assert 'version = "2.1.0"' in _read("pyproject.toml")
-    assert 'API_VERSION = "2.1.0"' in _read("apps/api/config.py")
+    assert 'APP_VERSION = "2.1.0"' in _read("modules/core/version.py")
     assert "https://generativelanguage.googleapis.com/*" in manifest.get("host_permissions", [])
     assert "https://api.openai.com/*" in manifest.get("host_permissions", [])
 

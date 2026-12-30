@@ -1,11 +1,10 @@
 from modules.schemas.job_analysis import JobAnalysisSchema
-from modules.storage.local_store import LocalStore
 from modules.tracker.dashboard import rank_applied_requirements
 from modules.tracker.job_tracker import JobTracker
 
 
 def test_tracker_saves_collection_method_and_deduplicates_existing_applications(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
 
     first = tracker.add_existing_application(
         job_title="Backend Junior",
@@ -30,7 +29,7 @@ def test_tracker_saves_collection_method_and_deduplicates_existing_applications(
 
 
 def test_tracker_merges_prior_application_with_later_sotuhire_analysis(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     prior = tracker.add_existing_application(
         job_title="Pessoa Desenvolvedora Python",
         company="Example",
@@ -60,7 +59,7 @@ def test_tracker_merges_prior_application_with_later_sotuhire_analysis(tmp_path)
 
 
 def test_tracker_merges_same_job_across_linkedin_and_gupy_like_portals(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
 
     linkedin = tracker.add_existing_application(
         job_title="Analista Python Jr",
@@ -82,7 +81,7 @@ def test_tracker_merges_same_job_across_linkedin_and_gupy_like_portals(tmp_path)
 
 
 def test_rank_applied_requirements_counts_only_applied_jobs(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     tracker.add_existing_application(
         job_title="Backend",
         company="Example",

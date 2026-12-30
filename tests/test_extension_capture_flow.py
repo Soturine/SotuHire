@@ -7,12 +7,11 @@ from modules.local_api import (
 )
 from modules.memory import CareerMemory, MemoryStore
 from modules.opportunities import OpportunityStore
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 
 def test_previously_applied_jobs_are_imported_to_tracker_and_memory(tmp_path):
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     memory = CareerMemory(MemoryStore(tmp_path / "memory.jsonl"))
     service = LocalCompanionService(
         capture_store=CompanionCaptureStore(tmp_path / "captures.jsonl"),
@@ -62,7 +61,7 @@ def test_changed_capture_marks_previous_artifacts_stale(
         capture_store=CompanionCaptureStore(tmp_path / "captures.jsonl"),
         opportunity_store=OpportunityStore(tmp_path / "opportunities.json"),
         memory=CareerMemory(MemoryStore(tmp_path / "memory.jsonl")),
-        tracker=JobTracker(LocalStore(tmp_path / "history.json")),
+        tracker=JobTracker(tmp_path),
         context_path=tmp_path / "context.json",
     )
     original = BrowserCapturePayload(

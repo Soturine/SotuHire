@@ -18,7 +18,6 @@ from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.scraping.schemas import CollectionResult, ScrapedOpportunity
 from modules.sources.imports import SourceImportService, SourceImportStore
 from modules.storage.json_recovery import atomic_write_json, json_store_health, load_json
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 from modules.tracker.status import JobStatus
 
@@ -38,7 +37,7 @@ def _run_together(actions: list[Callable[[], object]]) -> None:
 
 
 def _tracker(tmp_path: Path) -> JobTracker:
-    return JobTracker(LocalStore(tmp_path / "history.json"))
+    return JobTracker(tmp_path)
 
 
 def _analysis() -> JobAnalysisSchema:

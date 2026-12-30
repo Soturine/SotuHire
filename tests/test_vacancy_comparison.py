@@ -85,7 +85,10 @@ def test_the_comparison_has_no_ranking_score(client: TestClient, tmp_path: Path)
 @pytest.mark.parametrize("count", [1, 5])
 def test_two_to_four_vacancies_are_compared(client: TestClient, tmp_path: Path, count: int) -> None:
     ids = [_save(tmp_path, f"Vaga {n}", f"{KITCHEN}{n}") for n in range(count)]
-    assert _compare(client, *ids).status_code == 422
+    response = _compare(client, *ids)
+    assert response.status_code == 422
+    assert "job_snapshot_ids" in response.text
+    assert "adherence" not in response.text
 
 
 def test_a_vacancy_that_no_longer_exists_is_reported(client: TestClient, tmp_path: Path) -> None:

@@ -46,7 +46,6 @@ from modules.storage.json_recovery import (
     load_json,
     serialized_write,
 )
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 MAX_SOURCES_PER_RUN = 10
@@ -118,7 +117,7 @@ class JobRadarService:
             max_bytes=750_000,
         )
         self.source_imports = source_imports or SourceImportService()
-        self.tracker = tracker or JobTracker(LocalStore())
+        self.tracker = tracker or JobTracker()
 
     def adapters(self) -> list[SourceAdapter]:
         """Return documented adapter support."""

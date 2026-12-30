@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from modules.core.collection_method import CollectionMethod
@@ -13,10 +14,11 @@ from modules.memory import CareerMemory, MemoryStore
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.schemas.resume_tailor import ResumeTailorOutput
 from modules.storage.applications import ApplicationRecord, ApplicationRepository
+from modules.storage.database import default_data_dir
 from modules.storage.json_recovery import JsonStoreError
-from modules.storage.local_store import LocalStore
 from modules.storage.models import StoredAnalysis, utc_now
 from modules.storage.snapshots import AnalysisSnapshot, JobSnapshot, ResumeSnapshot, SnapshotStore
+from modules.tracker.legacy_cards import adopt_legacy_cards
 from modules.tracker.status import JobStatus
 
 LOGGER = logging.getLogger("sotuhire.tracker")
@@ -28,12 +30,22 @@ _PRE_APPLICATION = frozenset({JobStatus.FOUND, JobStatus.ANALYZED, JobStatus.GOO
 class JobTracker:
     """Create, update, and retrieve local application records."""
 
-    def __init__(self, store: LocalStore | None = None) -> None:
-        self.store = store or LocalStore()
-        self.database_path = self.store.path.parent / "sotuhire.db"
-        self.applications = ApplicationRepository(self.database_path)
-        memory_path = self.store.path.parent / "memory" / "career-memory.jsonl"
-        self.memory = CareerMemory(MemoryStore(memory_path))
+    def __init__(self, data_dir: str | Path | None = None) -> None:
+        self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
+        self.database_path = self.data_dir / "sotuhire.db"
+        self._applications = ApplicationRepository(self.database_path)
+        self.memory = CareerMemory(MemoryStore(self.data_dir / "memory" / "career-memory.jsonl"))
+
+    @property
+    def applications(self) -> ApplicationRepository:
+        """The cards, after the ones of the first versions entered (see ``legacy_cards``)."""
+        try:
+            adopt_legacy_cards(self.data_dir, self.database_path, _application_from_stored)
+        except JsonStoreError:
+            if not self._applications.list(limit=1):
+                raise  # an empty list would say that there are no cards
+            LOGGER.warning("O arquivo antigo de candidaturas está danificado", exc_info=True)
+        return self._applications
 
     def add_analysis(
         self,
@@ -288,12 +300,11 @@ class JobTracker:
         return saved
 
     def list_analyses(self) -> list[StoredAnalysis]:
-        """Return SQLite truth, with read-only legacy fallback before migration."""
+        """Return every card, newest first."""
         records = [
             _stored_from_application(item) for item in self.applications.list_all() if item.payload
         ]
-        validated = [item for item in records if item is not None]
-        return validated if validated else self.store.list_analyses()
+        return [item for item in records if item is not None]
 
     def update_notes(self, record_id: str, notes: str) -> StoredAnalysis:
         return self._change_record(
@@ -302,7 +313,7 @@ class JobTracker:
         )
 
     def get(self, record_id: str) -> StoredAnalysis | None:
-        """Return one card from SQLite, or from the legacy file before migration."""
+        """Return one card by id."""
         return self._get_record(record_id)
 
     def _change_record(
@@ -317,17 +328,10 @@ class JobTracker:
             return _application_from_stored(change(stored), current)
 
         saved = self.applications.update(record_id, apply)
-        if saved is not None:
-            result = _stored_from_application(saved)
-            if result is None:  # pragma: no cover - it was valid inside the transaction
-                raise KeyError(f"Análise não encontrada: {record_id}")
-            return result
-        legacy = self.store.get(record_id)
-        if legacy is None:
+        result = _stored_from_application(saved) if saved is not None else None
+        if result is None:
             raise KeyError(f"Análise não encontrada: {record_id}")
-        updated = change(legacy)
-        self._persist_application(updated)
-        return updated
+        return result
 
     def _remember_stage(self, record: StoredAnalysis) -> None:
         self._remember(
@@ -494,11 +498,9 @@ class JobTracker:
 
     def _get_record(self, record_id: str) -> StoredAnalysis | None:
         application = self.applications.get(record_id)
-        if application is not None and application.payload:
-            stored = _stored_from_application(application)
-            if stored is not None:
-                return stored
-        return self.store.get(record_id)
+        if application is None or not application.payload:
+            return None
+        return _stored_from_application(application)
 
 
 def _require_privacy(record: StoredAnalysis) -> None:

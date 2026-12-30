@@ -42,7 +42,6 @@ from modules.professional_assets import (
     ProfessionalAssetRepository,
 )
 from modules.storage.applications import ApplicationRecord, ApplicationRepository
-from modules.storage.local_store import LocalStore
 from modules.storage.models import StoredAnalysis
 from modules.storage.snapshots import AnalysisSnapshot, JobSnapshot, ResumeSnapshot, SnapshotStore
 from modules.tracker.job_tracker import JobTracker
@@ -66,9 +65,7 @@ class ApplicationLabService:
         self.database_path = self.repository.database_path
         self.snapshots = SnapshotStore(self.database_path)
         self.context_engine = context_engine or CareerContextEngine()
-        self.tracker = tracker or JobTracker(
-            LocalStore(self.database_path.parent / "sotuhire-history.json")
-        )
+        self.tracker = tracker or JobTracker(self.database_path.parent)
         self.applications = ApplicationRepository(self.database_path)
 
     def create_session(self, session: ApplicationLabSession) -> ApplicationLabSession:

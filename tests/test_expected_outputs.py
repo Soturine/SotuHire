@@ -5,7 +5,9 @@ from modules.parsers.resume_parser import parse_resume_text
 
 
 def test_resume_examples_match_expected_stable_facts():
-    for expected_path in Path("examples/expected").glob("*.json"):
+    expected_paths = sorted(Path("examples/expected").glob("*.json"))
+    assert len(expected_paths) >= 3, "the examples moved: nothing would be checked"
+    for expected_path in expected_paths:
         expected = json.loads(expected_path.read_text(encoding="utf-8"))
         profile = parse_resume_text(
             (Path("examples") / expected["fixture"]).read_text(encoding="utf-8")

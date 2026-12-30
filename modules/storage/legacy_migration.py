@@ -68,7 +68,7 @@ class LegacyEntity:
 
     @property
     def content_hash(self) -> str:
-        return _payload_hash(self.payload)
+        return payload_checksum(self.payload)
 
 
 def migrate_local_data(
@@ -154,7 +154,7 @@ def _discover(root: Path, report: LegacyMigrationReport) -> list[LegacyEntity]:
         path = root / relative
         if not path.exists():
             continue
-        checksum = _file_hash(path)
+        checksum = file_checksum(path)
         payloads = _load_file(path, relative, report)
         for payload in payloads:
             entities.extend(_map_payload(relative, checksum, payload, report))
@@ -435,7 +435,7 @@ def _insert_profile_item(connection: Any, entity: LegacyEntity) -> None:
             entity.parent_id,
             _json(payload),
             entity.source_ref,
-            _payload_hash(payload),
+            payload_checksum(payload),
             int(confirmed),
             review_status,
             now,
@@ -782,15 +782,15 @@ def _first_text(value: object) -> str:
 
 
 def _stable_id(prefix: str, payload: object) -> str:
-    return f"{prefix}-{_payload_hash(payload)[:24]}"
+    return f"{prefix}-{payload_checksum(payload)[:24]}"
 
 
-def _payload_hash(payload: object) -> str:
+def payload_checksum(payload: object) -> str:
     content = _json(payload)
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
-def _file_hash(path: Path) -> str:
+def file_checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 

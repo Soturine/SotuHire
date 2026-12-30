@@ -15,6 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.core.version import APP_VERSION
 from modules.security.credentials import contains_provider_secret
 from modules.storage.database import default_data_dir
 from modules.storage.json_recovery import is_degraded_marker, replace_json_store
@@ -22,7 +23,6 @@ from modules.storage.migrations import MigrationRunner, forget_verified_database
 from modules.storage.migrations.versions import LATEST_SCHEMA_VERSION
 from modules.storage.safe_paths import UnsafeStorePath, ensure_within, resolve_within, safe_relative
 
-APP_VERSION = "2.0.0"
 EXCLUDED_PARTS = {
     "secrets",
     "secret",

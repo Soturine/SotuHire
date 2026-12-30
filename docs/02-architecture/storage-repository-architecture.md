@@ -10,7 +10,7 @@ O diretório de dados é definido por `SOTUHIRE_DATA_DIR`. Sem essa variável, o
 
 ```text
 Módulos de produto
-  ├─ stores legados JSON/JSONL (LocalStore, perfil universal, fontes, editais)
+  ├─ stores JSON/JSONL (perfil universal, fontes, Radar, editais)
   └─ stores SQLite especializados
        ├─ SnapshotStore
        ├─ ApplicationRepository
@@ -63,8 +63,8 @@ Health check e verificação de migrações usam `connect_readonly_database()`, 
 
 A migração não troca todos os stores de uma vez:
 
-- `LocalStore` é somente compatibilidade de import/export e fallback de leitura antes da
-  primeira gravação canônica;
+- o antigo `sotuhire-history.json` entra no SQLite uma vez, com backup, e fica preservado
+  (`modules/tracker/legacy_cards.py`);
 - o Tracker lê e grava novos cartões em `applications` no SQLite; não faz dual-write JSON;
 - Editais continuam com estado revisável em JSON e criam histórico imutável no SQLite;
 - a Local Companion mantém sua fila/capturas e cria snapshots no banco local;

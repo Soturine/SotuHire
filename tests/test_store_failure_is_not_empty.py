@@ -15,7 +15,6 @@ from modules.sources.imports import SourceImportService, SourceImportStore
 from modules.storage.applications import ApplicationRepository
 from modules.storage.backup import create_backup, restore_backup
 from modules.storage.json_recovery import JsonStoreError, json_store_health
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 from tests.api_test_helpers import api_client, api_client_with_tracker
 
@@ -48,9 +47,7 @@ def test_damaged_store_is_reported_and_kept(
 def test_import_does_not_replace_an_inbox_it_could_not_read(tmp_path: Path) -> None:
     path = tmp_path / "imports.json"
     path.write_text(DAMAGED, encoding="utf-8")
-    service = SourceImportService(
-        store=SourceImportStore(path), tracker=JobTracker(LocalStore(tmp_path / "history.json"))
-    )
+    service = SourceImportService(store=SourceImportStore(path), tracker=JobTracker(tmp_path))
 
     with pytest.raises(JsonStoreError):
         service.import_text(text="Vaga de análise de dados na Empresa Exemplo")
@@ -85,7 +82,7 @@ def test_notes_alone_can_be_edited_through_the_api(tmp_path: Path) -> None:
 
 
 def test_stage_change_keeps_application_lab_links(tmp_path: Path) -> None:
-    tracker = JobTracker(LocalStore(tmp_path / "history.json"))
+    tracker = JobTracker(tmp_path)
     record = tracker.add_analysis(
         JobAnalysisSchema(
             match_score=80,
@@ -124,7 +121,7 @@ def test_stage_change_keeps_application_lab_links(tmp_path: Path) -> None:
 def test_restoring_a_backup_unblocks_the_damaged_store(tmp_path: Path) -> None:
     data = tmp_path / "data"
     store = SourceImportStore(data / "sources" / "imports.json")
-    service = SourceImportService(store=store, tracker=JobTracker(LocalStore(data / "h.json")))
+    service = SourceImportService(store=store, tracker=JobTracker(data))
     service.import_text(text="Vaga de análise de dados na Empresa Exemplo")
     archive = create_backup(data_dir=data).archive_path
 

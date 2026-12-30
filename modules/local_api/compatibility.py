@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-APP_VERSION = "2.1.0"
-COMPANION_VERSION = "2.1.0"
+from modules.core.version import APP_VERSION
+
+COMPANION_VERSION = APP_VERSION
 API_VERSION = "v1"
 MIN_SUPPORTED_EXTENSION_VERSION = "0.9.1"
 MAX_TESTED_EXTENSION_VERSION = "0.10.1"

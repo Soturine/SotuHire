@@ -85,7 +85,6 @@ from modules.storage.json_recovery import (
     load_jsonl,
     serialized_write,
 )
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 
@@ -216,7 +215,7 @@ class LocalCompanionService:
             base / "sotuhire-opportunities.json"
         )
         self.memory = memory or CareerMemory()
-        self.tracker = tracker or JobTracker(LocalStore(base / "sotuhire-history.json"))
+        self.tracker = tracker or JobTracker(base)
         self.context_path = (
             Path(context_path)
             if context_path is not None

@@ -22,7 +22,6 @@ from modules.schemas.job_posting import JobPostingSchema
 from modules.scraping.client import ScrapingClient
 from modules.scraping.html_utils import parse_public_html
 from modules.storage.json_recovery import atomic_write_json, load_json, serialized_write
-from modules.storage.local_store import LocalStore
 from modules.tracker.job_tracker import JobTracker
 
 SourceOrigin = Literal[
@@ -270,7 +269,7 @@ class SourceImportService:
         scraping_client: ScrapingClient | None = None,
     ) -> None:
         self.store = store or SourceImportStore()
-        self.tracker = tracker or JobTracker(LocalStore())
+        self.tracker = tracker or JobTracker()
         self.scraping_client = scraping_client or ScrapingClient(
             timeout_seconds=6, max_bytes=500_000
         )
