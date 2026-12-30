@@ -124,6 +124,7 @@ import type {
   SourceImportsResult,
   SourceStats,
   TrackerFunnel,
+  NewTrackerJob,
   TrackerJob,
   TrackerJobsResult,
   TrackerMetrics,
@@ -707,7 +708,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeTrackerJobs,
       ),
 
-    trackerCreate: (payload: Partial<TrackerJob>) =>
+    trackerCreate: (payload: NewTrackerJob) =>
       call<{ job: TrackerJob }>(
         mode,
         baseUrl,
@@ -5417,14 +5418,23 @@ function normalizeTrackerJobEnvelope(value: unknown): { job: TrackerJob } {
 function normalizeTrackerJob(value: unknown): TrackerJob {
   const raw = asRecord(value);
   const analysis = asRecord(raw.analysis);
+  // A vacancy saved without a comparison has zeros where there is no result yet (the same rule as
+  // `was_compared` in modules/tracker/dashboard.py).
+  const compared =
+    [raw.match_score, raw.ats_score, analysis.match_score, analysis.ats_score].some(Boolean) ||
+    [
+      analysis.matched_requirements,
+      analysis.partial_requirements,
+      analysis.missing_requirements,
+    ].some((list) => stringList(list).length > 0);
   return {
     id: asString(raw.id),
     title: asString(raw.title) || asString(raw.job_title) || tx("Vaga sem título"),
     company: asString(raw.company),
     source: asString(raw.source) || asString(raw.source_url) || stringList(raw.source_domains)[0],
     status: normalizeStatus(asString(raw.status)),
-    match_score: definedNumber(raw.match_score, analysis.match_score),
-    ats_score: definedNumber(raw.ats_score, analysis.ats_score),
+    match_score: compared ? definedNumber(raw.match_score, analysis.match_score) : undefined,
+    ats_score: compared ? definedNumber(raw.ats_score, analysis.ats_score) : undefined,
     created_at: asString(raw.created_at),
     updated_at: asString(raw.updated_at),
     notes: asString(raw.notes),
@@ -5455,7 +5465,7 @@ function normalizeTrackerMetrics(value: unknown): TrackerMetrics {
     total_applied: asNumber(raw.total_applied, asNumber(metrics.total_applied, 0)),
     by_status: numberRecord(raw.by_status),
     average_match_by_status: numberRecord(raw.average_match_by_status),
-    average_ats: definedNumber(raw.average_ats, metrics.average_ats),
+    average_ats: definedNumber(raw.average_ats),
     response_rate: asNumber(raw.response_rate, 0),
     interview_rate: asNumber(raw.interview_rate, 0),
     offer_rate: asNumber(raw.offer_rate, 0),
@@ -5514,7 +5524,7 @@ function normalizeTrackerSources(value: unknown): TrackerSources {
       saved: asNumber(item.saved, 0),
       applied: asNumber(item.applied, 0),
       interviews: asNumber(item.interviews, 0),
-      average_match: asNumber(item.average_match, 0),
+      average_match: definedNumber(item.average_match),
       top_requirements: stringList(item.top_requirements),
     })),
   };
@@ -5744,7 +5754,7 @@ function mockProfessionalAssets(): ProfessionalAsset[] {
 export type Api = ReturnType<typeof makeApi>;
 
 /** Body of POST /tracker/jobs with only the fields of TrackerJobCreateRequest. */
-export function trackerCreateBody(payload: Partial<TrackerJob>): Record<string, unknown> {
+export function trackerCreateBody(payload: NewTrackerJob): Record<string, unknown> {
   const body: Record<string, unknown> = {
     title: payload.title ?? "",
     company: payload.company ?? "",
@@ -5756,6 +5766,9 @@ export function trackerCreateBody(payload: Partial<TrackerJob>): Record<string, 
   if (payload.source) body.source_url = payload.source;
   if (payload.match_score !== undefined) body.match_score = payload.match_score;
   if (payload.ats_score !== undefined) body.ats_score = payload.ats_score;
+  if (payload.job_text) body.job_text = payload.job_text;
+  if (payload.modality) body.modality = payload.modality;
+  if (payload.seniority) body.seniority = payload.seniority;
   if (payload.source_capture_id) body.source_capture_id = payload.source_capture_id;
   return body;
 }

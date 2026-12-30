@@ -53,6 +53,8 @@ export interface CareerTask {
   priority: string;
   due_at: string | null;
   created_at: string;
+  updated_at: string;
+  completed_at: string | null;
 }
 
 export interface Reminder {
@@ -104,6 +106,8 @@ const demoTasks: CareerTask[] = [
     priority: "medium",
     due_at: null,
     created_at: now,
+    updated_at: now,
+    completed_at: null,
   },
 ];
 
@@ -121,6 +125,22 @@ const demoStore = {
 function demoSave<T>(mode: ApiMode, list: T[], item: T): T {
   if (mode === "demo") list.unshift(item);
   return item;
+}
+
+/** As the API does: a known task is updated, any other is new. */
+function saveDemoTask(mode: ApiMode, payload: Partial<CareerTask>): CareerTask {
+  const index = demoStore.tasks.findIndex((task) => task.task_id === payload.task_id);
+  if (mode === "demo" && index >= 0) {
+    const updated = { ...demoStore.tasks[index]!, ...payload };
+    demoStore.tasks[index] = updated;
+    return updated;
+  }
+  return demoSave(mode, demoStore.tasks, {
+    ...demoTasks[0]!,
+    description: "",
+    ...payload,
+    task_id: crypto.randomUUID(),
+  });
 }
 
 async function request<T>(
@@ -206,18 +226,7 @@ export function makeCareerWorkflowApi(mode: ApiMode, baseUrl: string) {
       ),
     tasks: () => request(mode, baseUrl, "/career/tasks", undefined, [...demoStore.tasks]),
     saveTask: (payload: Partial<CareerTask>) =>
-      request(
-        mode,
-        baseUrl,
-        "/career/tasks",
-        post(payload),
-        demoSave(mode, demoStore.tasks, {
-          ...demoTasks[0],
-          description: "",
-          ...payload,
-          task_id: crypto.randomUUID(),
-        }),
-      ),
+      request(mode, baseUrl, "/career/tasks", post(payload), saveDemoTask(mode, payload)),
     reminders: () =>
       request<Reminder[]>(mode, baseUrl, "/career/reminders", undefined, [...demoStore.reminders]),
     saveReminder: (payload: Partial<Reminder>) =>

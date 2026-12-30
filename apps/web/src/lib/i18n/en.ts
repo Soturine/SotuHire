@@ -3040,4 +3040,19 @@ export const en: Readonly<Record<string, string>> = {
   Alterações: "Changes",
   "Cole o texto aqui. Para importar PDF ou DOCX, use o Estúdio de Currículo.":
     "Paste the text here. To import a PDF or DOCX, use the Resume Studio.",
+  Tarefas: "Tasks",
+  "Concluir {0}": "Complete {0}",
+  "Vaga salva. O que fazer agora?": "Vacancy saved. What next?",
+  "Comparar com outra vaga": "Compare with another vacancy",
+  "Ver em Candidaturas": "See in Applications",
+  "Salvar esta vaga": "Save this vacancy",
+  "Salvar vaga": "Save vacancy",
+  "Arquivo CSV": "CSV file",
+  "Dados de exemplo": "Sample data",
+  "Arquivo JSON": "JSON file",
+  "Colada por você": "Pasted by you",
+  "Nenhuma candidatura foi comparada com um currículo ainda.":
+    "No application has been compared with a resume yet.",
+  "As candidaturas que você marcar como aplicadas aparecem aqui.":
+    "Applications you mark as applied appear here.",
 };

@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import { fillWeeks } from "@/lib/weeks";
-import { levelLabel } from "@/lib/codes";
+import { collectionLabel, levelLabel } from "@/lib/codes";
 import { statusLabel } from "@/lib/labels";
 import { usePreferences } from "@/lib/preferences";
 import { tx } from "@/lib/i18n/tx";
@@ -57,6 +57,7 @@ function IntelPage() {
     timeZone: "UTC",
   });
   const applied = funnel.stages[0]?.count ?? 0;
+  const weeks = fillWeeks(metrics.weekly_applications ?? []);
   const gaps = reqs.critical_gaps ?? [];
 
   return (
@@ -147,6 +148,11 @@ function IntelPage() {
             title={tx("Compatibilidade média por situação")}
             description={tx("De 0 a 100. Poucas candidaturas não mostram uma tendência.")}
           >
+            {!matchByStatus.length && (
+              <p className="text-sm text-muted-foreground">
+                {tx("Nenhuma candidatura foi comparada com um currículo ainda.")}
+              </p>
+            )}
             <BarList
               max={100}
               rows={matchByStatus.map(([status, value]) => ({
@@ -161,13 +167,19 @@ function IntelPage() {
             title={tx("Candidaturas por semana")}
             description={tx("Semana que começa em cada data.")}
           >
-            <ColumnRow
-              rows={fillWeeks(metrics.weekly_applications ?? []).map((week) => ({
-                key: week.start.toISOString(),
-                label: day.format(week.start),
-                value: week.count,
-              }))}
-            />
+            {weeks.length ? (
+              <ColumnRow
+                rows={weeks.map((week) => ({
+                  key: week.start.toISOString(),
+                  label: day.format(week.start),
+                  value: week.count,
+                }))}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {tx("As candidaturas que você marcar como aplicadas aparecem aqui.")}
+              </p>
+            )}
           </SectionCard>
 
           <SectionCard title={tx("Fontes com mais vagas")}>
@@ -191,7 +203,7 @@ function IntelPage() {
                   {sources.sources.map((source) => (
                     <tr key={source.name}>
                       <th scope="row" className="py-2.5 pr-3 text-left font-semibold">
-                        {source.name}
+                        {collectionLabel(source.name)}
                         <span className="block text-xs font-normal text-muted-foreground">
                           {source.top_requirements.join(", ")}
                         </span>
@@ -199,7 +211,7 @@ function IntelPage() {
                       {[source.saved, source.applied, source.interviews, source.average_match].map(
                         (value, index) => (
                           <td key={index} className="tabular px-2 py-2.5 text-right">
-                            {value}
+                            {value ?? "—"}
                           </td>
                         ),
                       )}

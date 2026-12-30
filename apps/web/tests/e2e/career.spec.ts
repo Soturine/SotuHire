@@ -18,3 +18,37 @@ test("career reminders link to a task only when the user chooses one", async ({ 
   await expect(page.locator("body")).toContainText("Lembrete sem tarefa E2E");
   await expect(related).toHaveValue("");
 });
+
+// A task could be created and never finished, so an overdue one was asked for by the Cockpit forever.
+test("a task is finished, moves below the open ones, and can be reopened", async ({ page }) => {
+  await page.goto("/career");
+  await page.getByLabel("Tarefa", { exact: true }).fill("Tarefa fictícia para concluir");
+  await page.getByRole("button", { name: /Adicionar tarefa/ }).click();
+  const rows = page.getByRole("list", { name: "Tarefas" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  const done = page.getByRole("checkbox", { name: "Concluir Tarefa fictícia para concluir" });
+  await done.click();
+  await expect(done).toBeChecked();
+  await expect(rows.last()).toContainText("Tarefa fictícia para concluir");
+  await expect(rows.last()).toContainText("concluída");
+  await done.click();
+  await expect(done).not.toBeChecked();
+});
+
+test("a save that the API refuses says so", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("sotuhire.api-mode", "real"));
+  await page.route("http://127.0.0.1:8787/**", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 503,
+          json: { ok: false, error: { message: "Banco de dados ocupado." } },
+        })
+      : route.fulfill({ json: { ok: true, data: [], warnings: [], request_id: "e2e" } }),
+  );
+  await page.goto("/career");
+  await page.getByLabel("Tarefa", { exact: true }).fill("Tarefa que não será salva");
+  await page.getByRole("button", { name: /Adicionar tarefa/ }).click();
+  await expect(page.locator("[data-sonner-toast]").first()).toContainText("Banco de dados ocupado");
+  // what was typed stays there to try again
+  await expect(page.getByLabel("Tarefa", { exact: true })).toHaveValue("Tarefa que não será salva");
+});

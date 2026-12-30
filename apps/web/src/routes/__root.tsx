@@ -101,7 +101,7 @@ function RootComponent() {
         <ApiModeProvider>
           <Outlet />
           <Onboarding />
-          <Toaster richColors position="top-right" />
+          <Toaster richColors position="bottom-right" />
         </ApiModeProvider>
       </PreferencesProvider>
     </QueryClientProvider>

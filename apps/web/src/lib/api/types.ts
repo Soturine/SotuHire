@@ -693,6 +693,13 @@ export interface TrackerJob {
   outcome_reason?: string;
 }
 
+/** What saving a vacancy may send besides the card: its text becomes the vacancy snapshot. */
+export interface NewTrackerJob extends Partial<TrackerJob> {
+  job_text?: string;
+  modality?: string;
+  seniority?: string;
+}
+
 export interface TrackerJobContext {
   context_summary: string;
   fit_reason: string;
@@ -743,7 +750,7 @@ export interface TrackerSources {
     saved: number;
     applied: number;
     interviews: number;
-    average_match: number;
+    average_match?: number;
     top_requirements: string[];
   }>;
 }

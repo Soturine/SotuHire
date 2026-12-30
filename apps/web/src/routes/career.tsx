@@ -1,21 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, CalendarPlus, CheckCircle2, Download, Plus } from "lucide-react";
+import { Bell, CalendarPlus, Download, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { showError } from "@/lib/notify";
 import { SectionCard } from "@/components/section-card";
-import { useCareerWorkflowApi } from "@/lib/api/career-workflows";
+import { ErrorState } from "@/components/states";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useCareerWorkflowApi, type CareerTask } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
 import { levelLabel, stateLabel } from "@/lib/codes";
 import { tx } from "@/lib/i18n/tx";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/career")({
   head: () => ({ meta: [{ title: tx("Plano de carreira — SotuHire") }] }),
   component: CareerPage,
 });
+
+/** Open tasks first, the closest deadline on top; finished ones stay below as a record. */
+function inOrder(tasks: CareerTask[]): CareerTask[] {
+  const rank = (task: CareerTask) =>
+    `${task.status === "completed" ? 1 : 0}${task.due_at ?? "9999"}`;
+  return [...tasks].sort((a, b) => rank(a).localeCompare(rank(b)));
+}
 
 function CareerPage() {
   const { t, format } = usePreferences();
@@ -37,6 +48,7 @@ function CareerPage() {
   const [planTitle, setPlanTitle] = useState("");
 
   const saveTask = useMutation({
+    onError: showError,
     mutationFn: () =>
       api.saveTask({
         title: taskTitle,
@@ -50,7 +62,26 @@ function CareerPage() {
       await queryClient.invalidateQueries({ queryKey: ["career-tasks", mode, baseUrl] });
     },
   });
+  // Finishing a task is also what stops the Cockpit from asking for it once it is overdue.
+  const finishTask = useMutation({
+    mutationFn: (task: CareerTask) => {
+      const done = task.status === "completed";
+      const at = new Date().toISOString();
+      return api.saveTask({
+        ...task,
+        status: done ? "pending" : "completed",
+        completed_at: done ? null : at,
+        updated_at: at,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["career-tasks", mode, baseUrl] });
+      await queryClient.invalidateQueries({ queryKey: ["v2", "career-state", mode, baseUrl] });
+    },
+    onError: showError,
+  });
   const saveReminder = useMutation({
+    onError: showError,
     mutationFn: () =>
       api.saveReminder({
         task_id: reminderTaskId,
@@ -65,6 +96,7 @@ function CareerPage() {
     },
   });
   const savePlan = useMutation({
+    onError: showError,
     mutationFn: () => api.savePlan({ title: planTitle }),
     onSuccess: async () => {
       setPlanTitle("");
@@ -112,21 +144,33 @@ function CareerPage() {
               <Plus className="h-4 w-4" /> {tx("Adicionar tarefa")}
             </button>
           </form>
-          <div className="mt-5 grid gap-2">
-            {tasks.data?.map((task) => (
-              <article
-                key={task.task_id}
-                className="flex items-start gap-3 rounded-lg border border-border p-3"
-              >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-accent-strong" />
+          {tasks.isError && <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />}
+          <ul className="mt-5 divide-y border-y" aria-label={tx("Tarefas")}>
+            {inOrder(tasks.data ?? []).map((task) => (
+              <li key={task.task_id} className="flex items-start gap-3 py-3">
+                <Checkbox
+                  className="mt-0.5"
+                  aria-label={tx`Concluir ${task.title}`}
+                  checked={task.status === "completed"}
+                  disabled={finishTask.isPending}
+                  onCheckedChange={() => finishTask.mutate(task)}
+                />
                 <div className="min-w-0 flex-1">
-                  <strong className="text-sm">{task.title}</strong>
+                  <strong
+                    className={cn(
+                      "text-sm",
+                      task.status === "completed" &&
+                        "font-normal text-muted-foreground line-through",
+                    )}
+                  >
+                    {task.title}
+                  </strong>
                   <p className="text-xs text-muted-foreground">
                     {tx`Prioridade ${levelLabel(task.priority).toLowerCase()}, ${stateLabel(task.status).toLowerCase()}`}
                     {task.due_at ? `, ${format.date(task.due_at)}` : ""}
                   </p>
                 </div>
-                {task.due_at && (
+                {task.due_at && task.status !== "completed" && (
                   <button
                     type="button"
                     onClick={() => downloadTaskCalendar(task.task_id, task.title, task.due_at!)}
@@ -137,9 +181,9 @@ function CareerPage() {
                     <Download className="h-4 w-4" />
                   </button>
                 )}
-              </article>
+              </li>
             ))}
-          </div>
+          </ul>
         </SectionCard>
 
         <SectionCard
@@ -185,6 +229,9 @@ function CareerPage() {
               <Bell className="h-4 w-4" /> {tx("Agendar lembrete local")}
             </button>
           </form>
+          {reminders.isError && (
+            <ErrorState error={reminders.error} onRetry={() => reminders.refetch()} />
+          )}
           <div className="mt-5 grid gap-2">
             {reminders.data?.map((reminder) => (
               <article key={reminder.reminder_id} className="rounded-lg bg-muted/60 p-3">
@@ -224,6 +271,7 @@ function CareerPage() {
               {tx("Criar plano")}
             </button>
           </form>
+          {plans.isError && <ErrorState error={plans.error} onRetry={() => plans.refetch()} />}
           <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {plans.data?.map((plan) => (
               <article key={plan.plan_id} className="rounded-lg border border-border p-4">

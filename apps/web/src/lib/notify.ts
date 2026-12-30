@@ -36,3 +36,6 @@ export const toast = {
     afterRender(() => sonnerToast.info(message, options));
   },
 };
+
+/** For a save that failed: a person who sees nothing believes it was saved. */
+export const showError = (error: Error) => toast.error(error.message);

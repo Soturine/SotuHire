@@ -4,6 +4,7 @@ import { Activity, BadgeCheck, Clock3, Coins, Database, ShieldCheck } from "luci
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { showError } from "@/lib/notify";
 import { SectionCard } from "@/components/section-card";
 import { StatCard } from "@/components/stat-card";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -89,6 +90,7 @@ function AiQualityPage() {
   }, [runId, runs.data]);
 
   const submit = useMutation({
+    onError: showError,
     mutationFn: () => {
       const run = runs.data?.items.find((item) => item.run_id === runId);
       if (!run) throw new Error(tx("Selecione uma execução."));

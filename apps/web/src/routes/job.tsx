@@ -1,13 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
+import { TextField } from "@/components/field";
 import { SectionCard } from "@/components/section-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { Button } from "@/components/ui/button";
 import { useApi } from "@/lib/api/hooks";
-import { toast } from "@/lib/notify";
+import type { JobPosting } from "@/lib/api/types";
+import { showError, toast } from "@/lib/notify";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/job")({
@@ -23,9 +26,12 @@ function JobPage() {
   const api = useApi();
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
+  const [read, setRead] = useState({ text: "", url: "" });
 
   const mut = useMutation({
     mutationFn: () => api.jobExtract(text, url || undefined),
+    // What is saved is the text that was read, even if the field changes afterwards.
+    onMutate: () => setRead({ text, url }),
     onError: (e: Error) => toast.error(e.message),
     onSuccess: () => toast.success(tx("Vaga extraída")),
   });
@@ -131,7 +137,7 @@ function JobPage() {
               <div>
                 <div className="text-display text-xl">{job.title}</div>
                 <div className="text-xs text-muted-foreground">
-                  {job.company} · {job.modality} · {job.seniority}
+                  {[job.company, job.modality, job.seniority].filter(Boolean).join(", ")}
                 </div>
               </div>
               <SkillBlock title={tx("Obrigatórios")} items={job.required_skills} tone="primary" />
@@ -152,6 +158,7 @@ function JobPage() {
                   </ul>
                 </div>
               )}
+              <SaveJob key={read.text} job={job} text={read.text} url={read.url} />
               <AnalysisStateNote
                 provider={mut.data?.provider_used}
                 mode={mut.data?.analysis_mode}
@@ -164,6 +171,79 @@ function JobPage() {
         </SectionCard>
       </div>
     </AppShell>
+  );
+}
+
+/**
+ * Until here nothing was stored. Title and company are what identifies the vacancy in every other
+ * screen, so the person can correct them before saving.
+ */
+function SaveJob({ job, text, url }: { job: JobPosting; text: string; url: string }) {
+  const api = useApi();
+  const client = useQueryClient();
+  const [title, setTitle] = useState(job.title);
+  const [company, setCompany] = useState(job.company ?? "");
+  const save = useMutation({
+    mutationFn: () =>
+      api.trackerCreate({
+        title: title.trim(),
+        company: company.trim(),
+        source: url || undefined,
+        status: "found",
+        modality: job.modality,
+        seniority: job.seniority,
+        requirements: job.required_skills,
+        job_text: text,
+      }),
+    onError: showError,
+    onSuccess: () => {
+      toast.success(tx("Vaga salva"));
+      return client.invalidateQueries({
+        predicate: ({ queryKey }) => /tracker|lab|metrics|funnel|reqs/.test(String(queryKey[0])),
+      });
+    },
+  });
+  if (save.data) {
+    const snapshot = save.data.job.job_snapshot_id;
+    return (
+      <div className="border-t pt-4" role="status">
+        <p className="font-semibold">{tx("Vaga salva. O que fazer agora?")}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link
+              to="/application-lab"
+              search={{ novo: true, job_snapshot_id: snapshot || undefined }}
+            >
+              {tx("Preparar candidatura")}
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/compare" search={{ jobs: snapshot || undefined }}>
+              {tx("Comparar com outra vaga")}
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/tracker">{tx("Ver em Candidaturas")}</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="space-y-3 border-t pt-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (title.trim()) save.mutate();
+      }}
+    >
+      <p className="font-semibold">{tx("Salvar esta vaga")}</p>
+      <TextField label={tx("Cargo")} value={title} onChange={setTitle} required />
+      <TextField label={tx("Empresa")} value={company} onChange={setCompany} />
+      <Button type="submit" size="sm" disabled={save.isPending || !title.trim()}>
+        {save.isPending ? tx("Salvando…") : tx("Salvar vaga")}
+      </Button>
+    </form>
   );
 }
 

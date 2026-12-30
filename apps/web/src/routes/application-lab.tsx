@@ -32,7 +32,7 @@ import type {
   ApplicationSuggestion,
   SuggestionStatus,
 } from "@/lib/api/types";
-import { toast } from "@/lib/notify";
+import { showError, toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { AdherenceSection, AtsAnswers } from "@/features/ats/ats-report";
 import { levelLabel, suggestionLabel } from "@/lib/codes";
@@ -156,14 +156,14 @@ function ApplicationLabPage() {
       qc.setQueryData(["application-lab-session", mode, detail.session.session_id], detail);
       toast.success(tx("Sessão criada. Você pode sair e continuar depois."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const update = useMutation({
     mutationFn: (patch: Parameters<typeof api.applicationLabUpdate>[1]) =>
       api.applicationLabUpdate(sessionId!, patch),
     onSuccess: setDetail,
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const analyze = useMutation({
@@ -173,7 +173,7 @@ function ApplicationLabPage() {
       setViewStep(5);
       toast.success(tx("Relatório de prontidão concluído."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const review = useMutation({
@@ -200,7 +200,7 @@ function ApplicationLabPage() {
       setEditedValue("");
       toast.success(tx("Decisão registrada. O currículo ainda não foi alterado."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const variant = useMutation({
@@ -211,7 +211,7 @@ function ApplicationLabPage() {
       setViewStep(7);
       toast.success(tx("Variante criada sem alterar o Currículo Mestre."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const kit = useMutation({
@@ -222,7 +222,7 @@ function ApplicationLabPage() {
       setViewStep(8);
       toast.success(tx("Kit criado como rascunho revisável."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const kitReview = useMutation({
@@ -254,7 +254,7 @@ function ApplicationLabPage() {
           : tx("Decisão do item registrada."),
       );
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const kitExport = useMutation({
@@ -275,7 +275,7 @@ function ApplicationLabPage() {
           : tx("Kit revisado exportado."),
       );
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const plan = useMutation({
@@ -286,7 +286,7 @@ function ApplicationLabPage() {
       setViewStep(9);
       toast.success(tx("Plano de 7 dias criado."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const tracker = useMutation({
@@ -300,10 +300,11 @@ function ApplicationLabPage() {
       if (current) setDetail({ ...current, session: result.session });
       toast.success(tx("Candidatura salva no Tracker com snapshots vinculados."));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 
   const cancel = useMutation({
+    onError: showError,
     mutationFn: () => api.applicationLabCancel(sessionId!),
     onSuccess: (result) => {
       setDetail(result);

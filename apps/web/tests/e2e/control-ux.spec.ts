@@ -98,7 +98,7 @@ test("the Copilot drawer names suggestions and its proposal lands in the approva
   await expect(page.getByText(/Proposta criada/)).toBeVisible();
   await drawer.getByRole("link", { name: "Ver em Aprovações" }).click();
   await expect(page).toHaveURL(/\/approvals$/);
-  await expect(page.getByRole("article").first()).toContainText("Revisar recomendação do Copilot");
+  await expect(page.getByRole("article").first()).toContainText("Preparar a próxima entrevista");
 });
 
 test("lab tells advice apart from changes, and a change without evidence cannot be accepted", async ({

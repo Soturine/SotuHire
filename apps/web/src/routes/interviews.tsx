@@ -4,6 +4,8 @@ import { CalendarCheck, MessageSquareText, Plus, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { ErrorState } from "@/components/states";
+import { showError } from "@/lib/notify";
 import { SectionCard } from "@/components/section-card";
 import { useCareerWorkflowApi } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
@@ -42,6 +44,7 @@ function InterviewsPage() {
   const [followBody, setFollowBody] = useState("");
 
   const saveInterview = useMutation({
+    onError: showError,
     mutationFn: () =>
       api.saveInterview({ organization, role, interview_type: "other", status: "draft" }),
     onSuccess: async () => {
@@ -51,6 +54,7 @@ function InterviewsPage() {
     },
   });
   const saveStory = useMutation({
+    onError: showError,
     mutationFn: () =>
       api.saveStarStory({
         title: storyTitle,
@@ -63,6 +67,7 @@ function InterviewsPage() {
     },
   });
   const saveFollowUp = useMutation({
+    onError: showError,
     mutationFn: () =>
       api.saveFollowUp({
         interview_session_id: interviews.data?.[0]?.session_id ?? "",
@@ -106,6 +111,9 @@ function InterviewsPage() {
               <Plus className="h-4 w-4" /> {tx("Nova entrevista")}
             </button>
           </form>
+          {interviews.isError && (
+            <ErrorState error={interviews.error} onRetry={() => interviews.refetch()} />
+          )}
           <div className="mt-5 grid gap-3">
             {interviews.data?.map((interview) => (
               <article key={interview.session_id} className="rounded-lg border border-border p-3">
@@ -152,6 +160,9 @@ function InterviewsPage() {
               <Sparkles className="h-4 w-4" /> {tx("Salvar rascunho STAR")}
             </button>
           </form>
+          {stories.isError && (
+            <ErrorState error={stories.error} onRetry={() => stories.refetch()} />
+          )}
           <div className="mt-5 grid gap-2">
             {stories.data?.map((story) => (
               <article key={story.story_id} className="rounded-lg bg-muted/60 p-3 text-sm">
@@ -196,6 +207,9 @@ function InterviewsPage() {
               <MessageSquareText className="h-4 w-4" /> {tx("Salvar rascunho")}
             </button>
           </form>
+          {followUps.isError && (
+            <ErrorState error={followUps.error} onRetry={() => followUps.refetch()} />
+          )}
           <div className="mt-5 grid gap-2 md:grid-cols-2">
             {followUps.data?.map((draft) => (
               <article key={draft.follow_up_id} className="rounded-lg border border-border p-3">

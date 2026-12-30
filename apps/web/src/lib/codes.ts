@@ -102,6 +102,23 @@ const SUGGESTION: Record<string, string> = {
   summary: tx("resumo"),
 };
 
+/** How a vacancy got here, shown when its site is not known. */
+const COLLECTION: Record<string, string> = {
+  browser_assisted_capture: tx("Navegador autorizado"),
+  companion_capture: tx("Extensão do navegador"),
+  company_career_page: tx("Página de carreira"),
+  csv_import: tx("Arquivo CSV"),
+  demo_fixture: tx("Dados de exemplo"),
+  extension_capture: tx("Extensão do navegador"),
+  json_import: tx("Arquivo JSON"),
+  manual_text: tx("Colada por você"),
+  manual_url: tx("Colada por você"),
+  official_api: tx("API oficial"),
+  public_exam_manual: tx("Edital / concurso"),
+  public_scraping: tx("Página pública"),
+  rss: tx("Feed público"),
+};
+
 const FIELD: Record<string, string> = {
   body: tx("Texto"),
   description: tx("Descrição"),
@@ -126,6 +143,8 @@ export const portfolioTypeLabel = read(PORTFOLIO);
 export const actionLabel = read(ACTION);
 /** What a suggestion or a change touches, to go after the name of the section. */
 export const suggestionLabel = read(SUGGESTION);
+/** A site address stays as it is; only the known codes become words. */
+export const collectionLabel = (name: string) => COLLECTION[name] ?? name;
 export const fieldLabel = read(FIELD);
 
 /** A value inside a change preview: known codes become words, anything else stays as written. */

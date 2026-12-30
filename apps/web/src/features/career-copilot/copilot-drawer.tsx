@@ -12,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { v2Api } from "./api";
+import { v2Api, type NextBestAction } from "./api";
 import { IntentPlan } from "./intent-plan";
 import { useApiMode } from "@/lib/api/mode";
 import { ErrorState } from "@/components/states";
@@ -36,20 +36,19 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
     enabled: open,
   });
   const propose = useMutation({
-    mutationFn: (actionId: string) =>
+    // The task says what to do and how much it matters, so it still makes sense weeks later.
+    mutationFn: (action: NextBestAction) =>
       v2Api(mode, baseUrl).createProposal({
         tool_id: "create_task",
         input: {
-          title: pt ? "Revisar recomendação do Copilot" : "Review Copilot recommendation",
+          title: actionCopy(action.type, locale).title,
           task_type: "custom",
-          priority: "medium",
+          priority: action.urgency === "critical" ? "high" : action.urgency,
         },
-        reason:
-          state.data?.recommendation_candidates.find((item) => item.action_id === actionId)
-            ?.reason ?? "User-requested review",
+        reason: action.reason,
       }),
-    onSuccess: (_data, actionId) => {
-      setProposed((current) => new Set(current).add(actionId));
+    onSuccess: (_data, action) => {
+      setProposed((current) => new Set(current).add(action.action_id));
       toast.success(
         pt
           ? "Proposta criada. Ela espera sua decisão em Aprovações; nada foi executado."
@@ -140,7 +139,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
                           className="mt-3"
                           size="sm"
                           variant="outline"
-                          onClick={() => propose.mutate(action.action_id)}
+                          onClick={() => propose.mutate(action)}
                           disabled={propose.isPending}
                         >
                           {pt ? "Criar proposta" : "Create proposal"}
