@@ -520,8 +520,8 @@ function ListView({
 }) {
   return (
     <SideScroll className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full text-sm sm:min-w-[720px]">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+      <table className="w-full text-sm max-sm:block sm:min-w-[720px]">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground max-sm:hidden">
           <tr>
             <th className="px-4 py-2.5 font-semibold">{tx("Vaga")}</th>
             <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">{tx("Empresa")}</th>
@@ -530,10 +530,13 @@ function ListView({
             <th className="px-4 py-2.5 text-right font-semibold">{tx("Scores")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border max-sm:block">
           {jobs.map((j) => (
-            <tr key={j.id} className="transition-colors hover:bg-muted/40">
-              <td className="px-4 py-2.5">
+            <tr
+              key={j.id}
+              className="transition-colors hover:bg-muted/40 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:py-1"
+            >
+              <td className="px-4 py-2.5 max-sm:col-span-2 max-sm:pb-1">
                 <div className="font-medium">{j.title}</div>
                 <div className="text-sm sm:hidden">{j.company}</div>
                 <div className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
@@ -567,12 +570,12 @@ function ListView({
                 <div className="flex justify-end gap-1.5 text-xs">
                   {j.match_score !== undefined && (
                     <span className="rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
-                      C {j.match_score}
+                      {tx("Comp.")} {j.match_score}
                     </span>
                   )}
                   {j.ats_score !== undefined && (
                     <span className="rounded bg-accent/15 px-1.5 py-0.5 font-medium text-accent-strong tabular-nums">
-                      A {j.ats_score}
+                      ATS {j.ats_score}
                     </span>
                   )}
                 </div>
