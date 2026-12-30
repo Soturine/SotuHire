@@ -699,6 +699,10 @@ export const enServer: Readonly<Record<string, string>> = {
     "A text with claims needs evidence before it is confirmed.",
   "Extração local conservadora: revise antes de adicionar ao perfil.":
     "Conservative local extraction: review before adding to the profile.",
+  "{0} trecho(s) não viraram item: {1}. Se algum importar, adicione à mão no Perfil.":
+    "{0} passage(s) did not become an item: {1}. If any matters, add it by hand in the Profile.",
+  "O texto tem itens demais para uma revisão só: {0} ficaram de fora, a partir do fim. Importe essa parte em outra vez.":
+    "The text has too many items for one review: {0} were left out, from the end. Import that part another time.",
   "Algum registro, curso ou certificação precisa de evidência adicional?":
     "Does any license, course or certification need more evidence?",
   "Informação de perfil a revisar": "Profile information to review",
