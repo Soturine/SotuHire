@@ -47,10 +47,12 @@ _HEADINGS = [
 ]
 # Titles inside the requirements: they group what is asked and are not asked themselves.
 _SUBTITLE = re.compile(
-    r"(?:documentos?|documentacao|certificacoes|certificados?|cursos|treinamentos|idiomas?|"
+    r"(?:(?:documentos?|documentacao|certificacoes|certificados?|cursos|treinamentos)"
+    r"(?: (?:exigid|necessari|obrigatori|requerid)[oa]s?)?|idiomas?|linguas|"
     r"experiencias?(?: (?:profissional|previa|anterior|exigida))?|escolaridade|(?:requisitos )?"
-    r"(?:tecnicos|comportamentais|pessoais|obrigatorios)|ferramentas|tecnologias|"
-    r"registro profissional|hard skills|soft skills|education|certifications?|licen[cs]es?"
+    r"(?:tecnicos|comportamentais|pessoais|obrigatorios|minimos|gerais)|ferramentas|tecnologias|"
+    r"registro profissional|perfil (?:comportamental|pessoal|profissional|tecnico)|"
+    r"outr[oa]s(?: (?:requisitos|exigencias|conhecimentos))?|disponibilidade|hard skills|soft skills|education|certifications?|licen[cs]es?"
     r"(?: (?:and|&) certifications?)?|languages?|experience|training|tools|technical|"
     r"behaviou?ral)"
 )
@@ -80,6 +82,11 @@ _WAIVED = re.compile(
     r"\bnot (?:\w+ )?(?:required|necessary|needed|mandatory|a requirement)\b|"
     r"\bno (?:[\w'’-]+ ){1,5}(?:is |are )?(?:required|necessary|needed)\b|"
     r"^sem experiencia\b|^no (?:prior |previous )?experience\b"
+)
+# After a waiver, "marketing ou SAP" is still what is waived; a degree or a licence is not.
+_STANDS_ALONE = re.compile(
+    r"^(?:ensino|superior|nivel|graduacao|curso tecnico|tecnico em|cnh|nr-? ?\d|registro|high school|"
+    r"bachelor\S*|degree|driver\S* licen[cs]e)\b"
 )
 _BUT_WANTED = re.compile(r"\b(?:desejave|diferencia|preferencia|nice to have|a plus|preferred)")
 _MONEY = re.compile(
@@ -133,7 +140,7 @@ def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
     current = "other"
     bulleted = False
     source = [raw for raw in job_text.splitlines() if raw.strip()]
-    for position, raw in enumerate(source):
+    for raw in source:
         heading = _heading(raw)
         if heading is not None:
             current, bulleted = heading, False
@@ -145,17 +152,16 @@ def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
             bulleted = True
         elif current != "other":
             label, _, rest = raw.partition(":")
-            if _SUBTITLE.fullmatch(normalize_text(label)):
+            titles = re.split(r"\s+(?:e|and|&)\s+|\s*/\s*", normalize_text(label))
+            if all(_SUBTITLE.fullmatch(title) for title in titles):
+                bulleted = False
                 if rest.strip():  # "Idiomas: inglês avançado"
                     lines.append((current, rest))
                 continue
             if bulleted and _continues(lines[-1][1], raw):
                 lines[-1] = (current, f"{lines[-1][1].rstrip()} {raw.strip()}")
                 continue
-            before_a_list = position + 1 < len(source) and _BULLET.match(source[position + 1])
-            if before_a_list and _reads_as_title(raw, bulleted=bulleted):
-                continue
-            if bulleted and not _LEAD_IN.match(raw.strip()):
+            if bulleted and raw.strip()[:1].isupper() and not _LEAD_IN.match(raw.strip()):
                 # The list has ended: what follows is another part of the ad, not one more item.
                 current, bulleted = "other", False
         lines.append((current, raw))
@@ -168,12 +174,11 @@ def _sectioned_lines(job_text: str) -> list[tuple[str, str]]:
 
 def _continues(previous: str, raw: str) -> bool:
     """The item did not fit in one line of the ad and goes on in the next."""
-    return not raw.strip()[:1].isupper() or bool(_OPEN_END.search(normalize_text(previous)))
-
-
-def _reads_as_title(raw: str, *, bulleted: bool) -> bool:
+    if _OPEN_END.search(normalize_text(previous)):
+        return True
     text = raw.strip()
-    return text.endswith(":") or (bulleted and len(text.split()) <= 6 and text[-1] not in ".;!")
+    first = normalize_text(text).partition(" ")[0]
+    return not text[:1].isupper() and (len(previous) >= 40 or bool(_OPEN_END.search(first)))
 
 
 def _declared_in_prose(line: str) -> list[tuple[str, str]]:
@@ -248,6 +253,7 @@ def _still_asked(part: str) -> str:
     said = _WAIVED.sub(" ", normalize_text(clauses[position]))
     # "Inglês (não obrigatório)": alone, the waiver is about what came before it.
     kept = clauses[:position] if re.search(r"[a-z]{4,}", said) else []
+    kept += [text for text in clauses[position + 1 :] if _STANDS_ALONE.search(normalize_text(text))]
     return ", ".join([*kept, _DECLARATION.sub("", after).strip()] if after else kept)
 
 

@@ -294,6 +294,20 @@ def test_the_first_title_is_not_a_job_of_its_own_and_a_dated_duty_is_not_a_job()
     assert split_entries(section) == [[0, 1, 2], [3, 4, 5]]
 
 
+def test_a_role_at_a_company_in_one_line_keeps_the_duty_above_in_its_job() -> None:
+    section = ParsedSection(
+        name="experiences",
+        title="Experiência",
+        lines=[
+            "Enfermeira — Hospital Alfa | 01/2021 - 02/2024",
+            "Protocolo de sepse na UTI",
+            "Recepcionista na Clínica Beta (01/2018 - 12/2020)",
+            "Agenda",
+        ],
+    )
+    assert split_entries(section) == [[0, 1], [2, 3]]
+
+
 def test_the_level_of_a_language_and_the_area_of_a_degree_reach_the_resume() -> None:
     profile = json_resume_to_profile(
         {

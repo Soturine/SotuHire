@@ -188,6 +188,9 @@ _WORK = {
     "costura": "costurei costurar",
     "producao": "produzi produzir",
     "entrega": "entreguei entregar",
+    "configuracao": "configurei configurar",
+    "aplicacao": "apliquei aplicar",
+    "preparo": "preparei preparar preparacao",
     "administration": "administered administering administer",
     "teaching": "taught teach",
     "management": "managed managing manage",
@@ -204,8 +207,10 @@ _WORK = {
     "operation": "operated operating operate",
     "inspection": "inspected inspecting inspect",
     "preparation": "prepared preparing prepare",
+    "driving": "drove driven drive",
+    "care": "cared caring",
 }
-_SAME |= {form: work for work, forms in _WORK.items() for form in forms.split()}
+_ACTIONS = {form: work for work, forms in _WORK.items() for form in forms.split()}
 _SAME["garconete"] = "garcom"
 _DONE_BY = {
     "vendas": "vendedor vendedora vendedores",
@@ -221,7 +226,7 @@ _DONE_BY = {
     "pedagogia": "pedagogo pedagoga",
     "psicologia": "psicologo psicologa",
     "direito": "advogado advogada",
-    "contabilidade": "contador contadora",
+    "contabilidade": "contador contadora",  # but not "contador de histórias"
     "farmacia": "farmaceutico farmaceutica",
     "nutricao": "nutricionista",
     "fisioterapia": "fisioterapeuta",
@@ -274,6 +279,7 @@ _LEVEL_UNCLEAR = "O nível aparece no currículo, mas não fica claro que é des
 _LEVEL_BELOW = "O nível que aparece no currículo é menor que o pedido."
 _OTHER_DEGREE = "A área aparece, mas a formação encontrada é de outro nível."
 _MAYBE_DEGREE = "Costuma ser curso superior ou vir depois de um, mas o currículo não diz."
+_OTHER_WORD = "O currículo fala da atividade com outra palavra. Confira se é o mesmo trabalho."
 _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação."
 
 
@@ -376,6 +382,13 @@ def _assess(need: _Need, claims: list[Claim]) -> StatementAssessment:
         if all(_mentions(claim.affirmed, word) for word in need.words)
     ]
     best = max(results, key=lambda item: _RANK[item.status])
+    if best.status == "met" and len(need.words) == 1 and not need.education:
+        # "Produzi relatórios" is not "experiência em produção": one verb alone says too little.
+        word = _root(need.words[0])
+        if not any(word in _roots(claim.affirmed, actions=False) for claim in claims) and any(
+            word in _roots(claim.affirmed) for claim in claims
+        ):
+            return StatementAssessment("partial", evidence=best.evidence, reason=_OTHER_WORD)
     return best if best.status == "met" else _with_unfinished(need, claims, best)
 
 
@@ -518,7 +531,7 @@ def offers_alternatives(statement: str) -> bool:
 
 def meaningful_words(text: str) -> list[str]:
     normalized = DURATION.sub(" ", plain(text))
-    words = [_SAME.get(word, word) for word in tokenize(normalized)]
+    words = [_SAME.get(word, _ACTIONS.get(word, word)) for word in tokenize(normalized)]
     meaningful = [word for word in words if word not in _FILLER and not word.isdigit()]
     if not meaningful:  # "Superior completo", "Curso técnico": the filler is all there is.
         meaningful = [word for word in words if word in {"superior", "graduacao"}]
@@ -537,9 +550,18 @@ def mentions_all(text: str, phrase: str) -> bool:
 
 
 @lru_cache(maxsize=4096)
-def _roots(text: str) -> frozenset[str]:
+def _roots(text: str, *, actions: bool = True) -> frozenset[str]:
     words = tokenize(text)
-    done = [_DOES[word] for word in words if word in _DOES]
+    # "Assistente do advogado" is not the lawyer, and "contador de histórias" is not an accountant.
+    done = [
+        _DOES[word]
+        for before, word, after in zip(["", *words], words, [*words[1:], ""], strict=False)
+        if word in _DOES
+        and before not in {"do", "da", "dos", "das", "ao", "of", "the"}
+        and not (word.startswith("contador") and after == "de")
+    ]
+    if actions:
+        done += [_ACTIONS[word] for word in words if word in _ACTIONS]
     return frozenset(_root(_SAME.get(word, word)) for word in [*words, *done])
 
 

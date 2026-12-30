@@ -5,6 +5,7 @@
     "fbclid",
     "gclid",
     "gh_src",
+    "isinternal",
     "jobboardsource",
     "lever-origin",
     "lever-source",
@@ -12,8 +13,6 @@
     "mc_eid",
     "ref_",
     "referrer",
-    "refid",
-    "tk",
     "tracking",
     "tracking_id",
     "trackingid",
@@ -23,7 +22,7 @@
   const AMBIGUOUS_PARAMETERS = new Set(["from", "ref", "source"]);
   const isTracking = (key, value) =>
     AMBIGUOUS_PARAMETERS.has(key)
-      ? !/\d{5}|^[a-z]{0,4}[-_]?\d+$/i.test(value)
+      ? !/\d{5}|[-_]\d+$|^[a-z]{0,4}\d+$/i.test(value)
       : key.startsWith("utm_") || TRACKING_PARAMETERS.has(key);
   const SECRET_FIELD =
     /(api.?key|authorization|access.?token|refresh.?token|token|cookie|secret|password|passphrase|private.?key|credential)/i;
@@ -38,7 +37,7 @@
     const query = new Map([...url.searchParams].map(([key, value]) => [key.toLowerCase(), value]));
     if (/(^|\.)linkedin\.com$/.test(url.hostname)) {
       const number =
-        url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,})\/?$/)?.[1] || query.get("currentjobid");
+        url.pathname.match(/^(?:\/comm)?\/jobs\/view\/(?:[^/]*-)?(\d{6,})\/?$/)?.[1] || query.get("currentjobid");
       if (/^\d+$/.test(number || "")) return new URL(`https://www.linkedin.com/jobs/view/${number}`);
     }
     if (/(^|\.)indeed\.com(\.\w+)?$/.test(url.hostname)) {

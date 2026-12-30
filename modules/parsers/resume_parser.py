@@ -282,7 +282,16 @@ def _names_a_period(line: str) -> bool:
 def _names_role_and_place(line: str) -> bool:
     """ "Recepcionista — Beta | 2018 - 2020" says both; "Clínica Beta, 2018 - 2020" only one."""
     said = PERIOD_PATTERN.sub(" ", normalize_text(line))
-    return len([p for p in re.split(r"\s[—–-]\s|[|,]", said) if re.search(r"[a-z]{2}", p)]) > 1
+    return (
+        len(
+            [
+                p
+                for p in re.split(r"\s[—–-]\s|[|,]|\s(?:na|no|at)\s", said)
+                if re.search(r"[a-z]{2}", p)
+            ]
+        )
+        > 1
+    )
 
 
 def split_sections(lines: list[str]) -> list[ResumeSection]:

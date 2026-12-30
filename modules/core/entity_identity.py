@@ -13,6 +13,7 @@ TRACKING_QUERY_KEYS = {
     "fbclid",
     "gclid",
     "gh_src",
+    "isinternal",
     "jobboardsource",
     "lever-origin",
     "lever-source",
@@ -20,8 +21,6 @@ TRACKING_QUERY_KEYS = {
     "mc_eid",
     "ref_",
     "referrer",
-    "refid",
-    "tk",
     "tracking",
     "tracking_id",
     "trackingid",
@@ -34,7 +33,7 @@ TRACKING_QUERY_KEYS = {
 }
 # "?ref=newsletter" says where the visit came from; "?ref=48213" is the record itself.
 AMBIGUOUS_QUERY_KEYS = {"from", "ref", "source"}
-_RECORD_ID = re.compile(r"\d{5}|^[a-z]{0,4}[-_]?\d+$", re.IGNORECASE)
+_RECORD_ID = re.compile(r"\d{5}|[-_]\d+$|^[a-z]{0,4}\d+$", re.IGNORECASE)
 DOI_PATTERN = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)", re.I)
 ORCID_PATTERN = re.compile(r"(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", re.I)
 
@@ -67,7 +66,7 @@ def _vacancy_page(url: str) -> str:
     host = parts.netloc.casefold()
     query = {key.casefold(): value for key, value in parse_qsl(parts.query)}
     if re.search(r"(?:^|\.)linkedin\.com$", host):
-        view = re.search(r"^/jobs/view/(?:[^/]*-)?(\d{6,})/?$", parts.path)
+        view = re.search(r"^(?:/comm)?/jobs/view/(?:[^/]*-)?(\d{6,})/?$", parts.path)
         number = view[1] if view else query.get("currentjobid", "")
         if number.isdigit():
             return f"https://www.linkedin.com/jobs/view/{number}"

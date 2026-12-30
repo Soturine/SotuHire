@@ -238,6 +238,11 @@ def test_a_wrapped_bullet_is_still_the_same_list() -> None:
             ["Atendimento ao público em lojas de Shopping Center e varejo", "CNH B"],
         ),
         (
+            "Requisitos\n- NR-10\nTreinamentos e certificados:\n- Solda MIG\nPerfil comportamental\n"
+            "- Organização\nOutros\n- Morar na zona leste\nBenefícios\n- Refeição",
+            ["NR-10", "Solda MIG", "Organização", "Morar na zona leste"],
+        ),
+        (
             "Requisitos:\n- CNH B\nExperiência com vendas\nBenefícios\n- Plano de saúde",
             ["CNH B", "Experiência com vendas"],
         ),
@@ -252,12 +257,36 @@ def test_a_title_inside_the_requirements_does_not_end_them(job: str, expected: l
 
 
 @pytest.mark.parametrize(
+    "title",
+    [
+        "Pacote de benefícios", "Você será responsável por:", "Nós oferecemos:", "Incentivos",
+        "Regime de contratação", "Rotina do cargo", "Funções", "Valores da empresa",
+        "Documentos para admissão", "The role", "Key responsibilities", "Duties",
+    ],
+)  # fmt: skip
+def test_only_a_title_about_requirements_goes_on_with_them(title: str) -> None:
+    ad = f"Requisitos\n- Ensino médio completo\n- CNH B\n{title}\n- Seguro de vida\n- Gympass"
+    assert [item.text for item in stated_requirements(ad)] == ["Ensino médio completo", "CNH B"]
+
+
+def test_lines_without_bullets_stay_separate() -> None:
+    ad = "Requisitos\n- CNH B\nexcel avançado\nword\nIdiomas\nInglês avançado"
+    assert [item.text for item in stated_requirements(ad)] == [
+        "CNH B",
+        "excel avançado",
+        "word",
+        "Inglês avançado",
+    ]
+
+
+@pytest.mark.parametrize(
     ("bullet", "expected"),
     [
         ("Ensino médio completo, não é necessário experiência", ["Ensino médio completo"]),
         ("Ensino médio completo (sem necessidade de experiência)", ["Ensino médio completo"]),
         ("Não é necessário experiência, mas CNH B é obrigatória", ["CNH B"]),
         ("Inglês (não obrigatório)", []),
+        ("Não é necessário experiência, ensino médio completo", ["ensino médio completo"]),
         ("Não é necessário experiência em vendas, marketing ou SAP", []),
     ],
 )

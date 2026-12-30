@@ -126,6 +126,7 @@ class JobTracker:
                 existing_job_snapshot_id=existing_job_snapshot_id,
                 existing_resume_snapshot_id=existing_resume_snapshot_id,
                 read=existing,
+                origin_note=origin_note,
             )
             self._remember(
                 self.memory.remember_analysis,
@@ -370,6 +371,7 @@ class JobTracker:
         existing_job_snapshot_id: str = "",
         existing_resume_snapshot_id: str = "",
         read: StoredAnalysis | None = None,
+        origin_note: str = "",
     ) -> StoredAnalysis:
         """Link the mutable tracker card to immutable evidence snapshots."""
         snapshots = SnapshotStore(self.database_path)
@@ -477,16 +479,16 @@ class JobTracker:
                 "stage_history": stage_history,
             }
         )
-        return self._persist_application(linked, read)
+        return self._persist_application(linked, read, origin_note)
 
     def _persist_application(
-        self, record: StoredAnalysis, read: StoredAnalysis | None
+        self, record: StoredAnalysis, read: StoredAnalysis | None, origin_note: str = ""
     ) -> StoredAnalysis:
         """Write the card; ``read`` is how it was when this change was prepared."""
 
         def apply(current: ApplicationRecord) -> ApplicationRecord:
             now = _stored_from_application(current)
-            merged = _keep_newer_edits(record, read, now) if read and now else record
+            merged = _keep_newer_edits(record, read, now, origin_note) if read and now else record
             return _application_from_stored(merged, current)
 
         saved = self.applications.update(record.id, apply)
@@ -533,7 +535,7 @@ def _with_note(existing: str, note: str) -> str:
 
 
 def _keep_newer_edits(
-    change: StoredAnalysis, read: StoredAnalysis, now: StoredAnalysis
+    change: StoredAnalysis, read: StoredAnalysis, now: StoredAnalysis, origin_note: str
 ) -> StoredAnalysis:
     """Apply only what ``change`` altered since ``read``; edits saved meanwhile win."""
     edited = {
@@ -542,7 +544,9 @@ def _keep_newer_edits(
         if name != "updated_at" and getattr(now, name) != getattr(read, name)
     }
     if "notes" in edited and change.notes.startswith(read.notes):
-        edited["notes"] = _with_note(now.notes, change.notes.removeprefix(read.notes).strip())
+        added = change.notes.removeprefix(read.notes).strip()
+        if added != origin_note or not now.notes:
+            edited["notes"] = _with_note(now.notes, added)
     return change.model_copy(update=edited)
 
 

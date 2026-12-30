@@ -213,6 +213,7 @@ _ONE_VACANCY = [
         "https://www.linkedin.com/jobs/view/4100000001/?refId=aa&trackingId=b1",
         "https://br.linkedin.com/jobs/view/analista-de-dados-at-acme-4100000001?trk=x",
         "https://www.linkedin.com/jobs/search/?currentJobId=4100000001&keywords=dados",
+        "https://www.linkedin.com/comm/jobs/view/4100000001/?refId=cc",
     ),
     (
         "https://acme.gupy.io/jobs/9000001",
@@ -246,8 +247,12 @@ def test_the_ways_a_portal_opens_one_vacancy_are_one_card(data, addresses) -> No
 
 def test_a_number_in_the_address_still_names_the_vacancy() -> None:
     base = "https://acme.example/vaga"
-    for key in ("ref", "source", "from"):
-        for one, other in (("48213", "48214"), ("job-12", "job-13"), ("7", "8")):
+    for key in ("ref", "source", "from", "refId", "tk"):
+        for one, other in (
+            ("48213", "48214"),
+            ("job-12", "job-13"),
+            ("VAGA-2025-12", "VAGA-2025-13"),
+        ):
             assert normalize_entity_url(f"{base}?{key}={one}") != normalize_entity_url(
                 f"{base}?{key}={other}"
             )
@@ -291,3 +296,18 @@ def test_two_notes_written_at_the_same_time_are_both_kept(data, monkeypatch) -> 
     monkeypatch.setattr(tracker, "find_same", find_while_another_window_writes)
     _save_vacancy(tracker, notes="Salário 2400")
     assert _notes(tracker, card.id) == "Entrevista na terça\nSalário 2400"
+
+
+def test_the_name_of_the_source_is_not_added_to_what_the_person_wrote(data, monkeypatch) -> None:
+    tracker = JobTracker(data)
+    card = _save_vacancy(tracker)
+    find = tracker.find_same
+
+    def find_while_another_window_writes(*args):
+        found = find(*args)
+        JobTracker(data).update_notes(card.id, "Entrevista na terça")
+        return found
+
+    monkeypatch.setattr(tracker, "find_same", find_while_another_window_writes)
+    _save_vacancy(tracker, origin_note="Fonte: Radar")
+    assert _notes(tracker, card.id) == "Entrevista na terça"

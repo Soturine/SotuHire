@@ -107,13 +107,17 @@ _DEGREES: list[tuple[int, re.Pattern[str]]] = [
             r"technical (?:degree|course|diploma))\b"
         ),
     ),
-    (2, re.compile(r"\b(?:(?:ensino|nivel) medio|(?:segundo|2o) grau|high school)\b")),
+    (2, re.compile(r"\b(?:(?:ensino|nivel) medio|(?:segundo|2o) grau|high school|ged)\b")),
     (1, re.compile(r"\b(?:ensino|nivel) fundamental\b")),
 ]
 # "Secretária da graduação", "professora no ensino médio": where someone works, not what they have.
-_A_PLACE = re.compile(r"\b(?:da|do|das|dos|na|no|nas|nos|para o|para a|of the|at the)$")
+_A_PLACE = re.compile(
+    r"\b(?:da|do|das|dos|na|no|nas|nos|para o|para a|of the|at the|"
+    r"(?:escolas?|colegios?|cursos|alunos|turmas?|aulas?|professor\w*) (?:de|do|para))$"
+)
 _HOLDS_IT = re.compile(
-    r"\b(?:conclu\w+|diploma|certificado|formad[oa]|formacao|complet\w+|finished)\b"
+    r"\b(?:conclu\w+|diploma|certificado|formad[oa]|formacao|complet\w+|finished|bacharel|"
+    r"graduad[oa]|licenciad[oa]|mestre|doutora?|tecnolog[oa])\b"
 )
 # Usually taken after, or as, a university degree; the words alone do not say so.
 LIKELY_DEGREE = re.compile(r"^(?:especializacao|tecnologia) em\b")
@@ -162,12 +166,15 @@ _CODE = re.compile(
 _STRICT = re.compile(r"(?:nr|iso|isoiec|iec|nbr|ohsas|cpa|rdc|astm|asme|sae|din)\d+|cnh[a-e]")
 _LICENCE = re.compile(
     r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
-    r"\b(?:carteira|habilita[çc][ãa]o)(?=\s+(?:(?:categorias?|cat\.?)\s+)?(?-i:[A-E]{1,2})\b)",
+    r"\bhabilita[çc][ãa]o(?=[\s:]+(?:(?:categorias?|cat\.?)[\s:]+)?(?-i:[A-E]{1,2})\b)|"
+    # "Gestor da carteira B de clientes" manages clients.
+    r"(?<!da )(?<!na )(?<!de )\bcarteira"
+    r"(?=\s+(?:(?:categorias?|cat\.?)\s+)?(?-i:[A-E]{1,2})\b(?!\s+d[eo]\b))",
     re.IGNORECASE,
 )
 _CNH = re.compile(
-    r"\b[Cc][Nn][Hh]\b(?:\s+(?i:definitiva|v[áa]lida|ativa|profissional))?[\s:(–-]*"
-    r"(?:,?\s*(?i:categorias?|cat\.?|tipo)[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
+    r"\b[Cc][Nn][Hh]\b(?:\s+(?i:definitiva|v[áa]lida|ativa|profissional))?[\s:(–\"“-]*"
+    r"(?:,?\s*(?i:(?:na |de |da )?(?:categorias?|cat\.?|tipo))[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
     r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|e\s+[A-E]\b)))"
     r"(?P<more>(?:\s*(?:,|/|\bou\b|\be\b)\s*[A-E]\b)*)"
 )
@@ -179,8 +186,9 @@ _BREAK = re.compile(
 )
 _DENIAL = re.compile(
     r"\b(?:nao (?:tenho|possuo|tive|trabalhei|atuei|sei|domino|conheco|uso|usei|utilizo|utilizei|"
-    r"falo|operei|sou|ha|fiz|faco|cursei|realizei|obtive|tirei|estudei|atendi|trabalho|atuo)|"
-    r"nao$|(?<=: )no$|sem (?:nenhuma )?(?:experiencia|vivencia|conhecimento)|nunca|ainda nao|"
+    r"falo|operei|sou|ha|fiz|faco|cursei|farei|realizei|obtive|tirei|estudei|atendi|trabalho|atuo)|"
+    r"nao$|(?<=: )no$|zero (?:experiencia|experience|conhecimento)|(?:farei|cursarei|tirarei|"
+    r"iniciarei|comecarei)|sem (?:nenhuma )?(?:experiencia|vivencia|conhecimento)|nunca|ainda nao|"
     r"(?:have|has|had|am|is) (?:not|never)|never|not yet|no (?:experience|knowledge)|"
     r"no (?=[^.;]*\byet\b)|(?:do|did|does) ?n[o'’]?t (?:have|know|use|speak)|dont (?:have|know|use|"
     r"speak)|lack(?:s|ing)?|not familiar|"
@@ -189,7 +197,7 @@ _DENIAL = re.compile(
     r"ingressar|migrar|me formar)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
     r"(?:want|would like|hope|plan|hoping|wish) to|(?:interested|interest) in|"
     r"(?:still|currently) learning|aprendendo)\b|"
-    r"^learning (?!(?:and|disab\w+|develop\w+|manage\w+|support|experience|design\w*|center|"
+    r"^learning (?!(?:and|disab\w+|develop\w+|manage\w+|support|experience|specialist|design\w*|center|"
     r"centre|platform|technolog\w+|outcomes|analytics|environment)\b)"
 )
 _WITHOUT = re.compile(
@@ -206,11 +214,12 @@ _NOT_FINISHED = re.compile(
     r"expected (?:graduation|completion)|vencid[oa]|expirad[oa]|caducad[oa]|expired|lapsed)\b"
     r"|(?<!projetos )(?<!projeto )(?<!obras )(?<!obra )(?<!processos )(?<!contratos )"
     r"\bem andamento\b"
-    r"|\b(?:registro|licenca|carteira|inscricao|license|licence|registration|coren|crm|crea|crefito|"
+    r"|\b(?:registro|licenca|carteira|inscricao|license|licence|registration|coren|crm(?! d[eo]\b)|crea|crefito|"
     r"crf|cro|crp|crc|cra|oab|cress|crmv|crn|cref|cau|creci|crbm|crq|mte|drt)\b.{0,30}"
     r"\b(?:suspens[oa]|cassad[oa]|cancelad[oa]|inativ[oa]|suspended|revoked|inactive)\b"
     # The person is the student: "orientei estudante de mestrado" is about someone else.
-    r"|^(?:sou |atualmente |como )*estudante\b"
+    r"|^(?:sou |atualmente |como )*estudante\b|^(?:i ?am |im )?(?:currently )?studying\b"
+    r"|^student (?:nurse|teacher|pharmacist|doctor|intern)\b"
     r"|^(?:(?!\w+ed\b|taught\b)\w+ ){0,3}student(?=$| at\b| of\b| in\b)"
 )
 _LATER = "|".join(str(date.today().year + years) for years in range(1, 12))
@@ -221,7 +230,14 @@ _ENDS_LATER = re.compile(
 _STILL_OPEN = re.compile(
     r"\b(?:19|20)\d\d\s*(?:[–—-]|a|ate|to)\s*"
     rf"(?:o momento|atual(?:mente)?|hoje|presente?|current|now|{_LATER})\b"
+    r"|\bdesde (?:19|20)\d\d\b|\b\d{1,2}o (?:semestre|periodo)\b|\b\d(?:st|nd|rd|th) semester\b"
 )
+_NOT_BARE = frozenset(
+    [
+        "some", "algum", "alguma", "nocoes", "conhecimento", "conhecimentos", "tecnico", "tecnica",
+        "curso", "cursos", "experiencia", "experience", "experienced", "knowledge",
+    ]
+)  # fmt: skip
 _AT_UNIVERSITY = re.compile(r"\b(?:cursando|estudante de|student|pursuing)\b")
 _ACCEPTS = re.compile(
     r"\b(?:cursando|em andamento|incomplet[oa]|estudante|a partir do \d|matriculad[oa]|in progress|"
@@ -393,7 +409,9 @@ def read_claims(line: str) -> Claim:
         if join == "(":
             group = max(len(segments) - 1, 0)
     segments = _share_level(segments, joins)
-    if _STILL_OPEN.search(text):
+    still_open = _STILL_OPEN.search(text)
+    # "Bacharelado (2015), analista, 2018 - atual": the open period is the job's.
+    if still_open and not re.search(r"\b(?:19|20)\d\d\b", text[: still_open.start()]):
         segments = [
             Segment(item.text, "unfinished")
             if item.standing == "affirmed" and item.education and not _HOLDS_IT.search(item.text)
@@ -407,16 +425,17 @@ def _share_level(segments: list[Segment], joins: list[str]) -> list[Segment]:
     """ "Fluente em inglês e espanhol", "inglês e espanhol avançados": one level, said once."""
     shared = list(segments)
     for index, segment in enumerate(segments):
-        plural = next((w for w in tokenize(segment.text) if w in _SHARED_LEVELS), "")
+        words = tokenize(segment.text)
+        plural = words[-1] if words and words[-1] in _SHARED_LEVELS else ""
         opening = _OPENS_WITH_LEVEL.match(segment.text)
         level = _SHARED_LEVELS.get(plural, "") or (opening["level"] if opening else "")
         step = -1 if plural else 1
         other = index + step
         while level and 0 <= other < len(segments):
             item, join = segments[other], joins[max(other, other - step)]
-            is_language = bool(_LANGUAGES.intersection(tokenize(item.text)))
-            listed = join in {"e", "and"} or (join == "," and (is_language or bool(plural)))
-            if not listed or item.levels or len(item.text.split()) > 3:
+            said = set(tokenize(item.text.rpartition(":")[2]))  # "Designer: Photoshop e …"
+            listed = join in {"e", "and"} or (join == "," and (said <= _LANGUAGES or bool(plural)))
+            if not listed or item.levels or len(said) > 2 or said & _NOT_BARE:
                 break
             shared[other] = Segment(f"{item.text} {level}", item.standing)
             other += step
