@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from fastapi import HTTPException
 from modules.ai import model_catalog
 from modules.ai import setup as ai_setup
 from modules.ai.providers import (
@@ -23,6 +24,7 @@ from modules.ai.providers import (
 )
 from modules.ai.providers.anthropic_provider import DEFAULT_ANTHROPIC_MODEL
 from modules.ai.providers.openai_provider import DEFAULT_OPENAI_MODEL
+from modules.storage.json_recovery import atomic_write_text, json_store_lock
 
 from apps.api.schemas.settings import (
     AiModelsRefreshRequest,
@@ -464,7 +466,18 @@ class AiSettingsStore:
         return ""
 
     def _write_secret(self, *, provider: str, api_key: str) -> None:
+        with json_store_lock(self.paths.secrets):
+            self._replace_secret(provider=provider, api_key=api_key)
+
+    def _replace_secret(self, *, provider: str, api_key: str) -> None:
         raw = self._read_json(self.paths.secrets)
+        if not raw and self.paths.secrets.exists() and self.paths.secrets.stat().st_size > 2:
+            # Saving one key over an unreadable file would erase the keys of the other providers.
+            raise HTTPException(
+                status_code=503,
+                detail="O arquivo local de chaves está ilegível e não foi alterado. Restaure-o ou "
+                f"apague {self.paths.secrets.name} e informe as chaves de novo.",
+            )
         providers = raw.get("providers", {})
         if not isinstance(providers, dict):
             providers = {}
@@ -476,9 +489,12 @@ class AiSettingsStore:
                 "updated_at": str(raw.get("updated_at", "")),
             }
         providers[_provider(provider)] = {"api_key": api_key, "updated_at": _utc_now()}
-        self._write_json(self.paths.secrets, {"providers": providers, "updated_at": _utc_now()})
-        with suppress(OSError):
-            os.chmod(self.paths.secrets, 0o600)
+        atomic_write_text(
+            self.paths.secrets,
+            json.dumps({"providers": providers, "updated_at": _utc_now()}, indent=2) + "\n",
+            backups=0,  # a removed key must not survive in a backup copy
+            private=True,
+        )
 
     def _delete_secret_file(self) -> None:
         with suppress(FileNotFoundError):
@@ -489,13 +505,13 @@ class AiSettingsStore:
             return {}
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):  # ValueError also covers text that is not UTF-8
             return {}
         return data if isinstance(data, dict) else {}
 
     def _write_json(self, path: Path, data: dict[str, Any]) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n", backups=0)
 
     def _models_cache_path(self) -> Path:
         return self.paths.settings.parent / "ai-models-cache.json"

@@ -196,15 +196,19 @@ def atomic_write_text(
     *,
     backups: int = 3,
     allow_degraded: bool = False,
+    private: bool = False,
 ) -> Path:
+    """Replace a file in one step. ``backups=0`` keeps no copy, for caches and secrets."""
     target = _trusted_target(path)
     with json_store_lock(target):
         if not allow_degraded:
             _raise_if_degraded(target)
-        if target.exists():
-            _retry_io(lambda: _create_backup(target, keep=max(1, backups)))
+        if backups > 0 and target.exists():
+            _retry_io(lambda: _create_backup(target, keep=backups))
         temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
         try:
+            if private:  # readable by the owner only from its first byte
+                os.close(os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
             with temporary.open("w", encoding="utf-8", newline="\n") as stream:
                 stream.write(content)
                 stream.flush()

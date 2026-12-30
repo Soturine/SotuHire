@@ -13,6 +13,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.storage.json_recovery import atomic_write_json
+
 CatalogProvider = Literal["local", "gemini", "openai", "anthropic"]
 
 MODEL_CACHE_RELATIVE_PATH = Path("settings") / "ai-models-cache.json"
@@ -331,9 +333,7 @@ def _write_cached_models(path: Path, result: CatalogResult) -> None:
     }
     raw["providers"] = providers
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    atomic_write_json(path, raw, backups=0)
 
 
 def _read_json(path: Path) -> dict[str, Any]:
