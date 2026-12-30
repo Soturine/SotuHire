@@ -36,7 +36,16 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-As dependências vivem só no `pyproject.toml`. A instalação padrão traz a API e o núcleo; os
+Esse comando resolve as versões mais recentes dentro das faixas. Para o conjunto exato que o CI testa,
+com hashes conferidos:
+
+```bash
+pip install uv
+uv sync --locked --extra dev
+```
+
+As faixas vivem no `pyproject.toml` e as versões resolvidas no `uv.lock`. Quem muda uma dependência roda
+`uv lock` e envia os dois arquivos juntos; o CI falha se divergirem. A instalação padrão traz a API e o núcleo; os
 extras são opcionais:
 
 | Extra | Para quê |

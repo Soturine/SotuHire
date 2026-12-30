@@ -187,9 +187,9 @@ try {
             Write-Host "[SotuHire] Instalando dependencias do frontend..."
             Push-Location $WebRoot
             try {
-                npm install
+                npm ci
                 if ($LASTEXITCODE -ne 0) {
-                    throw "npm install falhou com codigo $LASTEXITCODE."
+                    throw "npm ci falhou com codigo $LASTEXITCODE."
                 }
             } finally {
                 Pop-Location

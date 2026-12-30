@@ -64,6 +64,7 @@ nav:
       - Release notes v2.1.0: releases/v2.1.md
       - Release notes v2.0: releases/v2.0.md
   - Auditoria:
+      - Evolução integral 2026-12: 00-audit/2026-12-evolution-ledger.md
       - Assurance independente 2026-11: 00-audit/2026-11-independent-assurance-audit.md
       - Dependências 2026-11: 00-audit/2026-11-dependency-review.md
       - Dogfood e pesquisa 2026-11: 00-audit/2026-11-dogfood-and-external-research.md

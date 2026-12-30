@@ -217,6 +217,9 @@ cd apps/web && npm ci && cd ../..
 (`pip install -e .`) só tem API e núcleo; extras opcionais: `ai` (SDKs Gemini e Anthropic), `browser`
 (captura assistida via Playwright/CDP), `legacy-ui` (Streamlit) e `docs` (MkDocs).
 
+Para instalar exatamente as versões testadas no CI, com hash conferido, use o `uv.lock`:
+`pip install uv` e `uv sync --locked --extra dev`.
+
 ### Primeiros passos
 
 Em dois terminais:

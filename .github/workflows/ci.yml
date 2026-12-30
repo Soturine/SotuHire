@@ -24,19 +24,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - name: Python from uv.lock
+        uses: ./.github/actions/python-locked
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
 
       - name: Tests with mocks and local fixtures
-        run: pytest -q
+        run: pytest -q -n auto --dist loadfile
 
   python-quality:
     name: Python quality, coverage and contracts
@@ -47,16 +41,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - name: Python from uv.lock
+        uses: ./.github/actions/python-locked
         with:
           python-version: "3.12"
-          cache: pip
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
 
       - name: Ruff check
         run: ruff check .
@@ -87,7 +75,7 @@ jobs:
           python scripts/verify_clean_install.py --install --skip-e2e
 
       - name: Measure coverage baseline
-        run: pytest --cov=modules --cov=apps/api --cov-report=term-missing --cov-report=json:coverage.json
+        run: pytest -n auto --dist loadfile --cov=modules --cov=apps/api --cov-report=term-missing --cov-report=json:coverage.json
 
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -100,8 +88,14 @@ jobs:
         run: python scripts/scan_secrets.py --paths . data dist site outputs benchmarks
 
       - name: Dependency audit and CycloneDX SBOM
+        # The audit reads the lock with every shipped extra, not just what this job installed.
+        # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath, moderate, no fixed version) comes through
+        # reportlab. The app never imports PIL and nothing uses ImageMath:
+        # tests/test_release_tooling.py fails if that changes, and
+        # docs/00-audit/2026-12-evolution-ledger.md records the decision.
         run: |
-          pip-audit
+          uv export --locked --extra dev --extra ai --extra docs --no-emit-project --quiet -o "$RUNNER_TEMP/audit.txt"
+          pip-audit --disable-pip --require-hashes --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "$RUNNER_TEMP/audit.txt"
           python scripts/build_sbom.py --output dist/sotuhire-sbom.cdx.json
           python scripts/verify_sbom.py dist/sotuhire-sbom.cdx.json
 
@@ -121,16 +115,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - name: Python from uv.lock
+        uses: ./.github/actions/python-locked
         with:
           python-version: "3.12"
-          cache: pip
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
 
       - name: AI golden evaluation
         run: pytest -q tests/test_ai_golden_datasets.py tests/test_ai_evaluation_metrics.py tests/test_ai_task_registry.py
@@ -153,7 +141,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -189,14 +177,9 @@ jobs:
         working-directory: apps/web
         run: npx playwright test --project=chromium
 
-      - name: npm audit (blocking on critical)
-        working-directory: apps/web
-        run: npm audit --audit-level=critical
-
-      # High advisories are reported here and triaged in
-      # docs/00-audit/2026-11-dependency-review.md (fix, defer with risk, or not reachable).
-      - name: npm audit report (high, triaged)
-        continue-on-error: true
+      # The tree has no known advisory since 2026-12, so high blocks too. A new high with no fix
+      # needs a written decision in docs/00-audit before it can be allowed.
+      - name: npm audit (blocking on high)
         working-directory: apps/web
         run: npm audit --audit-level=high
 
@@ -210,7 +193,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
