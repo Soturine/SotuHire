@@ -72,6 +72,10 @@ def settle(page: Page) -> None:
     page.wait_for_function(
         "() => !document.querySelector('[aria-busy=\"true\"], .animate-spin')", timeout=15_000
     )
+    # Between "nothing asked yet" and "loading" a page is neither busy nor filled.
+    page.wait_for_function(
+        "() => (document.querySelector('main')?.innerText || '').length > 250", timeout=15_000
+    )
     page.wait_for_timeout(900)  # sample-mode latency (400-800 ms) and entrance motion
 
 

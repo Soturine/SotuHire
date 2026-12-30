@@ -56,7 +56,7 @@ concursos, primeiro emprego ou transição. GitHub é uma fonte possível, não 
 
 | Cockpit de carreira | Preparar candidatura |
 | --- | --- |
-| ![Cockpit: nove fatos com prova, três a confirmar e os próximos passos](docs/assets/screenshots/app/cockpit.png) | ![Preparar candidatura: sugestões com antes e depois](docs/assets/screenshots/app/application-lab.png) |
+| ![Cockpit: nove fatos com prova, três a confirmar e os próximos passos](docs/assets/screenshots/app/cockpit.png) | ![Preparar candidatura: cinco etapas e as mudanças para aceitar ou recusar](docs/assets/screenshots/app/application-lab.png) |
 
 | Estúdio de Currículo | Candidaturas |
 | --- | --- |
@@ -187,7 +187,7 @@ local. Os testes de IA usam respostas gravadas; chamadas reais dependem da sua c
 - [Índice da documentação](docs/documentation-index.md)
 - [Última auditoria, com defeitos e medições](docs/00-audit/2026-12-evolution-ledger.md)
 - [Case study](docs/09-portfolio/portfolio-case-study.md)
-- [Mudanças por versão](CHANGELOG.md) · [v2.1](docs/releases/v2.1.md) · [v2.0](docs/releases/v2.0.md)
+- [Mudanças por versão](CHANGELOG.md) · [v2.2](docs/releases/v2.2.md) · [v2.1](docs/releases/v2.1.md) · [v2.0](docs/releases/v2.0.md)
 
 ### Limitações conhecidas
 
