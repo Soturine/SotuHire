@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Against a real Local API (not mocks): REAL_API_BOOTSTRAP=<pairing bootstrap> with
- * `python scripts/run_api.py` running on 127.0.0.1:8787 over an empty synthetic data dir.
- * Skipped otherwise, so CI is unaffected. It drives pairing, the cockpit (Career Copilot v2,
+ * Against a real Local API (not mocks), over an empty synthetic data dir:
+ * `python scripts/run_real_api_e2e.py` starts one for each real-api spec, here and in CI.
+ * Skipped otherwise. It drives pairing, the cockpit (Career Copilot v2,
  * the layer whose requests never left the browser before CP-UX01), search and the Resume Studio
  * first use, with screenshots for the UX record when CAPTURE_UX_DIR is set.
  */
