@@ -203,6 +203,23 @@ def _missing_data_risks(job: JobPostingSchema) -> list[str]:
     return [message for value, message in checks if not value]
 
 
+def _skills_asked(text: str) -> tuple[list[str], list[str]]:
+    """Return what the ad requires and what it prefers, one short name per item."""
+    stated = stated_requirements(text)
+
+    def asked(importance: str) -> list[str]:
+        items = [item.text for item in stated if item.importance == importance]
+        # The skill list only knows some trades: an item it does not know keeps the ad's own words.
+        return [*_detect_skills("\n".join(items)), *(i for i in items if not _detect_skills(i))]
+
+    required, desired = asked("required"), asked("preferred")
+    if not stated:
+        desired = _detect_skills(_desired_section(text))
+    desired = [skill for skill in desired if skill not in required]
+    anywhere = [skill for skill in _detect_skills(text) if skill not in desired]
+    return _unique([*anywhere, *required]), _unique(desired)
+
+
 def parse_job_description(text: str) -> JobPostingSchema:
     """Extract common vacancy facts without requiring an external API."""
     clean_text = (text or "").strip()
@@ -211,21 +228,7 @@ def parse_job_description(text: str) -> JobPostingSchema:
 
     lines = [line.strip() for line in clean_text.splitlines() if line.strip()]
     normalized = normalize_text(clean_text)
-    stated = stated_requirements(clean_text)
-    if stated:
-        required = _detect_skills("\n".join(s.text for s in stated if s.importance == "required"))
-        preferred = _detect_skills("\n".join(s.text for s in stated if s.importance == "preferred"))
-        desired_skills = [skill for skill in preferred if skill not in required]
-    else:
-        desired_skills = _detect_skills(_desired_section(clean_text))
-    required_skills = [skill for skill in _detect_skills(clean_text) if skill not in desired_skills]
-    # The skill list only knows some trades: what the ad asks for in its own words counts as well.
-    for importance, names in (("required", required_skills), ("preferred", desired_skills)):
-        names += [
-            item.text
-            for item in stated
-            if item.importance == importance and not _detect_skills(item.text)
-        ]
+    required_skills, desired_skills = _skills_asked(clean_text)
     salary_min, salary_max = _detect_salary(clean_text)
     job = JobPostingSchema(
         title=_detect_title(lines),
@@ -236,8 +239,8 @@ def parse_job_description(text: str) -> JobPostingSchema:
         salary_max=salary_max,
         contract=_detect_contract(normalized),
         seniority=_detect_seniority(normalized),
-        required_skills=_unique(required_skills),
-        desired_skills=_unique(desired_skills),
+        required_skills=required_skills,
+        desired_skills=desired_skills,
         english_required=bool(
             re.search(
                 r"\b(ingles|english)\b.*\b(obrigatorio|required|fluente|fluent)\b",
