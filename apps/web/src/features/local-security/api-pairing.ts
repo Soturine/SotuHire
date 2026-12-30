@@ -51,6 +51,8 @@ export async function pairedApiFetch(
 ): Promise<Response> {
   const normalized = normalizeLocalApiBaseUrl(baseUrl);
   const target = apiVersion === "v2" ? normalized.replace(/\/api\/v1$/, "/api/v2") : normalized;
+  // the exchange started when the app opened: asking before it ends would only be refused
+  await stateFor(normalized).pairingPromise?.catch(() => undefined);
   const first = await fetchWithSession(normalized, target, path, init);
   if (first.status !== 401) return first;
   if (await refreshCsrf(normalized)) {
@@ -68,6 +70,15 @@ export function pairLocalApi(baseUrl: string): Promise<void> {
     state.pairingPromise = null;
   });
   return state.pairingPromise;
+}
+
+/**
+ * The launcher opens the app with a one-use code in the address. It is taken as soon as the app
+ * starts: left for the first request that needs it, the code was lost by a reload or by the first
+ * navigation, and the person was told to open the launcher again.
+ */
+export function openedByLauncher(): boolean {
+  return Boolean(readPairingBootstrap());
 }
 
 export function clearInMemoryPairing(): void {

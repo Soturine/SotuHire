@@ -3,6 +3,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import { getRouter } from "./router";
+import { startFromLauncher } from "./lib/api/mode";
 import { applyStoredAppearance } from "./lib/preferences";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/source-serif-4/opsz.css";
@@ -10,6 +11,7 @@ import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./styles.css";
 
 applyStoredAppearance();
+startFromLauncher();
 const router = getRouter();
 
 declare module "@tanstack/react-router" {

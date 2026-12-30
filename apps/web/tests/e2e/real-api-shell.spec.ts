@@ -71,6 +71,26 @@ test.describe("real local API", () => {
     }
   });
 
+  // scripts/windows/start-sotuhire.ps1 opens this address, not 127.0.0.1, and sets no mode
+  test("the address the launcher opens shows the person's own data", async ({ page, baseURL }) => {
+    const launcher = baseURL!.replace("127.0.0.1", "localhost");
+    await page.addInitScript(() => {
+      localStorage.setItem("sotuhire.onboarding.v1.complete", "true");
+      localStorage.setItem(
+        "sotuhire.ui-preferences.v1",
+        JSON.stringify({ locale: "pt-BR", theme: "system" }),
+      );
+    });
+    const paired = page.waitForResponse((response) => response.url().endsWith("/pairing/complete"));
+    await page.goto(`${launcher}/#sotuhire-pairing=${bootstrap}`);
+    await paired;
+    await expect(page).toHaveURL(`${launcher}/`);
+    await page.goto(`${launcher}/profile`);
+    await expect(page.getByRole("link", { name: /API local conectada/ }).first()).toBeVisible();
+    await expect(page.getByText("Seu perfil ainda não tem fatos")).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("profile fact → Master Resume → autosave → export → profile edit reconciled", async ({
     page,
   }) => {
