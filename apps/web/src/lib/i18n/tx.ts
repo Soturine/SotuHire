@@ -1,4 +1,5 @@
 import { resolveLocale, type LocalePreference } from "./index";
+import type { ServerTranslator } from "./server";
 
 /**
  * Portuguese is the source text: `tx("Salvar")` or tx`Movida para ${status}.` reads as Portuguese in
@@ -27,9 +28,17 @@ function storedPreference(): LocalePreference {
 export const pageLocale = resolveLocale(storedPreference());
 
 let catalog: Readonly<Record<string, string>> = {};
+/** Puts the messages of an API answer in the page's language (see `server.ts`). */
+export let translateAnswer: ServerTranslator = (answer) => answer;
 if (pageLocale === "en-US") {
   try {
-    catalog = (await import("./en")).en;
+    const [pages, messages, { createServerTranslator }] = await Promise.all([
+      import("./en"),
+      import("./en-server"),
+      import("./server"),
+    ]);
+    catalog = pages.en;
+    translateAnswer = createServerTranslator(messages.enServer);
   } catch {
     // the page still works in Portuguese
   }

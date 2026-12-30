@@ -33,16 +33,16 @@ def prepare_interview_local(
         if reference:
             evidence_refs.append(reference)
     technical = (
-        [f"Como voce aplicou {item}? Cite apenas exemplos confirmados." for item in strengths[:5]]
+        [f"Como você aplicou {item}? Cite apenas exemplos confirmados." for item in strengths[:5]]
         if session.interview_type in {"technical", "case", "panel"}
         else []
     )
     behavioral = [
-        "Conte uma situacao confirmada em que precisou priorizar trabalho.",
+        "Conte uma situação confirmada em que precisou priorizar trabalho.",
         "Descreva um conflito real e o que aprendeu com ele.",
     ]
     likely = [
-        f"Qual evidencia confirma sua experiencia com {requirement}?"
+        f"Qual evidência confirma sua experiência com {requirement}?"
         for requirement in requirements[:8]
     ]
     dependency = hashlib.sha256(
@@ -68,7 +68,7 @@ def prepare_interview_local(
         behavioral_questions=behavioral,
         candidate_questions=[
             "Como o sucesso desta funcao e avaliado nos primeiros meses?",
-            "Quais sao as prioridades atuais da equipe?",
+            "Quais são as prioridades atuais da equipe?",
         ],
         needs_confirmation=gaps,
         evidence_refs=list(dict.fromkeys(evidence_refs)),

@@ -19,10 +19,10 @@ def export_ics_event(
 ) -> str:
     """Return a calendar file; callers decide whether and where to import it."""
     if not starts_at.tzinfo or starts_at.utcoffset() is None:
-        raise ValueError("A exportacao ICS exige timezone explicito.")
+        raise ValueError("A exportacao ICS exige timezone explícito.")
     resolved_end = ends_at or (starts_at + timedelta(hours=1))
     if not resolved_end.tzinfo or resolved_end.utcoffset() is None:
-        raise ValueError("O termino do evento ICS exige timezone explicito.")
+        raise ValueError("O término do evento ICS exige timezone explícito.")
     stamp = (generated_at or datetime.now(UTC)).astimezone(UTC)
     uid_hash = hashlib.sha256(f"{entity_type}:{entity_id}".encode()).hexdigest()
     lines = [

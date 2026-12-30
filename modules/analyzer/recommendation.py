@@ -12,25 +12,25 @@ def detect_risk_flags(job_text: str, resume_text: str = "") -> list[str]:
     normalized_job = normalize_text(job_text)
     normalized_resume = normalize_text(resume_text)
     if not normalized_job:
-        return ["Descricao da vaga vazia."]
+        return ["Descrição da vaga vazia."]
 
     flags: list[str] = []
     if len(normalized_job) < 120:
-        flags.append("Descricao da vaga curta ou vaga.")
-    if any(term in normalized_job for term in ["sem remuneracao", "nao remunerado", "voluntario"]):
-        flags.append("Possivel oportunidade sem remuneracao.")
+        flags.append("Descrição da vaga curta ou vaga.")
+    if any(term in normalized_job for term in ["sem remuneracao", "não remunerado", "voluntario"]):
+        flags.append("Possível oportunidade sem remuneração.")
     if any(term in normalized_job for term in ["comissao apenas", "somente comissao"]):
-        flags.append("Remuneracao possivelmente baseada apenas em comissao.")
+        flags.append("Remuneração possivelmente baseada apenas em comissão.")
     if any(term in normalized_job for term in ["senior", "lead", "especialista"]) and not any(
         term in normalized_resume for term in ["senior", "lead", "especialista"]
     ):
-        flags.append("Senioridade da vaga pode estar acima das evidencias do curriculo.")
+        flags.append("Senioridade da vaga pode estar acima das evidências do currículo.")
     return flags
 
 
 def calculate_risk_score(risk_flags: list[str]) -> int:
     """Convert risk flags to a clamped score."""
-    if "Descricao da vaga vazia." in risk_flags:
+    if "Descrição da vaga vazia." in risk_flags:
         return 100
     return clamp_score(len(risk_flags) * 25) or 0
 

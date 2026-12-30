@@ -41,7 +41,7 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "CRO", "Conselho Regional de Odontologia", "professional_license", "healthcare"
     ),
     "crf": ProfessionalCredential(
-        "CRF", "Conselho Regional de Farmacia", "professional_license", "healthcare"
+        "CRF", "Conselho Regional de Farmácia", "professional_license", "healthcare"
     ),
     "coren": ProfessionalCredential(
         "COREN", "Conselho Regional de Enfermagem", "professional_license", "nursing"
@@ -53,19 +53,19 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "healthcare",
     ),
     "crn": ProfessionalCredential(
-        "CRN", "Conselho Regional de Nutricao", "professional_license", "healthcare"
+        "CRN", "Conselho Regional de Nutrição", "professional_license", "healthcare"
     ),
     "crmv": ProfessionalCredential(
-        "CRMV", "Conselho Regional de Medicina Veterinaria", "professional_license", "healthcare"
+        "CRMV", "Conselho Regional de Medicina Veterinária", "professional_license", "healthcare"
     ),
     "crp": ProfessionalCredential(
         "CRP", "Conselho Regional de Psicologia", "professional_license", "psychology"
     ),
     "cref": ProfessionalCredential(
-        "CREF", "Conselho Regional de Educacao Fisica", "professional_license", "education"
+        "CREF", "Conselho Regional de Educação Física", "professional_license", "education"
     ),
     "crtr": ProfessionalCredential(
-        "CRTR", "Conselho Regional de Tecnicos em Radiologia", "professional_license", "healthcare"
+        "CRTR", "Conselho Regional de Técnicos em Radiologia", "professional_license", "healthcare"
     ),
     "crea": ProfessionalCredential(
         "CREA", "Conselho Regional de Engenharia e Agronomia", "professional_license", "engineering"
@@ -86,7 +86,7 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "technical_course",
     ),
     "crq": ProfessionalCredential(
-        "CRQ", "Conselho Regional de Quimica", "professional_license", "industrial"
+        "CRQ", "Conselho Regional de Química", "professional_license", "industrial"
     ),
     "oab": ProfessionalCredential(
         "OAB", "Ordem dos Advogados do Brasil", "professional_license", "business"
@@ -95,7 +95,7 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "CRC", "Conselho Regional de Contabilidade", "professional_license", "finance"
     ),
     "cra": ProfessionalCredential(
-        "CRA", "Conselho Regional de Administracao", "professional_license", "business"
+        "CRA", "Conselho Regional de Administração", "professional_license", "business"
     ),
     "corecon": ProfessionalCredential(
         "CORECON", "Conselho Regional de Economia", "professional_license", "finance"
@@ -104,13 +104,13 @@ PROFESSIONAL_CREDENTIALS: dict[str, ProfessionalCredential] = {
         "CRB", "Conselho Regional de Biblioteconomia", "professional_license", "education"
     ),
     "cress": ProfessionalCredential(
-        "CRESS", "Conselho Regional de Servico Social", "professional_license", "social_services"
+        "CRESS", "Conselho Regional de Serviço Social", "professional_license", "social_services"
     ),
     "conrerp": ProfessionalCredential(
-        "CONRERP", "Conselho Regional de Relacoes Publicas", "professional_license", "communication"
+        "CONRERP", "Conselho Regional de Relações Públicas", "professional_license", "communication"
     ),
     "creci": ProfessionalCredential(
-        "CRECI", "Conselho Regional de Corretores de Imoveis", "professional_license", "business"
+        "CRECI", "Conselho Regional de Corretores de Imóveis", "professional_license", "business"
     ),
     "crbio": ProfessionalCredential(
         "CRBio", "Conselho Regional de Biologia", "professional_license", "healthcare"

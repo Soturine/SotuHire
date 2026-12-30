@@ -171,7 +171,7 @@ import { SAMPLE_RESUME } from "@/mocks/samples";
 import type { ApiMode } from "./mode";
 import { getActiveDemoPersona } from "@/mocks/personas";
 import { pairedApiFetch } from "@/features/local-security/api-pairing";
-import { tx } from "@/lib/i18n/tx";
+import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 /** An HTTP error from the local API; ``status`` lets screens tell "not created yet" from failures. */
 export class ApiHttpError extends Error {
@@ -216,7 +216,7 @@ async function call<T>(
   if (!res.ok) {
     let detail = "";
     try {
-      const j = (await res.json()) as ApiEnvelope<unknown>;
+      const j = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
       detail = j.error?.message ?? "";
     } catch {
       /* API may return an empty body for transport-level failures. */
@@ -224,7 +224,7 @@ async function call<T>(
     throw new ApiHttpError(res.status, detail || tx`Erro HTTP ${res.status} ao chamar ${path}`);
   }
 
-  const json = (await res.json()) as ApiEnvelope<unknown>;
+  const json = translateAnswer((await res.json()) as ApiEnvelope<unknown>);
   if (!json.ok || json.data === undefined) {
     throw new Error(json.error?.message ?? tx("Resposta inválida da API."));
   }

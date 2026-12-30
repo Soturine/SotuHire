@@ -148,7 +148,7 @@ def review_evidence(node_id: str, payload: EvidenceReviewRequest) -> ApiEnvelope
     try:
         return ok(_repository().review_node(node_id, payload.review_status))
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Evidence not found") from exc
+        raise HTTPException(status_code=404, detail="Evidência não encontrada.") from exc
 
 
 @router.get("/evidence/edges", response_model=ApiEnvelope[list[EvidenceEdge]])
@@ -162,7 +162,7 @@ def list_edges(
 def create_edge(payload: EvidenceEdgeCreate) -> ApiEnvelope[EvidenceEdge]:
     repository = _repository()
     if not repository.get_node(payload.source_id) or not repository.get_node(payload.target_id):
-        raise HTTPException(status_code=404, detail="Evidence endpoint not found")
+        raise HTTPException(status_code=404, detail="Uma das evidências da relação não existe.")
     now = utc_now()
     edge = EvidenceEdge(
         edge_id=payload.edge_id or uuid4().hex,
@@ -256,7 +256,7 @@ def transition_plan(plan_id: str, action: str) -> ApiEnvelope[CopilotPlan]:
     try:
         return ok(_copilot().transition_plan(plan_id, action))
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Plan not found") from exc
+        raise HTTPException(status_code=404, detail="Plano não encontrado.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -365,7 +365,7 @@ def _proposal_transition(operation: Any) -> Any:
     try:
         return ok(operation())
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Proposal not found") from exc
+        raise HTTPException(status_code=404, detail="Proposta não encontrada.") from exc
     except (ValueError, PermissionError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 

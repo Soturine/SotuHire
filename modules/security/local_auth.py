@@ -233,14 +233,14 @@ class LocalAuthManager:
     def rotate_csrf(self, session_token: str, *, origin: str) -> str:
         """Rotate CSRF material for an authenticated same-origin browser session."""
         if not session_token:
-            raise PairingError("A sessao local nao esta autenticada.")
+            raise PairingError("A sessão local não está autenticada.")
         now = self._clock()
         session_digest = _digest(session_token)
         with self._lock:
             self._prune(now)
             session = self._sessions.get(session_digest)
             if session is None or not hmac.compare_digest(session.origin, origin):
-                raise PairingError("A sessao local expirou ou pertence a outra origem.")
+                raise PairingError("A sessão local expirou ou pertence a outra origem.")
             csrf_token = secrets.token_urlsafe(32)
             self._sessions[session_digest] = _LocalSession(
                 csrf_digest=_digest(csrf_token),

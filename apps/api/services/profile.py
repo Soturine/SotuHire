@@ -103,7 +103,7 @@ def profile_import_text(
         fallback = service.import_text_local(
             request.text,
             source_type=request.source_type,
-            warnings=[*warnings, "IA indisponivel; usei extração local do perfil."],
+            warnings=[*warnings, "IA indisponível; usei extração local do perfil."],
         )
         record_ai_run(
             "profile_item_extraction",
@@ -122,7 +122,7 @@ def profile_import_text(
         "language": request.language,
     }
     if contains_secret_field(payload):
-        raise HTTPException(status_code=422, detail="Payload contem campo inseguro.")
+        raise HTTPException(status_code=422, detail="Payload contém campo inseguro.")
 
     try:
         spec = default_prompt_registry().get("profile_items_extractor_v1")
@@ -264,7 +264,7 @@ def profile_deduplicate() -> ProfileDeduplicateResponse:
     suggestions = UniversalCareerProfileService().deduplicate()
     return ProfileDeduplicateResponse(
         suggestions=suggestions,
-        message=f"{len(suggestions)} sugestao(oes) de duplicidade encontrada(s).",
+        message=f"{len(suggestions)} sugestão(ões) de duplicidade encontrada(s).",
     )
 
 

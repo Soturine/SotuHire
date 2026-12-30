@@ -313,18 +313,18 @@ class JobTracker:
         def apply(current: ApplicationRecord) -> ApplicationRecord:
             stored = _stored_from_application(current)
             if stored is None:
-                raise KeyError(f"Analise nao encontrada: {record_id}")
+                raise KeyError(f"Análise não encontrada: {record_id}")
             return _application_from_stored(change(stored), current)
 
         saved = self.applications.update(record_id, apply)
         if saved is not None:
             result = _stored_from_application(saved)
             if result is None:  # pragma: no cover - it was valid inside the transaction
-                raise KeyError(f"Analise nao encontrada: {record_id}")
+                raise KeyError(f"Análise não encontrada: {record_id}")
             return result
         legacy = self.store.get(record_id)
         if legacy is None:
-            raise KeyError(f"Analise nao encontrada: {record_id}")
+            raise KeyError(f"Análise não encontrada: {record_id}")
         updated = change(legacy)
         self._persist_application(updated)
         return updated

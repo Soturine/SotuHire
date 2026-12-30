@@ -52,7 +52,7 @@ class CareerContextEngine:
         warnings: list[str] = []
         privacy_notes = [
             "Contexto local-first; revise antes de compartilhar com providers externos.",
-            "Dados sensiveis devem permanecer locais sem permissao explicita.",
+            "Dados sensíveis devem permanecer locais sem permissão explícita.",
         ]
         profile_context = self._profile_context(
             resolved_purpose,
@@ -76,10 +76,10 @@ class CareerContextEngine:
         evidence = _dedupe_evidence([*profile_evidence, *memory_evidence])
         evidence = sorted(evidence, key=_evidence_sort_key, reverse=True)[:max_evidence]
         if not evidence:
-            warnings.append("Nenhuma evidencia local foi encontrada; use revisao manual.")
+            warnings.append("Nenhuma evidência local foi encontrada; use revisão manual.")
         if any(item.sensitive for item in evidence):
             privacy_notes.append(
-                "Ha evidencias sensiveis; nao envie a provider externo sem revisar."
+                "Há evidências sensíveis; não envie a provider externo sem revisar."
             )
         if evidence_scope is not None and evidence_scope.purpose != resolved_purpose:
             raise ValueError("EvidenceScope pertence a outro propósito.")
@@ -121,7 +121,7 @@ class CareerContextEngine:
                 override=profile_context_override,
             )
         except Exception:
-            warnings.append("Perfil local indisponivel; contexto foi montado sem perfil salvo.")
+            warnings.append("Perfil local indisponível; contexto foi montado sem perfil salvo.")
             return ProfileContext()
 
     def _memory_evidence(

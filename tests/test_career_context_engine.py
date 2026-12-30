@@ -217,4 +217,4 @@ def test_context_marks_sensitive_privacy_notes(tmp_path: Path) -> None:
     context = engine.build("tailor", query="experiencia")
 
     assert context.evidence[0].sensitive is True
-    assert any("sensiveis" in note for note in context.privacy_notes)
+    assert any("sensíveis" in note for note in context.privacy_notes)

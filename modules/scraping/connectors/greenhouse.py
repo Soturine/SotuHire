@@ -52,9 +52,9 @@ def _listing_url(value: str) -> str:
     elif host in {"boards.greenhouse.io", "job-boards.greenhouse.io"} and parts:
         token = parts[0]
     else:
-        raise ValueError("Informe uma URL publica de board Greenhouse.")
+        raise ValueError("Informe uma URL pública de board Greenhouse.")
     if not token.replace("-", "").replace("_", "").isalnum():
-        raise ValueError("O identificador do board Greenhouse e invalido.")
+        raise ValueError("O identificador do board Greenhouse é inválido.")
     return f"https://{_API_HOST}/v1/boards/{token}/jobs?content=true"
 
 
@@ -69,7 +69,7 @@ def _candidate(
     external_id = str(item.get("id", ""))
     source_url = str(item.get("absolute_url", "")).strip()
     if not source_url or "/apply" in urlsplit(source_url).path.casefold():
-        raise ValueError("A resposta Greenhouse nao contem uma URL publica de detalhe valida.")
+        raise ValueError("A resposta Greenhouse não contém uma URL pública de detalhe válida.")
     content = clean_html_text(str(item.get("content", "")))
     return OpportunityCandidate(
         source="greenhouse",

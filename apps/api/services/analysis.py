@@ -116,7 +116,7 @@ def extract_resume(request: ResumeExtractRequest) -> tuple[ResumeExtractResponse
         profile = parse_resume_text(request.resume_text, source_type=request.source_type)
 
     if not profile.skills and not profile.experiences:
-        warnings.append("Poucas evidencias estruturadas foram detectadas no curriculo.")
+        warnings.append("Poucas evidências estruturadas foram detectadas no currículo.")
     if not request.include_raw_text:
         profile = profile.model_copy(update={"raw_text": ""})
     return (
@@ -223,11 +223,11 @@ def analyze_match(request: MatchAnalyzeRequest) -> tuple[MatchAnalyzeResponse, l
         *([result.warning] if result.warning else []),
     ]
     if memory_evidence:
-        warnings.append("Career Context Engine aplicado como evidencia local.")
+        warnings.append("Career Context Engine aplicado como evidência local.")
     if memory_evidence and runtime.provider_name != "local" and not runtime.allow_memory_context:
-        warnings.append("Contexto de carreira nao foi enviado ao provider externo.")
+        warnings.append("Contexto de carreira não foi enviado ao provider externo.")
     if external_share and any(item.sensitive for item in career_context.evidence):
-        warnings.append("Evidencias sensiveis foram omitidas do contexto externo.")
+        warnings.append("Evidências sensíveis foram omitidas do contexto externo.")
     return (
         MatchAnalyzeResponse(
             analysis=result.analysis,
@@ -288,11 +288,11 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
     keywords_without_context = [keyword for keyword in keywords if keyword not in context_keywords]
     profile_or_rag_terms = _profile_or_rag_terms_for_ats(career_context)
     if context_keywords:
-        warnings.append("ATS consultou evidencias do Career Context Engine.")
+        warnings.append("ATS consultou evidências do Career Context Engine.")
     provider_used = runtime.provider_name
     fallback_used = runtime.fallback_used
     ai_insights: list[str] = [
-        f"Evidencia local encontrada para: {keyword}" for keyword in context_keywords[:8]
+        f"Evidência local encontrada para: {keyword}" for keyword in context_keywords[:8]
     ]
 
     if runtime.use_ai and runtime.provider_name != "local":
@@ -451,7 +451,7 @@ def tailor_resume(request: ResumeTailorRequest) -> tuple[ResumeTailorResponse, l
     if context_text:
         warnings.append("Career Context Engine aplicado ao ajuste local.")
     if context_text and runtime.provider_name != "local" and not runtime.allow_memory_context:
-        warnings.append("Contexto de carreira nao foi enviado ao provider externo.")
+        warnings.append("Contexto de carreira não foi enviado ao provider externo.")
     provider_used = runtime.provider_name
     fallback_used = runtime.fallback_used
     ai_suggestions: list[str] = []
@@ -659,9 +659,9 @@ def _append_profile_context(base_text: str, context_text: str) -> str:
         part
         for part in [
             base_text,
-            "Evidencias do Perfil Profissional Universal local:",
+            "Evidências do Perfil Profissional Universal local:",
             context_text,
-            "Use apenas evidencias confirmadas; itens de baixa confianca ficam a confirmar.",
+            "Use apenas evidências confirmadas; itens de baixa confiança ficam a confirmar.",
         ]
         if part
     )

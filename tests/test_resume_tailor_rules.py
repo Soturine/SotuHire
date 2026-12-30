@@ -36,7 +36,7 @@ def test_safe_tailor_output_never_invents_information():
     assert output.is_safe_to_export()
     assert all(not section.invented_information for section in output.tailored_sections)
     assert "power" not in output.keywords_added
-    assert any("sem evidencia" in warning for warning in output.warnings)
+    assert any("sem evidência" in warning for warning in output.warnings)
     assert output.professional_summary
     assert output.improved_bullets
     assert output.evidence_used
@@ -74,5 +74,5 @@ def test_safe_tailor_uses_match_engine_evidence_without_inventing_claims():
 
     assert "FastAPI" in output.keywords_added
     assert any("Adicionar somente se for verdadeiro" in warning for warning in output.warnings)
-    assert any("Nao declarar sem evidencia: AWS" in warning for warning in output.warnings)
+    assert any("Não declarar sem evidência: AWS" in warning for warning in output.warnings)
     assert output.is_safe_to_export()

@@ -60,7 +60,7 @@ def feedback_create(payload: AiFeedbackCreate) -> ApiEnvelope[AiFeedback]:
     try:
         feedback = create_feedback(payload)
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail="AI run not found") from exc
+        raise HTTPException(status_code=404, detail="Execução de IA não encontrada.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return ok(feedback, request_id=payload.request_id)
@@ -76,5 +76,5 @@ def feedback_list(
 @router.delete("/feedback/{feedback_id}", response_model=ApiEnvelope[dict[str, bool]])
 def feedback_delete(feedback_id: str) -> ApiEnvelope[dict[str, bool]]:
     if not delete_feedback(feedback_id):
-        raise HTTPException(status_code=404, detail="Feedback not found")
+        raise HTTPException(status_code=404, detail="Feedback não encontrado.")
     return ok({"deleted": True})

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { useApiMode, type ApiMode } from "@/lib/api/mode";
-import { tx } from "@/lib/i18n/tx";
+import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 interface Envelope<T> {
   ok: boolean;
@@ -137,7 +137,7 @@ async function request<T>(
   });
   let envelope: Envelope<T> = { ok: false };
   try {
-    envelope = (await response.json()) as Envelope<T>;
+    envelope = translateAnswer((await response.json()) as Envelope<T>);
   } catch {
     // Transport errors may not include JSON.
   }

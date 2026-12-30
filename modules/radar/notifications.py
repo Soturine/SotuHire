@@ -83,7 +83,7 @@ class LocalNotificationService:
                 state.notifications[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Notificacao nao encontrada.")
+        raise KeyError("Notificação não encontrada.")
 
     @serialized_write
     def dismiss(self, notification_id: str) -> LocalNotification:
@@ -95,7 +95,7 @@ class LocalNotificationService:
                 state.notifications[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Notificacao nao encontrada.")
+        raise KeyError("Notificação não encontrada.")
 
     @serialized_write
     def mark_all_read(self) -> int:

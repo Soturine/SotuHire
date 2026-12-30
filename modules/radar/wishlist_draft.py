@@ -30,13 +30,13 @@ _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...
             "psicologo",
             "crp",
         ),
-        ("Enfermeiro", "Tecnico de Enfermagem", "Assistente de Saude"),
+        ("Enfermeiro", "Técnico de Enfermagem", "Assistente de Saúde"),
         ("atendimento", "prontuario", "triagem", "plantao"),
     ),
     (
         "Direito",
         ("direito", "juridico", "advogado", "advocacia", "oab", "peticao", "audiencia"),
-        ("Advogado Junior", "Assistente Juridico", "Estagio em Direito"),
+        ("Advogado Junior", "Assistente Juridico", "Estágio em Direito"),
         ("peticoes", "audiencias", "contratos", "pesquisa juridica"),
     ),
     (
@@ -57,7 +57,7 @@ _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...
             "nr35",
             "nr 35",
         ),
-        ("Estagio em Engenharia", "Analista de Engenharia", "Assistente Tecnico"),
+        ("Estágio em Engenharia", "Analista de Engenharia", "Assistente Tecnico"),
         ("relatorios tecnicos", "Excel", "processos", "qualidade", "seguranca"),
     ),
     (
@@ -69,7 +69,7 @@ _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...
     (
         "Artes e Design",
         ("arte", "artes", "design", "portfolio", "ilustracao", "producao cultural"),
-        ("Designer", "Assistente de Producao Cultural", "Ilustrador"),
+        ("Designer", "Assistente de Produção Cultural", "Ilustrador"),
         ("portfolio", "identidade visual", "ilustracao", "edicao", "criatividade"),
     ),
     (
@@ -84,7 +84,7 @@ _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...
             "quimica",
             "crq",
         ),
-        ("Assistente de Pesquisa", "Tecnico de Laboratorio", "Bolsista de Pesquisa"),
+        ("Assistente de Pesquisa", "Técnico de Laboratório", "Bolsista de Pesquisa"),
         ("metodologia", "analise de dados", "relatorio", "laboratorio"),
     ),
     (
@@ -96,7 +96,7 @@ _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...
     (
         "Administracao e Operacoes",
         ("administracao", "operacoes", "financeiro", "atendimento", "compras", "estoque"),
-        ("Assistente Administrativo", "Analista de Operacoes", "Assistente Financeiro"),
+        ("Assistente Administrativo", "Analista de Operações", "Assistente Financeiro"),
         ("Excel", "atendimento", "organizacao", "relatorios", "processos"),
     ),
     (
@@ -176,20 +176,20 @@ def build_local_wishlist_draft(
 
     assumptions = [
         "Usei apenas sinais do texto livre e do contexto local permitido.",
-        "Campos ausentes ficaram em branco ou como sugestoes conservadoras.",
+        "Campos ausentes ficaram em branco ou como sugestões conservadoras.",
     ]
     questions = [
-        "Quais cargos voce realmente aceita?",
-        "Alguma cidade, contrato, escala ou empresa deve ser excluida?",
+        "Quais cargos você realmente aceita?",
+        "Alguma cidade, contrato, escala ou empresa deve ser excluída?",
         "Quais habilidades sao obrigatorias e quais sao apenas desejaveis?",
     ]
     if profile_context is None:
-        questions.append("Deseja usar o perfil local para complementar preferencias?")
+        questions.append("Deseja usar o perfil local para complementar preferências?")
 
     final_warnings = [
         *warnings,
-        "A wishlist nao foi salva automaticamente; revise antes de confirmar.",
-        "Nao inventei formacao, registro profissional, certificacao ou experiencia.",
+        "A wishlist não foi salva automaticamente; revise antes de confirmar.",
+        "Não inventei formação, registro profissional, certificação ou experiência.",
     ]
     return WishlistDraftOutput(
         wishlist=wishlist,

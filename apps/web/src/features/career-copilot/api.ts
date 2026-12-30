@@ -2,7 +2,7 @@ import { pairedApiFetch } from "@/features/local-security/api-pairing";
 import { ApiHttpError } from "@/lib/api/client";
 import type { ApiMode } from "@/lib/api/mode";
 import { normalize } from "@/lib/search";
-import { tx } from "@/lib/i18n/tx";
+import { translateAnswer, tx } from "@/lib/i18n/tx";
 
 export interface NextBestAction {
   action_id: string;
@@ -322,7 +322,9 @@ async function request<T>(baseUrl: string, path: string, init?: RequestInit): Pr
     { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } },
     { apiVersion: "v2" },
   );
-  const envelope = (await response.json().catch(() => ({ ok: false }))) as Envelope<T>;
+  const envelope = translateAnswer(
+    (await response.json().catch(() => ({ ok: false }))) as Envelope<T>,
+  );
   if (!response.ok) {
     // Keep the status: callers and the retry policy tell "not found" from "server down".
     throw new ApiHttpError(response.status, envelope.error?.message || `HTTP ${response.status}`);

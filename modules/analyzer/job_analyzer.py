@@ -29,7 +29,7 @@ def detect_missing_keywords(resume_text: str, job_text: str, limit: int = 15) ->
 def detect_strengths(resume_text: str, job_text: str, limit: int = 8) -> list[str]:
     """Return evidence-backed strengths shared by resume and job text."""
     common, _ = split_by_mention(job_terms(job_text), resume_text)
-    return [f"Evidencia encontrada para: {keyword}" for keyword in common[:limit]]
+    return [f"Evidência encontrada para: {keyword}" for keyword in common[:limit]]
 
 
 def build_tailored_summary(resume_text: str, job_text: str) -> str:
@@ -64,7 +64,7 @@ def analyze_job(
     strengths = detect_strengths(resume_text, job_text)
 
     if not strengths and resume_text.strip():
-        strengths = ["Curriculo fornecido e disponivel para revisao direcionada."]
+        strengths = ["Currículo fornecido e disponível para revisão direcionada."]
 
     return JobAnalysisSchema(
         match_score=match_score,

@@ -451,7 +451,7 @@ class LocalCompanionService:
             )
         )
         return CompanionResponse(
-            message="Edital/concurso capturado localmente para revisao.",
+            message="Edital/concurso capturado localmente para revisão.",
             capture_id=record.id,
             snapshot_id=snapshot.snapshot_id,
         )

@@ -126,7 +126,7 @@ class JobRadarService:
             SourceAdapter(
                 source_type="public_feed",
                 adapter_name="RSS/Atom publico",
-                notes="Refresh manual, limitado e com revisao humana.",
+                notes="Refresh manual, limitado e com revisão humana.",
             ),
             SourceAdapter(
                 source_type="manual_public_page",
@@ -143,14 +143,14 @@ class JobRadarService:
                 source_type="recurring_csv_json",
                 adapter_name="CSV/JSON recorrente planejado",
                 supported=False,
-                notes="Use importacao manual ate existir agendamento local explicito.",
+                notes="Use importação manual até existir agendamento local explícito.",
             ),
             SourceAdapter(
                 source_type="authenticated_assisted_capture",
                 adapter_name="Captura assistida autenticada",
                 notes=(
-                    "Agendavel como lembrete local revisavel; nao coleta cookies, tokens, "
-                    "sessao ou headers."
+                    "Agendável como lembrete local revisável; não coleta cookies, tokens, "
+                    "sessão ou headers."
                 ),
             ),
         ]
@@ -180,7 +180,7 @@ class JobRadarService:
                 state.wishlists[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Wishlist nao encontrada.")
+        raise KeyError("Wishlist não encontrada.")
 
     def delete_wishlist(self, wishlist_id: str) -> JobWishlist:
         """Deactivate one wishlist without deleting history."""
@@ -213,7 +213,7 @@ class JobRadarService:
                 state.sources[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Fonte do Radar nao encontrada.")
+        raise KeyError("Fonte do Radar não encontrada.")
 
     def delete_source(self, source_id: str) -> RadarSource:
         """Disable one radar source without deleting history."""
@@ -359,7 +359,7 @@ class JobRadarService:
                         run_id=run.id,
                         result_id=candidate.id,
                         wishlist_id=wishlist.id,
-                        title=f"Nova vaga com {candidate.radar_score}% de aderencia",
+                        title=f"Nova vaga com {candidate.radar_score}% de aderência",
                         message=f"{candidate.title} em {candidate.company or candidate.source_name}",
                         score=candidate.radar_score,
                         metadata={"source_name": candidate.source_name},
@@ -422,7 +422,7 @@ class JobRadarService:
                 state.results[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Resultado do Radar nao encontrado.")
+        raise KeyError("Resultado do Radar não encontrado.")
 
     def save_result_to_inbox(self, result_id: str):
         """Save one radar result to the source inbox for manual review."""
@@ -514,7 +514,7 @@ class JobRadarService:
                 state.alerts[index] = updated
                 self.store.save(state)
                 return updated
-        raise KeyError("Alerta do Radar nao encontrado.")
+        raise KeyError("Alerta do Radar não encontrado.")
 
     def stats(self) -> RadarStats:
         """Return compact radar stats."""
@@ -546,7 +546,7 @@ class JobRadarService:
             return CollectionResult(
                 source=_scraping_source(source),
                 failures=[
-                    "Captura assistida autenticada agendada: abra a pagina, revise e acione a captura manualmente."
+                    "Captura assistida autenticada agendada: abra a página, revise e acione a captura manualmente."
                 ],
                 user_assisted_capture=True,
                 authenticated_browser=True,
@@ -558,7 +558,7 @@ class JobRadarService:
             )
         return CollectionResult(
             source=_scraping_source(source),
-            failures=["Fonte recorrente CSV/JSON fica planejada para uma versao futura."],
+            failures=["Fonte recorrente CSV/JSON fica planejada para uma versão futura."],
         )
 
     def _result_from_opportunity(
@@ -607,14 +607,14 @@ class JobRadarService:
         warnings = list(match.warnings)
         if already_in_inbox or already_in_tracker:
             status = "duplicate"
-            warnings.append("Esta vaga ja aparece na Caixa de Entrada ou no Tracker.")
+            warnings.append("Esta vaga já aparece na Caixa de Entrada ou no Tracker.")
         return RadarResult(
             run_id=run_id,
             source_id=source.id,
             source_name=source.name,
             source_type=source.source_type,
             wishlist_id=wishlist.id,
-            title=opportunity.title or "Vaga sem titulo",
+            title=opportunity.title or "Vaga sem título",
             company=opportunity.company or "",
             url=opportunity.source_url,
             location=opportunity.location or "",
@@ -681,7 +681,7 @@ class JobRadarService:
                     "provider_used": "local",
                     "warnings": [
                         *result.warnings,
-                        "IA falhou no Radar; usei explicacao local.",
+                        "IA falhou no Radar; usei explicação local.",
                     ],
                 }
             )
@@ -690,7 +690,7 @@ class JobRadarService:
         for result in self.store.load().results:
             if result.id == result_id:
                 return result
-        raise KeyError("Resultado do Radar nao encontrado.")
+        raise KeyError("Resultado do Radar não encontrado.")
 
 
 def _checked_source(source: RadarSource, result: CollectionResult) -> RadarSource:
@@ -785,9 +785,9 @@ def _default_source_status(
 
 def _planned_source_message(source: RadarSource) -> str:
     if source.source_type == "official_api":
-        return "API oficial exige contrato documentado e conector especifico antes de consultar."
+        return "API oficial exige contrato documentado e conector específico antes de consultar."
     if source.status == "requires_user_key":
-        return "Fonte exige chave do usuario; a chave deve ficar apenas no backend local."
+        return "Fonte exige chave do usuário; a chave deve ficar apenas no backend local."
     return "Fonte planejada ou desativada; nada foi consultado automaticamente."
 
 
@@ -821,9 +821,9 @@ def _score_opportunity(
         partial = _token_overlap(wishlist.target_titles, title)
         if partial:
             score += min(12, partial * 4)
-            reasons.append("Titulo parcialmente alinhado com os cargos alvo.")
+            reasons.append("Título parcialmente alinhado com os cargos alvo.")
         else:
-            gaps.append("Cargo nao bate claramente com a wishlist.")
+            gaps.append("Cargo não bate claramente com a wishlist.")
 
     required_hits = _matches(wishlist.required_skills, haystack)
     if wishlist.required_skills:
@@ -835,7 +835,7 @@ def _score_opportunity(
             )
         missing = [item for item in wishlist.required_skills if item not in required_hits]
         if missing:
-            gaps.append("Obrigatorias sem evidencia: " + ", ".join(missing[:6]) + ".")
+            gaps.append("Obrigatórias sem evidência: " + ", ".join(missing[:6]) + ".")
 
     desired_hits = _matches(wishlist.desired_skills, haystack)
     if wishlist.desired_skills:
@@ -859,7 +859,7 @@ def _score_opportunity(
         reasons.append(f"Localidade aceita: {location_hit}.")
     if wishlist.remote_preferences and first_contained(wishlist.remote_preferences, haystack):
         score += 5
-        reasons.append("Modelo de trabalho compatível com a preferencia.")
+        reasons.append("Modelo de trabalho compatível com a preferência.")
 
     include_company = first_contained(wishlist.companies_include, normalize_text(company))
     exclude_company = first_contained(wishlist.companies_exclude, normalize_text(company))
@@ -868,7 +868,7 @@ def _score_opportunity(
         reasons.append("Empresa aparece na lista desejada.")
     if exclude_company:
         score -= 35
-        warnings.append("Empresa aparece na lista de exclusao da wishlist.")
+        warnings.append("Empresa aparece na lista de exclusão da wishlist.")
 
     excluded = first_contained(wishlist.excluded_terms, haystack)
     if excluded:
@@ -879,22 +879,22 @@ def _score_opportunity(
     resume_overlap = sorted(requirement_tokens & resume_tokens)
     if resume_overlap:
         score += min(12, len(resume_overlap) * 3)
-        evidence.append("Curriculo tem sinais para: " + ", ".join(resume_overlap[:6]) + ".")
+        evidence.append("Currículo tem sinais para: " + ", ".join(resume_overlap[:6]) + ".")
 
     score = max(0, min(100, score))
     match_score = max(0, min(100, score + (4 if resume_text.strip() else 0)))
     ats_score = max(0, min(100, 45 + len(required_hits) * 8 + len(desired_hits) * 4))
     if wishlist.min_ats_score and ats_score < wishlist.min_ats_score:
-        gaps.append("ATS estimado abaixo do minimo definido.")
+        gaps.append("ATS estimado abaixo do mínimo definido.")
 
     if not reasons:
-        reasons.append("Resultado mantido para revisao manual; sinais ainda sao fracos.")
+        reasons.append("Resultado mantido para revisão manual; sinais ainda são fracos.")
     if not evidence:
-        evidence.append("Evidencias limitadas ao texto publico da fonte.")
+        evidence.append("Evidências limitadas ao texto público da fonte.")
     next_actions = [
         "Revisar o texto original antes de salvar.",
         "Enviar para Caixa de Entrada se a vaga fizer sentido.",
-        "Rodar compatibilidade com curriculo antes de se candidatar.",
+        "Rodar compatibilidade com currículo antes de se candidatar.",
     ]
     return RadarMatch(
         radar_score=score,

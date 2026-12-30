@@ -282,7 +282,7 @@ _NOT_A_TOPIC = frozenset(
         "primeira",
         "primeiro",
         "procurar",
-        "proxima",
+        "próxima",
         "proximo",
         "quero",
         "revisar",

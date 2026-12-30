@@ -147,7 +147,7 @@ test("analysis demo buttons show results", async ({ page }) => {
       .click();
     await expect(page.locator("body")).toContainText(demo.result);
     await expect(
-      page.getByText(/Analise local|Analise com IA|Fallback local/i).first(),
+      page.getByText(/Análise local|Análise com IA|Fallback local/i).first(),
     ).toBeVisible();
   }
 });
@@ -278,11 +278,11 @@ test("sources inbox imports fake text csv json and connects to tracker", async (
   await expect(page.getByTestId("demo-data-badge")).toContainText("Dados de demonstração");
   await expect(page.getByTestId("source-inbox-row").first()).toBeVisible();
   await page.getByTestId("source-import-text").click();
-  await expect(page.getByText(/importacao concluida|Modo Demo/i).first()).toBeVisible();
+  await expect(page.getByText(/importação concluida|Modo Demo/i).first()).toBeVisible();
   await page.getByTestId("source-import-csv").click();
   await expect(page.getByText(/CSV|duplicado/i).first()).toBeVisible();
   await page.getByTestId("source-import-json").click();
-  await expect(page.getByText(/JSON|importacao/i).first()).toBeVisible();
+  await expect(page.getByText(/JSON|importação/i).first()).toBeVisible();
   await page.getByTestId("source-run-dedupe").click();
   await expect(page.getByText(/possiveis duplicatas|duplicata/i).first()).toBeVisible();
   await page.getByTestId("source-import-to-job").first().click();
@@ -326,7 +326,7 @@ test("job radar creates wishlist/source, runs demo and saves results", async ({ 
   await expectToast(page, /fonte criada/i);
   await page.getByTestId("radar-run-now").first().click();
   await expect(page.getByTestId("radar-result-card").first()).toBeVisible();
-  await expectToast(page, /Nova vaga|Radar concluido/i);
+  await expectToast(page, /Nova vaga|Radar concluído/i);
   await page.getByTestId("radar-save-inbox").first().click();
   await expect(page.getByText(/Caixa de Entrada|salvo/i).first()).toBeVisible();
   await page.getByTestId("radar-save-tracker").first().click();
@@ -342,7 +342,7 @@ test("job radar creates wishlist/source, runs demo and saves results", async ({ 
   await expectToast(page, /agendamento (atualizado|pausado)/i);
   await expect(page.getByTestId("notifications-panel")).toBeVisible();
   await page.getByTestId("notification-mark-read").first().click();
-  await expectToast(page, /notificacao atualizada/i);
+  await expectToast(page, /notificação atualizada/i);
   const storage = await page.evaluate(() => ({
     local: JSON.stringify(localStorage),
     session: JSON.stringify(sessionStorage),
@@ -398,10 +398,10 @@ test("sources supports browser CSV/JSON upload preview, duplicate merge, export 
   await page.goto("/sources");
 
   await page.getByTestId("source-upload-csv-input").setInputFiles({
-    name: "vagas-ficticias.csv",
+    name: "vagas-fictícias.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      'cargo,empresa,link,local,descricao,fonte,status,observacoes\nAnalista de Dados,Empresa Exemplo,https://example.com/jobs/123,Remoto,"Python e SQL",CSV Manual,nova,"vaga ficticia"',
+      'cargo,empresa,link,local,descricao,fonte,status,observacoes\nAnalista de Dados,Empresa Exemplo,https://example.com/jobs/123,Remoto,"Python e SQL",CSV Manual,nova,"vaga fictícia"',
     ),
   });
   await expect(page.getByTestId("source-file-preview")).toContainText("Preview antes de confirmar");
@@ -410,7 +410,7 @@ test("sources supports browser CSV/JSON upload preview, duplicate merge, export 
   await expect(page.getByText(/CSV importado|Modo Demo/i).first()).toBeVisible();
 
   await page.getByTestId("source-upload-json-input").setInputFiles({
-    name: "vagas-ficticias.json",
+    name: "vagas-fictícias.json",
     mimeType: "application/json",
     buffer: Buffer.from(
       JSON.stringify([
@@ -648,7 +648,7 @@ test("kanban creates and moves a fake application", async ({ page }) => {
   await dialog.getByPlaceholder("Cargo").fill("Backend Python E2E");
   await dialog.getByPlaceholder("Empresa").fill("Empresa Ficticia E2E");
   await dialog.getByPlaceholder("Origem").fill("Manual E2E");
-  await dialog.getByPlaceholder("Notas").fill("Nota ficticia criada pelo smoke test.");
+  await dialog.getByPlaceholder("Notas").fill("Nota fictícia criada pelo smoke test.");
   await page.getByTestId("create-application-submit").click();
   await expect(page.getByTestId("create-application-dialog")).toBeHidden();
 

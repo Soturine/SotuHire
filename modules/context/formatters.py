@@ -284,7 +284,7 @@ def profile_evidence_candidates_from_github_report(
         candidates.append(
             CareerContextEvidence(
                 title=skill.skill,
-                content="Skill detectada em arquivos do repositorio; revisar antes de salvar.",
+                content="Skill detectada em arquivos do repositório; revisar antes de salvar.",
                 kind="technical_production" if academic_kind == "portfolio_academic" else "skill",
                 source=report.repository_identity.url or "github",
                 source_ref=report.repository_identity.url,

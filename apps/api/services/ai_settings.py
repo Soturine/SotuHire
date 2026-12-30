@@ -220,7 +220,7 @@ class AiSettingsStore:
                 success=False,
                 configured=False,
                 status="not_configured",
-                message="Nao foi possivel testar o provider. Verifique a chave e o modelo.",
+                message="Não foi possível testar o provider. Verifique a chave e o modelo.",
             )
 
         if provider == "gemini":
@@ -239,7 +239,7 @@ class AiSettingsStore:
             message=(
                 "Provider configurado com sucesso."
                 if success
-                else "Nao foi possivel testar o provider. Verifique a chave e o modelo."
+                else "Não foi possível testar o provider. Verifique a chave e o modelo."
             ),
         )
 
@@ -291,7 +291,7 @@ class AiSettingsStore:
 
         if not settings.use_ai or requested_provider == "local" or not allowed:
             if settings.use_ai and requested_provider != "local" and not allowed:
-                warnings.append(f"IA desativada para {feature}; usei analise local.")
+                warnings.append(f"IA desativada para {feature}; usei análise local.")
             return AiRuntime(
                 provider=MockProvider(),
                 provider_name="local",
@@ -309,7 +309,7 @@ class AiSettingsStore:
         api_key = self._read_secret_for_provider(secret_provider)
         if not api_key:
             warnings.append(
-                f"{provider_label(secret_provider)} sem chave no backend local; usei analise local."
+                f"{provider_label(secret_provider)} sem chave no backend local; usei análise local."
             )
             return AiRuntime(
                 provider=MockProvider(),

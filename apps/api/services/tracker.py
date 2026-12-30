@@ -143,12 +143,12 @@ class TrackerService:
                 for name, count in rank_requirements_by_status(records)
             ],
             missing_requirements=[
-                _gap_item(name, count, safe_action="Tratar como gap real ate existir evidencia.")
+                _gap_item(name, count, safe_action="Tratar como gap real até existir evidência.")
                 for name, count in rank_missing_requirements(records)
             ],
             critical_gaps=[
                 _gap_item(
-                    name, count, safe_action="Priorizar plano de estudo ou projeto com evidencia."
+                    name, count, safe_action="Priorizar plano de estudo ou projeto com evidência."
                 )
                 for name, count in rank_critical_gaps(records)
             ],
@@ -199,7 +199,7 @@ class TrackerService:
     def _get(self, record_id: str) -> StoredAnalysis:
         record = self.tracker.get(record_id)
         if record is None:
-            raise KeyError(f"Analise nao encontrada: {record_id}")
+            raise KeyError(f"Análise não encontrada: {record_id}")
         return record
 
 
@@ -302,9 +302,9 @@ def _job_context(record: StoredAnalysis, context: CareerContext) -> TrackerJobCo
         normalize_text(goal) in corpus for goal in [*context.goals, *context.domains]
     )
     fit_reason = (
-        "Alinhada com evidencias locais: " + ", ".join(matched)
+        "Alinhada com evidências locais: " + ", ".join(matched)
         if matched
-        else "Sem evidencia local forte; revisar Match antes de aplicar."
+        else "Sem evidência local forte; revisar Match antes de aplicar."
     )
     return TrackerJobContext(
         context_summary=context_brief(context),
@@ -321,10 +321,10 @@ def _next_action_hint(record: StoredAnalysis, aligned: bool, gaps: list[str]) ->
     if record.status.value in {"applied", "interview", "offer"}:
         return "Registrar feedback e proximo follow-up."
     if gaps:
-        return "Validar gaps antes de ajustar curriculo ou aplicar."
+        return "Validar gaps antes de ajustar currículo ou aplicar."
     if aligned and record.analysis.should_apply():
         return "Revisar a vaga original e preparar candidatura manual."
-    return "Rodar Match/Tailor com evidencias atualizadas antes da proxima acao."
+    return "Rodar Match/Tailor com evidências atualizadas antes da próxima ação."
 
 
 def _merge_unique(primary: list[str], secondary: list[str]) -> list[str]:

@@ -97,7 +97,7 @@ class ProfileContextOrchestrator:
             try:
                 return ProfileContext.model_validate(override)
             except ValidationError as exc:
-                raise ValueError("Contexto de perfil invalido.") from exc
+                raise ValueError("Contexto de perfil inválido.") from exc
 
         universal = _context_from_universal_profile(
             self.universal_store.load_active(), purpose=purpose
@@ -206,7 +206,7 @@ def _context_from_universal_profile(
         application_history_signals=[
             *[f"Objetivo: {role}" for role in profile.target_roles],
             *[f"Objetivo revisado: {item.title}" for item in target_role_items],
-            *[f"Sinal de extensao: {item.title}" for item in application_signal_items],
+            *[f"Sinal de extensão: {item.title}" for item in application_signal_items],
             *[f"Momento de carreira: {moment}" for moment in profile.career_moments],
             *[f"Senioridade alvo: {seniority}" for seniority in profile.target_seniority],
             f"Contexto montado para: {purpose}.",

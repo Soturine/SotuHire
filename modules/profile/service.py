@@ -104,7 +104,7 @@ class UniversalCareerProfileService:
                 ]
                 self._save_with_summaries(profile.model_copy(update={"updated_at": utc_now()}))
                 return updated
-        raise KeyError("Item de perfil nao encontrado.")
+        raise KeyError("Item de perfil não encontrado.")
 
     @serialized_write
     def delete_item(self, item_id: str) -> UniversalCareerProfile:
@@ -115,7 +115,7 @@ class UniversalCareerProfileService:
         profile.constraints = [item for item in profile.constraints if item.item_id != item_id]
         after = len(profile.items) + len(profile.constraints)
         if before == after:
-            raise KeyError("Item de perfil nao encontrado.")
+            raise KeyError("Item de perfil não encontrado.")
         return self._save_with_summaries(profile.model_copy(update={"updated_at": utc_now()}))
 
     def import_text_local(
@@ -139,7 +139,7 @@ class UniversalCareerProfileService:
                 ProfileDeduplicationSuggestion(
                     item_ids=[item.item_id for item in items],
                     reason=(
-                        "Mesma referencia de origem ou conteudo normalizado; "
+                        "Mesma referência de origem ou conteúdo normalizado; "
                         "revise antes de mesclar."
                     ),
                     confidence="high" if len({item.source for item in items}) > 1 else "medium",

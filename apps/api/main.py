@@ -130,7 +130,7 @@ def _install_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return _error_response(
             code="invalid_payload",
-            message="Payload invalido para o contrato da API.",
+            message="Payload inválido para o contrato da API.",
             status_code=422,
             details={"errors": exc.errors()},
             request_id=_request_id(request),

@@ -23,7 +23,7 @@ class LeverConnector(PublicSourceConnector):
         response = self.client.fetch(_listing_url(source.url), delay_seconds=source.delay_seconds)
         payload = json.loads(response.text)
         if not isinstance(payload, list):
-            raise ValueError("A API publica Lever retornou um contrato inesperado.")
+            raise ValueError("A API pública Lever retornou um contrato inesperado.")
         return [
             _candidate(item, organization=source.name, collected_at=response.collected_at)
             for item in payload[: source.max_items]
@@ -52,9 +52,9 @@ def _listing_url(value: str) -> str:
     elif host in {"jobs.lever.co", "jobs.eu.lever.co"} and parts:
         site = parts[0]
     else:
-        raise ValueError("Informe uma URL publica de site Lever.")
+        raise ValueError("Informe uma URL pública de site Lever.")
     if not site.replace("-", "").replace("_", "").isalnum():
-        raise ValueError("O identificador do site Lever e invalido.")
+        raise ValueError("O identificador do site Lever é inválido.")
     return f"https://{_API_HOST}/v0/postings/{site}?mode=json"
 
 
@@ -68,7 +68,7 @@ def _candidate(
     categories = categories if isinstance(categories, dict) else {}
     source_url = str(item.get("hostedUrl", "")).strip()
     if not source_url or "/apply" in urlsplit(source_url).path.casefold():
-        raise ValueError("A resposta Lever nao contem uma URL publica de detalhe valida.")
+        raise ValueError("A resposta Lever não contém uma URL pública de detalhe válida.")
     description = str(item.get("descriptionPlain", "")).strip()
     if not description:
         description = clean_html_text(str(item.get("description", "")))

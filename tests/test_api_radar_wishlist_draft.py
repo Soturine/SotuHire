@@ -29,7 +29,7 @@ def test_wishlist_draft_local_from_free_text_is_not_saved(tmp_path: Path, monkey
     assert data["needs_user_review"] is True
     assert data["analysis_mode"] == "local"
     assert "Engenharia" in data["detected_domains"]
-    assert "Estagio em Engenharia" in data["wishlist"]["target_titles"]
+    assert "Estágio em Engenharia" in data["wishlist"]["target_titles"]
     assert "PJ" in data["wishlist"]["excluded_terms"]
     assert "api_key" not in json.dumps(payload).lower()
 

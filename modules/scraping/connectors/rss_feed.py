@@ -85,7 +85,7 @@ def parse_feed_candidates(
                 source_kind=source_kind,
                 source_url=source_url,
                 external_id=external_id,
-                title=title or "Oportunidade sem titulo",
+                title=title or "Oportunidade sem título",
                 organization=organization,
                 description=description[:100_000],
                 posted_at=_datetime(published),

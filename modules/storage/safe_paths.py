@@ -15,17 +15,17 @@ class UnsafeStorePath(ValueError):
 def safe_component(value: str, *, label: str = "identificador") -> str:
     """Validate one portable filename component without separators or options."""
     if not _COMPONENT.fullmatch(value) or value in {".", ".."}:
-        raise UnsafeStorePath(f"{label.capitalize()} de armazenamento invalido.")
+        raise UnsafeStorePath(f"{label.capitalize()} de armazenamento inválido.")
     return value
 
 
 def safe_relative(value: str) -> Path:
     """Parse a portable relative archive path and reject alternate separators."""
     if not value or "\\" in value or ":" in value or "\x00" in value:
-        raise UnsafeStorePath("Caminho relativo de armazenamento invalido.")
+        raise UnsafeStorePath("Caminho relativo de armazenamento inválido.")
     pure = PurePosixPath(value)
     if pure.is_absolute() or not pure.parts or any(part in {"", ".", ".."} for part in pure.parts):
-        raise UnsafeStorePath("Caminho relativo de armazenamento invalido.")
+        raise UnsafeStorePath("Caminho relativo de armazenamento inválido.")
     return Path(*pure.parts)
 
 
@@ -34,7 +34,7 @@ def resolve_within(root: str | Path, relative: str | Path, *, allow_root: bool =
     trusted_root = Path(root).resolve()
     raw = Path(relative)
     if raw.is_absolute():
-        raise UnsafeStorePath("Caminho absoluto externo nao e permitido.")
+        raise UnsafeStorePath("Caminho absoluto externo não é permitido.")
     portable = safe_relative(raw.as_posix())
     candidate = (trusted_root / portable).resolve()
     try:
@@ -42,7 +42,7 @@ def resolve_within(root: str | Path, relative: str | Path, *, allow_root: bool =
     except ValueError as exc:
         raise UnsafeStorePath("Caminho fora do armazenamento permitido.") from exc
     if candidate == trusted_root and not allow_root:
-        raise UnsafeStorePath("O diretorio raiz nao pode ser usado como arquivo.")
+        raise UnsafeStorePath("O diretório raiz não pode ser usado como arquivo.")
     return candidate
 
 

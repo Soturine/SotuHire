@@ -89,7 +89,7 @@ class PublicExamStore:
                         [notice.notice_id],
                     ),
                     "deduplication_reason": (
-                        "Mesmo edital por URL normalizada, numero oficial ou conteudo."
+                        "Mesmo edital por URL normalizada, número oficial ou conteúdo."
                     ),
                     "roles": _merge_roles(duplicate.roles, notice.roles),
                     "general_requirements": _merge_requirements(

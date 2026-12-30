@@ -21,7 +21,7 @@ def create_event(payload: OutcomeEvent) -> ApiEnvelope[OutcomeEvent]:
     try:
         return ok(OutcomeStore().save(payload))
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail="Application not found") from exc
+        raise HTTPException(status_code=404, detail="Candidatura não encontrada.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

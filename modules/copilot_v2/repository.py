@@ -142,7 +142,7 @@ class CopilotRepository:
         return [self._node(row) for row in rows]
 
     def searchable(self) -> list[SearchableRecord]:
-        """Every evidence node and portfolio item, reduced to what a search compares."""
+        """Every evidence node and portfólio item, reduced to what a search compares."""
         self._ensure()
         with connect_database(self.database_path) as connection:
             rows = connection.execute(

@@ -20,13 +20,13 @@ def analyze_ats_issues(resume_text: str, job_text: str = "") -> list[str]:
     issues: list[str] = []
 
     if len(normalized_resume) < 250:
-        issues.append("Curriculo muito curto para demonstrar evidencias suficientes.")
+        issues.append("Currículo muito curto para demonstrar evidências suficientes.")
 
     if len(detected_sections(resume_text)) < 2:
         issues.append("Poucas secoes reconheciveis por ATS.")
 
     if any(marker in resume_text for marker in FORMAT_RISK_MARKERS) or resume_text.count("\t") >= 4:
-        issues.append("Formatacao em colunas ou tabelas pode dificultar a leitura por ATS.")
+        issues.append("Formatação em colunas ou tabelas pode dificultar a leitura por ATS.")
 
     ratio = keyword_coverage_ratio(resume_text, job_text)
     if ratio is not None and ratio < 0.3:
@@ -52,9 +52,9 @@ def calculate_simple_ats_score(resume_text: str, job_text: str = "") -> int:
     score = 100
     issues = analyze_ats_issues(resume_text, job_text)
     penalties = {
-        "Curriculo muito curto para demonstrar evidencias suficientes.": 25,
+        "Currículo muito curto para demonstrar evidências suficientes.": 25,
         "Poucas secoes reconheciveis por ATS.": 20,
-        "Formatacao em colunas ou tabelas pode dificultar a leitura por ATS.": 20,
+        "Formatação em colunas ou tabelas pode dificultar a leitura por ATS.": 20,
         "Baixa cobertura das palavras-chave da vaga.": 35,
     }
     for issue in issues:

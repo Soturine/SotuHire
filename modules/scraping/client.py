@@ -70,7 +70,7 @@ class ScrapingClient:
         if not safety.allowed:
             raise ValueError(safety.warning)
         if not self.robot_checker(url, self.user_agent):
-            raise PermissionError("robots.txt nao permite coleta desta URL.")
+            raise PermissionError("robots.txt não permite coleta desta URL.")
         self.rate_limiter.wait(url, delay_seconds)
         headers = {
             "User-Agent": self.user_agent,
@@ -106,7 +106,7 @@ class ScrapingClient:
                 not_modified=True,
             )
         if response.status >= 400:
-            raise OSError(f"Coleta publica falhou com HTTP {response.status}.")
+            raise OSError(f"Coleta pública falhou com HTTP {response.status}.")
         content_type = response.headers.get("Content-Type", "")
         encoding = response.headers.get_content_charset() or "utf-8"
         return FetchResult(

@@ -329,7 +329,7 @@ class SourceImportService:
             page = parse_public_html(fetched.text, fetched.url)
             text = page.text.strip()
             if not text:
-                raise ValueError("A pagina publica nao trouxe texto legivel.")
+                raise ValueError("A página pública não trouxe texto legível.")
             item = self._item_from_text(
                 text,
                 origin="manual_url",
@@ -384,7 +384,7 @@ class SourceImportService:
             warnings.append("IA em lote usa enriquecimento local nesta versão.")
         reader = csv.DictReader(StringIO(csv_text))
         if not reader.fieldnames:
-            raise ValueError("CSV sem cabecalho.")
+            raise ValueError("CSV sem cabeçalho.")
         items: list[CaptureRecord] = []
         errors = 0
         for row_index, row in enumerate(reader, start=2):
@@ -565,7 +565,7 @@ class SourceImportService:
                 state.captures[index] = updated
                 self.store.save(state)
                 return OpportunityInboxItem.model_validate(updated.model_dump())
-        raise KeyError("Captura nao encontrada.")
+        raise KeyError("Captura não encontrada.")
 
     @serialized_write
     def merge_duplicate(
@@ -579,7 +579,7 @@ class SourceImportService:
         state = self.store.load()
         existing = next((item for item in state.captures if item.id == duplicate_of), None)
         if existing is None:
-            raise KeyError("Captura existente nao encontrada.")
+            raise KeyError("Captura existente não encontrada.")
 
         for index, item in enumerate(state.captures):
             if item.id == capture_id:
@@ -592,7 +592,7 @@ class SourceImportService:
                     "existing_source": existing.source_name,
                 }
                 merge_note = (
-                    notes or f"Mesclada com {existing.title or duplicate_of}; historico preservado."
+                    notes or f"Mesclada com {existing.title or duplicate_of}; histórico preservado."
                 )
                 updated = item.model_copy(
                     update={
@@ -614,7 +614,7 @@ class SourceImportService:
                 )
                 self.store.save(state)
                 return OpportunityInboxItem.model_validate(updated.model_dump())
-        raise KeyError("Captura nao encontrada.")
+        raise KeyError("Captura não encontrada.")
 
     def import_capture_to_job(
         self, capture_id: str
@@ -852,7 +852,7 @@ class SourceImportService:
         ai_context: SourceImportAiContext | None = None,
     ) -> CaptureRecord:
         parsed = parse_job_description(text or title_hint)
-        title = title_hint or parsed.title or "Vaga sem titulo"
+        title = title_hint or parsed.title or "Vaga sem título"
         company = company_hint or parsed.company or ""
         normalized = normalize_text(text)
         enrichment = ai_context or SourceImportAiContext()
@@ -885,7 +885,7 @@ class SourceImportService:
         for item in self.store.load().captures:
             if item.id == capture_id:
                 return item
-        raise KeyError("Captura nao encontrada.")
+        raise KeyError("Captura não encontrada.")
 
 
 def source_label(origin: str) -> str:
@@ -1025,8 +1025,8 @@ def _title_similarity(left: str, right: str) -> float:
 
 def _manual_url_warning(error: str) -> str:
     return (
-        "A pagina nao pode ser lida automaticamente. Se ela exigir login, bloquear acesso "
-        "ou nao permitir leitura publica simples, faca login manualmente no navegador autorizado "
+        "A página não pode ser lida automaticamente. Se ela exigir login, bloquear acesso "
+        "ou não permitir leitura pública simples, faça login manualmente no navegador autorizado "
         "ou cole o texto da vaga manualmente. Detalhe local: "
         f"{error}"
     )
@@ -1125,14 +1125,14 @@ def _default_source_directory() -> list[JobSourceDirectory]:
             name="Feeds RSS públicos",
             kind="public_feed",
             status="available",
-            observation="RSS/Atom publico com refresh manual pelo Radar, sem salvar no tracker sem acao.",
+            observation="RSS/Atom público com refresh manual pelo Radar, sem salvar no tracker sem ação.",
         ),
         JobSourceDirectory(
             id="official-apis",
             name="APIs oficiais",
             kind="official_api",
             status="planned",
-            observation="Somente APIs documentadas, com chave do usuario quando aplicavel.",
+            observation="Somente APIs documentadas, com chave do usuário quando aplicável.",
         ),
         JobSourceDirectory(
             id="recurring-csv-json",

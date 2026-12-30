@@ -39,7 +39,7 @@ class MemoryStore:
                             [item.source_id or ""],
                         ),
                         "deduplication_reason": (
-                            "Mesma origem ou evidencia normalizada; registro atualizado."
+                            "Mesma origem ou evidência normalizada; registro atualizado."
                             if duplicate
                             else item.deduplication_reason
                         ),

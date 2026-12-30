@@ -117,8 +117,8 @@ export function AnalysisStateNote({
     warningText.includes("timeout") || warningText.includes("demor")
       ? "provider_timeout"
       : warningText.includes("invalid") ||
-          warningText.includes("invalida") ||
-          warningText.includes("invalido")
+          warningText.includes("inválida") ||
+          warningText.includes("inválido")
         ? "invalid_key"
         : warningText.includes("limit") ||
             warningText.includes("quota") ||
