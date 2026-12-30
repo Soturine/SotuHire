@@ -39,7 +39,85 @@ STOPWORDS = {
     "uma",
     "vaga",
     "voce",
+    # Function words only: they matched every text and inflated coverage, mostly for English ads.
+    "and",
+    "are",
+    "but",
+    "can",
+    "for",
+    "from",
+    "has",
+    "have",
+    "into",
+    "its",
+    "more",
+    "not",
+    "our",
+    "that",
+    "their",
+    "them",
+    "these",
+    "this",
+    "those",
+    "was",
+    "were",
+    "who",
+    "will",
+    "with",
+    "you",
+    "your",
+    "cada",
+    "entre",
+    "essa",
+    "esse",
+    "foi",
+    "isso",
+    "mais",
+    "nas",
+    "nos",
+    "nossa",
+    "nosso",
+    "ou",
+    "pela",
+    "pelo",
+    "sao",
+    "sem",
+    "seu",
+    "seus",
+    "umas",
+    "uns",
 }
+
+# Short names that are unambiguous in any casing once isolated by boundaries.
+_SHORT_TERMS = frozenset(
+    {"bi", "c#", "cd", "ci", "dp", "f#", "js", "k8s", "ml", "qa", "rh", "ti", "ts", "ui", "ux"}
+)
+# Short names that are also ordinary words or letters: accepted only as written by a professional.
+_CASED_TERMS = {"Go": "go", "R": "r", "C": "c", "IA": "ia", "AI": "ai", "IT": "it", "HR": "hr"}
+_CASED_PATTERN = re.compile(r"(?<![\w+#&.$/-])(?:Go|R|C|IA|AI|IT|HR)(?![\w+#&$-])(?!\.\w)")
+_SLASHED_PATTERN = re.compile(r"(?<=[\w+#]/)(?:Go|R|C)(?![\w+#&$-])|(?<![\w/])(?:Go|R|C)(?=/[A-Z])")
+# "categoria C", "vitamina C", "classe R": the letter names a grade, not a language.
+_GRADED_BY = frozenset(
+    {
+        "categoria",
+        "category",
+        "class",
+        "classe",
+        "cnh",
+        "curva",
+        "grade",
+        "grupo",
+        "hepatite",
+        "letra",
+        "nivel",
+        "plano",
+        "tipo",
+        "turma",
+        "type",
+        "vitamin",
+        "vitamina",
+    }
+)
 
 
 def normalize_text(text: str | None) -> str:
@@ -59,14 +137,63 @@ def extract_keywords(text: str | None, limit: int = 40) -> list[str]:
     """Extract unique, meaningful keyword candidates from text."""
     keywords: list[str] = []
     seen: set[str] = set()
+    short = short_technical_terms(text)
     for token in tokenize(text):
-        if token in STOPWORDS or len(token) < 3 or token in seen:
+        if token in seen or (token not in short and (token in STOPWORDS or len(token) < 3)):
             continue
         seen.add(token)
         keywords.append(token)
         if len(keywords) >= limit:
             break
     return keywords
+
+
+def short_technical_terms(text: str | None) -> set[str]:
+    """Return names shorter than three letters that the original ``text`` uses as skills.
+
+    Casing and context matter: lowercase ``go`` or the ``C`` of "CNH categoria C" is not a language.
+    """
+    source = text or ""
+    found: set[str] = set()
+    for match in re.finditer(r"(?<![\w+#&$])[A-Za-z][A-Za-z0-9]?[#s]?(?![\w+#&$])", source):
+        if match.group().casefold() in _SHORT_TERMS:
+            found.add(match.group().casefold())
+    for match in _CASED_PATTERN.finditer(source):
+        if _reads_as_skill(source, match):
+            found.add(_CASED_TERMS[match.group()])
+    for match in _SLASHED_PATTERN.finditer(source):
+        if not _names_a_grade(source, match):
+            found.add(_CASED_TERMS[match.group()])
+    return found
+
+
+def _reads_as_skill(source: str, match: re.Match[str]) -> bool:
+    if _names_a_grade(source, match):
+        return False
+    before = source[: match.start()].rstrip(" \t")
+    after = source[match.end() :]
+    if len(match.group()) == 1 and re.match(r"\.\s*[A-ZÀ-Ý]", after) and before[-1:].isalpha():
+        return False  # middle initial: "Ana C. Souza"
+    if match.group() != "Go":
+        return True
+    if re.match(r"\s+to\b", after):
+        return False
+    starts_sentence = not before or before[-1] in ".!?\n"
+    return not (starts_sentence and re.match(r"\s+(?!(?:e|ou|and|or)\b)[a-zà-ÿ]", after))
+
+
+def _names_a_grade(source: str, match: re.Match[str]) -> bool:
+    if len(match.group()) != 1:
+        return False
+    before = normalize_text(source[max(0, match.start() - 40) : match.start()])
+    words = re.findall(r"\w+", before)
+    letters = re.compile(r"[abde]")
+    while words and (letters.fullmatch(words[-1]) or words[-1] in {"ou", "and", "or"}):
+        words.pop()
+    if words and words[-1] in _GRADED_BY:
+        return True
+    # A run of single letters ("B, C, D") is a list of grades.
+    return bool(re.match(r"\s*(?:,|/|e|ou)\s*[ABDE](?!\w)", source[match.end() :]))
 
 
 def keyword_coverage(reference_text: str | None, candidate_text: str | None) -> int:

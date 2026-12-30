@@ -217,6 +217,12 @@ def _section_marker(line: str) -> tuple[str | None, str, str]:
     return None, "", ""
 
 
+def detected_sections(text: str) -> set[str]:
+    """Return the sections introduced by a real heading, not by a word inside a paragraph."""
+    found = (_section_marker(line.strip())[0] for line in text.splitlines() if line.strip())
+    return {section for section in found if section}
+
+
 def _split_sections(lines: list[str]) -> list[ResumeSection]:
     sections = [ResumeSection(name="header", title="", lines=[])]
     for line in lines:

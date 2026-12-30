@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from modules.core.collection_method import CollectionMethod
 from modules.core.opportunity_identity import normalize_opportunity_url
+from modules.core.terms import contains_term, first_contained
 from modules.core.text_utils import normalize_text
 from modules.parsers.job_description_parser import parse_job_description
 from modules.radar.models import (
@@ -811,7 +812,7 @@ def _score_opportunity(
     gaps: list[str] = []
     warnings: list[str] = []
 
-    title_hit = _first_contained(wishlist.target_titles, haystack)
+    title_hit = first_contained(wishlist.target_titles, haystack)
     if title_hit:
         score += 22
         reasons.append(f"Cargo desejado encontrado: {title_hit}.")
@@ -842,26 +843,26 @@ def _score_opportunity(
         if desired_hits:
             reasons.append("Desejaveis encontrados: " + ", ".join(desired_hits[:6]) + ".")
 
-    domain_hit = _first_contained(wishlist.target_domains + wishlist.industries, haystack)
+    domain_hit = first_contained(wishlist.target_domains + wishlist.industries, haystack)
     if domain_hit:
         score += 8
         reasons.append(f"Dominio alinhado: {domain_hit}.")
 
-    seniority_hit = _first_contained(wishlist.target_seniority, haystack)
+    seniority_hit = first_contained(wishlist.target_seniority, haystack)
     if seniority_hit:
         score += 6
         evidence.append(f"Senioridade compativel: {seniority_hit}.")
 
-    location_hit = _first_contained(wishlist.locations, haystack)
+    location_hit = first_contained(wishlist.locations, haystack)
     if location_hit:
         score += 8
         reasons.append(f"Localidade aceita: {location_hit}.")
-    if wishlist.remote_preferences and _first_contained(wishlist.remote_preferences, haystack):
+    if wishlist.remote_preferences and first_contained(wishlist.remote_preferences, haystack):
         score += 5
         reasons.append("Modelo de trabalho compatível com a preferencia.")
 
-    include_company = _first_contained(wishlist.companies_include, normalize_text(company))
-    exclude_company = _first_contained(wishlist.companies_exclude, normalize_text(company))
+    include_company = first_contained(wishlist.companies_include, normalize_text(company))
+    exclude_company = first_contained(wishlist.companies_exclude, normalize_text(company))
     if include_company:
         score += 5
         reasons.append("Empresa aparece na lista desejada.")
@@ -869,7 +870,7 @@ def _score_opportunity(
         score -= 35
         warnings.append("Empresa aparece na lista de exclusao da wishlist.")
 
-    excluded = _first_contained(wishlist.excluded_terms, haystack)
+    excluded = first_contained(wishlist.excluded_terms, haystack)
     if excluded:
         score -= 35
         warnings.append(f"Termo excluido encontrado: {excluded}.")
@@ -984,11 +985,7 @@ def _should_alert(result: RadarResult, wishlist: JobWishlist) -> bool:
 
 
 def _matches(candidates: list[str], haystack: str) -> list[str]:
-    return [item for item in candidates if normalize_text(item) in haystack]
-
-
-def _first_contained(candidates: list[str], haystack: str) -> str:
-    return next((item for item in candidates if item and normalize_text(item) in haystack), "")
+    return [item for item in candidates if contains_term(haystack, item)]
 
 
 def _token_overlap(candidates: list[str], text: str) -> int:

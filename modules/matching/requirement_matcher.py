@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from modules.ai.schemas.job_extraction import JobExtractionOutput, JobRequirement
+from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.domain_intelligence.aliases import AliasEntry, normalize_alias
 from modules.matching.models import (
@@ -395,9 +396,7 @@ def _matches(requirement: MatchRequirement, evidence: CandidateEvidence) -> bool
 def _partial_matches(requirement: MatchRequirement, evidence: CandidateEvidence) -> bool:
     req = requirement.normalized_name.casefold().replace("_", " ")
     ev = evidence.normalized_name.casefold().replace("_", " ")
-    return bool(
-        req and ev and (req in ev or ev in req) and requirement.category == evidence.category
-    )
+    return requirement.category == evidence.category and terms_overlap(req, ev)
 
 
 def _missing_gap_severity(requirement: MatchRequirement) -> GapSeverity:

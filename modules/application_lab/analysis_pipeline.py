@@ -17,7 +17,7 @@ from modules.application_lab.models import (
     MasterResume,
 )
 from modules.application_lab.readiness import build_readiness_report
-from modules.ats.ats_score import analyze_ats_issues, calculate_simple_ats_score
+from modules.ats.ats_score import analyze_ats_issues, calculate_simple_ats_score, job_terms
 from modules.context import (
     CareerContext,
     CareerContextEvidence,
@@ -26,7 +26,7 @@ from modules.context import (
     EvidenceScope,
 )
 from modules.core.dependency_graph import DependencyFingerprint, fingerprint_dependencies
-from modules.core.text_utils import extract_keywords
+from modules.core.terms import split_by_mention
 from modules.matching.engine import analyze_match_v2
 from modules.matching.models import MatchResultV2
 from modules.resume_tailor.tailor_rules import build_safe_tailor_output
@@ -92,14 +92,14 @@ def build_local_analysis_products(
         preferences_fit_score=60,
     )
     job_analysis = job_analysis_from_match_v2(match_result)
-    job_keywords = extract_keywords(job_text)
-    resume_keywords = set(extract_keywords(resume_text, limit=200))
+    job_keywords = job_terms(job_text)
+    present_keywords, missing_keywords = split_by_mention(job_keywords, resume_text)
     ats_result = ApplicationAtsAnalysis(
         ats_score=calculate_simple_ats_score(resume_text, job_text),
         issues=analyze_ats_issues(resume_text, job_text),
-        present_keywords=[item for item in job_keywords if item in resume_keywords],
-        missing_keywords=[item for item in job_keywords if item not in resume_keywords],
-        assessment_status="sufficient" if resume_text.strip() else "insufficient",
+        present_keywords=present_keywords,
+        missing_keywords=missing_keywords,
+        assessment_status="sufficient" if resume_text.strip() and job_keywords else "insufficient",
     )
     readiness_report = build_readiness_report(session.session_id, scoped_master, job)
     tailor_result = build_safe_tailor_output(

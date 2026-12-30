@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.schemas.job_analysis import JobAnalysisSchema
 
@@ -61,4 +62,4 @@ def _normalized_set(items: list[str]) -> set[str]:
 
 
 def _contains(corpus: set[str], keyword: str) -> bool:
-    return any(keyword and (keyword in item or item in keyword) for item in corpus)
+    return any(terms_overlap(item, keyword) for item in corpus)

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from modules.core.text_utils import extract_keywords, normalize_text
+from modules.core.terms import contains_term
+from modules.core.text_utils import extract_keywords
 
 
 def suggest_safe_keywords(job_text_or_keywords: str | list[str], evidence_text: str) -> list[str]:
@@ -12,16 +13,6 @@ def suggest_safe_keywords(job_text_or_keywords: str | list[str], evidence_text: 
     else:
         job_keywords = job_text_or_keywords
 
-    evidence = normalize_text(evidence_text)
-    evidence_keywords = set(extract_keywords(evidence_text, limit=500))
-    suggestions: list[str] = []
-    for keyword in job_keywords:
-        normalized_keyword = normalize_text(keyword)
-        is_supported = (
-            normalized_keyword in evidence
-            if " " in normalized_keyword
-            else normalized_keyword in evidence_keywords
-        )
-        if is_supported and keyword not in suggestions:
-            suggestions.append(keyword)
-    return suggestions
+    return [
+        keyword for keyword in dict.fromkeys(job_keywords) if contains_term(evidence_text, keyword)
+    ]

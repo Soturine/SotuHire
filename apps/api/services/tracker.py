@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 from modules.context import CareerContext, CareerContextEngine, CareerContextPurpose, context_brief
+from modules.core.terms import terms_overlap
 from modules.core.text_utils import normalize_text
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.storage.models import StoredAnalysis
@@ -235,14 +236,13 @@ def _sources_for_requirement(records: list[StoredAnalysis], requirement: str) ->
 
 
 def _has_candidate_evidence(records: list[StoredAnalysis], requirement: str) -> bool:
-    key = requirement.casefold()
     for record in records:
         evidence = [
             *record.analysis.matched_requirements,
             *record.analysis.ats_present_keywords,
             *record.analysis.evidence_used,
         ]
-        if any(key in item.casefold() or item.casefold() in key for item in evidence):
+        if any(terms_overlap(item, requirement) for item in evidence):
             return True
     return False
 
