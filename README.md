@@ -178,7 +178,7 @@ Três decisões que mostram o raciocínio:
 
 ```mermaid
 flowchart TB
-  W[Páginas em React] --> A[API local em FastAPI]
+  W[Páginas em React] --> A[API em FastAPI e ponte da extensão, só neste computador]
   E[Extensão do navegador] --> A
   A --> X[Regras do produto e IA opcional]
   X --> DB[(SQLite)]
