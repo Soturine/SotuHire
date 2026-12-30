@@ -16,6 +16,10 @@ seu computador e não cria conta.
 
 <sub>Gravado do aplicativo real, com uma pessoa fictícia. [Em vídeo](docs/assets/demo/sotuhire-demo.webm).</sub>
 
+**Está recrutando?** Projeto completo em React, TypeScript, Python e FastAPI:
+[resumo de um minuto](#para-recrutadores) e
+[estudo de caso](docs/09-portfolio/portfolio-case-study.md).
+
 [![CI](https://github.com/Soturine/SotuHire/actions/workflows/ci.yml/badge.svg)](https://github.com/Soturine/SotuHire/actions/workflows/ci.yml)
 [![Versão](https://img.shields.io/github/v/release/Soturine/SotuHire?label=vers%C3%A3o)](https://github.com/Soturine/SotuHire/releases/latest)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-00645f)](LICENSE)
@@ -39,10 +43,12 @@ primeiro emprego ou transição.
 
 **Cockpit de carreira.** O que você já prova e o que fazer agora.
 
+<p>
 <picture>
   <source media="(max-width: 600px)" srcset="docs/assets/screenshots/app/mobile-cockpit.png">
   <img src="docs/assets/screenshots/app/cockpit.png" alt="Cockpit: nove fatos com prova, três a confirmar e os próximos passos">
 </picture>
+</p>
 
 **Estúdio de Currículo.** Você edita de um lado e vê a página do outro.
 
@@ -65,7 +71,7 @@ primeiro emprego ou transição.
 
 **Extensão do navegador**, com a vaga lida
 
-![Popup da extensão com cargo, empresa e local lidos do site](docs/assets/screenshots/extension/popup-main.png)
+<img src="docs/assets/screenshots/extension/popup-main.png" alt="Popup da extensão com cargo, empresa e local lidos do site" width="430">
 
 **Análise de um repositório público do GitHub**
 
@@ -172,12 +178,10 @@ Três decisões que mostram o raciocínio:
 
 ```mermaid
 flowchart TB
-  W[Páginas em React] --> F[API local em FastAPI]
-  E[Extensão] --> L[Ponte local da extensão]
-  F --> X[Regras do produto]
-  L --> X
+  W[Páginas em React] --> A[API local em FastAPI]
+  E[Extensão do navegador] --> A
+  A --> X[Regras do produto e IA opcional]
   X --> DB[(SQLite)]
-  X --> R[Regras locais ou a IA que você escolher]
 ```
 
 Mais fundo: [modelo de ameaças](docs/06-engineering/v2-security-threat-model.md) ·
