@@ -12,8 +12,12 @@ from __future__ import annotations
 
 import ctypes
 import json
+import re
 import sys
 import time
+from contextlib import suppress
+from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 MAX_SECONDS = 20.0
@@ -31,18 +35,132 @@ def _limit_memory() -> None:
 
 
 def _clean(text: str) -> str:
-    # PDFium marks a hyphenated line break with U+FFFE or U+0002.
-    return (
-        text.replace("\r\n", "\n").replace("\r", "\n").replace("\ufffe", "-").replace("\x02", "-")
+    # PDFium joins a word broken at the end of a line and marks the place with U+FFFE or U+0002.
+    # Whether the hyphen belongs to the word is for the caller to say.
+    return text.replace("\r\n", "\n").replace("\r", "\n").replace("\ufffe", "\x02")
+
+
+_Box = tuple[float, float, float, float]  # left, bottom, right, top
+# Flags of the PDF specification: 12.5.3 for annotations, 12.7.5.3 for text fields.
+_HIDDEN, _NO_VIEW, _PASSWORD = 1 << 1, 1 << 5, 1 << 13
+
+
+@dataclass
+class _Line:
+    """One line as drawn. ``indent`` is where its text starts, after the bullet if there is one."""
+
+    text: str
+    left: float
+    indent: float
+    right: float
+    top: float  # of the first character
+    bottom: float  # of the last one: a line PDFium joined at a hyphen covers two
+    first_word: float  # width
+
+
+_BULLET = re.compile(r"(?:[•●▪◦➢✓*·–—-]|\(?\d{1,2}[.)])\s+")
+_SPACED_LETTERS = re.compile(r"[^\W\d_](?: [^\W\d_]){3,}")
+_LEADS_ON = re.compile(
+    r"(?:,|\b(?:a|à|ao|aos|as|às|com|da|das|de|do|dos|e|em|entre|na|nas|no|nos|o|os|ou|para|pela|"
+    r"pelo|por|que|sem|um|uma|and|at|by|for|from|in|of|on|or|the|to|with))$",
+    re.IGNORECASE,
+)
+
+
+def _line(textpage: Any, text: str, start: int) -> _Line:
+    """Measure ``text``, whose first character is the character ``start`` of the page."""
+
+    def box(offset: int) -> _Box:
+        return textpage.get_charbox(start + offset, loose=True)
+
+    bullet = _BULLET.match(text)
+    body = bullet.end() if bullet else 0
+    word = len(text[body:].split(maxsplit=1)[0]) if text[body:].strip() else 1
+    first, last = box(0), box(len(text) - 1)
+    indent = box(body)[0] if body < len(text) else first[0]
+    if _SPACED_LETTERS.fullmatch(text):
+        # "M A R I A  S I L V A" comes with equal spaces; the drawing tells where the words end.
+        boxes = [box(offset) for offset in range(0, len(text), 2)]
+        gaps = [after[0] - before[2] for before, after in zip(boxes, boxes[1:], strict=False)]
+        wide = 1.6 * max(min(gaps), 0.1)
+        text = text[0] + "".join(
+            f"{'  ' if gap > wide else ' '}{letter}"
+            for gap, letter in zip(gaps, text[2::2], strict=True)
+        )
+    return _Line(
+        text=text,
+        left=first[0],
+        indent=indent,
+        right=last[2],
+        top=first[3],
+        bottom=last[1],
+        first_word=box(body + word - 1)[2] - indent,
     )
 
 
-def _runs(textpage: Any) -> list[tuple[float, float, float, float]]:
+def _measured(textpage: Any, text: str, split: float | None) -> list[_Line] | None:
+    """The lines of the page, cut at the gutter; ``None`` when characters cannot be matched."""
+    if textpage.count_chars() != len(text):
+        return None
+    lines: list[_Line] = []
+    for match in re.finditer(r"[^\r\n]+", text):
+        pieces = [match.span()]
+        if split is not None:
+            cut = next(
+                (
+                    index
+                    for index in range(*match.span())
+                    if not text[index].isspace()
+                    and textpage.get_charbox(index, loose=True)[0] >= split - 3
+                ),
+                match.end(),
+            )
+            pieces = [(match.start(), cut), (cut, match.end())]
+        for start, end in pieces:
+            piece = text[start:end]
+            if written := piece.strip():
+                start += len(piece) - len(piece.lstrip())
+                lines.append(_line(textpage, written, start))
+    return lines
+
+
+def _join_wrapped(lines: list[_Line], margin: float) -> str:
+    """Put back together the sentences the page was too narrow for.
+
+    A line goes on in the next one when the next word did not fit before the margin, and the next
+    line is aligned under the text of the bullet or, without a bullet, reads as a continuation.
+    """
+    text: list[str] = []
+    previous: _Line | None = None
+    indent = 0.0  # of the text the current paragraph is aligned to
+    hanging = False
+    for line in lines:
+        marked = bool(_BULLET.match(line.text))
+        if previous is not None and not marked and abs(line.left - indent) <= 2:
+            height = line.top - line.bottom
+            near = 0 <= previous.bottom - line.top + 0.35 * height <= 1.1 * height
+            full = previous.right + 0.2 * height + line.first_word > margin
+            word = line.text.split(maxsplit=1)[0]
+            goes_on = hanging or (
+                len(previous.text) >= 30
+                and (word[0].islower() or bool(_LEADS_ON.search(previous.text)))
+                and not any(mark in word[:-1] for mark in "@/.")
+            )
+            if near and full and goes_on:
+                text[-1] = f"{text[-1]} {line.text}"
+                previous = line
+                continue
+        text.append(line.text)
+        previous, indent, hanging = line, line.indent, marked and line.indent > line.left + 3
+    return "\n".join(text)
+
+
+def _runs(textpage: Any) -> list[_Box]:
     """(left, bottom, right, top) of each run of text, as PDFium merges them."""
     return [textpage.get_rect(index) for index in range(textpage.count_rects())]
 
 
-def _rows(runs: list[tuple[float, float, float, float]]) -> list[list[Any]]:
+def _rows(runs: list[_Box]) -> list[list[Any]]:
     """Runs that share a baseline, top to bottom."""
     rows: list[list[Any]] = []
     for run in sorted(runs, key=lambda item: -(item[1] + item[3])):
@@ -54,11 +172,11 @@ def _rows(runs: list[tuple[float, float, float, float]]) -> list[list[Any]]:
     return rows
 
 
-def _gutter(runs: list[tuple[float, float, float, float]], width: float) -> float | None:
+def _gutter(runs: list[_Box], origin: float, width: float) -> float | None:
     """The x of a vertical gap that most lines respect, with enough text on both sides."""
     best: tuple[int, float] | None = None
     for start in sorted({round(run[0]) for run in runs}):
-        if not 0.15 * width < start < 0.85 * width:
+        if not 0.15 * width < start - origin < 0.85 * width:
             continue
         right = [run for run in runs if run[0] >= start - 2]
         left = [run for run in runs if run[2] <= start - 6]
@@ -70,12 +188,23 @@ def _gutter(runs: list[tuple[float, float, float, float]], width: float) -> floa
     return best[1] if best else None
 
 
-def _columns(textpage: Any, width: float) -> list[dict[str, str]]:
-    """Bands of the page from top to bottom: a full-width line, or two columns side by side."""
+def _page_text(
+    textpage: Any, origin: float, width: float, typed: list[tuple[str, _Box]]
+) -> tuple[str, list[dict[str, str]]]:
+    """The text as written, and the bands of the page from top to bottom.
+
+    A band is a full-width line, or two columns side by side.
+    """
+    raw_text = textpage.get_text_range()
     runs = _runs(textpage)
-    split = _gutter(runs, width)
+    split = _gutter(runs, origin, width)
+    lines = _measured(textpage, raw_text, split)
+    if split is None and lines is not None:
+        margin = max((line.right for line in lines), default=0.0)
+        return _clean(_join_wrapped(_written_on(lines, typed), margin)), []
+    over = "\n".join(value for value, _place in typed)
     if split is None:
-        return []
+        return _clean(f"{raw_text}\n{over}"), []
     bands: list[dict[str, Any]] = []
     for row in _rows(runs):
         full = any(run[0] < split - 6 and run[2] > split + 2 for run in row)
@@ -87,20 +216,83 @@ def _columns(textpage: Any, width: float) -> list[dict[str, str]]:
         else:
             bands.append({"kind": kind, "bottom": bottom, "top": top})
 
-    def region(left: float, band: dict[str, Any], right: float) -> str:
-        return _clean(
-            textpage.get_text_bounded(
-                left=left, bottom=band["bottom"] - 1, right=right, top=band["top"] + 1
-            )
-        ).strip()
-
     middle = split - 3
-    return [
-        {"full": region(0, band, width)}
+    first, last = min(run[0] for run in runs) - 1, max(run[2] for run in runs) + 1
+
+    def region(left: float, band: dict[str, Any], right: float) -> str:
+        text = textpage.get_text_bounded(
+            left=left, bottom=band["bottom"] - 1, right=right, top=band["top"] + 1
+        )
+        side = [line for line in lines or [] if left - 2 <= line.left < right]
+        waiting: dict[str, list[_Line]] = {}
+        for line in side:
+            waiting.setdefault(line.text, []).append(line)
+        written = [line.strip() for line in re.split(r"[\r\n]+", text) if line.strip()]
+        found = [waiting[line].pop(0) if waiting.get(line) else None for line in written]
+        if not found or None in found:
+            return _clean(text).strip()
+        margin = max(line.right for line in side)
+        return _clean(_join_wrapped([line for line in found if line], margin))
+
+    columns = [
+        {"full": region(first, band, last)}
         if band["kind"] == "full"
-        else {"left": region(0, band, middle), "right": region(middle, band, width)}
+        else {"left": region(first, band, middle), "right": region(middle, band, last)}
         for band in bands
     ]
+    return _clean(f"{raw_text}\n{over}"), [*columns, *([{"full": _clean(over)}] if over else [])]
+
+
+def _typed_over(raw: Any, document: Any, page: Any) -> list[tuple[str, _Box]]:
+    """What was typed in form fields and text boxes over the page: seen, but not page text."""
+    fields = {raw.FPDF_FORMFIELD_TEXTFIELD, raw.FPDF_FORMFIELD_COMBOBOX}
+    typed: list[tuple[str, _Box]] = []
+    for index in range(raw.FPDFPage_GetAnnotCount(page)):
+        annotation = raw.FPDFPage_GetAnnot(page, index)
+        if not annotation:
+            continue
+        kind = raw.FPDFAnnot_GetSubtype(annotation)
+        read: Any = None
+        if raw.FPDFAnnot_GetFlags(annotation) & (_HIDDEN | _NO_VIEW):
+            pass
+        elif kind == raw.FPDF_ANNOT_FREETEXT:
+            read = partial(raw.FPDFAnnot_GetStringValue, annotation, b"Contents")
+        elif (
+            kind == raw.FPDF_ANNOT_WIDGET
+            and document.formenv
+            and raw.FPDFAnnot_GetFormFieldType(document.formenv, annotation) in fields
+            and not raw.FPDFAnnot_GetFormFieldFlags(document.formenv, annotation) & _PASSWORD
+        ):
+            read = partial(raw.FPDFAnnot_GetFormFieldValue, document.formenv, annotation)
+        size = read(None, 0) if read else 0
+        rect = raw.FS_RECTF()
+        if 2 < size <= 200_000 and raw.FPDFAnnot_GetRect(annotation, ctypes.byref(rect)):
+            buffer = ctypes.create_string_buffer(size)
+            read(ctypes.cast(buffer, ctypes.POINTER(raw.FPDF_WCHAR)), size)
+            value = buffer.raw[: size - 2].decode("utf-16-le", errors="replace").strip()
+            if value:
+                typed.append((value, (rect.left, rect.bottom, rect.right, rect.top)))
+        raw.FPDFPage_CloseAnnot(annotation)
+    return typed
+
+
+def _written_on(lines: list[_Line], typed: list[tuple[str, _Box]]) -> list[_Line]:
+    """The lines with each typed value where it is seen: "Nome:" is followed by the name."""
+    for value, (left, bottom, right, top) in typed:
+        beside = [
+            line
+            for line in lines
+            if bottom <= (line.top + line.bottom) / 2 <= top and line.right <= left + 3
+        ]
+        if beside:
+            label = max(beside, key=lambda line: line.right)
+            label.text, label.right = f"{label.text} {value}", right
+            continue
+        below = (index for index, line in enumerate(lines) if line.top <= bottom + 3)
+        lines.insert(
+            next(below, len(lines)), _Line(value, left, left, right, top, bottom, right - left)
+        )
+    return lines
 
 
 def _links(raw: Any, document: Any, page: Any) -> list[str]:
@@ -142,6 +334,8 @@ def read(content: bytes, *, max_pages: int, max_characters: int) -> dict[str, An
         return {"error": "encrypted" if code == raw.FPDF_ERR_PASSWORD else "invalid"}
     if raw.FPDF_GetSecurityHandlerRevision(document) != -1:
         return {"error": "encrypted"}
+    with suppress(pypdfium2.PdfiumError):  # a broken form must not hide the pages
+        document.init_forms()
     total = len(document)
     if total > max_pages:
         return {"error": "too_many_pages", "pages_total": total}
@@ -155,13 +349,14 @@ def read(content: bytes, *, max_pages: int, max_characters: int) -> dict[str, An
             continue
         try:
             page = document[index]
-            textpage = page.get_textpage()
-            entry["text"] = _clean(textpage.get_text_range())
+            entry["links"] = _links(raw, document, page)
+            left, _bottom, right, _top = page.get_bbox()
+            entry["text"], entry["columns"] = _page_text(
+                page.get_textpage(), left, right - left, _typed_over(raw, document, page)
+            )
             characters += len(entry["text"])
             entry["drawn"] = next(iter(page.get_objects(max_depth=1)), None) is not None
             entry["image_share"] = _image_share(raw, page)
-            entry["columns"] = _columns(textpage, page.get_width())
-            entry["links"] = _links(raw, document, page)
         except Exception as exc:  # noqa: BLE001 - one bad page must not hide the others
             entry["error"] = type(exc).__name__
     return {"parser": parser, "pages_total": total, "pages": pages}

@@ -667,8 +667,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "PDF inválido ou corrompido.": "Invalid or corrupted PDF.",
   "A leitura do PDF passou do tempo limite e foi interrompida.":
     "Reading the PDF passed the time limit and was stopped.",
-  "{0} sem texto: é imagem, digitalização ou letra convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.":
-    "{0} without text: it is an image, a scan or letters turned into drawings. OCR is not run; export the file from a text editor.",
+  "{0} sem texto, ou quase: é imagem, digitalização ou letra convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.":
+    "{0} without text, or almost: it is an image, a scan or letters turned into drawings. OCR is not run; export the file from a text editor.",
   "{0} não foi lida: falha ou limite de tempo e tamanho.":
     "{0} not read: failure, or time or size limit.",
   "{0} com imagem grande. O que estiver escrito dentro dela não foi lido.":
