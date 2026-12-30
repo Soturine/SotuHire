@@ -19,8 +19,22 @@ cd SotuHire
 python start.py
 ```
 
+Sem Git, baixe o **Source code (zip)** da [última versão](https://github.com/Soturine/SotuHire/releases/latest),
+extraia, abra um terminal na pasta que contém `start.py` e rode só o último comando. No Windows, clique na
+barra de endereço da pasta, digite `cmd` e tecle Enter. No Linux e no macOS, se `python` não existir, use
+`python3`.
+
 O último comando instala o que falta e abre o navegador já conectado. Na primeira vez leva alguns
 minutos. Deixe o terminal aberto: Ctrl+C fecha o SotuHire e os dados continuam no computador.
+
+### Atualizar
+
+Antes, crie uma cópia em **Privacidade** e feche o SotuHire com Ctrl+C.
+
+- **Com Git:** `git pull` e `python start.py`. Os dados continuam no lugar.
+- **Com ZIP:** extraia a versão nova em outra pasta e copie para dentro dela a pasta `data` da versão antiga,
+  substituindo a que veio. Perfil, currículos, candidaturas e chaves de IA ficam nela. Se você criou um
+  arquivo `.env`, copie também. Rode `python start.py` na pasta nova e só apague a antiga depois de conferir.
 
 Se as telas mostrarem **Dados de exemplo**, o navegador não está conectado. Veja
 [Resolver problemas](troubleshooting.md).
