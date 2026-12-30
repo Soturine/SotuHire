@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -25,7 +26,7 @@ def test_lab_unit_of_work_rolls_back_card_outcome_session_and_key(tmp_path) -> N
     _session(database)
     repository = ApplicationRepository(database)
 
-    with pytest.raises(Exception, match="FOREIGN KEY"):
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
         repository.complete_lab_transaction(
             ApplicationRecord(id="application-failing", job_snapshot_id="missing-snapshot"),
             session_id="session-transaction",

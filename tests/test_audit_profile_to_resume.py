@@ -11,6 +11,7 @@ import io
 import pytest
 from apps.api.services.application_lab import ApplicationLabApiService
 from docx import Document
+from fastapi import HTTPException
 from modules.application_lab.export import prepare_resume_export, resume_plain_text
 from modules.application_lab.models import (
     ApplicationLabSession,
@@ -206,7 +207,7 @@ def test_importing_the_same_file_again_does_not_touch_the_edited_resume(data) ->
     service.save_master(edited)
     draft = service.ingest_resume("cv.docx", content).master_resume_draft
     assert draft.master_resume_id != edited.master_resume_id
-    with pytest.raises(Exception, match="substituição"):
+    with pytest.raises(HTTPException, match="substituição"):
         service.save_master(draft)
     assert service.master().resume.sections[1].entries[0].content == "Texto revisado pela pessoa"
 
