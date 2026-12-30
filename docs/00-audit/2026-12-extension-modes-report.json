@@ -1,0 +1,302 @@
+{
+  "extension_id": "joodapjganjanoaaogapmjhcellljnfg",
+  "modes": {
+    "A": {
+      "port 8765 closed": {
+        "ok": true
+      },
+      "port 8787 closed": {
+        "ok": true
+      },
+      "port 5173 closed": {
+        "ok": true
+      },
+      "service worker started": {
+        "ok": true,
+        "url": "chrome-extension://joodapjganjanoaaogapmjhcellljnfg/background.js"
+      },
+      "permissions are the declared minimum": {
+        "ok": true,
+        "permissions": [
+          "activeTab",
+          "scripting",
+          "storage"
+        ],
+        "host_permissions": [
+          "http://127.0.0.1:8765/*",
+          "https://github.com/*",
+          "https://api.github.com/*",
+          "https://generativelanguage.googleapis.com/*",
+          "https://api.openai.com/*"
+        ]
+      },
+      "popup says it runs standalone": {
+        "ok": true,
+        "status": "Modo independente"
+      },
+      "opening the popup shows what was read and where it came from": {
+        "ok": true,
+        "shown": "Pessoa Desenvolvedora Python Pleno\n\nEmpresa Fictícia Ltda., Recife, BR\n\nCargo\ndo site\nEmpresa\ndo site\nLocal\ndo site\nDescrição\ndo site\n\nLido dos dados que o próprio site publica sobre a vaga.\n\nPreparar"
+      },
+      "tab capture-panel opens and has no axe violation (light)": {
+        "ok": true,
+        "problems": []
+      },
+      "tab projects-panel opens and has no axe violation (light)": {
+        "ok": true,
+        "problems": []
+      },
+      "tab ai-panel opens and has no axe violation (light)": {
+        "ok": true,
+        "problems": []
+      },
+      "tab capture-panel opens and has no axe violation (dark)": {
+        "ok": true,
+        "problems": []
+      },
+      "tab projects-panel opens and has no axe violation (dark)": {
+        "ok": true,
+        "problems": []
+      },
+      "tab ai-panel opens and has no axe violation (dark)": {
+        "ok": true,
+        "problems": []
+      },
+      "the whole popup is available in English": {
+        "ok": true,
+        "portuguese_left": []
+      },
+      "works without any AI key": {
+        "ok": true,
+        "default_provider": "sotuhire"
+      },
+      "assisted capture reads the job in focus (JSON-LD first)": {
+        "ok": true,
+        "job_title": "Pessoa Desenvolvedora Python Pleno",
+        "company": "Empresa Fictícia Ltda."
+      },
+      "a connected action offline is explained and kept in the offline queue": {
+        "ok": true,
+        "message": "Guardada neste navegador\nFechar\n\nO SotuHire está fechado. Assim que você abrir e parear, ela é enviada.",
+        "queued": 1
+      },
+      "the same capture is queued once": {
+        "ok": true,
+        "queued": 1
+      },
+      "opening the popup with SotuHire closed never uses up a capture's attempts": {
+        "ok": true
+      },
+      "a page the browser protects is explained, and nothing is offered on it": {
+        "ok": true
+      },
+      "SotuHire's own button never enters what is captured (#61)": {
+        "ok": true,
+        "captured": "{\"body\": {\"captured_at\": \"2026-12-30T09:11:16.682Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
+      },
+      "default provider (IA configurada no SotuHire) with nothing running: local report, fallback stated": {
+        "ok": true,
+        "result": "Nota 49/100\nFechar\n\nsotuhire-fixture/projeto-ficticio recebeu nota 49/100.\n\nFeita por regras no navegador, sem IA. O SotuHire está fechado.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire In"
+      },
+      "deterministic project analysis with no service and no key": {
+        "ok": true,
+        "result": "Nota 49/100\nFechar\n\nsotuhire-fixture/projeto-ficticio recebeu nota 49/100.\n\nFeita por regras no navegador, sem IA.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria página."
+      },
+      "SotuHire Insight button opens a report on the repository": {
+        "ok": true,
+        "label": "SotuHire Insight",
+        "score": "49/100"
+      },
+      "the Insight panel has no axe violation, closes with Escape and gives the focus back": {
+        "ok": true,
+        "problems": []
+      },
+      "GitHub API unreachable: the analysis still answers from the visible page": {
+        "ok": true,
+        "result": "Nota 30/100\nFechar\n\nprojeto-ficticio recebeu nota 30/100.\n\nFeita por regras no navegador, sem IA.\n\nLi 92 caracteres de README, 0 arquivos e 0 commits.\n\nA API do GitHub não ajudou (Failed to fetch): li só o que está na tela.\n\nO relatório com"
+      },
+      "no cookies sent to public endpoints": {
+        "ok": true,
+        "problems": []
+      },
+      "popup has no unexpected console errors": {
+        "ok": true,
+        "errors": [],
+        "note": "connection refused by the stopped services is expected"
+      }
+    },
+    "AI": {
+      "Gemini: a rejected key is not kept (negative control)": {
+        "ok": true,
+        "message": "Não foi possível concluir\nFechar\n\nAPI key not valid. (fixture)"
+      },
+      "Gemini: a valid key lists models": {
+        "ok": true,
+        "message": "A chave funciona\nFechar\n\n2 modelos disponíveis."
+      },
+      "Gemini: the analysis goes through the provider": {
+        "ok": true,
+        "result": "Nota 49/100\nFechar\n\nProjeto fictício com API Python e testes automatizados.\n\nFeita por gemini, modelo gemini-2.5-flash.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria pá"
+      },
+      "OpenAI: a rejected key is not kept (negative control)": {
+        "ok": true,
+        "message": "Não foi possível concluir\nFechar\n\nIncorrect API key provided. (fixture)"
+      },
+      "OpenAI: a valid key lists models": {
+        "ok": true,
+        "message": "A chave funciona\nFechar\n\n2 modelos disponíveis."
+      },
+      "OpenAI: the analysis goes through the Responses API (fixture rejects response_format)": {
+        "ok": true,
+        "result": "Nota 49/100\nFechar\n\nProjeto fictício com API Python e testes automatizados.\n\nFeita por openai, modelo gpt-4.1-mini.\n\nLi 44 caracteres de README, 0 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire Insight, na própria página"
+      },
+      "keys never in chrome.storage.local; the session key only in session storage": {
+        "ok": true,
+        "local_keys": [
+          "aiKeyPersistence",
+          "aiModelCatalog",
+          "aiModels",
+          "aiProvider",
+          "lastProjectAnalysis"
+        ],
+        "note": "the remembered OpenAI key lives in the extension's IndexedDB vault"
+      },
+      "each key travels only to its own provider": {
+        "ok": true,
+        "problems": []
+      },
+      "a web page cannot message the extension": {
+        "ok": true,
+        "answer": "no access: Cannot read properties of undefined (reading 'sendMessage')"
+      },
+      "removing a key clears it": {
+        "ok": true
+      },
+      "real provider call": {
+        "ok": true,
+        "status": "BLOCKED_EXTERNAL_CREDENTIALS",
+        "note": "no authorized Gemini/OpenAI credential; fixtures only"
+      }
+    },
+    "B": {
+      "port 8787 closed (web app and Local API off)": {
+        "ok": true
+      },
+      "port 5173 closed (web app and Local API off)": {
+        "ok": true
+      },
+      "capture queued while the Companion is off": {
+        "ok": true,
+        "queued": 1
+      },
+      "Companion online asks for pairing": {
+        "ok": true,
+        "status": "SotuHire aberto, falta o pareamento"
+      },
+      "the status card itself offers to pair (#58)": {
+        "ok": true
+      },
+      "once paired the offer goes away": {
+        "ok": true
+      },
+      "pairing and version handshake": {
+        "ok": true,
+        "handshake": "Extensão 0.11.0, SotuHire 2.1.0, API v1: compatível."
+      },
+      "the offline queue is delivered after pairing": {
+        "ok": true,
+        "left": 0
+      },
+      "capture saved; repeating it is accepted without a second record": {
+        "ok": true,
+        "first": "Vaga salva no SotuHire.\nFechar\nVer em Fontes e Captura",
+        "second": "Vaga salva no SotuHire.\nFechar\nVer em Fontes e Captura"
+      },
+      "job sent to the Tracker; sending it again does not fail": {
+        "ok": true,
+        "first": "Vaga no Tracker.\nFechar\nVer no Tracker",
+        "second": "Vaga no Tracker.\nFechar\nVer no Tracker"
+      },
+      "public exam (edital) captured as a snapshot": {
+        "ok": true,
+        "result": "Edital salvo para você revisar.\nFechar\nRevisar e importar"
+      },
+      "an empty Profile gets no score, only what is missing": {
+        "ok": true,
+        "result": "Vaga salva. Preencha o seu Perfil no SotuHire para comparar.\nFechar\nVer em Fontes e Captura"
+      },
+      "Match/ATS computed by the Companion from a confirmed skill": {
+        "ok": true,
+        "result": "Vaga comparada com o seu Perfil.\nFechar\nMatch\n50\nATS\n50\nVer em Fontes e Captura"
+      },
+      "an expired session is refused and the capture is kept": {
+        "ok": true,
+        "result": "Guardada neste navegador\nFechar\n\nFalta parear a extensão. Use o botão Parear, no topo."
+      },
+      "re-pairing renews the session and flushes the queue": {
+        "ok": true,
+        "result": "Extensão pareada\nFechar\n\n1 captura enviada."
+      },
+      "nothing asked of the web app (5173) or the Local API (8787)": {
+        "ok": true
+      },
+      "after a browser restart the session is gone (re-pair required), settings remain": {
+        "ok": true
+      },
+      "data written only to the disposable data dir": {
+        "ok": true,
+        "files": 29
+      }
+    },
+    "C": {
+      "web app paired with the Local API": {
+        "ok": true
+      },
+      "Prepare application opens the Lab with identifiers only": {
+        "ok": true,
+        "popup": "Vaga aberta no SotuHire\nFechar",
+        "lab_url": "http://127.0.0.1:5173/application-lab"
+      },
+      "the Lab receives the captured job snapshot, ready": {
+        "ok": true
+      },
+      "the Lab names the vacancy and its company, not the snapshot id (#59)": {
+        "ok": true
+      },
+      "the job reaches the web app Tracker once, though sent twice": {
+        "ok": true,
+        "cards": 1,
+        "first": "Vaga no Tracker.\nFechar\nVer no Tracker",
+        "second": "Vaga no Tracker.\nFechar\nVer no Tracker"
+      },
+      "project evidence sent for Profile review": {
+        "ok": true,
+        "result": "Projeto salvo no SotuHire.\nFechar\nVer em Fontes e Captura"
+      },
+      "'IA configurada no SotuHire' answers through the paired Companion (#60)": {
+        "ok": true,
+        "result": "Nota 46/100\nFechar\n\nprojeto-ficticio\nmain\nProjeto fictício\nAPI de exemplo em Python com FastAPI, testes automatizados com pytest e CI.\n\nFeita por regras no navegador, sem IA. Provider solicitado indisponivel; analise local utilizada.\n\nLi 44"
+      },
+      "feedback given on the page reaches the local trace (#60)": {
+        "ok": true,
+        "ratings": [
+          [
+            "useful",
+            "accepted"
+          ]
+        ]
+      },
+      "the extension never calls the web app API": {
+        "ok": true
+      },
+      "after a browser restart nothing is left pending": {
+        "ok": true,
+        "pending": 0
+      }
+    }
+  },
+  "zip": "extension.zip",
+  "version": "0.11.0",
+  "ok": true,
+  "failed": []
+}

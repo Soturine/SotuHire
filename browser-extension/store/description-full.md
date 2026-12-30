@@ -1,25 +1,23 @@
-# SotuHire Assistive Browser Companion
+# SotuHire Companion
 
-Leve vagas, candidaturas e evidências técnicas para o copiloto de carreira local-first SotuHire.
+Você abre a página de uma vaga e clica em **Salvar vaga**. A extensão lê cargo, empresa, local e
+descrição, mostra de onde veio cada campo e guarda tudo no SotuHire, no seu computador.
 
-Em perfis e repositórios públicos do GitHub, o botão **SotuHire Insight** abre um relatório visual com nota,
-grade, stack, qualidade do README, commits, arquitetura, prontidão para recrutadores e evidências
-úteis para currículo. O relatório pode funcionar localmente no navegador, usar a IA configurada
-no SotuHire ou usar uma chave opcional Gemini/OpenAI isolada no service worker. O catálogo oficial
-é atualizável e o modelo selecionado é aplicado de verdade à análise.
+Se o SotuHire estiver fechado, a vaga espera no navegador e é enviada depois.
 
-A chave própria usa sessão por padrão; persistência local em IndexedDB ocorre somente após
-consentimento e pode ser removida no popup. A extensão nunca usa `chrome.storage.sync` para
-segredos.
+Com o SotuHire aberto, você também pode:
 
-O popup também captura vagas abertas manualmente, envia para análise ou tracker e importa páginas
-visíveis de candidaturas sem duplicar registros já conhecidos. JSON-LD `JobPosting` tem prioridade,
-e o modo conectado preserva snapshots. Se a Companion estiver offline, a fila registra retry e pode
-ser exportada/importada sem credenciais.
+- preparar a candidatura no Application Lab;
+- comparar a vaga com os fatos que confirmou no seu Perfil;
+- acompanhar a candidatura no Tracker;
+- salvar um edital de concurso para revisar;
+- trazer candidaturas que já enviou.
 
-A versão 0.10.0 abre o Application Lab ou o Resume Studio somente com identificadores seguros, usa
-idempotência nos retries e avisa quando uma mudança na vaga deixa artefatos anteriores desatualizados.
-A extensão nunca lê ou envia um currículo local.
+Em perfis e repositórios públicos do GitHub, o botão **SotuHire Insight** mostra pontos fortes,
+lacunas e o que pode ir para o currículo. A análise pode usar regras simples no navegador, a IA
+configurada no seu SotuHire ou a sua própria chave do Gemini ou da OpenAI. Analisar não salva nada.
 
-Privacidade por padrão: sem cookies, tokens, senhas, headers autenticados, armazenamento da página
-ou automação de login.
+A extensão não faz login, não se candidata, não captura senhas nem cookies e só lê a página depois
+do seu clique.
+
+Disponível em português e inglês, com tema claro e escuro.

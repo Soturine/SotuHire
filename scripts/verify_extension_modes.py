@@ -69,7 +69,8 @@ JOB_PAGE = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting",
 "title":"Pessoa Desenvolvedora Python Pleno","hiringOrganization":{"@type":"Organization",
 "name":"Empresa Fictícia Ltda."},"jobLocation":{"@type":"Place","address":{"addressLocality":
-"Recife","addressCountry":"BR"}},"description":"Vaga sintética: APIs com FastAPI, testes com pytest, SQL e revisão de código."}</script></head>
+"Recife","addressCountry":"BR"}},"description":"<p>Vaga sintética para um time \
+de produto.</p><h3>Requisitos</h3><ul><li>Python e FastAPI</li><li>pytest</li><li>SQL</li></ul>"}</script></head>
 <body><main><h1>Pessoa Desenvolvedora Python Pleno</h1><p>Empresa Fictícia Ltda. · Recife</p>
 <section><h2>Requisitos</h2><ul><li>Python e FastAPI</li><li>pytest</li><li>SQL</li></ul>
 </section></main></body></html>"""
@@ -261,6 +262,7 @@ def launch(
         device_scale_factor=scale,
         args=[
             "--lang=pt-BR",
+            "--screen-info={2560x2200}",
             f"--force-device-scale-factor={scale}",
             f"--disable-extensions-except={unpacked}",
             f"--load-extension={unpacked}",
@@ -801,6 +803,16 @@ COMPANION = [sys.executable, "-m", "modules.local_api.server"]
 COMPANION_HEALTH = "http://127.0.0.1:8765/health"
 
 
+def confirm_skill(env: dict, title: str) -> None:
+    """The person confirms a skill in SotuHire while the Companion keeps running."""
+    code = (
+        "import sys; from modules.profile import ProfileItem, UniversalCareerProfileService; "
+        "UniversalCareerProfileService().add_item("
+        "ProfileItem(type='skill', title=sys.argv[1]), confirmed_by_user=True)"
+    )
+    subprocess.run([sys.executable, "-c", code, title], cwd=ROOT, env=env, check=True)
+
+
 def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
     steps: dict = {}
     data = work / "data-b"
@@ -851,16 +863,14 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                 handshake=compat,
             )
             popup.shot("companion-paired")
-            retried = popup.act("retry-pending")
             left = len(popup.storage().get("pendingCompanionActions", []))
             check(
                 steps,
                 "the offline queue is delivered after pairing",
                 left == 0
-                and (
-                    "1 captura enviada" in paired["text"] or "1 captura enviada" in retried["text"]
-                ),
-                result=retried["text"][:200],
+                and "1 captura enviada" in paired["text"]
+                and not popup.page.is_visible("#send-waiting"),
+                left=left,
             )
             first = popup.act("capture")
             second = popup.act("capture")
@@ -887,10 +897,21 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                 not exam["error"],
                 result=exam["text"][:200],
             )
+            empty = popup.act("analyze", timeout=40)
+            check(
+                steps,
+                "an empty Profile gets no score, only what is missing",
+                not empty["error"]
+                and "Preencha o seu Perfil" in empty["text"]
+                and "Match" not in empty["text"],
+                result=empty["text"][:200],
+            )
+            confirm_skill(env, "Python")
+            confirm_skill(env, "pytest")
             analyzed = popup.act("analyze", timeout=40)
             check(
                 steps,
-                "Match/ATS computed by the Companion",
+                "Match/ATS computed by the Companion from a confirmed skill",
                 not analyzed["error"] and "Match" in analyzed["text"],
                 result=analyzed["text"][:240],
             )

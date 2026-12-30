@@ -1,40 +1,28 @@
 # Instruções para revisão
 
-## Modo independente
+Nenhum login é necessário e nenhuma chave é fornecida.
 
-1. Carregue a pasta descompactada em um Chromium compatível.
-2. Abra um repositório público em `https://github.com/{owner}/{repo}`.
-3. Confirme o botão **SotuHire Insight** próximo às ações ou ao cabeçalho.
-4. Abra o modal e execute a análise local, sem chave.
-5. Confirme score, provider/modelo local, evidências e ausência de erro.
+## Com o SotuHire fechado
 
-## Providers opcionais
+1. Carregue a extensão e abra um repositório público em `https://github.com/{owner}/{repo}`.
+2. Clique em **SotuHire Insight** e depois em **Analisar este repositório**.
+3. O relatório diz quem fez a análise e o que foi lido.
+4. Abra a página de uma vaga, clique no ícone da extensão e em **Salvar vaga**.
+5. A extensão avisa que a vaga ficou guardada neste navegador. Em **Capturas esperando envio** é
+   possível baixar uma cópia, trazer a cópia de volta sem duplicar e descartar.
 
-1. No popup, abra **IA** e selecione Gemini ou OpenAI.
-2. Confirme o link oficial, campo mascarado, persistência desmarcada e catálogo builtin.
-3. Se o revisor possuir uma chave temporária própria, valide o catálogo e um modelo.
-4. Confirme que o modelo escolhido aparece no trace do relatório.
-5. Use **Remover chave** ao terminar.
-
-Não fornecemos chave de teste e nenhuma chave deve aparecer em screenshot, log ou exportação.
-
-## Modo conectado
+## Com o SotuHire aberto
 
 1. Inicie `python -m modules.local_api.server`.
-2. Abra **Conexão local avançada > Diagnóstico de compatibilidade**.
-3. Confirme extensão, Companion, API, capabilities e `compatible=true`.
-4. Abra uma página de vaga fictícia e use **Salvar vaga**.
-5. Confirme a resposta local e o `snapshot_id` no histórico do SotuHire.
-6. Capture um edital e confirme que ele fica pendente de revisão.
+2. Abra a extensão e clique em **Parear**. A captura guardada é enviada.
+3. **Salvar vaga** e **Adicionar ao Tracker** respondem sem duplicar quando repetidos.
+4. **Comparar com o meu Perfil** pede para preencher o Perfil enquanto ele estiver vazio.
+5. Em **Configurações**, **Conexão e versões** mostra se as versões combinam.
 
-## Fila offline
+## Com uma chave própria
 
-1. Desligue a Companion.
-2. Capture novamente uma vaga fictícia.
-3. Confirme que a ação fica na fila sem perda do payload.
-4. Abra **Lotes e modo offline** e teste o retry.
-5. Exporte a fila e confirme ausência de chaves, tokens e cookies.
-6. Importe o mesmo arquivo e confirme que a URL não duplica.
+1. Em **Configurações**, escolha Gemini ou OpenAI e cole uma chave temporária sua.
+2. Clique em **Salvar e testar** e escolha um modelo.
+3. Use **Remover chave** ao terminar.
 
-Não é necessário login para testar GitHub público. A extensão não deve clicar em candidatura,
-coletar cookie ou solicitar acesso a toda a navegação.
+A extensão não clica em botões de candidatura, não coleta cookies e não pede acesso a todos os sites.

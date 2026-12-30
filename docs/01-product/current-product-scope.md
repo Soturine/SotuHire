@@ -20,7 +20,7 @@ aprovação humana. IA externa é opcional e nunca substitui o caminho determin�
 - Interview Preparation, STAR, perguntas, respostas e follow-up draft;
 - tarefas, lembretes, Career Plan e export ICS explícito;
 - locale/tema adaptativos, ajuda contextual e onboarding;
-- extensão MV3 0.10.0 com captura assistida, preferências e Companion idempotente;
+- extensão MV3 0.11.0, em português e inglês, com captura que espera o SotuHire abrir;
 - Gemini/OpenAI opt-in, fallback local explícito, schema estruturado e erros tipados.
 - Ollama, LM Studio e OpenAI-compatible com loopback default e health explícito;
 - matching determinístico por domínio, analytics descritivo e taxonomy updater reversível;

@@ -30,6 +30,7 @@ revisão no site.
 | `POST /capture/github-repo` | analisa repositório público |
 | `POST /capture/portfolio` | analisa portfólio público |
 | `POST /capture/project` | analisa página pública de projeto |
+| `POST /capture/project-preview` | analisa um projeto sem salvar nada; a página diz isso à pessoa |
 | `POST /capture/repo-analysis` | gera e salva relatório completo |
 | `POST /capture/commit-analysis` | gera relatório com sinais de commits públicos |
 
@@ -39,8 +40,8 @@ O popup informa a versão obtida do próprio `manifest.json`. A resposta inclui:
 
 ```json
 {
-  "extension_version": "0.9.4",
-  "companion_version": "1.9.8",
+  "extension_version": "0.11.0",
+  "companion_version": "2.1.0",
   "api_version": "v1",
   "capabilities": ["capture.job", "queue.retry", "jobposting.jsonld"],
   "compatible": true,
@@ -56,7 +57,9 @@ aviso de compatibilidade limitada.
 
 O site sincroniza currículo, preferências e nome do provider em
 `data/companion/active-context.json`. A Companion usa apenas o subconjunto necessário para a ação e
-prioriza evidências confirmadas. A resposta expõe `context_summary`, `evidence_used`, `warnings` e
+compara a vaga somente com fatos confirmados sobre a pessoa: vagas salvas, análises, objetivos e
+restrições não contam como prova, e repositórios só contam depois de confirmados. Sem nenhum fato,
+`/capture/analyze` salva a vaga e responde sem nota. A resposta expõe `context_summary`, `evidence_used`, `warnings` e
 `source_refs`, sem devolver Perfil completo ou chave.
 
 Quando **IA configurada no SotuHire** é escolhida, provider e chave permanecem no processo local. A
@@ -76,8 +79,8 @@ referencia esses IDs, por isso o anúncio continua consultável mesmo que a pág
 ## Identidade e fila
 
 A fila existe no navegador, não na Companion. Antes de enviar, ela normaliza URLs, remove parâmetros
-comuns de tracking e deduplica por endpoint + URL. Cada pendência registra tentativas, último erro,
-próximo retry e estado. O backend usa identidades canônicas e hashes para tornar reenvios
+comuns de tracking e deduplica por endpoint + URL. Companion fechada, sem pareamento ou sem resposta
+não gasta tentativa: a captura espera. Só uma recusa do servidor conta, e a pessoa pode tentar de novo. O backend usa identidades canônicas e hashes para tornar reenvios
 idempotentes.
 
 O export da fila é separado do backup de dados do SotuHire. `chrome.storage`, IndexedDB, chaves,

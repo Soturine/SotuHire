@@ -80,7 +80,7 @@ primeira execução.
 O caminho determinístico local continua disponível sem Gemini, OpenAI, Ollama ou LM Studio. Um
 provider pode ajudar com explicações e drafts, mas não confirma evidências nem controla regras.
 
-A extensão 0.10.0 captura a página visível mediante ação do usuário. Ela não lê automaticamente
+A extensão captura a página visível mediante ação do usuário. Ela não lê automaticamente
 currículos locais e não habilita auto-apply. Consulte o
 [guia da extensão no GitHub](https://github.com/Soturine/SotuHire/blob/main/browser-extension/README.md).
 

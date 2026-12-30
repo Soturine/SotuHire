@@ -19,13 +19,14 @@ pagamento, mensagem ou envio de documentos.
 
 ## Integração local
 
-Dados escolhidos podem ser enviados à Local Companion API em `http://127.0.0.1:8765`, depois de um
+Dados escolhidos podem ser enviados ao SotuHire no próprio computador, em `http://127.0.0.1:8765`, depois de um
 pareamento feito no popup. A extensão não acessa a API do site. A integração cria capturas e
 snapshots locais revisáveis.
-O site não precisa estar aberto para a Companion receber uma ação.
+O site não precisa estar aberto para isso.
 
-Se a conexão falhar, a ação pode permanecer em uma fila local com retry. O export da fila remove
-campos nomeados como credencial e redige valores com formato de chave Gemini/OpenAI. O backup geral
+Com o SotuHire fechado, a captura fica guardada no navegador até ser enviada ou descartada pela
+pessoa. A cópia baixada não leva campos nomeados como credencial nem valores com formato de chave
+Gemini/OpenAI. O backup geral
 do SotuHire não inclui storage nem IndexedDB do navegador.
 
 ## Inteligência artificial
@@ -33,7 +34,7 @@ do SotuHire não inclui storage nem IndexedDB do navegador.
 A pessoa pode usar:
 
 - análise local sem chave;
-- IA configurada no SotuHire, cuja chave permanece no backend;
+- IA configurada no SotuHire, cuja chave permanece no SotuHire;
 - Gemini ou OpenAI com chave própria da extensão.
 
 Uma chave própria é usada somente pelo service worker. Por padrão, fica em
