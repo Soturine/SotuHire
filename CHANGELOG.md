@@ -2,7 +2,10 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
-## Unreleased
+## [2.2.2] - 2026-12-30
+
+Uma correção sobre a 2.2.1. Extensão 0.11.0 e schema SQLite 8, sem mudança
+([notas da release](docs/releases/v2.2.2.md)).
 
 ### Corrigido
 

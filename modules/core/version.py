@@ -1,3 +1,3 @@
 """The version of SotuHire, in one place."""
 
-APP_VERSION = "2.2.1"
+APP_VERSION = "2.2.2"
