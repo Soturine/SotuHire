@@ -558,6 +558,24 @@ export const enServer: Readonly<Record<string, string>> = {
   "As palavras aparecem em trechos diferentes do currículo. Confira o contexto.":
     "The words appear in different parts of the resume. Check the context.",
   "O próprio currículo diz que não: “{0}”.": "The resume itself says no: “{0}”.",
+  "O currículo indica que ainda não está concluído ou válido: “{0}”.":
+    "The resume says it is not finished or not valid yet: “{0}”.",
+  "O nível aparece no currículo, mas não fica claro que é deste item. Confira.":
+    "A level appears in the resume, but it is not clear that it refers to this item. Check it.",
+  "O nível que aparece no currículo é menor que o pedido.":
+    "The level in the resume is lower than the one asked for.",
+  "A área aparece, mas a formação encontrada é de outro nível.":
+    "The field appears, but the degree found is of another level.",
+  "A área aparece, mas o currículo não diz o nível da formação.":
+    "The field appears, but the resume does not say the level of the degree.",
+  "O tema aparece, mas não o nível, o número ou o tempo pedido. Confira.":
+    "The topic appears, but not the level, number or period asked for. Check it.",
+  "A vaga pede {0}. Está confirmado no seu Perfil, mas não aparece no currículo. Escreva no Estúdio.":
+    "The role asks for {0}. It is confirmed in your Profile but the resume does not show it. Write it in the Studio.",
+  "Confirmado no Perfil, mas sem seção própria no currículo: {0}. Se quiser mostrar, escreva no Estúdio.":
+    "Confirmed in the Profile, but with no section of its own in the resume: {0}. If you want to show it, write it in the Studio.",
+  "O PDF não tem estes caracteres e os trocou ou tirou: {0}. Confira o arquivo, ou baixe em DOCX.":
+    "The PDF font does not have these characters, so they were replaced or removed: {0}. Check the file, or download the DOCX.",
   "Não dá para comprovar por palavras. Confirme você.":
     "This cannot be proven by words. You confirm it.",
   "Ensino pode apoiar treinamento, mas não comprova experiência corporativa direta.":

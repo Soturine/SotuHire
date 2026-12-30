@@ -29,6 +29,13 @@ class CanonicalDocumentEntry(BaseModel):
     review_status: EvidenceReviewStatus
     confirmed_by_user: bool
 
+    @property
+    def heading(self) -> str:
+        """The line that opens the entry in every file: what, where and when."""
+        label = " — ".join(value for value in (self.title, self.subtitle) if value)
+        dates = " – ".join(value for value in (self.start_date, self.end_date) if value)
+        return " | ".join(value for value in (label, dates) if value)
+
 
 class CanonicalDocumentSection(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -105,7 +112,7 @@ class CanonicalProfessionalDocument(BaseModel):
         for section in self.body:
             lines.extend([section.title, section.content])
             for entry in section.entries:
-                lines.extend([entry.title, entry.subtitle, entry.content])
+                lines.extend([entry.heading, entry.content])
         return "\n".join(value.strip() for value in lines if value.strip())
 
 

@@ -57,6 +57,7 @@ def prepare_resume_export(
     canonical = canonical_document(resume)
     scale = _SCALE.get(template_id, 1.0)
     stem = _safe_stem(canonical.title or "curriculo")
+    warnings: list[str] = []
     if export_format == "json_resume":
         payload = _json_resume(canonical).model_dump(mode="json", exclude_none=True, by_alias=True)
         encoded = json.dumps(
@@ -74,7 +75,12 @@ def prepare_resume_export(
         media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         response_payload = _binary_payload(encoded, media_type, page_size, canonical)
     else:
-        encoded = _render_pdf(canonical, page_size=page_size, scale=scale)
+        encoded, lost = _render_pdf(canonical, page_size=page_size, scale=scale)
+        if lost:
+            warnings.append(
+                f"O PDF não tem estes caracteres e os trocou ou tirou: {' '.join(lost)}. "
+                "Confira o arquivo, ou baixe em DOCX."
+            )
         file_name = f"{stem}.pdf"
         media_type = "application/pdf"
         response_payload = _binary_payload(encoded, media_type, page_size, canonical)
@@ -86,6 +92,7 @@ def prepare_resume_export(
         status="ready",
         file_name=file_name,
         content_hash=hashlib.sha256(encoded).hexdigest(),
+        warnings=warnings,
     )
     return ready, response_payload
 
@@ -123,7 +130,8 @@ def _json_resume(document: CanonicalProfessionalDocument) -> JSONResume:
             "email": email,
             "phone": phone,
             "label": document.target_role,
-            "summary": document.summary,
+            "summary": document.summary
+            or next((one.content for one in document.body if one.section_type == "summary"), ""),
         }.items()
         if value
     }
@@ -213,7 +221,7 @@ def _render_docx(
         if canonical_section.content:
             result.add_paragraph(canonical_section.content)
         for entry in canonical_section.entries:
-            heading = _entry_heading(entry)
+            heading = entry.heading
             if heading:
                 paragraph = result.add_paragraph()
                 paragraph.add_run(heading).bold = True
@@ -227,8 +235,11 @@ def _render_docx(
 
 def _render_pdf(
     document: CanonicalProfessionalDocument, *, page_size: PageSize, scale: float
-) -> bytes:
-    """One column of real text, in reading order, so any resume reader can follow it."""
+) -> tuple[bytes, list[str]]:
+    """One column of real text, in reading order, so any resume reader can follow it.
+
+    Also returns the characters the font does not have, so the person is told about them.
+    """
     _register_fonts()
     output = io.BytesIO()
     name, *contact = document.contact or [""]
@@ -256,10 +267,12 @@ def _render_pdf(
         "body": body,
     }
     flow: list[Flowable] = []
+    lost: dict[str, None] = {}
 
     def write(text: str, style: str, **options: Any) -> None:
         if text.strip():
-            flow.append(Paragraph(escape(text), styles[style], **options))
+            drawn = "".join(_drawable(char, lost) for char in text)
+            flow.append(Paragraph(escape(drawn), styles[style], **options))
 
     write(name, "name")
     write(" | ".join(contact), "body")
@@ -269,7 +282,7 @@ def _render_pdf(
         write(section.title, "heading")
         write(section.content, "body")
         for entry in section.entries:
-            write(_entry_heading(entry), "entry")
+            write(entry.heading, "entry")
             for line in _content_lines(entry):
                 write(line, "bullet", bulletText="•")
     SimpleDocTemplate(
@@ -284,7 +297,7 @@ def _render_pdf(
         creator="SotuHire",
         invariant=1,
     ).build(flow or [Spacer(1, 1)])
-    return output.getvalue()
+    return output.getvalue(), list(lost)
 
 
 @lru_cache(maxsize=1)
@@ -295,10 +308,32 @@ def _register_fonts() -> None:
         pdfmetrics.registerFont(TTFont(name, str(folder / f"{name}.ttf")))
 
 
-def _entry_heading(entry: CanonicalDocumentEntry) -> str:
-    label = " — ".join(value for value in (entry.title, entry.subtitle) if value)
-    dates = " – ".join(value for value in (entry.start_date, entry.end_date) if value)
-    return " | ".join(value for value in (label, dates) if value)
+@lru_cache(maxsize=1)
+def _glyphs() -> frozenset[int]:
+    font: Any = pdfmetrics.getFont(_FONT)
+    return frozenset(font.face.charToGlyph)
+
+
+_CLOSEST = {"→": "->", "←": "<-", "✓": "-", "✔": "-", "●": "•", "▪": "•", "■": "•", "★": "*"}
+
+
+def _drawable(char: str, lost: dict[str, None]) -> str:
+    """The character, or the closest one the font has: "Nguyễn" keeps every letter."""
+    known = _glyphs()
+    if ord(char) in known or char.isspace():
+        return char
+    if unicodedata.category(char) in {"Cf", "Mn", "Cc"}:
+        return ""  # invisible marks
+    lost[char] = None
+    if char in _CLOSEST:
+        return _CLOSEST[char]
+    base = unicodedata.normalize("NFD", char)
+    while len(base) > 1:
+        base = base[:-1]
+        composed = unicodedata.normalize("NFC", base)
+        if len(composed) == 1 and ord(composed) in known:
+            return composed
+    return ""
 
 
 def _content_lines(entry: CanonicalDocumentEntry) -> list[str]:

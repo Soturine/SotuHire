@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 from modules.application_lab.kit_texts import text_language
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection
-from modules.profile.json_resume import section_for_item
+from modules.profile.json_resume import is_professional_registration, section_for_item
 from modules.profile.models import ProfileItem, UniversalCareerProfile
 
 # JSON Resume section -> (resume section_type, title). Order is the resume order. References are
@@ -47,12 +47,42 @@ _ENGLISH_TITLE = {
 }
 
 
+# What a person plans, prefers or keeps as reference is not something a resume states.
+_NOT_FOR_A_RESUME = frozenset(
+    [
+        "target_role",
+        "career_goal",
+        "constraint",
+        "preference",
+        "opportunity",
+        "requirement",
+        "person",
+        "interview",
+        "reference",
+        "references",
+        "document",
+        "curriculum_lattes",
+        "lattes_identifier",
+        "orcid",
+        "exam_board",
+        "academic_advising",
+        "reviewer_activity",
+        "event_participation",
+        "other",
+    ]
+)
+
+
+def _section_of(item: ProfileItem) -> str:
+    return "certificates" if is_professional_registration(item) else section_for_item(item)
+
+
 def projectable_items(profile: UniversalCareerProfile) -> list[ProfileItem]:
     """Confirmed, non-sensitive profile items that have a resume section."""
     return [
         item
         for item in profile.items
-        if item.confirmed_by_user and not item.sensitive and section_for_item(item) in _LAYOUT
+        if item.confirmed_by_user and not item.sensitive and _section_of(item) in _LAYOUT
     ]
 
 
@@ -75,6 +105,19 @@ def master_resume_from_profile(profile: UniversalCareerProfile) -> MasterResume:
         if skipped
         else []
     )
+    homeless = [
+        item.title
+        for item in profile.items
+        if item.confirmed_by_user
+        and not item.sensitive
+        and _section_of(item) not in _LAYOUT
+        and item.type not in _NOT_FOR_A_RESUME
+    ]
+    if homeless:
+        warnings.append(
+            f"Confirmado no Perfil, mas sem seção própria no currículo: {'; '.join(homeless[:8])}. "
+            "Se quiser mostrar, escreva no Estúdio."
+        )
     return MasterResume(
         profile_id=profile.profile_id,
         title="Currículo Mestre",
@@ -236,7 +279,7 @@ def add_fact(sections: list[ResumeSection], item: ProfileItem, text: str = "") -
 
     ``text`` is what the person approved: the title on the first line, the description below it.
     """
-    section_type = _LAYOUT[section_for_item(item)][0]
+    section_type = _LAYOUT[_section_of(item)][0]
     section = next((item for item in sections if item.section_type == section_type), None)
     if section is None:
         section = ResumeSection(
@@ -262,7 +305,7 @@ def fact_text(item: ProfileItem) -> str:
 
 def section_title(item: ProfileItem, sections: list[ResumeSection]) -> str:
     """The heading a fact goes under in this resume, in the language the resume is written in."""
-    section_type, title = _LAYOUT[section_for_item(item)]
+    section_type, title = _LAYOUT[_section_of(item)]
     current = next((one.title for one in sections if one.section_type == section_type), "")
     if current:
         return current
@@ -282,7 +325,7 @@ def _in_english(text: str) -> bool:
 def _sections(items: list[ProfileItem]) -> list[ResumeSection]:
     grouped: dict[str, list[ProfileItem]] = {}
     for item in items:
-        grouped.setdefault(section_for_item(item), []).append(item)
+        grouped.setdefault(_section_of(item), []).append(item)
     sections: list[ResumeSection] = []
     for source, section_type, title in SECTION_LAYOUT:
         members = grouped.get(source, [])

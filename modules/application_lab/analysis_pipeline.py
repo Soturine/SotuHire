@@ -138,7 +138,7 @@ def build_local_analysis_products(
         master_resume=scoped_master,
         job_snapshot=job,
         evidence_scope=scope,
-        engine_versions={"match": "4", "ats": "4", "readiness": "4", "tailor": "2"},
+        engine_versions={"match": "5", "ats": "5", "readiness": "5", "tailor": "3"},
     )
     return LocalAnalysisProducts(
         scope=scope,

@@ -113,7 +113,11 @@ def _lines(element: Any) -> list[str]:
         if child.tag == f"{_W}p":
             boxes: list[Any] = []
             text = _run_text(child, boxes)
-            lines.extend(line.strip() for line in text.split("\n") if line.strip())
+            written = [line.strip() for line in text.split("\n") if line.strip()]
+            if written and _is_list_item(child):
+                # Word draws the bullet; without it a duty reads like the title of the next job.
+                written[0] = f"• {written[0].lstrip('•*-– ')}"
+            lines.extend(written)
             for box in boxes:
                 lines.extend(_lines(box))
         elif child.tag == f"{_W}tr":
@@ -123,6 +127,15 @@ def _lines(element: Any) -> list[str]:
         else:
             lines.extend(_lines(child))
     return lines
+
+
+def _is_list_item(paragraph: Any) -> bool:
+    style = paragraph.find(f"{_W}pPr/{_W}pStyle")
+    name = (style.get(f"{_W}val") or "").casefold() if style is not None else ""
+    if name.startswith(("heading", "titulo", "título", "ttulo", "title")):
+        return False
+    numbered = paragraph.find(f"{_W}pPr/{_W}numPr") is not None
+    return numbered or name.startswith(("list", "lista", "commarcadores", "pargrafodalista"))
 
 
 def _own(cell: Any, row: Any) -> bool:

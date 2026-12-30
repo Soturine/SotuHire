@@ -11,8 +11,9 @@ import re
 from dataclasses import dataclass, field
 
 from modules.application_lab.models import ResumeEntry, ResumeSection
-from modules.ats.report import AdherenceReport
+from modules.ats.report import AdherenceItem, AdherenceReport
 from modules.core.terms import contains_term
+from modules.matching.statement_evidence import assess_statement
 
 _ENGLISH = frozenset(
     [
@@ -61,15 +62,16 @@ _PORTUGUESE = frozenset(
 _WORDS = {
     "pt": {
         "shows": "Para esta vaga: {met}.",
-        "greeting": "Olá! Vi a vaga de {title}{at} e tenho interesse.",
+        "greeting": "Olá! Vi a vaga{role}{at} e tenho interesse.",
         "shown": "Do que o anúncio pede, meu currículo mostra: {met}.",
         "send": "Posso enviar o currículo completo?",
         "team": "Olá, equipe de seleção ({org}),",
         "nobody": "Olá,",
-        "apply": "Quero me candidatar à vaga de {title}.",
+        "apply": "Quero me candidatar à vaga{role}.",
         "answers": "O anúncio pede pontos que fazem parte da minha trajetória:",
         "close": "Fico à disposição para conversar.",
         "why": "A vaga pede {met}, e isso já faz parte da minha trajetória.",
+        "role": " de {title}",
         "at": " ({org})",
         "and": " e ",
         "checklist": (
@@ -79,15 +81,16 @@ _WORDS = {
     },
     "en": {
         "shows": "For this role: {met}.",
-        "greeting": "Hello! I saw the {title} role{at} and I am interested.",
+        "greeting": "Hello! I saw the{role} role{at} and I am interested.",
         "shown": "From what the ad asks for, my resume shows: {met}.",
         "send": "May I send you my full resume?",
         "team": "Hello {org} team,",
         "nobody": "Hello,",
-        "apply": "I would like to apply for the {title} role.",
+        "apply": "I would like to apply for the{role} role.",
         "answers": "The ad asks for points that are part of my background:",
         "close": "I would be glad to talk.",
         "why": "The role asks for {met}, and that is already part of my background.",
+        "role": " {title}",
         "at": " at {org}",
         "and": " and ",
         "checklist": (
@@ -168,6 +171,7 @@ def write_kit(
             )
         return KitDraft(kind, "\n\n".join(part for part in parts if part), warnings or [])
 
+    named = words["role"].format(title=title.strip()) if title.strip() else ""
     at = words["at"].format(org=organization) if organization else ""
     absent = (
         [f"O anúncio também pede {', '.join(missing[:4])}, que o seu currículo não mostra."]
@@ -179,7 +183,7 @@ def write_kit(
         fact_line(entry) for entry in [*practice[:3], *projects[:2]]
     ) or "\n\n".join(lead)
     quoted = [_quoted(item.requirement, facts) for item in met]
-    answers = [_answer(item.requirement, said) for item, said in zip(met, quoted, strict=True)]
+    answers = [_answer(item, said) for item, said in zip(met, quoted, strict=True)]
     opening = next(iter([*practice, *projects, *facts]), None)  # the fact lead[0] tells
     headline = " | ".join(value for value in (role.title if role else "", *names[:3]) if value)
     return [
@@ -188,14 +192,14 @@ def write_kit(
         draft("about_section", about, besides(about, "shows")),
         draft(
             "recruiter_message",
-            words["greeting"].format(title=title, at=at),
+            words["greeting"].format(role=named, at=at),
             " ".join([*lead[:1], besides("".join(lead[:1]), "shown")]).strip(),
             words["send"],
         ),
         draft(
             "cover_letter",
             words["team"].format(org=organization) if organization else words["nobody"],
-            words["apply"].format(title=title),
+            words["apply"].format(role=named),
             "\n".join([words["answers"], *answers]) if answers else "",
             "" if opening is not None and opening in quoted else "".join(lead[:1]),
             words["close"],
@@ -221,13 +225,24 @@ def write_kit(
 
 
 def _quoted(requirement: str, entries: list[ResumeEntry]) -> ResumeEntry | None:
-    return next((entry for entry in entries if contains_term(fact_line(entry), requirement)), None)
+    """The fact that meets the requirement, read with the same rule as the analysis."""
+    return next(
+        (
+            entry
+            for entry in entries
+            if assess_statement(requirement, [fact_line(entry)]).status == "met"
+        ),
+        None,
+    )
 
 
-def _answer(requirement: str, said: ResumeEntry | None) -> str:
+def _answer(item: AdherenceItem, said: ResumeEntry | None) -> str:
     """The requirement and the fact that answers it, in the person's words."""
+    requirement = item.requirement
     if said is None:
-        return f"- {requirement}"
+        proof = item.evidence.strip()
+        repeats = not proof or proof.casefold() == requirement.casefold()
+        return f"- {requirement}" if repeats else f"- {requirement}: {proof}"
     if said.title.casefold() == requirement.casefold():
         return f"- {fact_line(said)}"
     return f"- {requirement}: {', '.join(value for value in (said.title, said.content) if value)}"

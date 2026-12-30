@@ -92,7 +92,6 @@ class ResumeIngestionService:
             ),
         )
         draft = MasterResume(
-            master_resume_id=f"master-{document.source_hash[:24]}",
             title=Path(filename).stem or "Currículo importado",
             raw_text="\n\n".join(document.text_blocks),
             source_type=source_type,

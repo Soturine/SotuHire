@@ -215,6 +215,7 @@ function ResumeStudioPage() {
     onSuccess: (result) => {
       try {
         downloadResumeExport(result);
+        for (const warning of result.export.warnings) toast.warning(warning, { duration: 12_000 });
         toast.success(
           mode === "demo"
             ? tx("DEMO: artefato fictício exportado; nenhum dado real foi alterado.")
@@ -257,7 +258,7 @@ function ResumeStudioPage() {
     <AppShell
       title={tx("Estúdio de Currículo")}
       description={tx(
-        "Currículo Mestre, variantes rastreáveis, preview ATS-safe e export honesto.",
+        "Escreva de um lado e veja a página do outro, igual ao arquivo que você vai baixar.",
       )}
       actions={loaded ? <SaveStatus state={saveState} savedAt={savedAt} /> : null}
     >
@@ -970,7 +971,7 @@ function ResumePreview({
     <div className="rounded-xl bg-surface-muted p-3 xl:sticky xl:top-56 md:p-5">
       <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <MonitorUp aria-hidden className="h-3.5 w-3.5" /> {tx("Preview em tempo real")}
+          <MonitorUp aria-hidden className="h-3.5 w-3.5" /> {tx("A página como ela sai")}
         </span>
         <span className="tabular">{tx`~${pages} pág. · ${pageSize}`}</span>
       </div>

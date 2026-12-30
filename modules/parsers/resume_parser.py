@@ -242,6 +242,10 @@ def split_entries(section: ResumeSection) -> list[list[int]]:
         "certifications": _starts_course,
     }.get(section.name)
     entries: list[list[int]] = []
+    first = next((line for line in section.lines if line.strip()), "")
+    # When the section opens with "Cargo — Empresa | 2021 - 2024", every job is written that way
+    # and the line above the next one is the last thing done in the previous job.
+    title_above = not _names_a_period(first)
     for position, line in enumerate(section.lines):
         if not line.strip():
             continue
@@ -249,7 +253,7 @@ def split_entries(section: ResumeSection) -> list[list[int]]:
         if not entries or dated or (starts_entry is not None and starts_entry(line)):
             entries.append([])
             # "Analista de Qualidade" on the line above "Aurora, 2021 - 2024" is the same job.
-            if dated and len(entries) > 1 and len(entries[-2]) > 1:
+            if title_above and dated and len(entries) > 1 and len(entries[-2]) > 1:
                 above = section.lines[entries[-2][-1]].strip()
                 if len(above) <= 60 and above[0].isalnum() and above[-1] not in ".;:,":
                     entries[-1].append(entries[-2].pop())

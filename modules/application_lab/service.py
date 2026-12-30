@@ -15,7 +15,7 @@ from modules.application_lab.analysis_pipeline import (
     match_result_to_job_analysis,
 )
 from modules.application_lab.export import resume_plain_text
-from modules.application_lab.kit_texts import write_kit
+from modules.application_lab.kit_texts import text_language, write_kit
 from modules.application_lab.models import (
     ActionPlanItem,
     ApplicationActionPlan,
@@ -46,8 +46,8 @@ from modules.ats.report import AdherenceReport
 from modules.context import CareerContextEngine, CareerContextPurpose
 from modules.core.collection_method import CollectionMethod
 from modules.core.dependency_graph import fingerprint_dependencies
-from modules.core.terms import contains_term
 from modules.evidence import EvidenceReviewStatus
+from modules.matching.statement_evidence import assess_statement
 from modules.professional_assets import (
     AssetStatus,
     AssetType,
@@ -310,7 +310,17 @@ class ApplicationLabService:
             )
             self.repository.save_analysis_bundle(bundle)
             self.repository.save_report(report)
-            suggestions = self._suggestions(session, master, products.adherence)
+            # What the person already decided is not asked again by the next analysis.
+            decided = {
+                (item.suggestion_type, item.section, item.after or item.reason)
+                for item in self.repository.list_suggestions(session_id)
+                if item.status is not SuggestionStatus.PENDING
+            }
+            suggestions = [
+                item
+                for item in self._suggestions(session, master, products.adherence)
+                if (item.suggestion_type, item.section, item.after or item.reason) not in decided
+            ]
             self.repository.replace_pending_suggestions(session_id, suggestions)
             refreshed = self._session(session_id)
             completed = refreshed.model_copy(
@@ -401,6 +411,8 @@ class ApplicationLabService:
         master = self._master(session.master_resume_id)
         job = self._job(session.job_snapshot_id)
         sections = deepcopy(master.sections)
+        if master.summary.strip():
+            sections.insert(0, _summary_section(master))
         changes: list[ResumeVariantChange] = []
         warnings: list[str] = []
         for suggestion in self.repository.list_suggestions(session_id):
@@ -791,9 +803,24 @@ class ApplicationLabService:
             application_lab_session=session_id,
             action_type="save_to_tracker",
         )
+        # A new analysis, kit or plan is something new to save, not the same request again.
+        content = fingerprint_dependencies(
+            operation=operation.digest,
+            analysis=bundle.dependency_hash,
+            bundle=bundle.bundle_id,
+            variant=session.resume_variant_id,
+            kit=session.application_kit_id,
+            kit_snapshot=_kit_snapshot_id(session.analysis_run_ids, self.snapshots),
+            plan=session.action_plan_id,
+        )
         now = utc_now()
         # the vacancy may already have a card (saved by the extension, or applied to by hand)
-        card = self.tracker.find_same(job.title, job.organization, job.source_url)
+        saved_before = (
+            self.tracker.get(session.tracker_application_id)
+            if session.tracker_application_id
+            else None
+        )
+        card = saved_before or self.tracker.find_same(job.title, job.organization, job.source_url)
         stored = StoredAnalysis(
             id=card.id if card else f"application-{operation.digest[:28]}",
             job_title=job.title,
@@ -876,7 +903,7 @@ class ApplicationLabService:
                 updated_at=now,
             ),
             session_id=session_id,
-            idempotency_key=operation.digest,
+            idempotency_key=content.digest,
             onto=attach_preparation,
         )
         return application.id
@@ -953,7 +980,7 @@ class ApplicationLabService:
         suggestions: list[ApplicationSuggestion] = []
         for item in unanswered:
             fact = next(
-                (one for one in available if contains_term(fact_text(one), item.requirement)), None
+                (one for one in available if _answers(fact_text(one), item.requirement)), None
             )
             if fact is not None and item.status == "in_profile":
                 available.remove(fact)  # one fact may answer several requirements
@@ -969,6 +996,14 @@ class ApplicationLabService:
                         ),
                         evidence_used=[f"{PROFILE_ITEM}{fact.item_id}"],
                         source_refs=[fact.source_ref] if fact.source_ref else [],
+                    )
+                )
+            elif item.status == "in_profile":
+                suggestions.append(
+                    self._advice(
+                        session,
+                        f"A vaga pede {item.requirement}. Está confirmado no seu Perfil, mas não "
+                        "aparece no currículo. Escreva no Estúdio.",
                     )
                 )
             elif item.status == "partial":
@@ -1032,6 +1067,21 @@ class ApplicationLabService:
         if snapshot is None:
             raise LookupError("Snapshot da vaga não encontrado.")
         return snapshot
+
+
+def _answers(fact: str, requirement: str) -> bool:
+    lines = [fact, fact.replace("\n", ": ")]
+    return assess_statement(requirement, lines).status == "met"
+
+
+def _summary_section(master: MasterResume) -> ResumeSection:
+    """The opening text of the Master, which a resume made from it must not lose."""
+    english = text_language(master.summary) == "en"
+    return ResumeSection(
+        section_type="summary",
+        title="Summary" if english else "Resumo",
+        content=master.summary.strip(),
+    )
 
 
 def _replace_in_sections(sections: list[Any], before: str, after: str) -> bool:
