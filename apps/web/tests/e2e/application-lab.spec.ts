@@ -106,6 +106,21 @@ test("new workflow remains usable on mobile and at 200% zoom", async ({ page }) 
   await expect(page.getByRole("button", { name: "Visualizar" })).toBeVisible();
 });
 
+for (const [width, height] of [
+  [390, 844],
+  [1100, 800],
+  [1440, 900],
+]) {
+  test(`Resume Studio shows the page once at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/resume-studio");
+    await page.getByRole("button", { name: "Visualizar" }).click();
+    const papers = page.locator(".resume-print-preview").filter({ visible: true });
+    await expect(papers.first()).toBeVisible();
+    await expect(papers).toHaveCount(1);
+  });
+}
+
 test("captured job opens Application Lab with identifiers, not profile payload", async ({
   page,
 }) => {
