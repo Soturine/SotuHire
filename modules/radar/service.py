@@ -278,6 +278,11 @@ class JobRadarService:
             errors.extend(
                 sanitize_error_message(f"{source.name}: {failure}") for failure in result.failures
             )
+            if result.left_out:
+                read = len(result.opportunities)
+                warnings.append(
+                    f"{source.name}: lidas as {read} primeiras vagas de {read + result.left_out}."
+                )
             for opportunity in result.opportunities[
                 : min(source.max_results, MAX_RESULTS_PER_SOURCE)
             ]:

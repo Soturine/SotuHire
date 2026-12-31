@@ -90,6 +90,7 @@ _BLOCK_TAGS = frozenset(
 )
 MAX_LINKS = 100
 _UTF16_MARKS = (b"\xff\xfe", b"\xfe\xff")
+_OLD_OFFICE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # Word also wraps a .docx with a password in it
 
 
 class DocumentPage(BaseModel):
@@ -268,6 +269,11 @@ def _type_from_filename(filename: str) -> DocumentType:
 def _sniff_type(content: bytes) -> DocumentType | None:
     if content.startswith(_UTF16_MARKS):
         return None  # Notepad's "Unicode": text, although every other byte is zero
+    if content.startswith(_OLD_OFFICE):
+        raise ValueError(
+            "O arquivo tem senha ou é do formato antigo do Word (.doc). Abra-o no Word e salve "
+            "como .docx, sem senha."
+        )
     prefix = content[:4096].lstrip()
     if prefix.startswith(b"%PDF-"):
         return "pdf"

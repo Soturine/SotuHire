@@ -6,6 +6,7 @@ import io
 import socket
 import subprocess
 import sys
+from typing import Any
 
 import pytest
 from modules.parsers import ocr_worker, pdf_text
@@ -79,6 +80,44 @@ def test_a_reader_that_fails_leaves_the_page_declared_as_an_image(monkeypatch) -
     )
     assert "page_is_image" in {item.code for item in result.readability.findings}
     assert result.status == "rejected"
+
+
+def test_a_page_past_the_limit_of_the_ocr_is_not_told_to_turn_it_on(monkeypatch) -> None:
+    monkeypatch.setattr(pdf_text, "can_read_images", lambda: True)
+    monkeypatch.setattr(
+        pdf_text, "_read_images", lambda *_: {1: {"text": "Ana Souza", "columns": []}}
+    )
+
+    def two_pages(page: Canvas) -> None:
+        for _ in range(2):
+            page.rect(20, 20, 80, 80, fill=1)
+            page.showPage()
+
+    found = LocalDocumentIngestionPipeline().ingest("a.pdf", _pdf(two_pages)).readability.findings
+    messages = {item.code: (item.pages, item.message) for item in found}
+    assert messages["page_is_image"][0] == [2]
+    assert "--ocr" not in messages["page_is_image"][1]
+
+
+@pytest.mark.skipif(not pdf_text.can_read_images(), reason="the optional extra `ocr` is not here")
+@pytest.mark.parametrize(("scale", "angle", "blur"), [(0.45, 0, 0.5), (0.6, 3, 0.8)])
+def test_a_scan_too_poor_to_read_says_that_text_is_missing(
+    scale: float, angle: float, blur: float
+) -> None:
+    import pypdfium2
+    from PIL import ImageFilter
+
+    page: Any = pypdfium2.PdfDocument(_pdf(_resume))[0]  # its scale is declared as int
+    image = page.render(scale=scale).to_pil().convert("RGB")
+    image = image.rotate(angle, fillcolor="white").filter(ImageFilter.GaussianBlur(blur))
+    scan = _pdf(lambda page: page.drawImage(ImageReader(image), 0, 0, WIDTH, HEIGHT))
+    result = LocalDocumentIngestionPipeline().ingest("scan.pdf", scan)
+    assert result.pages[0].text.split("\n") != LINES
+    # Before: only "the letters may be wrong", with whole lines left out.
+    # Read in part, or nothing at all: another computer draws the same letters a little differently.
+    said = {(item.code, item.severity, *item.pages) for item in result.readability.findings}
+    assert said & {("page_read_in_part", "problem", 1), ("page_is_image", "problem", 1)}
+    assert not result.readability.complete
 
 
 def test_the_worker_cannot_open_a_connection() -> None:

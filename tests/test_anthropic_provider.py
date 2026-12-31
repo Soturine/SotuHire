@@ -142,11 +142,11 @@ def test_rate_limit_is_retried_with_retry_after_then_succeeds():
         ("NotFoundError", 404, ProviderErrorCategory.MODEL_NOT_FOUND, 1),
         ("BadRequestError", 400, ProviderErrorCategory.INVALID_REQUEST, 1),
         ("OverloadedError", 529, ProviderErrorCategory.MODEL_UNAVAILABLE, 2),
-        ("APITimeoutError", None, ProviderErrorCategory.TIMEOUT, 2),
-        ("APIConnectionError", None, ProviderErrorCategory.NETWORK, 2),
+        ("APITimeoutError", None, ProviderErrorCategory.TIMEOUT, 1),
+        ("APIConnectionError", None, ProviderErrorCategory.NETWORK, 1),
     ],
 )
-def test_errors_map_to_categories_and_only_transient_ones_retry(
+def test_errors_map_to_categories_and_only_uncharged_transient_ones_retry(
     class_name, status, category, attempts
 ):
     transport = Recorder(*[_sdk_error(class_name, status) for _ in range(3)])

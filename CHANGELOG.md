@@ -12,6 +12,22 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 ### Corrigido
 
 - Em Fontes, o link para o guia do fluxo autenticado levava a uma página que não existe.
+- Leitura de currículos: digitalização em tiras com rodapé digitado, fonte de PDF sem o nome das letras,
+  gráfico do Word e digitalização ruim perdiam texto sem aviso.
+- Arquivo do Word com senha é recusado por esse motivo, e não como "binário".
+- PDF exportado: os marcadores usam a fonte que vai no arquivo; "µm" não vira mais "m". DOCX: uma primeira
+  linha com mais de 255 caracteres não impede mais o arquivo.
+- Radar: a descrição de um feed chega sem as marcas de HTML; uma página comum no lugar do feed é avisada
+  como tal; e a tela diz quando a fonte tinha mais vagas do que as lidas.
+- Lever: títulos das listas e texto final da vaga não se perdem, e empresas da região europeia são
+  consultadas lá. Greenhouse: nome da empresa e data de publicação vêm da vaga.
+- IA paga: um pedido que passou do prazo ou perdeu a conexão era refeito sozinho e podia ser cobrado duas
+  vezes. Agora o aplicativo não repete, e na análise de vaga avisa que o pedido pode ter sido cobrado.
+- O teste de conexão da IA dizia "falhou" e ainda fazia outro pedido ao provedor depois disso.
+- Extensão: se o GitHub demorava, a análise pela IA começava depois que a extensão já tinha desistido.
+- IA do próprio computador: um modelo lento fazia a tela perder até o resultado local, e uma resposta vazia
+  aparecia como análise feita por IA.
+- Radar: com o servidor local de IA fechado, criar o rascunho da lista de desejos dava erro.
 - Extensão: a captura se perdia sem aviso se o painel fechasse antes de o SotuHire responder, por exemplo com
   um clique fora dele. Agora ela é guardada antes de ser enviada, e reabrir o painel não a envia em dobro.
 - Se o programa fosse encerrado no meio de uma restauração, parte dos dados ficava nova e parte antiga, sem

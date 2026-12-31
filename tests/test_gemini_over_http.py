@@ -127,7 +127,7 @@ def test_no_line_speaks_to_it_is_an_answer(gemini: _Gemini) -> None:
         (_text('{"readings":[', finish="MAX_TOKENS"), "TRUNCATED_RESPONSE", 1),
         ((200, {"candidates": [{"finishReason": "STOP"}]}), "EMPTY_RESPONSE", 2),
         ("slow", "TIMEOUT", None),
-        ("drop", "NETWORK", 2),
+        ("drop", "NETWORK", 1),
     ],
 )
 def test_each_failure_is_told_apart(

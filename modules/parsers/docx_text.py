@@ -18,7 +18,9 @@ _MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fal
 _PICTURE = "{http://schemas.openxmlformats.org/drawingml/2006/picture}pic"
 _VML = "{urn:schemas-microsoft-com:vml}"
 _DRAWING_TEXT = "{http://schemas.openxmlformats.org/drawingml/2006/main}t"
+_DRAWING_PARAGRAPH = "{http://schemas.openxmlformats.org/drawingml/2006/main}p"
 _DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram"
+_CHART = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 _REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 # Deleted text, and the place a tracked move took the text from.
 _GONE = frozenset({_MC_FALLBACK, f"{_W}del", f"{_W}moveFrom"})
@@ -52,7 +54,7 @@ def read_docx(content: bytes) -> DocxText:
         if relation.reltype == f"{_REL}/{kind}" and not relation.is_external
     ]
     noted = [line for part in notes for line in _part_lines(part, hidden)]
-    drawn = _diagram_lines(document)
+    drawn = [*_diagram_lines(document), *_chart_lines(document)]
     result.text = "\n".join([*header, *body, *drawn, *footer, *noted])
     result.omitted = [OmittedText(page=1, text=line, reason="hidden_text") for line in hidden]
     result.links = list(
@@ -95,8 +97,8 @@ def read_docx(content: bytes) -> DocxText:
             ReadabilityFinding(
                 code="diagram",
                 severity="attention",
-                message="Há um diagrama. Aqui o texto dele foi lido no fim; muitos leitores o "
-                "ignoram.",
+                message="Há um diagrama ou gráfico. Aqui o texto dele foi lido no fim; muitos "
+                "leitores o ignoram.",
             )
         )
     if element.find(f".//{_W}altChunk") is not None:
@@ -132,6 +134,26 @@ def _diagram_lines(document: Any) -> list[str]:
             line = "".join(piece.text or "" for piece in text.iter(_DRAWING_TEXT)).strip()
             if line:
                 lines.append(line)
+    return lines
+
+
+def _chart_lines(document: Any) -> list[str]:
+    """The titles, series and categories of each chart, once; the values are only a drawing."""
+    from docx.oxml.parser import parse_xml
+
+    lines: list[str] = []
+    for relation in document.part.rels.values():
+        if relation.reltype != f"{_REL}/chart" or relation.is_external:
+            continue
+        written: list[str] = []
+        for element in parse_xml(relation.target_part.blob).iter(
+            _DRAWING_PARAGRAPH, f"{_CHART}strCache"
+        ):
+            if element.tag == _DRAWING_PARAGRAPH:
+                written.append("".join(text.text or "" for text in element.iter(_DRAWING_TEXT)))
+            else:
+                written.extend(value.text or "" for value in element.iter(f"{_CHART}v"))
+        lines.extend(dict.fromkeys(line.strip() for line in written if line.strip()))
     return lines
 
 

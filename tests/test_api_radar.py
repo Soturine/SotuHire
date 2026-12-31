@@ -281,3 +281,26 @@ def test_radar_invalid_rss_returns_friendly_source_error(
     payload = response.json()
     assert payload["data"]["run"]["total_errors"] == 1
     assert payload["data"]["results"] == []
+
+
+def test_the_radar_says_how_many_jobs_of_the_feed_it_did_not_read(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    items = "".join(
+        f"<item><title>Vaga fictícia {index}</title><link>https://example.com/{index}</link></item>"
+        for index in range(25)
+    )
+    monkeypatch.setattr(
+        "modules.scraping.client.ScrapingClient.fetch_conditional",
+        lambda self, url, **kwargs: FetchResult(
+            url=url, status_code=200, text=f"<rss><channel>{items}</channel></rss>"
+        ),
+    )
+    client = api_client()
+    source = {"name": "Feed", "url": "https://example.com/feed.xml", "max_results": 20}
+    assert client.post("/api/v1/radar/sources", json=source).status_code == 200
+    run = client.post("/api/v1/radar/run", json={"keywords": ["vaga"]}).json()["data"]["run"]
+    assert run["total_found"] == 20
+    # Before: nothing said that the other five exist.
+    assert "Feed: lidas as 20 primeiras vagas de 25." in run["warnings"]

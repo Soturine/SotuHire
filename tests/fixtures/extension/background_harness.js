@@ -4,6 +4,11 @@ const extensionRoot = path.resolve(process.argv[2]);
 const stores = { local: {}, session: {} };
 const calls = [];
 let listener;
+let silent = false; // the provider accepts the request and never answers
+AbortSignal.timeout = (ms) => {
+  const reason = Object.assign(new Error("signal timed out"), { name: "TimeoutError" });
+  return ms <= 90_000 ? AbortSignal.abort(reason) : new AbortController().signal;
+};
 
 const storageArea = (name) => ({
   async get(keys) {
@@ -40,6 +45,10 @@ global.fetch = async (url, options = {}) => {
     model: body?.model,
     hasGeminiHeader: Boolean(options.headers?.["x-goog-api-key"]),
   });
+  if (silent) {
+    if (options.signal?.aborted) throw options.signal.reason;
+    throw new Error("nothing ends this wait");
+  }
   if (String(url).includes("/models?pageSize")) {
     return response({
       models: [
@@ -129,8 +138,20 @@ async function main() {
     project: project(),
     options: { provider: "openai", model: "gpt-4.1-mini", deep: false },
   });
+  silent = true;
+  const waits = [];
+  for (const [provider, model] of [["gemini", "gemini-new-test"], ["openai", "gpt-4.1-mini"]]) {
+    const before = calls.length;
+    const { report } = await send({
+      type: "SOTUHIRE_AI_ANALYZE",
+      project: project(),
+      options: { provider, model, deep: false },
+    });
+    waits.push([report.provider_used, report.analysis_mode, report.fallback_reason, calls.length - before]);
+  }
   console.log(
     JSON.stringify({
+      waits,
       geminiProvider: gemini.report.provider_used,
       geminiModel: gemini.report.model_used,
       openaiProvider: openai.report.provider_used,

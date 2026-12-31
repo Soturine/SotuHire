@@ -311,3 +311,46 @@ def test_what_word_draws_outside_the_text_is_read_or_told() -> None:
         "images",
     }
     assert not result.readability.complete
+
+
+def test_what_a_chart_says_is_read() -> None:
+    chart = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+    drawing = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    names = "".join(
+        f'<c:pt idx="{index}"><c:v>{name}</c:v></c:pt>'
+        for index, name in enumerate(["Soldagem", "Torneamento"])
+    )
+
+    def build(document: Any) -> None:
+        document.add_paragraph("Competências")
+        part = Part(
+            PackURI("/word/charts/chart1.xml"),
+            "application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+            (
+                f'<c:chartSpace xmlns:c="{chart}" xmlns:a="{drawing}"><c:chart><c:title><c:tx>'
+                "<c:rich><a:p><a:r><a:t>Domínio </a:t></a:r><a:r><a:t>por área</a:t></a:r></a:p>"
+                "</c:rich></c:tx></c:title><c:plotArea><c:barChart><c:ser><c:tx><c:strRef>"
+                '<c:strCache><c:pt idx="0"><c:v>Nível</c:v></c:pt></c:strCache></c:strRef></c:tx>'
+                f"<c:cat><c:strRef><c:strCache>{names}</c:strCache></c:strRef></c:cat></c:ser>"
+                f"<c:ser><c:cat><c:strRef><c:strCache>{names}</c:strCache></c:strRef></c:cat>"
+                "</c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"
+            ).encode(),
+            document.part.package,
+        )
+        document.part.relate_to(part, f"{R}/chart")
+
+    result = _docx(build)
+    # Before: "accepted", without the skills and with nothing said.
+    assert _lines(result) == [
+        "Competências",
+        "Domínio por área",
+        "Nível",
+        "Soldagem",
+        "Torneamento",
+    ]
+    assert _codes(result) == ["diagram"]
+
+
+def test_a_docx_with_a_password_is_refused_for_that_reason() -> None:
+    with pytest.raises(ValueError, match="senha"):
+        _read("cv.docx", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 512)

@@ -14,6 +14,7 @@ from typing import Any, Protocol, cast
 
 from pydantic import BaseModel, ValidationError
 
+from modules.ai.deadline import ai_deadline
 from modules.ai.structured_analysis import analyze_structured, get_provider
 from modules.context import (
     CareerContextEngine,
@@ -772,6 +773,11 @@ AUTHENTICATED_ROUTES: dict[str, _Route] = {
 }
 
 
+# The extension stops waiting at 90 s (COMPANION_TIMEOUT_MS). Without a limit here, a slow read of
+# GitHub led to a paid request whose answer nobody would see, and then to another one.
+AI_SECONDS_PER_REQUEST = 75.0
+
+
 class LocalCompanionApp:
     """Minimal request router shared by HTTP and unit tests."""
 
@@ -833,9 +839,10 @@ class LocalCompanionApp:
             replay = self._idempotency_replay(path, body, idempotency_key)
             if replay is not None:
                 return replay
-            response = getattr(self.service, route.handler)(
-                route.request_model.model_validate(payload)
-            )
+            with ai_deadline(AI_SECONDS_PER_REQUEST):
+                response = getattr(self.service, route.handler)(
+                    route.request_model.model_validate(payload)
+                )
             result = cast(dict[str, object], response.model_dump(mode="json"))
             self._remember_idempotent_response(path, body, idempotency_key, result)
             return 200, result

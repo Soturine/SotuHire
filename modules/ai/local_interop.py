@@ -12,7 +12,9 @@ from urllib.parse import urlparse, urlunparse
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.ai.deadline import call_with_deadline, remaining_ai_seconds, within_ai_deadline
 from modules.ai.exceptions import ProviderUnavailableError
+from modules.ai.json_guard import says_nothing
 from modules.ai.prompt_spec import PromptSpec
 from modules.ai.providers.base import AIProvider
 from modules.schemas.job_analysis import JobAnalysisSchema
@@ -176,6 +178,7 @@ class OpenAICompatibleLocalProvider(AIProvider):
         if not self.model:
             raise ValueError("Selecione explicitamente um modelo local.")
 
+    @within_ai_deadline
     def analyze(
         self,
         resume_text: str,
@@ -201,6 +204,7 @@ class OpenAICompatibleLocalProvider(AIProvider):
         )
         return JobAnalysisSchema.model_validate_json(content)
 
+    @within_ai_deadline
     def generate_structured(self, prompt: PromptSpec, payload: dict[str, object]) -> BaseModel:
         content = self._complete(
             prompt.effective_system_prompt,
@@ -208,7 +212,10 @@ class OpenAICompatibleLocalProvider(AIProvider):
             prompt.output_schema,
             prompt.prompt_id,
         )
-        return prompt.output_schema.model_validate_json(content)
+        answer = prompt.output_schema.model_validate_json(content)
+        if says_nothing(answer):
+            raise ProviderUnavailableError("Provider local devolveu uma resposta sem conteúdo.")
+        return answer
 
     def _complete(
         self,
@@ -218,28 +225,31 @@ class OpenAICompatibleLocalProvider(AIProvider):
         schema_name: str,
     ) -> str:
         started = time.perf_counter()
-        response = _request_json(
-            self.endpoint,
-            "/chat/completions",
-            api_key=self.api_key,
-            timeout=30,
-            method="POST",
-            payload={
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                "temperature": 0,
-                "response_format": {
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": schema_name.replace("-", "_")[:64],
-                        "strict": True,
-                        "schema": schema.model_json_schema(),
-                    },
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "temperature": 0,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema_name.replace("-", "_")[:64],
+                    "strict": True,
+                    "schema": schema.model_json_schema(),
                 },
             },
+        }
+        response = call_with_deadline(
+            lambda: _request_json(
+                self.endpoint,
+                "/chat/completions",
+                api_key=self.api_key,
+                timeout=min(30.0, remaining_ai_seconds()),
+                method="POST",
+                payload=payload,
+            )
         )
         try:
             content = str(response["choices"][0]["message"]["content"])
