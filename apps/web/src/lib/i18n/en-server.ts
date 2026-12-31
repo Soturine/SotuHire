@@ -608,6 +608,14 @@ export const enServer: Readonly<Record<string, string>> = {
     "{0} did not answer. Open the program and test again.",
   "{0} respondeu, mas não tem o modelo escolhido.":
     "{0} answered, but does not have the chosen model.",
+  "Costuma ser curso superior ou vir depois de um, mas o currículo não diz.":
+    "This is usually a university course or comes after one, but the resume does not say.",
+  "As palavras aparecem, mas a frase não diz claramente que é experiência sua. Confira a linha.":
+    "The words are there, but the sentence does not clearly say it is your experience. Check the line.",
+  "O currículo fala da atividade com outra palavra. Confira se é o mesmo trabalho.":
+    "The resume names the activity with another word. Check whether it is the same work.",
+  "A linha também fala em falta, plano, limite ou outra pessoa. Confira se vale para este item.":
+    "The line also mentions a lack, a plan, a limit or someone else. Check whether that applies to this item.",
   "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas.":
     "The topic appears, but the line does not say for how long. Check the dates.",
   "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira.":

@@ -61,3 +61,19 @@ def test_every_message_and_error_of_the_api_has_an_english_version() -> None:
                 if words and text not in catalog:
                     missing.append(f"{path.name}:{node.lineno}: {text}")
     assert missing == []
+
+
+def test_every_reason_the_engine_gives_has_an_english_version() -> None:
+    """The reasons are constants: the test above, which reads calls, does not see them."""
+    catalog = _catalog()
+    missing = [
+        f"{path.name}: {text}"
+        for path, tree in _sources().items()
+        if path.parent.name == "matching"
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and (text := _template(node.value))
+        and re.match(r"[A-ZÀ-Ý][^\\|]*[a-z] [^\\|]*\.$", text)
+        and text not in catalog
+    ]
+    assert missing == []
