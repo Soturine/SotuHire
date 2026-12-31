@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import os
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from modules.ai.deadline import remaining_ai_seconds
 from modules.ai.diagnostics import GeminiDiagnostic, diagnose_gemini_error, successful_diagnostic
 
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 SUPPORTED_GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-flash"]
 DEFAULT_SECRETS_PATH = Path(".streamlit/secrets.toml")
+
+
+# The API refuses to be given less.
+MINIMUM_SERVER_TIMEOUT_SECONDS = 10.0
 
 
 class GeminiSetupStatus(BaseModel):
@@ -110,6 +117,21 @@ def gemini_sdk_installed() -> bool:
         return importlib.util.find_spec("google.genai") is not None
     except ModuleNotFoundError:
         return False
+
+
+def gemini_client(api_key: str) -> Any:
+    """The one way to open a Gemini client, so every call asks for the same API version.
+
+    google-genai 3 changed its default from v1beta to v1. What this app sends is checked against
+    v1beta, and a new SDK must not move it by itself. The SDK has no timeout of its own either.
+    """
+    genai = importlib.import_module("google.genai")
+    types = importlib.import_module("google.genai.types")
+    timeout = max(MINIMUM_SERVER_TIMEOUT_SECONDS, remaining_ai_seconds())
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(api_version="v1beta", timeout=round(timeout * 1000)),
+    )
 
 
 def gemini_setup_status(api_key: str | None = None) -> GeminiSetupStatus:

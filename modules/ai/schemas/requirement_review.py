@@ -6,7 +6,7 @@ answer "met": the code reads the line back from the person's own document and de
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field
 
@@ -25,6 +25,9 @@ class RequirementReading(StrictSchema):
 
 
 class RequirementReviewOutput(StrictSchema):
+    # "No line speaks to any of them": the prompt asks to leave those out.
+    EMPTY_IS_AN_ANSWER: ClassVar[bool] = True
+
     readings: list[RequirementReading] = Field(max_length=60)
 
 
