@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"A porta {port} ({name}) já está em uso. O SotuHire pode já estar aberto em "
                     f"{PAGE}; se não estiver, feche o programa que usa essa porta."
                 )
-        python = _prepare_python(install=not options.skip_install)
+        python = _prepare_python(install=not options.skip_install, ocr=options.ocr)
         if not options.api_only:
             _prepare_web(install=not options.skip_install, build=not options.dev)
         code = secrets.token_urlsafe(32)
@@ -100,6 +100,9 @@ def _options(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--no-browser", action="store_true", help="não abre o navegador")
     parser.add_argument("--no-companion", action="store_true", help="sem a ponte da extensão")
     parser.add_argument("--skip-install", action="store_true", help="não instala nem atualiza nada")
+    parser.add_argument(
+        "--ocr", action="store_true", help="instala o leitor de imagens (cerca de 300 MB), uma vez"
+    )
     parser.add_argument("--dev", action="store_true", help="páginas em modo de desenvolvimento")
     only = parser.add_mutually_exclusive_group()
     only.add_argument("--api-only", action="store_true", help="só a API")
@@ -135,7 +138,7 @@ def _check_tools(*, web: bool) -> None:
         raise CannotStart(f"O Node.js instalado é o {version}. Atualize para o 22 ou mais novo.")
 
 
-def _prepare_python(*, install: bool) -> Path:
+def _prepare_python(*, install: bool, ocr: bool = False) -> Path:
     python = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not install:
         return python if python.exists() else Path(sys.executable)
@@ -145,12 +148,15 @@ def _prepare_python(*, install: bool) -> Path:
     lock = ROOT / "uv.lock"
     needed = hashlib.sha256((ROOT / "pyproject.toml").read_bytes() + lock.read_bytes()).hexdigest()
     done = VENV / ".sotuhire-installed"
-    if not done.exists() or done.read_text(encoding="utf-8") != needed:
+    # Asked for once, the image reader is kept in the next updates.
+    ocr = ocr or _read(done).endswith(" ocr")
+    needed += " ocr" if ocr else ""
+    if _read(done) != needed:
         print("Instalando o SotuHire. Pode levar alguns minutos...")
         tested = VENV / "sotuhire-versions.txt"
         tested.write_text(_tested_versions(lock), encoding="utf-8")
         command = [str(python), "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
-        command += ["--constraint", str(tested), "--editable", ".[ai]"]
+        command += ["--constraint", str(tested), "--editable", ".[ai,ocr]" if ocr else ".[ai]"]
         _run(command, ROOT, "instalar as dependências Python")
         done.write_text(needed, encoding="utf-8")
     return python

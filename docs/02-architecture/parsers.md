@@ -57,6 +57,6 @@ flowchart LR
 ## Limites
 
 - layouts complexos podem exigir correção humana;
-- OCR de PDF escaneado não faz parte da v0.4;
+- PDF escaneado só é lido com o extra opcional `ocr`, e o texto precisa ser conferido;
 - o parser não acessa LinkedIn ou fontes privadas;
 - nenhum campo detectado deve ser tratado como fato sem revisão.

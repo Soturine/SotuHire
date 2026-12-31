@@ -119,9 +119,14 @@ jobs:
         uses: ./.github/actions/python-locked
         with:
           python-version: "3.12"
+          extra: dev ai ocr
 
       - name: AI golden evaluation
         run: pytest -q tests/test_ai_golden_datasets.py tests/test_ai_evaluation_metrics.py tests/test_ai_task_registry.py
+
+      # The other jobs do not install the optional extras, so these are skipped there.
+      - name: Real Gemini SDK on a local server, and offline OCR
+        run: pytest -q tests/test_gemini_over_http.py tests/test_document_ocr.py tests/test_ai_deadline.py
 
       - name: Prompt injection tests
         run: pytest -q tests/test_prompt_injection_defense.py

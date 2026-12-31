@@ -17,5 +17,5 @@ filesystem/SQLite e provider externo opt-in.
 | artefato antigo usado como atual | dependency hash, stale explícito e confirmação antes de exportar |
 
 Risco residual: processo local privilegiado ou malware no mesmo usuário pode ler dados locais;
-OCR de PDF somente-imagem não é executado automaticamente; provider externo passa a processar
+OCR de PDF somente-imagem é opcional, roda sem rede e pode trocar letras; provider externo passa a processar
 o subconjunto explicitamente autorizado. Nenhum desses riscos é mascarado como isolamento forte.

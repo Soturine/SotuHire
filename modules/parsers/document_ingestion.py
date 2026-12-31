@@ -171,7 +171,7 @@ class DocumentIngestionPipeline(Protocol):
 
 
 class LocalDocumentIngestionPipeline:
-    """Parse supported documents without network access, macros, OCR or active content."""
+    """Parse supported documents without network access, macros or active content."""
 
     def ingest(
         self,

@@ -35,8 +35,16 @@ Mais casos no [guia da extensão](extension.md#resolver-problemas).
 
 ## O PDF importado veio vazio ou embaralhado
 
-PDF digitalizado é imagem e não tem texto para ler. Exporte de novo pelo editor original, use DOCX
-ou cole o texto. Revise a ordem e as datas antes de confirmar.
+PDF digitalizado é imagem e não tem texto para ler. O melhor é exportar de novo pelo editor original:
+sites de vaga têm a mesma dificuldade. Se você só tem a imagem, abra o SotuHire uma vez com:
+
+```bash
+python start.py --ocr
+```
+
+Ele instala um leitor de imagens (cerca de 300 MB) que funciona sem internet: o currículo não sai do
+seu computador. O texto vem com um aviso, porque pode ter letras trocadas. Confira antes de
+confirmar.
 
 ## A IA não responde
 

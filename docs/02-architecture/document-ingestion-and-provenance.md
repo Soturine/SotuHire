@@ -7,7 +7,7 @@ ZIP/DOCX suspeito, HTML ativo ou payload acima dos limites falham explicitamente
 
 | Formato | Extração | Proteção específica |
 |---|---|---|
-| PDF | pypdf, por página/bloco | máximo de páginas; documento somente-imagem vira `needs_review`; sem OCR silencioso |
+| PDF | PDFium, em processo separado | máximo de páginas e de tempo; página que é imagem é declarada; OCR local só com o extra `ocr`, e o texto vem marcado para conferir |
 | DOCX | python-docx, parágrafos/tabelas | assinatura ZIP, total descompactado, razão de compressão e relacionamentos externos ignorados |
 | HTML | parser stdlib | scripts, iframes, objetos, embeds, estilos e handlers removidos; sem rede |
 | TXT | UTF-8/decodificação segura | limite de caracteres e rejeição de conteúdo binário |

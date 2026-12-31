@@ -21,7 +21,7 @@ O editor React implementa texto, ativação, reordenação, preview, A4/Letter, 
 
 O upload passa por limites de tamanho/páginas/ZIP, detecção de assinatura, sanitização
 HTML e rejeição de PDF criptografado. O review diferencia `sourced`, `confirmed`, `rejected`
-e `stale`; PDF somente-imagem pede revisão porque OCR automático não faz parte do fluxo.
+e `stale`; PDF somente-imagem pede revisão, também quando o OCR opcional o leu.
 
 JSON Resume inclui somente entradas habilitadas e permitidas. PDF real é renderizado com
 reportlab, com a fonte Atkinson Hyperlegible Next embutida; DOCX real, com python-docx. Ambos são baixados pelo frontend como bytes, em A4 ou
