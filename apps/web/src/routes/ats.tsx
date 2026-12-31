@@ -19,6 +19,7 @@ import type { AdherenceItem, AtsReview, ResumeFileReading } from "@/lib/api/type
 import { toast } from "@/lib/notify";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/mocks/samples";
 import { tx } from "@/lib/i18n/tx";
+import { ONLINE_DEMO } from "@/lib/online-demo";
 
 export const Route = createFileRoute("/ats")({
   head: () => ({ meta: [{ title: tx("Análise ATS — SotuHire") }] }),
@@ -228,9 +229,10 @@ function AtsPage() {
                 className="rounded-md bg-highlight px-3 py-2 text-sm text-highlight-foreground"
               >
                 <strong className="font-semibold">{tx("Resultado de exemplo.")}</strong>{" "}
-                {tx(
-                  "Ele é sempre este, mude ou não os textos acima. Para analisar o seu currículo, use o SotuHire instalado.",
-                )}
+                {tx("Ele é sempre este, mude ou não os textos acima.")}{" "}
+                {ONLINE_DEMO
+                  ? tx("Para analisar o seu currículo, use o SotuHire instalado.")
+                  : tx("Para analisar o seu currículo, conecte a API local em Configurações.")}
               </p>
             )}
             {changed && mode !== "demo" && (

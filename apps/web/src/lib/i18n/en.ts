@@ -188,8 +188,12 @@ export const en: Readonly<Record<string, string>> = {
   "Resultado de exemplo, igual para todos: nenhuma IA foi usada e o seu texto não foi lido.":
     "Sample result, the same for everyone: no AI was used and your text was not read.",
   "Resultado de exemplo.": "Sample result.",
-  "Ele é sempre este, mude ou não os textos acima. Para analisar o seu currículo, use o SotuHire instalado.":
-    "It is always this one, whether or not you change the texts above. To review your own resume, use the installed SotuHire.",
+  "Ele é sempre este, mude ou não os textos acima.":
+    "It is always this one, whether or not you change the texts above.",
+  "Para analisar o seu currículo, use o SotuHire instalado.":
+    "To review your own resume, use the installed SotuHire.",
+  "Para analisar o seu currículo, conecte a API local em Configurações.":
+    "To review your own resume, connect the local API in Settings.",
   "Sobre esta demonstração": "About this demonstration",
   "DEMO: alteração apenas simulada; nenhum currículo real foi salvo.":
     "DEMO: change only simulated; no real resume was saved.",

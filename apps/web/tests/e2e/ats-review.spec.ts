@@ -15,6 +15,8 @@ test("the demo answers three separate questions and says that its answer is alwa
   await expect(page.getByText("Só no Perfil", { exact: true })).toBeVisible();
 
   await expect(page.getByTestId("ats-sample")).toContainText("Ele é sempre este");
+  // This is the installed app: what is missing is the connection, not the installation.
+  await expect(page.getByTestId("ats-sample")).toContainText("conecte a API local");
   await page.getByLabel("Descrição da vaga").fill("Outra vaga");
   await expect(page.getByText(/Analise de novo para atualizar/)).toHaveCount(0);
 });
