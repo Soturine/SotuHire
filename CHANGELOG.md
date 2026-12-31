@@ -14,6 +14,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Em Fontes, o link para o guia do fluxo autenticado levava a uma página que não existe.
 - Extensão: a captura se perdia sem aviso se o painel fechasse antes de o SotuHire responder, por exemplo com
   um clique fora dele. Agora ela é guardada antes de ser enviada, e reabrir o painel não a envia em dobro.
+- Se o programa fosse encerrado no meio de uma restauração, parte dos dados ficava nova e parte antiga, sem
+  aviso. Agora tudo volta a ser como estava na próxima abertura, e Privacidade diz o que aconteceu.
 
 ## [2.3.0] - 2026-12-31
 

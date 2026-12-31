@@ -97,9 +97,28 @@ Antes de aplicar, o restore verifica:
 5. presença de cada arquivo declarado;
 6. SHA-256 de cada conteúdo.
 
-No modo padrão, retorna apenas `files_validated`; `files_restored` permanece zero. Com `--apply`, cria backup preventivo quando o destino já contém dados, extrai em staging temporário e substitui cada arquivo por meio de um arquivo `.restore`.
+No modo padrão, retorna apenas `files_validated`; `files_restored` permanece zero. Com `--apply`, cria backup preventivo quando o destino já contém dados, extrai os arquivos em `<data-dir>/.restore` e só depois substitui cada um.
 
 Ou entram todos os arquivos, ou nenhum: se um falhar, os anteriores voltam. A mensagem de erro diz se tudo voltou e o nome da cópia feita antes (`pre_restore_backup`).
+
+### Se o programa for encerrado no meio
+
+Antes da primeira troca, `<data-dir>/.restore` guarda uma cópia de cada arquivo que vai mudar e um
+`journal.json` com os nomes deles (nunca conteúdo nem chaves). Apagar esse arquivo é o último passo:
+enquanto ele existe, a restauração não terminou.
+
+No próximo acesso, a API, a ponte da extensão, o backup e a restauração veem o `journal.json` e
+**desfazem tudo** antes de ler qualquer dado (`recover_interrupted_restore`). Se esse passo também for
+encerrado, ele recomeça do início. Um bloqueio do sistema operacional diferencia uma restauração em
+andamento, que os outros acessos esperam, de uma interrompida.
+
+A saúde dos dados avisa por 7 dias que a restauração foi desfeita. Se ainda não der para desfazer
+(outro programa usa o banco, disco cheio), a API responde 503 com o motivo e tenta de novo a cada
+acesso. Se uma cópia sumiu, nada é apagado por suposição: o aviso pede a cópia de segurança.
+
+Os testes encerram o processo antes de cada mudança na pasta e no meio da cópia do banco. Isso **não
+prova** o que acontece numa queda de energia: os arquivos são gravados com `fsync`, mas a ordem final
+depende do disco e do sistema.
 
 Arquivos criados depois da cópia **não são apagados**. Eles continuam na pasta, e o aviso da restauração diz quais são.
 
@@ -225,6 +244,7 @@ Consulte também o [checklist de migração limpa](../07-development/v1.9.6-clea
 
 ```bash
 pytest tests/test_storage_backup_restore.py
+pytest tests/test_restore_survives_a_crash.py
 pytest tests/test_api_data_reliability.py
 cd apps/web && npx playwright test tests/e2e/data-reliability.spec.ts --project=chromium
 ```

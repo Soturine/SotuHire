@@ -239,7 +239,10 @@ def put_back_json_store(
                 continue
             temporary = item.with_name(f".{item.name}.{uuid4().hex}.tmp")
             try:
-                temporary.write_bytes(previous)
+                with temporary.open("wb") as stream:
+                    stream.write(previous)
+                    stream.flush()
+                    os.fsync(stream.fileno())
                 retry_io(lambda item=item, source=temporary: os.replace(source, item))
             finally:
                 temporary.unlink(missing_ok=True)

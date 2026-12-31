@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 import sqlite3
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from modules.security import LocalAuthManager, RequestPolicy
+from modules.storage.backup import UnfinishedRestoreError, recover_interrupted_restore
 from modules.storage.json_recovery import JsonStoreError, JsonStoreUnavailableError
 
 from apps.api.config import ApiSettings
@@ -45,6 +47,12 @@ LOGGER = logging.getLogger("sotuhire.api")
 STORE_BUSY = "Os dados locais estão em uso por outro processo. Tente de novo em instantes."
 
 
+async def _undo_interrupted_restore(request: Request) -> None:
+    """No route sees the data of a restore that is running or that was killed halfway."""
+    if request.url.path != "/api/v1/health":  # it reads no data, and says that the API is up
+        await run_in_threadpool(recover_interrupted_restore)
+
+
 def create_app(settings: ApiSettings | None = None) -> FastAPI:
     """Create the FastAPI app with local-first defaults."""
     resolved = settings or ApiSettings.from_env()
@@ -52,6 +60,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         title="SotuHire Local Frontend API",
         version=resolved.version,
         description="Local-first API layer for SotuHire frontend clients.",
+        dependencies=[Depends(_undo_interrupted_restore)],
     )
     app.state.settings = resolved
     app.state.local_auth = LocalAuthManager(
@@ -143,6 +152,13 @@ def _install_exception_handlers(app: FastAPI) -> None:
     async def store_exception_handler(request: Request, exc: JsonStoreError) -> JSONResponse:
         # The store path stays in the local log; the client gets the recovery step.
         LOGGER.error("Local store unavailable: %s", type(exc).__name__)
+        if isinstance(exc, UnfinishedRestoreError):
+            return _error_response(
+                code="store_needs_recovery",
+                message=str(exc),
+                status_code=503,
+                request_id=_request_id(request),
+            )
         busy = isinstance(exc, JsonStoreUnavailableError)
         return _error_response(
             code="store_busy" if busy else "store_needs_recovery",
