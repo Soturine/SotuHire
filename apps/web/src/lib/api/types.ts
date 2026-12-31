@@ -43,6 +43,8 @@ export interface DataArchive {
   size: number;
   files_count: number;
   download_url: string;
+  excluded_files: string[];
+  warnings: string[];
 }
 
 export interface DataArchivesResult {
@@ -61,6 +63,7 @@ export interface DataRestoreResult {
   files_validated: number;
   files_restored: number;
   pre_restore_backup_name: string;
+  excluded_files: string[];
   warnings: string[];
   message: string;
 }
@@ -636,6 +639,8 @@ export interface ResumeTailorResult extends AnalysisMeta {
   safe_to_export: boolean;
   tailor: ResumeTailor;
   ai_suggestions?: string[];
+  confirmed_facts_used: number;
+  confirmed_facts_total: number;
 }
 
 export interface GithubReport {

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import re
+from collections import Counter
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal
@@ -11,7 +14,19 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from modules.core.text_utils import extract_keywords, normalize_text, tokenize
 from modules.evidence import EvidenceReviewStatus, EvidenceSourceLocation
+
+# Whole words: "rg" inside "energia", "cargo" and "organização" hid ordinary experience.
+_SENSITIVE = re.compile(
+    r"\b(?:cpf|rg|cnpj|telefones?|phones?|enderecos?|address(?:es)?|salarios?|salary|salaries"
+    r"|doencas?|diagnosticos?|deficiencias?|pcd|tokens?|cookies?|sessions?)\b"
+)
+
+
+def is_sensitive_text(*parts: str) -> bool:
+    """Whether a text names personal data that needs its own permission to leave the machine."""
+    return bool(_SENSITIVE.search(normalize_text(" ".join(parts))))
 
 
 class CareerContextPurpose(StrEnum):
@@ -185,6 +200,20 @@ class CareerContext(BaseModel):
     evidence_scope: EvidenceScope | None = None
     warnings: list[str] = Field(default_factory=list)
     privacy_notes: list[str] = Field(default_factory=list)
+    private_texts: list[str] = Field(default_factory=list, exclude=True)
+
+    def shareable(self, values: list[str]) -> list[str]:
+        """The values of one of the plain lists without what the person marked as sensitive."""
+        private = {normalize_text(text) for text in self.private_texts}
+        return [
+            value
+            for value in values
+            if normalize_text(value) not in private and not is_sensitive_text(value)
+        ]
+
+    def ranked_for(self, text: str) -> CareerContext:
+        """The same context with what the person confirmed first, closest to ``text`` at the top."""
+        return self.model_copy(update={"evidence": rank_evidence(self.evidence, text)})
 
     @model_validator(mode="after")
     def create_default_scope(self) -> CareerContext:
@@ -194,6 +223,32 @@ class CareerContext(BaseModel):
                 evidence=self.evidence,
             )
         return self
+
+
+def rank_evidence(evidence: list[CareerContextEvidence], text: str) -> list[CareerContextEvidence]:
+    """Order by confirmation and then by the words shared with ``text``; ties keep their order.
+
+    A word many facts have says little about any of them, so rare ones weigh more.
+    """
+    wanted = {_singular(word) for word in extract_keywords(text, limit=400)}
+    words = [
+        {_singular(word) for word in tokenize(f"{item.title} {item.content}")} & wanted
+        for item in evidence
+    ]
+    frequency = Counter(word for found in words for word in found)
+
+    def closeness(position: int) -> float:
+        return sum(math.log(1 + len(evidence) / frequency[word]) for word in words[position])
+
+    order = sorted(
+        range(len(evidence)),
+        key=lambda position: (not evidence[position].confirmed_by_user, -closeness(position)),
+    )
+    return [evidence[position] for position in order]
+
+
+def _singular(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
 
 
 def _evidence_digest(item: CareerContextEvidence) -> str:

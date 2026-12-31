@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import re
+
+from pydantic import BaseModel
 
 UNTRUSTED_START = "<<<SOTUHIRE_UNTRUSTED_DATA"
 UNTRUSTED_END = "<<<END_SOTUHIRE_UNTRUSTED_DATA>>>"
@@ -34,7 +37,11 @@ _INJECTION_PATTERNS = (
 
 
 def wrap_untrusted_content(value: object, *, label: str) -> object:
-    """Wrap textual input in an explicit data boundary without changing non-text values."""
+    """Wrap input in an explicit data boundary; lists and objects carry text too, so they go as JSON."""
+    if isinstance(value, BaseModel):
+        value = value.model_dump(mode="json")
+    if isinstance(value, (dict, list, tuple)) and value:
+        value = json.dumps(value, ensure_ascii=False, default=str)
     if not isinstance(value, str):
         return value
     escaped = value.replace(UNTRUSTED_END, "<<<END_SOTUHIRE_UNTRUSTED_DATA_ESCAPED>>>")

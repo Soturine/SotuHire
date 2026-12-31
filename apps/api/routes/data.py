@@ -7,6 +7,7 @@ import zipfile
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
+from modules.storage.backup import RestoreFailedError
 
 from apps.api.routes.responses import ok
 from apps.api.schemas.common import ApiEnvelope
@@ -81,6 +82,15 @@ def post_data_restore(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except (DataArchiveError, ValueError, zipfile.BadZipFile) as exc:
         raise HTTPException(status_code=400, detail=_safe_error(exc)) from exc
+    except RestoreFailedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (OSError, sqlite3.Error) as exc:  # the safety copy could not be made
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Não consegui fazer a cópia de segurança antes de restaurar. Nada foi alterado."
+            ),
+        ) from exc
 
 
 def _safe_error(exc: BaseException) -> str:

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import shutil
 import sqlite3
 import tempfile
+import time
 import zipfile
+from collections.abc import Sequence
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,14 +19,22 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from modules.core.version import APP_VERSION
-from modules.security.credentials import contains_provider_secret
+from modules.security.credentials import contains_provider_secret, redact_provider_secrets
 from modules.storage.database import default_data_dir
-from modules.storage.json_recovery import is_degraded_marker, replace_json_store
+from modules.storage.json_recovery import (
+    degraded_marker_name,
+    degraded_store_name,
+    is_degraded_marker,
+    put_back_json_store,
+    replace_json_store,
+    retry_io,
+)
 from modules.storage.migrations import MigrationRunner, forget_verified_databases
 from modules.storage.migrations.versions import LATEST_SCHEMA_VERSION
 from modules.storage.safe_paths import UnsafeStorePath, ensure_within, resolve_within, safe_relative
 
 EXCLUDED_PARTS = {
+    "security",  # the token that opens this installation's local API
     "secrets",
     "secret",
     "credentials",
@@ -33,6 +44,11 @@ EXCLUDED_PARTS = {
     "backups",
     "__pycache__",
 }
+# Archives made before 2.2.4 carry the installation token: it is left out when they are restored.
+_SKIPPED_ON_RESTORE = {"security"}
+# Working files of the app itself: nobody needs to be told that they are not in a backup.
+_HOUSEKEEPING_PARTS = {"backups", "scraping-cache", "__pycache__"}
+_HOUSEKEEPING_SUFFIXES = (".lock", ".tmp", ".restore", ".swap", "-wal", "-shm", "-journal")
 EXCLUDED_NAME_MARKERS = ("api-key", "apikey", "credential", "secret", "token", "cookie")
 SUPPORTED_SUFFIXES = {
     ".json",
@@ -44,6 +60,29 @@ SUPPORTED_SUFFIXES = {
     ".yaml",
     ".yml",
 }
+_DATABASE_SUFFIXES = {".db", ".sqlite", ".sqlite3"}
+_JSON_SUFFIXES = {".json", ".jsonl"}
+REDACTED = "[REDACTED]"
+_CREDENTIAL_FIELDS = {"api_key", "apikey", "authorization", "access_token", "refresh_token"}
+_CREDENTIAL_ASSIGNMENT = re.compile(
+    r"(?i)(?:api[ _-]?key|authorization|access[ _-]?token|refresh[ _-]?token)"
+    r"[\s\"']{0,4}[:=][\s\"']{0,4}(?:bearer\s{1,4})?(?P<value>[0-9A-Za-z_.\-]{20,})"
+)
+# In a hand-written settings file any credential line is reason enough: it is no store of the app.
+_CREDENTIAL_LINE = re.compile(
+    r"(?i)(?:api[_-]?key|authorization|access[_-]?token|refresh[_-]?token)"
+    r"[\s\"']{0,4}[:=][\s\"']{0,4}[^\s\"']{8,}"
+)
+_DATABASE_SWAP_SECONDS = 5.0
+
+
+class RestoreFailedError(RuntimeError):
+    """The restore stopped. The message says what happened to the data and names the safety copy."""
+
+    def __init__(self, message: str, *, safety_copy: str = "", rolled_back: bool = True) -> None:
+        self.safety_copy = safety_copy
+        self.rolled_back = rolled_back
+        super().__init__(message)
 
 
 class BackupFile(BaseModel):
@@ -68,6 +107,13 @@ class BackupManifest(BaseModel):
         default_factory=lambda: ["API keys", "tokens", "cookies", "extension storage"]
     )
     excluded_files: list[str] = Field(default_factory=list)
+    redacted_files: list[str] = Field(default_factory=list)
+
+    def to_archive_json(self) -> str:
+        """Versions up to 2.2.3 refuse unknown fields, so the new one is written only when used."""
+        return self.model_dump_json(
+            indent=2, exclude=None if self.redacted_files else {"redacted_files"}
+        )
 
 
 class BackupResult(BaseModel):
@@ -86,6 +132,7 @@ class RestoreResult(BaseModel):
     files_validated: int = 0
     files_restored: int = 0
     pre_restore_backup: Path | None = None
+    excluded_files: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -111,58 +158,132 @@ def create_backup(
         (source / "backups").mkdir(parents=True, exist_ok=True)
         archive = _unused_archive_path(source / "backups", stem)
     database = source / "sotuhire.db"
-    schema_version = MigrationRunner(database).current_version() if database.is_file() else 0
+    try:
+        schema_version = MigrationRunner(database).current_version() if database.is_file() else 0
+    except sqlite3.OperationalError:
+        raise
+    except sqlite3.DatabaseError:  # damaged: what can still be read is worth keeping
+        schema_version = 0
     manifest = BackupManifest(kind=kind, schema_version=schema_version)
 
-    with tempfile.TemporaryDirectory(prefix="sotuhire-backup-") as temporary_directory:
-        temporary = Path(temporary_directory)
-        database_copies: dict[Path, Path] = {}
-        for path in sorted(source.rglob("*")):
-            if not path.is_file() or path.resolve() == archive.resolve():
-                continue
-            relative = path.relative_to(source)
-            try:
-                trusted_path = ensure_within(source, path)
-            except UnsafeStorePath:
-                manifest.excluded_files.append(relative.as_posix())
-                continue
-            if not _allowed(relative, path) or is_degraded_marker(relative.name):
-                manifest.excluded_files.append(relative.as_posix())
-                continue
-            if _contains_secret_material(path):
-                manifest.excluded_files.append(relative.as_posix())
-                continue
-            safe_source = trusted_path
-            if path.suffix.casefold() in {".db", ".sqlite", ".sqlite3"}:
-                safe_source = temporary / relative
-                safe_source.parent.mkdir(parents=True, exist_ok=True)
-                _sqlite_backup(trusted_path, safe_source)
-                database_copies[trusted_path] = safe_source
-            content_hash = _sha256(safe_source)
-            manifest.files.append(
-                BackupFile(
-                    path=relative.as_posix(), size=safe_source.stat().st_size, sha256=content_hash
-                )
-            )
-
-        # "x": an archive is never overwritten. Names had one-second resolution, so the safety
-        # backup taken by a restore in the same second as the backup being restored replaced it
-        # (the restore then failed with an invalid ZIP, or restored the current state).
-        with zipfile.ZipFile(
-            archive,
-            "x" if destination is None else "w",
-            compression=zipfile.ZIP_DEFLATED,
-            compresslevel=9,
-        ) as bundle:
-            for item in manifest.files:
-                original = resolve_within(source, _safe_relative_path(item.path))
-                source_path = database_copies.get(original, original)
-                bundle.write(source_path, item.path)
-            bundle.writestr(
-                "manifest.json",
-                manifest.model_dump_json(indent=2),
-            )
+    # "x": an archive is never overwritten. Names had one-second resolution, so the safety
+    # backup taken by a restore in the same second as the backup being restored replaced it
+    # (the restore then failed with an invalid ZIP, or restored the current state).
+    bundle = zipfile.ZipFile(
+        archive,
+        "x" if destination is None else "w",
+        compression=zipfile.ZIP_DEFLATED,
+        compresslevel=9,
+    )
+    try:
+        with (
+            bundle,
+            tempfile.TemporaryDirectory(prefix="sotuhire-backup-") as temporary_directory,
+        ):
+            for path in sorted(source.rglob("*")):
+                if not path.is_file() or path.resolve() == archive.resolve():
+                    continue
+                _add_to_archive(bundle, manifest, source, path, Path(temporary_directory))
+            manifest.excluded_files.sort()
+            bundle.writestr("manifest.json", manifest.to_archive_json())
+    except BaseException:
+        archive.unlink(missing_ok=True)  # half an archive must not look like a backup
+        raise
     return BackupResult(archive_path=archive, manifest=manifest)
+
+
+def _add_to_archive(
+    bundle: zipfile.ZipFile, manifest: BackupManifest, source: Path, path: Path, temporary: Path
+) -> None:
+    """Read a file once: what is hashed is what is stored, even while the app keeps writing."""
+    relative = path.relative_to(source)
+    name = relative.as_posix()
+    if is_degraded_marker(relative.name):
+        blocked = path.with_name(degraded_store_name(relative.name))
+        if not blocked.exists():  # quarantined: the person must know this copy has no such data
+            manifest.excluded_files.append(blocked.relative_to(source).as_posix())
+        return
+    if _is_housekeeping(relative):
+        return
+    try:
+        trusted_path = ensure_within(source, path)
+    except UnsafeStorePath:
+        manifest.excluded_files.append(name)
+        return
+    if not _allowed(relative, path):
+        manifest.excluded_files.append(name)
+        return
+    if path.suffix.casefold() in _DATABASE_SUFFIXES:
+        copy = temporary / relative
+        try:
+            _sqlite_backup(trusted_path, copy)
+        except sqlite3.OperationalError:
+            raise
+        except sqlite3.DatabaseError:
+            manifest.excluded_files.append(name)
+            return
+        manifest.files.append(BackupFile(path=name, size=copy.stat().st_size, sha256=_sha256(copy)))
+        bundle.write(copy, name)
+        copy.unlink()
+        return
+    try:
+        original = retry_io(trusted_path.read_bytes)
+    except OSError:
+        manifest.excluded_files.append(name)
+        return
+    content = _without_credentials(original, suffix=path.suffix.casefold())
+    if content is None:
+        manifest.excluded_files.append(name)
+        return
+    if content != original:
+        manifest.redacted_files.append(name)
+    manifest.files.append(
+        BackupFile(path=name, size=len(content), sha256=hashlib.sha256(content).hexdigest())
+    )
+    bundle.writestr(name, content)
+
+
+def listed_exclusions(manifest: BackupManifest) -> list[str]:
+    """Files left out of an archive, without the app's own working files."""
+    return [item for item in manifest.excluded_files if not _is_housekeeping(Path(item))]
+
+
+def archive_warnings(manifest: BackupManifest) -> list[str]:
+    """What the person must know about an archive: missing data and values that were replaced."""
+    warnings = []
+    if missing := missing_data_files(manifest):
+        warnings.append(f"Dados que ficaram fora desta cópia: {', '.join(missing)}.")
+    if manifest.redacted_files:
+        warnings.append(
+            "Encontrei o que parece ser uma chave de acesso e troquei por [REDACTED] só na cópia: "
+            f"{', '.join(manifest.redacted_files)}."
+        )
+    return warnings
+
+
+def missing_data_files(manifest: BackupManifest) -> list[str]:
+    """Files that should be in the archive and are not (secrets are left out by design)."""
+    return [
+        item
+        for item in listed_exclusions(manifest)
+        if not is_degraded_marker(item) and _allowed(Path(item), Path(item))
+    ]
+
+
+def missing_from_latest_backup(data_dir: str | Path) -> list[str]:
+    """Data files that the newest archive of this folder does not have."""
+    folder = Path(data_dir) / "backups"
+    archives = sorted(
+        folder.glob("sotuhire-data-*.zip"), key=lambda path: path.stat().st_mtime, reverse=True
+    )
+    for archive in archives:
+        try:
+            with zipfile.ZipFile(archive) as bundle:
+                manifest = _read_manifest(bundle)
+        except (OSError, ValueError, zipfile.BadZipFile):
+            continue
+        return missing_data_files(manifest)
+    return []
 
 
 def _unused_archive_path(directory: Path, stem: str) -> Path:
@@ -211,7 +332,7 @@ def restore_backup(
         safe_paths = {item.path: _safe_relative_path(item.path) for item in manifest.files}
         for item in manifest.files:
             relative = safe_paths[item.path]
-            if not _allowed(relative, relative):
+            if not _allowed(relative, relative) and not _skipped_on_restore(relative):
                 raise ValueError(f"Backup contém caminho proibido: {item.path}")
             member = members.get(item.path)
             if member is None:
@@ -228,35 +349,177 @@ def restore_backup(
             destination=target,
             dry_run=dry_run,
             files_validated=len(manifest.files),
+            excluded_files=listed_exclusions(manifest),
+            warnings=archive_warnings(manifest),
         )
         if dry_run:
             return result
 
         if target.exists() and any(target.iterdir()):
-            result.pre_restore_backup = create_backup(data_dir=target).archive_path
-        with tempfile.TemporaryDirectory(prefix="sotuhire-restore-") as temporary_directory:
-            staging = Path(temporary_directory)
-            for item in manifest.files:
-                destination_path = resolve_within(staging, safe_paths[item.path])
-                destination_path.parent.mkdir(parents=True, exist_ok=True)
-                destination_path.write_bytes(bundle.read(item.path))
-            for item in manifest.files:
-                # Archives made before 2.2 may carry the marker of a store that was blocked.
-                if is_degraded_marker(safe_paths[item.path].name):
-                    continue
-                source_path = resolve_within(staging, safe_paths[item.path])
-                destination_path = resolve_within(target, safe_paths[item.path])
-                destination_path.parent.mkdir(parents=True, exist_ok=True)
-                temporary_path = destination_path.with_suffix(f"{destination_path.suffix}.restore")
-                shutil.copy2(source_path, temporary_path)
-                if destination_path.suffix.casefold() in {".json", ".jsonl"}:
-                    replace_json_store(temporary_path, destination_path)
-                else:
-                    temporary_path.replace(destination_path)
-                result.files_restored += 1
-        # The restored database is new content: never trust an earlier verification of that path.
-        forget_verified_databases()
+            safety = create_backup(data_dir=target)
+            result.pre_restore_backup = safety.archive_path
+            if missing := missing_data_files(safety.manifest):
+                result.warnings.append(
+                    f"A cópia de segurança feita antes ficou sem: {', '.join(missing)}."
+                )
+        result.files_restored = _install(bundle, manifest, safe_paths, target, result)
         return result
+
+
+def _install(
+    bundle: zipfile.ZipFile,
+    manifest: BackupManifest,
+    safe_paths: dict[str, Path],
+    target: Path,
+    result: RestoreResult,
+) -> int:
+    """Put every file in place, or none: on any failure the previous files come back."""
+    names = [
+        item.path
+        for item in manifest.files
+        # Archives made before 2.2 may carry the marker of a store that was blocked.
+        if not is_degraded_marker(safe_paths[item.path].name)
+        and not _skipped_on_restore(safe_paths[item.path])
+    ]
+    # Databases first: they are the ones another program is likely to be holding.
+    names.sort(key=lambda name: safe_paths[name].suffix.casefold() not in _DATABASE_SUFFIXES)
+    destinations = {name: resolve_within(target, safe_paths[name]) for name in names}
+    incoming = {
+        name: path.with_suffix(f"{path.suffix}.restore") for name, path in destinations.items()
+    }
+    installed: list[Path] = []
+    with tempfile.TemporaryDirectory(prefix="sotuhire-restore-") as temporary_directory:
+        previous = Path(temporary_directory)
+        try:
+            for index, name in enumerate(names):
+                destination = destinations[name]
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                incoming[name].write_bytes(bundle.read(name))
+                _keep_previous(destination, previous / str(index))
+            for name in names:
+                if destinations[name].suffix.casefold() in _DATABASE_SUFFIXES:
+                    # One transaction: when it fails, the database has not changed.
+                    _install_database(incoming[name], destinations[name])
+                    installed.append(destinations[name])
+                else:
+                    installed.append(destinations[name])
+                    _put_in_place(incoming[name], destinations[name])
+        except Exception as exc:
+            safety = result.pre_restore_backup.name if result.pre_restore_backup else ""
+            rolled_back = _roll_back(
+                [(path, previous / str(index)) for index, path in enumerate(installed)]
+            )
+            raise RestoreFailedError(
+                _failure_message(exc, safety=safety, rolled_back=rolled_back),
+                safety_copy=safety,
+                rolled_back=rolled_back,
+            ) from exc
+        finally:
+            for path in incoming.values():
+                path.unlink(missing_ok=True)
+            # The restored database is new content: never trust an earlier verification of it.
+            forget_verified_databases()
+    return len(names)
+
+
+def _failure_message(exc: Exception, *, safety: str, rolled_back: bool) -> str:
+    if not safety:  # nothing was there before
+        return "A restauração parou por um erro. A pasta continua vazia, como estava."
+    if not rolled_back:
+        return (
+            "A restauração parou no meio e parte dos dados pode estar misturada. "
+            f"Restaure a cópia de segurança feita antes: {safety}."
+        )
+    if isinstance(exc, PermissionError | TimeoutError | sqlite3.OperationalError):
+        return (
+            "Outro programa está usando os dados locais e a restauração parou. Tudo voltou a ser "
+            f"como estava. A cópia de segurança feita antes é {safety}."
+        )
+    return (
+        "A restauração parou por um erro. Tudo voltou a ser como estava. "
+        f"A cópia de segurança feita antes é {safety}."
+    )
+
+
+def _keep_previous(destination: Path, copy: Path) -> None:
+    marker = destination.with_name(degraded_marker_name(destination.name))
+    if marker.exists():  # a store that was blocked goes back to being blocked
+        retry_io(lambda: shutil.copyfile(marker, copy.with_suffix(".marker")))
+    if not destination.exists():
+        return
+    if destination.suffix.casefold() in _DATABASE_SUFFIXES:
+        try:
+            _sqlite_backup(destination, copy)
+        except sqlite3.DatabaseError:  # damaged: keep its bytes as they are
+            shutil.copy2(destination, copy)
+        return
+    retry_io(lambda: shutil.copyfile(destination, copy))
+
+
+def _put_in_place(source: Path, destination: Path) -> None:
+    if destination.suffix.casefold() in _JSON_SUFFIXES:
+        replace_json_store(source, destination)
+    else:
+        retry_io(lambda: source.replace(destination))
+
+
+def _roll_back(installed: Sequence[tuple[Path, Path]]) -> bool:
+    """Undo in reverse order. A file that did not exist before is removed again."""
+    complete = True
+    for destination, copy in reversed(installed):
+        try:
+            if destination.suffix.casefold() in _JSON_SUFFIXES:
+                marker = copy.with_suffix(".marker")
+                put_back_json_store(
+                    destination,
+                    copy.read_bytes() if copy.exists() else None,
+                    marker=marker.read_bytes() if marker.exists() else None,
+                )
+            elif not copy.exists():
+                retry_io(lambda path=destination: path.unlink(missing_ok=True))
+            elif destination.suffix.casefold() in _DATABASE_SUFFIXES:
+                _install_database(copy, destination)
+            else:
+                retry_io(lambda origin=copy, path=destination: shutil.copy2(origin, path))
+        except (OSError, RuntimeError, sqlite3.Error):
+            complete = False
+    return complete
+
+
+def _install_database(source: Path, destination: Path) -> None:
+    """Copy the pages in one SQLite transaction.
+
+    Replacing the file fails on Windows while anything has it open, and leaves behind a `-wal` that
+    belongs to the old content. A database that SQLite cannot open is replaced as a file.
+    """
+    if destination.exists():
+        deadline = time.monotonic() + _DATABASE_SWAP_SECONDS
+
+        def give_up(status: int, _remaining: int, _total: int) -> None:
+            # Connection.backup repeats for as long as the database is busy: this is its only exit.
+            if status != sqlite3.SQLITE_DONE and time.monotonic() >= deadline:
+                raise TimeoutError("database is locked")
+
+        try:
+            with (
+                closing(sqlite3.connect(source)) as origin,
+                closing(sqlite3.connect(destination, timeout=1.0)) as live,
+            ):
+                origin.backup(live, progress=give_up, sleep=0.05)
+            return
+        except sqlite3.OperationalError:
+            raise
+        except sqlite3.DatabaseError:
+            pass
+        _keep_damaged(destination)
+    swap = destination.with_suffix(f"{destination.suffix}.swap")
+    try:
+        shutil.copy2(source, swap)
+        retry_io(lambda: swap.replace(destination))
+        for suffix in ("-wal", "-shm"):
+            destination.with_name(f"{destination.name}{suffix}").unlink(missing_ok=True)
+    finally:
+        swap.unlink(missing_ok=True)
 
 
 def _read_manifest(bundle: zipfile.ZipFile) -> BackupManifest:
@@ -359,23 +622,88 @@ def _allowed(relative: Path, source: Path) -> bool:
     return source.suffix.casefold() in SUPPORTED_SUFFIXES
 
 
-def _contains_secret_material(path: Path) -> bool:
-    """Conservatively reject text stores that appear to contain credentials."""
-    if path.suffix.casefold() in {".db", ".sqlite", ".sqlite3"}:
-        return False
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return True
-    if contains_provider_secret(text, require_context_for_modern_gemini=True):
-        return True
-    return bool(
-        re.search(
-            r"(?i)(?:api[_-]?key|authorization|access[_-]?token|refresh[_-]?token)"
-            r"\s*[\"']?\s*[:=]\s*[\"']?[^\s\"']{8,}",
-            text,
-        )
+def _keep_damaged(database: Path) -> None:
+    """The file SQLite could not open is about to be replaced: leave a copy among the backups."""
+    timestamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+    copy = database.parent / "backups" / f"{database.stem}-damaged-{timestamp}{database.suffix}"
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(database, copy)
+
+
+def _is_housekeeping(relative: Path) -> bool:
+    name = relative.name.casefold()
+    return (
+        any(part.startswith(".") for part in relative.parts)
+        or bool({part.casefold() for part in relative.parts} & _HOUSEKEEPING_PARTS)
+        or name.endswith(_HOUSEKEEPING_SUFFIXES)
     )
+
+
+def _skipped_on_restore(relative: Path) -> bool:
+    return bool({part.casefold() for part in relative.parts} & _SKIPPED_ON_RESTORE)
+
+
+def _without_credentials(content: bytes, *, suffix: str) -> bytes | None:
+    """The content without real keys, or None when a key cannot be taken out safely.
+
+    Text that only talks about credentials ("Authorization: OAuth2/OpenID" in a project or in a
+    vacancy) is the person's data: it stays, and never costs them the whole store.
+    """
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    if suffix not in _JSON_SUFFIXES:
+        return None if _CREDENTIAL_LINE.search(text) or contains_provider_secret(text) else content
+    result = text
+    try:
+        if suffix == ".jsonl":
+            records = [json.loads(line) if line.strip() else None for line in text.split("\n")]
+            clean = [_redact_value(item) for item in records]
+            if clean != records:
+                result = "\n".join(
+                    "" if item is None else json.dumps(item, ensure_ascii=False) for item in clean
+                )
+        else:
+            payload = json.loads(text)
+            redacted = _redact_value(payload)
+            if redacted != payload:
+                result = json.dumps(redacted, ensure_ascii=False, indent=2) + "\n"
+    except (ValueError, RecursionError):  # already damaged: there is no structure to protect
+        result = _redact_text(text)
+    if contains_provider_secret(result):  # recognized only by what is written around it
+        result = redact_provider_secrets(result)
+    return content if result == text else result.encode("utf-8")
+
+
+def _redact_value(value: object) -> object:
+    if isinstance(value, dict):
+        return {
+            key: REDACTED
+            if _is_credential_field(str(key)) and isinstance(item, str) and len(item.strip()) >= 8
+            else _redact_value(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    return _redact_text(value) if isinstance(value, str) else value
+
+
+def _is_credential_field(name: str) -> bool:
+    return name.casefold().replace("-", "_") in _CREDENTIAL_FIELDS
+
+
+def _redact_text(text: str) -> str:
+    if contains_provider_secret(text):
+        text = redact_provider_secrets(text)
+    return _CREDENTIAL_ASSIGNMENT.sub(_redact_assignment, text)
+
+
+def _redact_assignment(match: re.Match[str]) -> str:
+    value = match["value"]
+    if not (any(char.isdigit() for char in value) and any(char.isalpha() for char in value)):
+        return match[0]
+    return f"{match[0][: -len(value)]}{REDACTED}"
 
 
 def _sqlite_backup(source: Path, destination: Path) -> None:

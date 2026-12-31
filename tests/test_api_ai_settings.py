@@ -289,3 +289,57 @@ def test_saving_a_key_never_erases_the_other_providers(tmp_path, monkeypatch) ->
     assert refused.status_code == 503
     assert "synthetic" not in refused.text
     assert secrets.read_text(encoding="utf-8") == text[:-20]
+
+
+def test_removing_a_key_keeps_the_keys_of_the_other_providers(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    for provider in ("gemini", "openai"):
+        client.post(
+            "/api/v1/settings/ai",
+            json={"provider": provider, "api_key": f"{FAKE_KEY}-{provider}", "use_ai": True},
+        )
+
+    # OpenAI is the one in use; the key removed is the one chosen on the screen.
+    other = client.delete("/api/v1/settings/ai", params={"provider": "gemini"}).json()["data"]
+
+    secret_file = tmp_path / "secrets" / "ai-provider.local.json"
+    assert f"{FAKE_KEY}-gemini" not in secret_file.read_text(encoding="utf-8")
+    assert f"{FAKE_KEY}-openai" in secret_file.read_text(encoding="utf-8")
+    assert (other["provider"], other["configured"], other["use_ai"]) == ("openai", True, True)
+
+    # Without a name it is the provider in use, and then AI goes off with it.
+    current = client.delete("/api/v1/settings/ai").json()["data"]
+    assert (current["provider"], current["configured"], current["use_ai"]) == (
+        "openai",
+        False,
+        False,
+    )
+    assert not secret_file.exists()
+
+
+def test_removing_a_key_from_an_old_file_keeps_the_newer_ones(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    secret_file = tmp_path / "secrets" / "ai-provider.local.json"
+    secret_file.parent.mkdir()
+    old = {"provider": "gemini", "api_key": f"{FAKE_KEY}-old"}
+    newer = {"openai": {"api_key": f"{FAKE_KEY}-openai"}}
+    secret_file.write_text(json.dumps({**old, "providers": newer}), encoding="utf-8")
+
+    response = api_client().delete("/api/v1/settings/ai", params={"provider": "gemini"})
+
+    assert response.status_code == 200
+    kept = secret_file.read_text(encoding="utf-8")
+    assert f"{FAKE_KEY}-old" not in kept
+    assert f"{FAKE_KEY}-openai" in kept
+
+
+def test_removing_the_key_of_an_unknown_provider_is_refused(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    client.post("/api/v1/settings/ai", json={"provider": "gemini", "api_key": FAKE_KEY})
+
+    refused = client.delete("/api/v1/settings/ai", params={"provider": "gemni"})
+
+    assert refused.status_code == 422
+    assert (tmp_path / "secrets" / "ai-provider.local.json").exists()

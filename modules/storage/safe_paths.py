@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path, PurePosixPath
 
+_EXTENDED_DRIVE = re.compile(r"^\\\\\?\\(?=[A-Za-z]:\\)")
+_EXTENDED_SHARE = "\\\\?\\UNC\\"
 _COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
@@ -29,14 +31,26 @@ def safe_relative(value: str) -> Path:
     return Path(*pure.parts)
 
 
+def resolved(path: str | Path) -> Path:
+    """`Path.resolve()` that spells the same file the same way every time.
+
+    On Windows, a file created or replaced while it is being resolved can come back with the
+    `\\\\?\\` prefix. It is the same file, but it no longer compares equal to its own folder.
+    """
+    text = str(Path(path).resolve())
+    if text.startswith(_EXTENDED_SHARE):
+        return Path("\\\\" + text[len(_EXTENDED_SHARE) :])
+    return Path(_EXTENDED_DRIVE.sub("", text))
+
+
 def resolve_within(root: str | Path, relative: str | Path, *, allow_root: bool = False) -> Path:
     """Resolve a relative path under root, including symlink/junction escape checks."""
-    trusted_root = Path(root).resolve()
+    trusted_root = resolved(root)
     raw = Path(relative)
     if raw.is_absolute():
         raise UnsafeStorePath("Caminho absoluto externo não é permitido.")
     portable = safe_relative(raw.as_posix())
-    candidate = (trusted_root / portable).resolve()
+    candidate = resolved(trusted_root / portable)
     try:
         candidate.relative_to(trusted_root)
     except ValueError as exc:
@@ -48,19 +62,20 @@ def resolve_within(root: str | Path, relative: str | Path, *, allow_root: bool =
 
 def ensure_within(root: str | Path, candidate: str | Path) -> Path:
     """Validate an existing or prospective path against a trusted root."""
-    trusted_root = Path(root).resolve()
-    resolved = Path(candidate).resolve()
+    trusted_root = resolved(root)
+    target = resolved(candidate)
     try:
-        resolved.relative_to(trusted_root)
+        target.relative_to(trusted_root)
     except ValueError as exc:
         raise UnsafeStorePath("Caminho fora do armazenamento permitido.") from exc
-    return resolved
+    return target
 
 
 __all__ = [
     "UnsafeStorePath",
     "ensure_within",
     "resolve_within",
+    "resolved",
     "safe_component",
     "safe_relative",
 ]

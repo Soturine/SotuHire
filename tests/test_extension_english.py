@@ -15,6 +15,11 @@ SCRIPTS = (
     "queue_runtime.js",
     "project_analysis.js",
 )
+# Where the texts that the Companion answers with are written.
+COMPANION = [
+    *sorted(Path("modules/local_api").glob("*.py")),
+    Path("modules/portfolio/ai_analysis.py"),
+]
 # Written for the AI provider, stored in the project's data, or a name.
 NOT_SHOWN = re.compile(
     r"^(Analise este perfil|Use SOMENTE|Os scores locais|Responda em|EVIDÊNCIAS PÚBLICAS|ANÁLISE LOCAL"
@@ -87,7 +92,7 @@ def _shown_by_scripts() -> set[str]:
 
 def _said_by_the_companion() -> set[str]:
     texts = set()
-    for path in sorted(Path("modules/local_api").glob("*.py")):
+    for path in COMPANION:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.FunctionDef | ast.ClassDef | ast.Module) and ast.get_docstring(
                 node
@@ -130,7 +135,7 @@ def test_english_has_no_leftover_and_keeps_the_values() -> None:
         for path in [
             EXTENSION / "popup.html",
             *(EXTENSION / name for name in SCRIPTS),
-            *Path("modules/local_api").glob("*.py"),
+            *COMPANION,
         ]
     )
     # Values are `{0}` here and `${…}` or f-strings there: compare by the fixed words.

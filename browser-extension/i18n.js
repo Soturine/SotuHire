@@ -255,6 +255,11 @@ globalThis.SotuHireI18n = (() => {
     "Feita por regras no navegador, sem IA.": "Made by rules in the browser, without AI.",
     "Feita por regras no navegador, sem IA. {0}": "Made by rules in the browser, without AI. {0}",
     "Feita pelas regras do SotuHire, sem IA.": "Made by SotuHire's rules, without AI.",
+    "Feita pelas regras do SotuHire, sem IA. {0}": "Made by SotuHire's rules, without AI. {0}",
+    "A IA configurada no SotuHire falhou. Confira a chave e a cota em Configurações.":
+      "The AI set up in SotuHire failed. Check the key and the quota in Settings.",
+    "A página é longa: a IA leu {0} dos {1} caracteres.":
+      "The page is long: AI read {0} of its {1} characters.",
     "Feita por {0}, modelo {1}.": "Made by {0}, model {1}.",
     "Li {0} caracteres de README, {1} arquivos e {2} commits.":
       "I read {0} characters of README, {1} files and {2} commits.",

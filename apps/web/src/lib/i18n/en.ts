@@ -1104,8 +1104,8 @@ export const en: Readonly<Record<string, string>> = {
   "Transforme um pedido em texto livre em um rascunho editável. Nada é salvo automaticamente.":
     "Turn a free-text request into an editable draft. Nothing is saved automatically.",
   "O que você está procurando?": "What are you looking for?",
-  "Usar contexto local do perfil quando existir. O contexto continua local e serve só para sugerir campos editáveis.":
-    "Use the local profile context when there is one. It stays local and only helps suggest editable fields.",
+  "Usar o contexto do Perfil para sugerir os campos. Ele só vai para a IA se “Contexto da memória local” estiver ligado em Configurações.":
+    "Use the Profile context to suggest the fields. It only goes to the AI if “Local memory context” is on in Settings.",
   "Contexto do perfil aplicado": "Profile context applied",
   "Gerar sugestão": "Generate suggestion",
   IA: "AI",
@@ -1399,7 +1399,7 @@ export const en: Readonly<Record<string, string>> = {
   "Provider configurado.": "Provider configured.",
   "Provider indisponível.": "Provider unavailable.",
   "Não foi possível testar o provider.": "Could not test the provider.",
-  "Chave removida do backend local.": "Key removed from the local backend.",
+  "Chave de {0} removida do backend local.": "{0} key removed from the local backend.",
   "Não foi possível remover a chave.": "Could not remove the key.",
   "Catálogo de modelos atualizado ou fallback mantido.": "Model catalog updated, or fallback kept.",
   "Não foi possível atualizar modelos.": "Could not update the models.",
@@ -3031,4 +3031,7 @@ export const en: Readonly<Record<string, string>> = {
   "Remover “{0}” do portfólio?": "Remove “{0}” from the portfolio?",
   "As evidências ligadas a ele continuam no seu Perfil.":
     "The evidence tied to it stays in your Profile.",
+  "Fora desta cópia ({0})": "Not in this copy ({0})",
+  "{0} de {1} fatos confirmados do seu Perfil usados, começando pelos mais próximos da vaga.":
+    "{0} of {1} confirmed facts from your Profile used, starting with the closest to the job.",
 };

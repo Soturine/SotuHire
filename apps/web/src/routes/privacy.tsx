@@ -175,6 +175,10 @@ function DataReliabilityPanel() {
       setValidatedArchive("");
       setConfirmation("");
       void queryClient.invalidateQueries({ queryKey: ["data-archives", mode, baseUrl] });
+      if (archive.warnings.length) {
+        toast.warning(archive.warnings.join(" "));
+        return;
+      }
       toast.success(
         archive.kind === "export"
           ? tx("Export portátil criado sem segredos.")
@@ -211,6 +215,7 @@ function DataReliabilityPanel() {
       void queryClient.invalidateQueries({ queryKey: ["data-health", mode, baseUrl] });
       void queryClient.invalidateQueries({ queryKey: ["data-archives", mode, baseUrl] });
       toast.success(result.message);
+      if (result.warnings.length) toast.warning(result.warnings.join(" "));
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -395,6 +400,7 @@ function DataReliabilityPanel() {
                     {tx("Nenhum arquivo criado ainda.")}
                   </p>
                 )}
+                {selected && <ArchiveContents archive={selected} />}
               </div>
             </div>
 
@@ -483,6 +489,38 @@ function DataReliabilityPanel() {
           </div>
         )}
       </SectionCard>
+    </div>
+  );
+}
+
+/** What a copy does not have: silence here is how people lost data they believed was saved. */
+function ArchiveContents({ archive }: { archive: DataArchive }) {
+  return (
+    <div className="mt-3 space-y-2 text-xs" data-testid="archive-contents">
+      {archive.warnings.map((warning) => (
+        <p
+          key={warning}
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-2 text-foreground"
+        >
+          <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-strong" />
+          <span className="min-w-0 break-words">{warning}</span>
+        </p>
+      ))}
+      {archive.excluded_files.length > 0 && (
+        <details className="text-muted-foreground">
+          <summary className="cursor-pointer">
+            {tx`Fora desta cópia (${archive.excluded_files.length})`}
+          </summary>
+          <ul className="mt-1 space-y-0.5 font-mono">
+            {archive.excluded_files.map((file) => (
+              <li key={file} className="break-all">
+                {file}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

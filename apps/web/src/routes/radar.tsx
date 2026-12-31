@@ -264,6 +264,7 @@ function RadarPage() {
       setLastRunAlerts(data.alerts);
       const notice = data.run.errors.length ? toast.warning : toast.success;
       notice(data.message || tx("Radar concluído."));
+      if (data.run.warnings.length) toast.warning(data.run.warnings.join(" "));
       invalidateRadar();
     },
     onError: (error) =>
@@ -702,7 +703,7 @@ function RadarPage() {
                             className="mt-0.5"
                           />
                           {tx(
-                            "Usar contexto local do perfil quando existir. O contexto continua local e serve só para sugerir campos editáveis.",
+                            "Usar o contexto do Perfil para sugerir os campos. Ele só vai para a IA se “Contexto da memória local” estiver ligado em Configurações.",
                           )}
                         </label>
                         {useProfileContext && (

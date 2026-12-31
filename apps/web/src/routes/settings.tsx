@@ -728,12 +728,12 @@ function AiProvidersCard() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => api.aiSettingsDelete(),
+    mutationFn: () => api.aiSettingsDelete(provider),
     onSuccess: (data) => {
       setApiKey("");
       setStatus(statusFromSettings(data));
       void keepSaved(queryClient, aiQueryKey, data);
-      toast.success(tx("Chave removida do backend local."));
+      toast.success(tx`Chave de ${providerLabel(provider)} removida do backend local.`);
     },
     onError: (error) => {
       setStatus("error");
@@ -1002,8 +1002,8 @@ function AiProvidersCard() {
             <button
               type="button"
               onClick={() => deleteMutation.mutate()}
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs font-medium text-destructive-strong hover:bg-destructive/10"
+              disabled={busy || provider === "local"}
+              className="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs font-medium text-destructive-strong hover:bg-destructive/10 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" /> {tx("Remover chave")}
             </button>

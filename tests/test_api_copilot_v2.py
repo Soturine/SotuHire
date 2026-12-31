@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
+
 from tests.api_test_helpers import api_client
 
 
@@ -162,3 +165,61 @@ def test_a_portfolio_project_can_be_corrected_and_removed(monkeypatch, tmp_path)
     assert client.get("/api/v2/portfolio").json()["data"] == []
     assert client.delete(path).status_code == 404
     assert client.put(path, json={"title": "x", "type": "teaching"}).status_code == 404
+
+
+def test_undo_does_not_delete_the_reminder_a_person_linked_to_the_task(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    proposal_id = _approved_task(client)
+    executed = client.post(f"/api/v2/approvals/{proposal_id}/execute").json()["data"]
+    saved = client.post(
+        "/api/v1/career/reminders",
+        json={
+            "task_id": executed["result"]["task_id"],
+            "title": "Lembrete criado por mim",
+            "remind_at": "2027-01-05T12:00:00Z",
+        },
+    )
+
+    undone = client.post(f"/api/v2/approvals/{proposal_id}/undo")
+
+    assert saved.status_code == 201
+    assert undone.status_code == 409
+    assert undone.json()["error"]["message"] == (
+        "Você ligou um lembrete a esta tarefa, e desfazer apagaria os dois. Nada foi mudado."
+    )
+    assert len(client.get("/api/v1/career/tasks").json()["data"]) == 1
+    assert len(client.get("/api/v1/career/reminders").json()["data"]) == 1
+    [proposal] = client.get("/api/v2/approvals").json()["data"]
+    assert proposal["status"] == "executed"
+
+
+def test_a_database_in_use_by_another_program_is_said_as_such(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+    proposal_id = _approved_task(client)
+    execute = f"/api/v2/approvals/{proposal_id}/execute"
+    with closing(sqlite3.connect(tmp_path / "sotuhire.db")) as other:
+        other.execute("BEGIN IMMEDIATE")
+        busy = client.post(execute)
+        other.rollback()
+
+    assert busy.status_code == 503
+    assert busy.json()["error"] == {
+        "code": "store_busy",
+        "message": "Os dados locais estão em uso por outro processo. Tente de novo em instantes.",
+        "details": {},
+    }
+    assert client.post(execute).status_code == 200
+
+
+def _approved_task(client) -> str:
+    proposal = client.post(
+        "/api/v2/approvals",
+        json={"tool_id": "create_task", "input": {"title": "Revisar portfólio"}, "reason": "x"},
+    )
+    proposal_id = proposal.json()["data"]["proposal_id"]
+    client.post(f"/api/v2/approvals/{proposal_id}/approve")
+    return proposal_id
