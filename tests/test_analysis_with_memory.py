@@ -1,39 +1,23 @@
+from typing import Any
+
 from modules.ai.providers.base import AIProvider
 from modules.ai.structured_analysis import analyze_structured
 from modules.memory import CareerEvidence
-from modules.schemas.job_analysis import JobAnalysisSchema
-from modules.schemas.user_preferences import UserPreferences
 
 
-class RecordingGeminiProvider(AIProvider):
+class RecordingProvider(AIProvider):
     name = "gemini"
+    model = "fake"
 
     def __init__(self) -> None:
-        self.memory_context = ""
+        self.sent: list[dict[str, object]] = []
 
-    def analyze(
-        self,
-        resume_text: str,
-        job_text: str,
-        preferences: UserPreferences | None = None,
-        job_details: dict[str, object] | None = None,
-        memory_context: str = "",
-    ) -> JobAnalysisSchema:
-        self.memory_context = memory_context
-        return JobAnalysisSchema(
-            match_score=70,
-            ats_score=70,
-            opportunity_fit_score=70,
-            risk_score=0,
-            recommendation="apply_with_adjustments",
-        )
+    def analyze(self, *args: object, **kwargs: object):
+        raise AssertionError("a provider is never asked to write the analysis")
 
-    def generate_structured(self, prompt, payload: dict[str, object]) -> JobAnalysisSchema:
-        return self.analyze(
-            str(payload.get("resume_text", "")),
-            str(payload.get("job_text", "")),
-            memory_context=str(payload.get("memory_context", "")),
-        )
+    def generate_structured(self, prompt: Any, payload: dict[str, object]) -> Any:
+        self.sent.append(payload)
+        return {"readings": []}
 
 
 def _evidence() -> list[CareerEvidence]:
@@ -61,32 +45,18 @@ def test_local_analysis_uses_memory_evidence():
     assert with_memory.analysis.match_score > without_memory.analysis.match_score
 
 
-def test_gemini_does_not_receive_memory_without_explicit_flag():
-    provider = RecordingGeminiProvider()
+def test_a_provider_never_receives_the_memory():
+    provider = RecordingProvider()
 
     result = analyze_structured(
-        "Python",
-        "Vaga Python",
+        "Desenvolvi APIs em Python",
+        "Requisitos:\n- Python\n- Mensageria",
         provider=provider,
         memory_evidence=_evidence(),
-        share_memory_with_provider=False,
     )
 
     assert result.memory_used
-    assert not result.memory_shared_with_provider
-    assert provider.memory_context == ""
-
-
-def test_gemini_receives_only_relevant_memory_when_explicitly_enabled():
-    provider = RecordingGeminiProvider()
-
-    result = analyze_structured(
-        "Python",
-        "Vaga Python",
-        provider=provider,
-        memory_evidence=_evidence(),
-        share_memory_with_provider=True,
-    )
-
-    assert result.memory_shared_with_provider
-    assert "Projeto FastAPI" in provider.memory_context
+    assert result.provider == "gemini"
+    assert provider.sent
+    assert "Projeto FastAPI" not in str(provider.sent)
+    assert "PostgreSQL" not in str(provider.sent)

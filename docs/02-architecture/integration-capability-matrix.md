@@ -10,8 +10,8 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 |---|---|---|---:|---|---|---|---|---|---|
 | resume_extraction | Currículo Mestre | `/resume` | 1 | sem contexto dedicado | resume_extraction_v1 | A extensão não envia currículos; o fluxo permanece no site/API local. | ResumeSnapshot disponível na camada de storage quando a candidatura registra o currículo usado. | complete | A extração isolada não persiste automaticamente uma variante de currículo. |
 | job_extraction | Leitura de vaga | `/job` | 1 | sem contexto dedicado | job_extraction_multi_domain_v1 | Capturas de vaga podem ser importadas pelo bridge da extensão. | JobSnapshot imutável disponível para captura e Tracker. | complete | nenhuma registrada |
-| match | Compatibilidade | `/match` | 1 | match | match_analysis_evidence_based_v1 | Vagas capturadas podem ser encaminhadas ao fluxo de Match pelo site. | AnalysisSnapshot pode vincular vaga e currículo usados. | complete | nenhuma registrada |
-| ats | Análise ATS | `/ats` | 1 | ats | ats_analysis_v1 | Sem execução ATS direta no content script; a análise ocorre no backend/site. | AnalysisSnapshot ATS pode ser associado a uma candidatura. | complete | nenhuma registrada |
+| match | Compatibilidade | `/match` | 1 | match | requirement_review_v1 | Vagas capturadas podem ser encaminhadas ao fluxo de Match pelo site. | AnalysisSnapshot pode vincular vaga e currículo usados. | complete | nenhuma registrada |
+| ats | Análise ATS | `/ats` | 1 | ats | requirement_review_v1 | Sem execução ATS direta no content script; a análise ocorre no backend/site. | AnalysisSnapshot ATS pode ser associado a uma candidatura. | complete | nenhuma registrada |
 | resume_tailor | Adaptação segura de currículo | `/tailor` | 1 | tailor | resume_tailor_v1 | O site pode adaptar currículo para uma vaga capturada, sem auto-apply. | ResumeSnapshot da variante adaptada pode ser vinculado ao Tracker. | complete | Exportação avançada de variantes permanece no roadmap de Resume Studio. |
 | universal_profile | Perfil Profissional Universal | `/profile` | 7 | generic | profile_items_extractor_v1, profile_lattes_extractor_v1 | Capturas GitHub e outras evidências viram candidatos revisáveis, nunca fatos automáticos. | ResumeSnapshot referencia os ProfileItems utilizados; o perfil em si permanece editável. | complete | Alguns módulos legados ainda mantêm stores próprios e são tratados pela migração gradual. |
 | public_exams | Editais e concursos | `/public-exams` | 5 | public_exams | public_exam_notice_extractor_v1 | A extensão captura texto público e importa o edital pelo bridge local. | PublicExamSnapshot imutável preserva texto, estrutura, requisitos e cronograma. | complete | nenhuma registrada |
@@ -23,8 +23,8 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | ai_settings | Configuração de IA | `/settings` | 7 | sem contexto dedicado | não | A configuração do site não lê nem persiste a chave própria da extensão. | AiRunStore registra metadados seguros; segredos não entram em snapshots. | complete | nenhuma registrada |
 | notifications | Notificações locais | `/dashboard` | 4 | sem contexto dedicado | não | A extensão não recebe notificações do site. | A notificação referencia a origem; não é um snapshot de conteúdo. | complete | Não existe rota exclusiva; o resumo é exibido no Dashboard e no Radar. |
 | data_reliability | Persistência, migração, backup e saúde dos dados | `/privacy` | 5 | sem contexto dedicado | não | Backups não incluem chrome.storage, IndexedDB, chaves, tokens ou cookies. | Tabelas e triggers impedem UPDATE/DELETE de snapshots imutáveis. | complete | nenhuma registrada |
-| ai_quality_outcomes | Qualidade de IA, feedback humano e resultados profissionais | `/ai-quality` | 10 | dashboard | resume_extraction_v1, job_extraction_multi_domain_v1, domain_classification_v1, profile_items_extractor_v1, profile_lattes_extractor_v1, public_exam_notice_extractor_v1, match_analysis_evidence_based_v1, ats_analysis_v1, resume_tailor_v1, job_wishlist_builder_v1, job_radar_match_explanation_v1, source_import_enrichment_v1, github_repo_analysis_v2, github_profile_analysis_v1, portfolio_gap_analysis_v1, career_advice_v1 | A extensão envia feedback somente para traces persistidos, sem conteúdo analisado ou segredo. | Traces referenciam execuções e snapshots sem armazenar entradas ou saídas pessoais completas. | complete | Métricas externas dependem de execução opt-in com chaves temporárias. |
-| application_lab | Preparar candidatura | `/application-lab` | 9 | match | match_analysis_evidence_based_v1, ats_analysis_v1, resume_tailor_v1 | A extensão abre o Lab ou o Resume Studio somente com capture_id e job_snapshot_id; o Perfil completo e documentos locais permanecem fora da extensão. | Vincula vaga, mestre, variante, análise, kit e plano à candidatura no Tracker. | complete | Notificações do plano permanecem locais; nenhum calendário externo é criado automaticamente. |
+| ai_quality_outcomes | Qualidade de IA, feedback humano e resultados profissionais | `/ai-quality` | 10 | dashboard | resume_extraction_v1, job_extraction_multi_domain_v1, domain_classification_v1, profile_items_extractor_v1, profile_lattes_extractor_v1, public_exam_notice_extractor_v1, requirement_review_v1, resume_tailor_v1, job_wishlist_builder_v1, job_radar_match_explanation_v1, source_import_enrichment_v1, github_repo_analysis_v2, github_profile_analysis_v1, portfolio_gap_analysis_v1, career_advice_v1 | A extensão envia feedback somente para traces persistidos, sem conteúdo analisado ou segredo. | Traces referenciam execuções e snapshots sem armazenar entradas ou saídas pessoais completas. | complete | Métricas externas dependem de execução opt-in com chaves temporárias. |
+| application_lab | Preparar candidatura | `/application-lab` | 9 | match | requirement_review_v1, resume_tailor_v1 | A extensão abre o Lab ou o Resume Studio somente com capture_id e job_snapshot_id; o Perfil completo e documentos locais permanecem fora da extensão. | Vincula vaga, mestre, variante, análise, kit e plano à candidatura no Tracker. | complete | Notificações do plano permanecem locais; nenhum calendário externo é criado automaticamente. |
 | resume_studio | Resume Studio | `/resume-studio` | 9 | sem contexto dedicado | não | A extensão encaminha a vaga ao Application Lab; não lê nem envia o currículo. | O Tracker preserva snapshots distintos do mestre e da variante usada. | complete | OCR de documentos somente-imagem permanece fora do fluxo padrão e é sinalizado para revisão manual. |
 | professional_assets | Professional Assets | `/application-lab` | 5 | sem contexto dedicado | não | A extensão abre o Resume Studio por IDs e nunca lê documentos ou assets locais. | Revisões e dependency_hash preservam o estado usado pelo Application Kit. | complete | Envio por e-mail, calendário externo e submissão automática permanecem fora do produto. |
 | opportunity_intelligence | Opportunity Intelligence e Taxonomias | `/radar` | 9 | opportunity_intelligence | opportunity_enrichment_v1, taxonomy_mapping_explanation_v1 | A extensão entrega capturas públicas; não executa ranking nem confirma taxonomia. | Observações imutáveis e rankings versionados no SQLite schema 7. | complete | Datasets oficiais não são baixados implicitamente; stores de Opportunity legados continuam em contrato separado. |
@@ -95,12 +95,12 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | `stores` | `modules/memory/memory_store.py`<br>`modules/storage/ai_runs.py`<br>`modules/storage/snapshots.py` |
 | `profile_integration` | Consulta Perfil Universal e evidências locais sem promover inferências a fatos. |
 | `context_purpose` | `match` |
-| `ai_support` | enabled=true; prompts=match_analysis_evidence_based_v1; providers=gemini, openai, local; fallback=Match Engine determinístico baseado em evidências |
+| `ai_support` | enabled=true; prompts=requirement_review_v1; providers=gemini, openai, local; fallback=Match Engine determinístico baseado em evidências |
 | `extension_support` | Vagas capturadas podem ser encaminhadas ao fluxo de Match pelo site. |
 | `dedupe_strategy` | Evidências são deduplicadas por source_ref e conteúdo normalizado. |
 | `snapshot_support` | AnalysisSnapshot pode vincular vaga e currículo usados. |
 | `tests` | `tests/test_api_match.py`<br>`tests/test_match_engine_v2.py` |
-| `docs` | `docs/03-business-rules/matching-rules.md`<br>`docs/04-ai/prompts/match-analysis-evidence-based-v1.md` |
+| `docs` | `docs/03-business-rules/matching-rules.md`<br>`docs/04-ai/prompts/requirement-review-v1.md` |
 | `status` | `complete` |
 | `verification_ref` | `capability:match` |
 | `verification_base_commit` | `ec87ce6575e8d6ddc3cde9acb520d539cc6b7cef` |
@@ -120,12 +120,12 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | `stores` | `modules/storage/ai_runs.py`<br>`modules/storage/snapshots.py` |
 | `profile_integration` | Usa apenas evidências confirmadas do Perfil/Career Context para sugerir termos seguros. |
 | `context_purpose` | `ats` |
-| `ai_support` | enabled=true; prompts=ats_analysis_v1; providers=gemini, openai, local; fallback=Revisão local de palavras-chave baseada no Match |
+| `ai_support` | enabled=true; prompts=requirement_review_v1; providers=gemini, openai, local; fallback=Revisão local de palavras-chave baseada no Match |
 | `extension_support` | Sem execução ATS direta no content script; a análise ocorre no backend/site. |
 | `dedupe_strategy` | Palavras-chave são normalizadas e únicas antes da revisão. |
 | `snapshot_support` | AnalysisSnapshot ATS pode ser associado a uma candidatura. |
 | `tests` | `tests/test_api_ats.py`<br>`tests/test_ats_score.py` |
-| `docs` | `docs/03-business-rules/ats-rules.md`<br>`docs/04-ai/prompts/ats-analysis-v1.md` |
+| `docs` | `docs/03-business-rules/ats-rules.md`<br>`docs/04-ai/prompts/requirement-review-v1.md` |
 | `status` | `complete` |
 | `verification_ref` | `capability:ats` |
 | `verification_base_commit` | `ec87ce6575e8d6ddc3cde9acb520d539cc6b7cef` |
@@ -420,7 +420,7 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | `stores` | `modules/storage/ai_runs.py`<br>`modules/ai/benchmark_store.py`<br>`modules/ai/feedback.py`<br>`modules/outcomes/service.py` |
 | `profile_integration` | Usa somente contexto necessário e confirmado; itens não confirmados permanecem sinalizados e não viram fatos. |
 | `context_purpose` | `dashboard` |
-| `ai_support` | enabled=true; prompts=resume_extraction_v1, job_extraction_multi_domain_v1, domain_classification_v1, profile_items_extractor_v1, profile_lattes_extractor_v1, public_exam_notice_extractor_v1, match_analysis_evidence_based_v1, ats_analysis_v1, resume_tailor_v1, job_wishlist_builder_v1, job_radar_match_explanation_v1, source_import_enrichment_v1, github_repo_analysis_v2, github_profile_analysis_v1, portfolio_gap_analysis_v1, career_advice_v1; providers=local, gemini, openai; fallback=Determinístico local, explícito e mensurado |
+| `ai_support` | enabled=true; prompts=resume_extraction_v1, job_extraction_multi_domain_v1, domain_classification_v1, profile_items_extractor_v1, profile_lattes_extractor_v1, public_exam_notice_extractor_v1, requirement_review_v1, resume_tailor_v1, job_wishlist_builder_v1, job_radar_match_explanation_v1, source_import_enrichment_v1, github_repo_analysis_v2, github_profile_analysis_v1, portfolio_gap_analysis_v1, career_advice_v1; providers=local, gemini, openai; fallback=Determinístico local, explícito e mensurado |
 | `extension_support` | A extensão envia feedback somente para traces persistidos, sem conteúdo analisado ou segredo. |
 | `dedupe_strategy` | Eventos e feedback usam IDs únicos; métricas de deduplicação são avaliadas separadamente. |
 | `snapshot_support` | Traces referenciam execuções e snapshots sem armazenar entradas ou saídas pessoais completas. |
@@ -445,7 +445,7 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | `stores` | `modules/application_lab/repository.py`<br>`modules/storage/snapshots.py` |
 | `profile_integration` | Seleciona referências confirmadas do Perfil e preserva a origem; candidatos não viram fatos automaticamente. |
 | `context_purpose` | `match` |
-| `ai_support` | enabled=true; prompts=match_analysis_evidence_based_v1, ats_analysis_v1, resume_tailor_v1; providers=local, gemini, openai; fallback=Relatório de prontidão determinístico e fallback local explícito |
+| `ai_support` | enabled=true; prompts=requirement_review_v1, resume_tailor_v1; providers=local, gemini, openai; fallback=Relatório de prontidão determinístico e fallback local explícito |
 | `extension_support` | A extensão abre o Lab ou o Resume Studio somente com capture_id e job_snapshot_id; o Perfil completo e documentos locais permanecem fora da extensão. |
 | `dedupe_strategy` | Reutiliza identidade da captura, job_snapshot_id e snapshots existentes em vez de duplicar a vaga. |
 | `snapshot_support` | Vincula vaga, mestre, variante, análise, kit e plano à candidatura no Tracker. |

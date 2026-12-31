@@ -16,6 +16,12 @@ from typing import Any, Literal, cast
 from fastapi import HTTPException
 from modules.ai import model_catalog
 from modules.ai import setup as ai_setup
+from modules.ai.local_interop import (
+    LocalAiProviderId,
+    OpenAICompatibleLocalProvider,
+    local_ai_health,
+    validate_local_ai_endpoint,
+)
 from modules.ai.providers import (
     AIProvider,
     AnthropicProvider,
@@ -40,6 +46,11 @@ from apps.api.schemas.settings import (
 )
 
 AI_TEST_TIMEOUT_SECONDS = 8
+LOCAL_SERVERS = {
+    "ollama": "Ollama",
+    "lm_studio": "LM Studio",
+    "openai_compatible": "Servidor local de IA",
+}
 SETTINGS_RELATIVE_PATH = Path("settings") / "ai-settings.json"
 SECRETS_RELATIVE_PATH = Path("secrets") / "ai-provider.local.json"
 AiFeature = Literal[
@@ -141,6 +152,21 @@ def get_ai_runtime(feature: AiFeature) -> AiRuntime:
     return AiSettingsStore.from_env().runtime(feature)
 
 
+def local_runtime() -> AiRuntime:
+    """The runtime of what never uses a provider, whatever the settings say."""
+    return AiRuntime(
+        provider=MockProvider(),
+        provider_name="local",
+        requested_provider="local",
+        model="local",
+        model_requested="local",
+        use_ai=False,
+        configured=True,
+        allowed=True,
+        allow_memory_context=False,
+    )
+
+
 def _installed(package: str) -> bool:
     try:
         return importlib.util.find_spec(package) is not None
@@ -174,10 +200,12 @@ class AiSettingsStore:
 
     def save(self, payload: AiSettingsUpdateRequest) -> AiSettingsResponse:
         normalized_provider = _provider(payload.provider)
+        endpoint = _local_endpoint(normalized_provider, payload.endpoint, payload.model)
         settings = _settings_from_payload(payload, normalized_provider)
         metadata = {
             "provider": normalized_provider,
             "model": _default_model(normalized_provider, payload.model),
+            "endpoint": endpoint,
             "preset": settings["preset"],
             "use_ai": settings["use_ai"],
             "allow_profile": settings["allow_profile"],
@@ -218,6 +246,9 @@ class AiSettingsStore:
                 status="ready",
                 message="Provider configurado com sucesso.",
             )
+
+        if provider in LOCAL_SERVERS:
+            return self._test_local_server(provider, model, str(metadata.get("endpoint", "")))
 
         secret_provider = "openai" if provider == "openai_future" else provider
         api_key = (payload.api_key or "").strip() or self._read_secret_for_provider(secret_provider)
@@ -325,6 +356,9 @@ class AiSettingsStore:
                 warnings=tuple(warnings),
             )
 
+        if requested_provider in LOCAL_SERVERS:
+            return self._local_server_runtime(settings, warnings)
+
         secret_provider = "openai" if requested_provider == "openai_future" else requested_provider
         api_key = self._read_secret_for_provider(secret_provider)
         if not api_key:
@@ -364,12 +398,60 @@ class AiSettingsStore:
             warnings=tuple(warnings),
         )
 
+    def _local_server_runtime(self, settings: AiSettingsResponse, warnings: list[str]) -> AiRuntime:
+        """A model on this computer needs an address and a name, not a key."""
+        server: AIProvider = MockProvider()
+        configured = settings.configured
+        try:
+            server = OpenAICompatibleLocalProvider(
+                cast(LocalAiProviderId, settings.provider),
+                endpoint=settings.endpoint,
+                model=settings.model,
+            )
+        except ValueError:
+            configured = False
+            warnings.append(
+                f"{provider_label(settings.provider)} sem modelo ou endereço válido; "
+                "usei análise local."
+            )
+        return AiRuntime(
+            provider=server,
+            provider_name=server.name if configured else "local",
+            requested_provider=settings.provider,
+            model=settings.model if configured else "local",
+            model_requested=settings.model,
+            use_ai=settings.use_ai,
+            configured=configured,
+            allowed=True,
+            allow_memory_context=configured and settings.allow_memory_context,
+            warnings=tuple(warnings),
+        )
+
+    def _test_local_server(
+        self, provider: AiProvider, model: str, endpoint: str
+    ) -> AiSettingsTestResponse:
+        health = local_ai_health(cast(LocalAiProviderId, provider), endpoint)
+        found = health.status == "ready" and model in {item.id for item in health.models}
+        message = f"{provider_label(provider)} respondeu e tem o modelo {model}."
+        if health.status != "ready":
+            message = f"{provider_label(provider)} não respondeu. Abra o programa e teste de novo."
+        elif not found:
+            message = f"{provider_label(provider)} respondeu, mas não tem o modelo escolhido."
+        return AiSettingsTestResponse(
+            provider=provider,
+            model=model,
+            success=found,
+            configured=found,
+            status="configured" if found else "error",
+            message=message,
+        )
+
     def _to_response(self, metadata: dict[str, Any]) -> AiSettingsResponse:
         raw_provider = str(metadata.get("provider", "local"))
         provider = _provider(metadata.get("provider"))
         model = _default_model(provider, str(metadata.get("model", "")))
         secret_provider = "openai" if provider == "openai_future" else provider
-        configured = provider == "local" or (
+        configured = (provider == "local" or (provider in LOCAL_SERVERS and bool(model))) or (
             secret_provider in {"gemini", "openai", "anthropic"}
             and bool(self._read_secret_for_provider(secret_provider))
         )
@@ -386,6 +468,8 @@ class AiSettingsStore:
                 warnings.append(
                     "Anthropic selecionado, mas nenhuma chave foi salva no backend local."
                 )
+        elif provider in LOCAL_SERVERS:
+            status = "configured" if configured else "not_configured"
         elif provider in {"openai", "openai_future"}:
             status = "configured" if configured else "not_configured"
             if raw_provider.strip().lower() == "openai_future":
@@ -396,6 +480,7 @@ class AiSettingsStore:
         return AiSettingsResponse(
             provider=provider,
             model=model,
+            endpoint=str(metadata.get("endpoint", "")) if provider in LOCAL_SERVERS else "",
             configured=configured,
             status=status,
             preset=_preset(metadata.get("preset")),
@@ -549,7 +634,7 @@ def _provider(value: object) -> AiProvider:
     raw = str(value or "local").strip().lower()
     if raw == "openai_future":
         return "openai"
-    if raw in {"local", "gemini", "openai", "anthropic"}:
+    if raw in {"local", "gemini", "openai", "anthropic", *LOCAL_SERVERS}:
         return raw  # type: ignore[return-value]
     return "local"
 
@@ -564,7 +649,23 @@ def _default_model(provider: AiProvider, model: str | None = None) -> str:
         return cleaned or DEFAULT_OPENAI_MODEL
     if provider == "anthropic":
         return cleaned or DEFAULT_ANTHROPIC_MODEL
-    return cleaned or "local"
+    return cleaned
+
+
+def _local_endpoint(provider: AiProvider, endpoint: str, model: str) -> str:
+    """The address of a server on this computer; another machine is refused here."""
+    if provider not in LOCAL_SERVERS:
+        return ""
+    if not model.strip():
+        raise HTTPException(status_code=422, detail="Escolha um modelo do servidor local de IA.")
+    try:
+        return validate_local_ai_endpoint(cast(LocalAiProviderId, provider), endpoint).base_url
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="O endereço do servidor de IA precisa ser deste computador, como "
+            "http://127.0.0.1:11434/v1.",
+        ) from exc
 
 
 def _preset(value: object) -> AiSettingsPreset:
@@ -684,7 +785,10 @@ def _feature_allowed(settings: AiSettingsResponse, feature: AiFeature) -> bool:
         return settings.allow_extension
     if feature == "notifications":
         return settings.allow_notifications
-    return True
+    if feature == "career_advice":
+        # Career texts are built from the Profile, the resume and the vacancy together.
+        return settings.allow_profile and settings.allow_tailor
+    return False
 
 
 def provider_label(provider: str) -> str:
@@ -694,7 +798,7 @@ def provider_label(provider: str) -> str:
         return "Gemini"
     if provider == "anthropic":
         return "Anthropic"
-    return "Provider local"
+    return LOCAL_SERVERS.get(provider, "Provider local")
 
 
 def _utc_now() -> str:

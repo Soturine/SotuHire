@@ -14,6 +14,7 @@ from modules.application_lab.models import (
 from apps.api.routes.responses import ok
 from apps.api.schemas.application_lab import (
     ActionPlanCreateRequest,
+    AnalyzeSessionRequest,
     ApplicationKitExportResponse,
     ApplicationKitItemResponse,
     ApplicationKitItemReviewRequest,
@@ -123,9 +124,9 @@ def cancel_session(
     "/sessions/{session_id}/analyze", response_model=ApiEnvelope[ApplicationLabAnalyzeResponse]
 )
 def analyze_session(
-    session_id: str, payload: RequestMetadata, service: LabDependency
+    session_id: str, payload: AnalyzeSessionRequest, service: LabDependency
 ) -> ApiEnvelope[ApplicationLabAnalyzeResponse]:
-    return ok(service.analyze(session_id), request_id=payload.request_id)
+    return ok(service.analyze(session_id, use_ai=payload.use_ai), request_id=payload.request_id)
 
 
 def _review(

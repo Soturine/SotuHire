@@ -131,25 +131,11 @@ def default_ai_task_registry(prompts: PromptRegistry | None = None) -> AiTaskReg
             "eligibility_requires_confirmed_profile",
         ),
         (
-            "match_explanation",
-            "match_analysis_evidence_based_v1",
-            "MatchAnalysisInput@1",
-            "match",
-            "external_context_opt_in_confirmed_only",
-        ),
-        (
             "requirement_review",
             "requirement_review_v1",
             "RequirementReviewInput@1",
             "match",
             "resume_lines_without_contact",
-        ),
-        (
-            "ats_review",
-            "ats_analysis_v1",
-            "AtsReviewInput@1",
-            "ats",
-            "external_context_opt_in_confirmed_only",
         ),
         (
             "resume_tailor",

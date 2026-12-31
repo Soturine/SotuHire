@@ -33,7 +33,20 @@ SAME_BY_MEANING = (
 COURSE_BY_MEANING = (
     "A IA entendeu esta linha como um curso sobre isso; a vaga pede experiência. Confirme."
 )
-_DOUBT = "As palavras estão no currículo, mas a IA entendeu que {}. Confira a linha."
+_NOT_SO = (
+    "As palavras estão no currículo, mas a IA entendeu que você não tem ou não faz isso. "
+    "Confira a linha."
+)
+_NOT_YOU = (
+    "As palavras estão no currículo, mas a IA entendeu que isso é de outra pessoa. Confira a linha."
+)
+_NOT_YET = (
+    "As palavras estão no currículo, mas a IA entendeu que isso ainda não aconteceu ou não "
+    "terminou. Confira a linha."
+)
+_NO_MORE = (
+    "As palavras estão no currículo, mas a IA entendeu que isso não vale mais. Confira a linha."
+)
 
 
 class MeaningReader(Protocol):
@@ -77,7 +90,7 @@ def add_meaning(
         if is_open(match):
             match = _with_reading(match, found, where)
         elif found is not None and _may_doubt(match):
-            match = _with_doubt(match, *found)
+            match = _with_doubt(match, *found, others=[text for text in where if text != found[1]])
         read.append(match)
     return read
 
@@ -87,19 +100,19 @@ def _may_doubt(match: RequirementMatch) -> bool:
 
 
 def _with_doubt(
-    match: RequirementMatch, reading: RequirementReading, line: str
+    match: RequirementMatch, reading: RequirementReading, line: str, *, others: list[str]
 ) -> RequirementMatch:
     """Turn a proven answer into "check it" when the line proving it reads as not the person's."""
-    shown = [item for item in match.candidate_evidence if item.evidence_text]
-    if any(_text(item.evidence_text) not in _text(line) for item in shown):
-        return match  # proven by another line too
     reason = _doubt(reading)
-    if not reason:
+    requirement = match.requirement.requirement_text
+    if not reason or assess_statement(requirement, [line]).status not in {"met", "partial"}:
+        return match  # the doubted line is not what proved it
+    if assess_statement(requirement, others).status == "met":
         return match
     return match.model_copy(
         update={
             "match_status": "partial",
-            "basis": "meaning",
+            "basis": "doubt",
             "confidence": 0.4,
             "gap_severity": "medium" if match.requirement.importance == "required" else "low",
             "safe_action": "Confirmar o que a linha diz antes de afirmar no currículo.",
@@ -114,19 +127,15 @@ def _with_doubt(
 
 def _doubt(reading: RequirementReading) -> str:
     if reading.link == "denied":
-        return _DOUBT.format("você não tem ou não faz isso")
+        return _NOT_SO
     # The words already link the two; who and when are read from the line whatever the link says.
     if reading.who == "someone_else":
-        return _DOUBT.format("isso é de outra pessoa")
+        return _NOT_YOU
     if reading.when in {"planned", "in_progress"}:
-        return _DOUBT.format("isso ainda não aconteceu ou não terminou")
+        return _NOT_YET
     if reading.when == "expired":
-        return _DOUBT.format("isso não vale mais")
+        return _NO_MORE
     return ""
-
-
-def _text(value: str) -> str:
-    return " ".join(plain(value).split())
 
 
 def _with_reading(
@@ -140,11 +149,11 @@ def _with_reading(
     if not supports(match.requirement.requirement_text, line, reading):
         return match
     source = where[line]
-    note = COURSE_BY_MEANING if reading.depth == "training_only" else SAME_BY_MEANING
+    only_a_course = reading.depth == "training_only"
     return match.model_copy(
         update={
             "match_status": "partial",
-            "basis": "meaning",
+            "basis": "doubt" if only_a_course else "meaning",
             "candidate_evidence": [
                 CandidateEvidence(
                     skill=line[:160],
@@ -160,7 +169,7 @@ def _with_reading(
             "confidence": 0.45,
             "gap_severity": "medium" if match.requirement.importance == "required" else "low",
             "safe_action": "Confirmar se é a mesma coisa antes de afirmar no currículo.",
-            "note": note,
+            "note": COURSE_BY_MEANING if only_a_course else SAME_BY_MEANING,
         }
     )
 

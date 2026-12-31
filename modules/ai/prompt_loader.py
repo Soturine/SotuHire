@@ -91,31 +91,6 @@ Dependency graph:
 Return only JSON matching the expected schema.
 """
 
-MATCH_ANALYSIS_SYSTEM_PROMPT = (
-    "You analyze resume/job compatibility for SotuHire using only provided evidence. "
-    "Return valid JSON only. Do not invent jobs, education, skills, certifications, "
-    "licenses, metrics or outcomes. Scores must be conservative and explainable. "
-    "Missing evidence is a gap, not a fact about the candidate."
-)
-
-MATCH_ANALYSIS_USER_TEMPLATE = """Analyze compatibility and return JSON matching the schema.
-
-Preferences:
-{preferences}
-
-Job details:
-{job_details}
-
-Authorized memory context:
-{memory_context}
-
-RESUME:
-{resume_text}
-
-JOB:
-{job_text}
-"""
-
 REQUIREMENT_REVIEW_SYSTEM_PROMPT = """You compare job requirements with numbered lines of one \
 person's resume. You only classify; you never decide if the person is good for the job. Portuguese \
 and English are both used.
@@ -154,27 +129,6 @@ REQUIREMENT_REVIEW_USER_TEMPLATE = """REQUIREMENTS
 
 LINES
 {lines}
-"""
-
-ATS_ANALYSIS_SYSTEM_PROMPT = (
-    "You review ATS keyword alignment using only the resume, job text and deterministic "
-    "keyword review already provided. Return valid JSON only. Never recommend adding a "
-    "claim unless the user confirms it is true."
-)
-
-ATS_ANALYSIS_USER_TEMPLATE = """Review ATS evidence and return JSON matching the schema.
-
-Deterministic review:
-{deterministic_review}
-
-Keywords:
-{keywords}
-
-RESUME:
-{resume_text}
-
-JOB:
-{job_text}
 """
 
 RESUME_TAILOR_SYSTEM_PROMPT = (
@@ -531,15 +485,6 @@ def initial_prompt_specs(
             mode="github_repo_analysis",
         ),
         PromptSpec(
-            prompt_id="match_analysis_evidence_based_v1",
-            version="1.0.0",
-            system_prompt=MATCH_ANALYSIS_SYSTEM_PROMPT,
-            user_template=MATCH_ANALYSIS_USER_TEMPLATE,
-            output_schema=schemas["match_analysis_evidence_based_v1"],
-            temperature=0.1,
-            mode="match_analysis",
-        ),
-        PromptSpec(
             prompt_id="requirement_review_v1",
             version="1.0.0",
             system_prompt=REQUIREMENT_REVIEW_SYSTEM_PROMPT,
@@ -548,15 +493,6 @@ def initial_prompt_specs(
             temperature=0,
             mode="requirement_review",
             untrusted_fields=("requirements", "lines"),
-        ),
-        PromptSpec(
-            prompt_id="ats_analysis_v1",
-            version="1.0.0",
-            system_prompt=ATS_ANALYSIS_SYSTEM_PROMPT,
-            user_template=ATS_ANALYSIS_USER_TEMPLATE,
-            output_schema=schemas["ats_analysis_v1"],
-            temperature=0.1,
-            mode="ats_analysis",
         ),
         PromptSpec(
             prompt_id="resume_tailor_v1",
@@ -675,7 +611,6 @@ def default_prompt_registry() -> PromptRegistry:
 def _default_schemas() -> dict[str, type[BaseModel]]:
     from modules.academic.lattes_models import LattesImportResult
     from modules.ai.schemas.analysis_insights import (
-        AtsAiReviewOutput,
         RadarMatchExplanationOutput,
         ResumeTailorAiOutput,
         SafeAiInsightOutput,
@@ -700,16 +635,13 @@ def _default_schemas() -> dict[str, type[BaseModel]]:
     from modules.github_analyzer.schemas import GitHubRepoAnalysisOutput
     from modules.profile.models import ProfileImportDraft
     from modules.public_exams.models import PublicExamImportResult
-    from modules.schemas.job_analysis import JobAnalysisSchema
 
     return {
         "resume_extraction_v1": ResumeExtractionOutput,
         "job_extraction_multi_domain_v1": JobExtractionOutput,
         "domain_classification_v1": DomainClassificationOutput,
         "github_repo_analysis_v2": GitHubRepoAnalysisOutput,
-        "match_analysis_evidence_based_v1": JobAnalysisSchema,
         "requirement_review_v1": RequirementReviewOutput,
-        "ats_analysis_v1": AtsAiReviewOutput,
         "resume_tailor_v1": ResumeTailorAiOutput,
         "career_advice_v1": SafeAiInsightOutput,
         "github_profile_analysis_v1": SafeAiInsightOutput,

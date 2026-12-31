@@ -535,7 +535,7 @@ class LocalCompanionService:
                 provider_used=result.provider,
                 model_requested=getattr(result, "model", "local"),
                 model_used=getattr(result, "model", "local"),
-                prompt_id="match_analysis_evidence_based_v1",
+                prompt_id="match_engine_v2_local",
                 prompt_version="1.0.0",
                 fallback_used=result.fallback_used,
                 result=result.analysis.model_dump(mode="json"),

@@ -56,7 +56,7 @@ def test_health_checks_only_explicit_endpoint_and_lists_models(monkeypatch) -> N
 
 def test_every_ai_task_has_explicit_local_server_routing_state() -> None:
     matrix = provider_task_matrix()
-    assert len(matrix) == 25
+    assert len(matrix) == 24
     for route in matrix:
         assert set(route.providers) == {
             "local_deterministic",

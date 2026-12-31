@@ -11,14 +11,9 @@ from typing import Literal, TypedDict
 
 from fastapi import HTTPException
 from modules.ai.prompt_loader import default_prompt_registry
-from modules.ai.schemas.analysis_insights import AtsAiReviewOutput, ResumeTailorAiOutput
+from modules.ai.requirement_review import ProviderMeaningReader
+from modules.ai.schemas.analysis_insights import ResumeTailorAiOutput
 from modules.ai.structured_analysis import analyze_structured
-from modules.ai.structured_job_extractor import (
-    extract_structured_job,
-)
-from modules.ai.structured_resume_extractor import (
-    extract_structured_resume,
-)
 from modules.ai.task_registry import default_ai_task_registry
 from modules.ats.match_keywords import review_keywords_with_match
 from modules.ats.report import AtsReport, build_structure_report
@@ -61,7 +56,7 @@ from apps.api.schemas.analysis import (
     ResumeTailorRequest,
     ResumeTailorResponse,
 )
-from apps.api.services.ai_settings import AiRuntime, get_ai_runtime
+from apps.api.services.ai_settings import AiRuntime, get_ai_runtime, local_runtime
 
 
 class _TraceMetadataPayload(TypedDict):
@@ -91,28 +86,9 @@ class _TraceMetadataPayload(TypedDict):
 
 
 def extract_resume(request: ResumeExtractRequest) -> tuple[ResumeExtractResponse, list[str]]:
-    """Parse a resume and return warnings separately for the API envelope."""
-    runtime = get_ai_runtime("resume")
-    warnings = list(runtime.warnings)
-    low_confidence: list[str] = []
-    provider_used = runtime.provider_name
-    fallback_used = runtime.fallback_used
-
-    if runtime.use_ai and runtime.provider_name != "local":
-        result = extract_structured_resume(
-            request.resume_text,
-            file_type=request.source_type,
-            provider=runtime.provider,
-        )
-        profile = result.local_profile
-        provider_used = result.provider
-        fallback_used = result.fallback_used
-        low_confidence = result.low_confidence_fields
-        if result.warning:
-            warnings.append(_safe_provider_warning("Curriculo", result.warning))
-    else:
-        profile = parse_resume_text(request.resume_text, source_type=request.source_type)
-
+    """Read the resume on this computer; the page promises that nothing leaves it."""
+    warnings: list[str] = []
+    profile = parse_resume_text(request.resume_text, source_type=request.source_type)
     if not profile.skills and not profile.experiences:
         warnings.append("Poucas evidências estruturadas foram detectadas no currículo.")
     if not request.include_raw_text:
@@ -121,12 +97,12 @@ def extract_resume(request: ResumeExtractRequest) -> tuple[ResumeExtractResponse
         ResumeExtractResponse(
             profile=profile,
             confidence=_resume_confidence(profile),
-            low_confidence_fields=low_confidence,
+            low_confidence_fields=[],
             **_trace_metadata(
                 feature="resume",
-                runtime=runtime,
-                provider_used=provider_used,
-                fallback_used=fallback_used,
+                runtime=local_runtime(),
+                provider_used="local",
+                fallback_used=False,
                 prompt_id="resume_extraction_v1",
                 request_id=request.request_id,
                 warnings=warnings,
@@ -137,41 +113,21 @@ def extract_resume(request: ResumeExtractRequest) -> tuple[ResumeExtractResponse
 
 
 def extract_job(request: JobExtractRequest) -> tuple[JobExtractResponse, list[str]]:
-    """Parse a job description and return warnings separately for the API envelope."""
-    runtime = get_ai_runtime("job")
-    warnings = list(runtime.warnings)
-    low_confidence: list[str] = []
-    provider_used = runtime.provider_name
-    fallback_used = runtime.fallback_used
-
-    if runtime.use_ai and runtime.provider_name != "local":
-        result = extract_structured_job(
-            request.job_text,
-            source={"url": request.source_url} if request.source_url else {},
-            provider=runtime.provider,
-        )
-        job = result.local_job
-        provider_used = result.provider
-        fallback_used = result.fallback_used
-        low_confidence = result.low_confidence_fields
-        if result.warning:
-            warnings.append(_safe_provider_warning("Vaga", result.warning))
-    else:
-        job = parse_job_description(request.job_text)
-
+    """Read the vacancy on this computer, without a provider."""
+    job = parse_job_description(request.job_text)
     if not request.include_raw_text:
         job = job.model_copy(update={"raw_text": ""})
-    warnings.extend(job.risk_flags)
+    warnings = list(job.risk_flags)
     return (
         JobExtractResponse(
             job=job,
             confidence=_job_confidence(job),
-            low_confidence_fields=low_confidence,
+            low_confidence_fields=[],
             **_trace_metadata(
                 feature="job",
-                runtime=runtime,
-                provider_used=provider_used,
-                fallback_used=fallback_used,
+                runtime=local_runtime(),
+                provider_used="local",
+                fallback_used=False,
                 prompt_id="job_extraction_multi_domain_v1",
                 request_id=request.request_id,
                 source_refs=[request.source_url],
@@ -182,7 +138,9 @@ def extract_job(request: JobExtractRequest) -> tuple[JobExtractResponse, list[st
     )
 
 
-def analyze_match(request: MatchAnalyzeRequest) -> tuple[MatchAnalyzeResponse, list[str]]:
+def analyze_match(
+    request: MatchAnalyzeRequest, runtime: AiRuntime | None = None
+) -> tuple[MatchAnalyzeResponse, list[str]]:
     """Run the local structured analysis path."""
     resume_text = request.resume_text.strip() or _profile_to_text(request.profile)
     job_text = request.job_text.strip() or _job_to_text(request.job)
@@ -195,17 +153,12 @@ def analyze_match(request: MatchAnalyzeRequest) -> tuple[MatchAnalyzeResponse, l
         github_evidence=request.github_evidence,
         portfolio_evidence=request.portfolio_evidence,
     )
-    runtime = get_ai_runtime("match")
+    runtime = runtime or get_ai_runtime("match")
     career_context = _build_career_context(
         CareerContextPurpose.MATCH,
         query=" ".join([resume_text, job_text]),
-        external_ai_opt_in=runtime.allow_memory_context,
     )
-    external_share = runtime.provider_name != "local" and runtime.allow_memory_context
-    memory_evidence = context_to_memory_evidence(
-        career_context,
-        include_sensitive=not external_share,
-    )
+    memory_evidence = context_to_memory_evidence(career_context, include_sensitive=True)
     result = analyze_structured(
         resume_text,
         job_text,
@@ -213,7 +166,6 @@ def analyze_match(request: MatchAnalyzeRequest) -> tuple[MatchAnalyzeResponse, l
         job_details=(request.job.model_dump() if request.job else None),
         provider=runtime.provider,
         memory_evidence=memory_evidence,
-        share_memory_with_provider=runtime.allow_memory_context,
     )
     warnings = [
         *runtime.warnings,
@@ -222,16 +174,14 @@ def analyze_match(request: MatchAnalyzeRequest) -> tuple[MatchAnalyzeResponse, l
     ]
     if memory_evidence:
         warnings.append("Career Context Engine aplicado como evidência local.")
-    if memory_evidence and runtime.provider_name != "local" and not runtime.allow_memory_context:
+    if memory_evidence and result.provider != "local":
         warnings.append("Contexto de carreira não foi enviado ao provider externo.")
-    if external_share and any(item.sensitive for item in career_context.evidence):
-        warnings.append("Evidências sensíveis foram omitidas do contexto externo.")
     return (
         MatchAnalyzeResponse(
             analysis=result.analysis,
             local_first=result.provider == "local",
             model=result.model,
-            memory_shared_with_provider=result.memory_shared_with_provider,
+            memory_shared_with_provider=False,
             context_summary=context_brief(career_context),
             context_evidence_count=len(memory_evidence),
             context_warnings=career_context.warnings,
@@ -240,7 +190,7 @@ def analyze_match(request: MatchAnalyzeRequest) -> tuple[MatchAnalyzeResponse, l
                 runtime=runtime,
                 provider_used=result.provider,
                 fallback_used=result.fallback_used,
-                prompt_id="match_analysis_evidence_based_v1",
+                prompt_id="requirement_review_v1",
                 request_id=request.request_id,
                 context=career_context,
                 warnings=warnings,
@@ -257,12 +207,14 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
     warnings: list[str] = []
     if analysis is None:
         match_response, match_warnings = analyze_match(
-            MatchAnalyzeRequest(resume_text=request.resume_text, job_text=request.job_text)
+            MatchAnalyzeRequest(resume_text=request.resume_text, job_text=request.job_text),
+            local_runtime(),  # the permission asked for here is the one of ATS, below
         )
         analysis = match_response.analysis
         warnings.extend(match_warnings)
     keywords = _unique(request.job_keywords)
-    report = _ats_report(request)
+    runtime = get_ai_runtime("ats")
+    report = _ats_report(request, runtime)
     if not keywords and request.job_text.strip():
         keywords = parse_job_description(request.job_text).ats_keywords
     if not keywords:
@@ -275,7 +227,6 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
             ]
         )
     review = review_keywords_with_match(analysis, keywords)
-    runtime = get_ai_runtime("ats")
     warnings.extend(runtime.warnings)
     career_context = _build_career_context(
         CareerContextPurpose.ATS,
@@ -287,54 +238,15 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
     profile_or_rag_terms = _profile_or_rag_terms_for_ats(career_context)
     if context_keywords:
         warnings.append("ATS consultou evidências do Career Context Engine.")
-    provider_used = runtime.provider_name
-    fallback_used = runtime.fallback_used
+    meaning = report.adherence.meaning if report.adherence else None
+    read = bool(meaning and meaning.answered)
+    provider_used = runtime.provider_name if read else "local"
+    fallback_used = runtime.fallback_used or bool(meaning and not read)
+    if meaning and meaning.note:
+        warnings.append(meaning.note)
     ai_insights: list[str] = [
         f"Evidência local encontrada para: {keyword}" for keyword in context_keywords[:8]
     ]
-
-    if runtime.use_ai and runtime.provider_name != "local":
-        try:
-            spec = default_prompt_registry().get("ats_analysis_v1")
-            external_context = (
-                format_context_for_prompt(
-                    career_context,
-                    include_sensitive=False,
-                    confirmed_only=True,
-                    external_ai=True,
-                )
-                if runtime.allow_memory_context
-                else ""
-            )
-            output = runtime.provider.generate_structured(
-                spec,
-                {
-                    "resume_text": request.resume_text,
-                    "job_text": request.job_text,
-                    "keywords": keywords,
-                    "deterministic_review": {
-                        "ats_score": analysis.ats_score,
-                        "present": review.present,
-                        "missing_but_safe_to_add_if_true": review.missing_but_safe_to_add_if_true,
-                        "missing_without_evidence": review.missing_without_evidence,
-                    },
-                    "career_context": external_context,
-                    "language": "pt-BR",
-                },
-            )
-            ai_review = AtsAiReviewOutput.model_validate(output)
-            ai_insights = _unique(
-                [
-                    *ai_insights,
-                    *ai_review.keyword_observations,
-                    *ai_review.safe_to_add_if_true,
-                ]
-            )[:8]
-            warnings.extend(ai_review.warnings)
-        except Exception:
-            provider_used = "local"
-            fallback_used = True
-            warnings.append("Provider de IA falhou na análise ATS; mantive a revisão local.")
 
     return (
         AtsAnalyzeResponse(
@@ -360,7 +272,7 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
                 runtime=runtime,
                 provider_used=provider_used,
                 fallback_used=fallback_used,
-                prompt_id="ats_analysis_v1",
+                prompt_id="requirement_review_v1",
                 request_id=request.request_id,
                 context=career_context,
                 warnings=warnings,
@@ -370,8 +282,8 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
     )
 
 
-def _ats_report(request: AtsAnalyzeRequest) -> AtsReport:
-    """Review locally: the answers about the document never depend on an AI provider."""
+def _ats_report(request: AtsAnalyzeRequest, runtime: AiRuntime) -> AtsReport:
+    """Review by rules; with AI on for ATS, a model may point at what they left open."""
     if not request.resume_text.strip():
         return AtsReport()
     structure = build_structure_report(request.resume_text)
@@ -380,9 +292,19 @@ def _ats_report(request: AtsAnalyzeRequest) -> AtsReport:
     return AtsReport(
         structure=structure,
         adherence=review_adherence(
-            request.resume_text, request.job_text, confirmed_statements(request.job_text)
+            request.resume_text,
+            request.job_text,
+            confirmed_statements(request.job_text),
+            meaning_reader(runtime),
         ),
     )
+
+
+def meaning_reader(runtime: AiRuntime) -> ProviderMeaningReader | None:
+    """The optional reader, only when AI is on and allowed for the area that asks."""
+    if not runtime.use_ai or runtime.provider_name == "local":
+        return None
+    return ProviderMeaningReader(runtime.provider)
 
 
 def confirmed_statements(job_text: str) -> list[str]:

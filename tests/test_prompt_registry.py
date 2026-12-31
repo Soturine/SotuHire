@@ -5,7 +5,6 @@ def test_default_prompt_registry_lists_initial_prompts() -> None:
     registry = default_prompt_registry()
 
     assert registry.list_prompt_ids() == [
-        "ats_analysis_v1",
         "career_advice_v1",
         "career_plan_explanation_v1",
         "certification_recommendation_explanation_v1",
@@ -18,13 +17,13 @@ def test_default_prompt_registry_lists_initial_prompts() -> None:
         "job_extraction_multi_domain_v1",
         "job_radar_match_explanation_v1",
         "job_wishlist_builder_v1",
-        "match_analysis_evidence_based_v1",
         "opportunity_enrichment_v1",
         "portfolio_gap_analysis_v1",
         "profile_items_extractor_v1",
         "profile_lattes_extractor_v1",
         "project_gap_recommendation_v1",
         "public_exam_notice_extractor_v1",
+        "requirement_review_v1",
         "resume_extraction_v1",
         "resume_tailor_v1",
         "source_import_enrichment_v1",

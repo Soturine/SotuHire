@@ -16,9 +16,34 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, wait
 from threading import Lock
 
+from modules.ai.provider_errors import ProviderCallError, ProviderErrorCategory
 from modules.ai.providers.base import AIProvider
 from modules.ai.schemas.requirement_review import RequirementReading, RequirementReviewOutput
 
+PROVIDER_NAMES = {
+    "gemini": "Gemini",
+    "openai": "OpenAI",
+    "anthropic": "Claude",
+    "ollama": "Ollama",
+    "lm_studio": "LM Studio",
+    "openai_compatible": "O servidor local de IA",
+}
+_REASONS = {
+    ProviderErrorCategory.AUTHENTICATION: "{0} recusou a chave salva. O resultado é só das regras locais.",
+    ProviderErrorCategory.PERMISSION: "{0} não liberou este modelo para a sua chave. O resultado é só das regras locais.",
+    ProviderErrorCategory.INSUFFICIENT_QUOTA: "{0} informou que a cota da conta acabou. O resultado é só das regras locais.",
+    ProviderErrorCategory.BILLING_REQUIRED: "{0} pediu para ativar a cobrança da conta. O resultado é só das regras locais.",
+    ProviderErrorCategory.PROJECT_LIMIT: "{0} informou que o limite do projeto acabou. O resultado é só das regras locais.",
+    ProviderErrorCategory.RATE_LIMIT: "{0} pediu para esperar antes de novas consultas. O resultado é só das regras locais.",
+    ProviderErrorCategory.MODEL_NOT_FOUND: "{0} não tem o modelo escolhido. O resultado é só das regras locais.",
+    ProviderErrorCategory.MODEL_UNAVAILABLE: "{0} está com o modelo indisponível agora. O resultado é só das regras locais.",
+    ProviderErrorCategory.SAFETY_BLOCK: "{0} se recusou a ler este texto. O resultado é só das regras locais.",
+    ProviderErrorCategory.SCHEMA_INVALID: "{0} respondeu fora do formato combinado. O resultado é só das regras locais.",
+    ProviderErrorCategory.EMPTY_RESPONSE: "{0} devolveu uma resposta vazia. O resultado é só das regras locais.",
+    ProviderErrorCategory.TRUNCATED_RESPONSE: "{0} cortou a resposta no meio. O resultado é só das regras locais.",
+    ProviderErrorCategory.TIMEOUT: "{0} não respondeu a tempo. O resultado é só das regras locais.",
+}
+_NO_ANSWER = "{0} não respondeu. O resultado é só das regras locais."
 PROMPT_ID = "requirement_review_v1"
 MAX_REQUIREMENTS = 40
 MAX_LINES = 300
@@ -31,9 +56,25 @@ _CONTACT = re.compile(
     r"(?:\+\d{1,3}[ .-]?)?\(?\d{2,3}\)?[ .-]?\d{4,5}[ .-]\d{4}\b|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b",
     re.IGNORECASE,
 )
+# Two to six capitalised words and nothing else, as a name is written at the top of a resume.
+_NAME_WORD = r"(?:[^\W\d_a-z][^\W\d_]*\.?|d[aeo]s?|e)"
+_NAME = re.compile(rf"{_NAME_WORD}(?: {_NAME_WORD}){{1,5}}")
 _CACHE: OrderedDict[str, list[RequirementReading]] = OrderedDict()
 _CACHE_SIZE = 64
 _CACHE_LOCK = Lock()
+
+
+def _without_contact(lines: Sequence[str]) -> list[str]:
+    """Drop the lines that say who the person is; none of them answers a requirement."""
+    filled = [line for line in lines if line.strip()]
+    contact = [bool(_CONTACT.search(line)) for line in filled]
+    # The name has no pattern of its own: it is the first line, right above the contact ones.
+    named = any(contact[1:6]) and _NAME.fullmatch(filled[0].strip()) is not None
+    return [
+        line
+        for position, line in enumerate(filled)
+        if not contact[position] and not (named and position == 0)
+    ]
 
 
 class ProviderMeaningReader:
@@ -53,7 +94,7 @@ class ProviderMeaningReader:
     def read(
         self, requirements: Sequence[str], lines: Sequence[str]
     ) -> dict[str, tuple[RequirementReading, str]]:
-        useful = [line for line in lines if line.strip() and not _CONTACT.search(line)]
+        useful = _without_contact(lines)
         sent = [line for line in useful if len(line) <= MAX_LINE][:MAX_LINES]
         new = [text for text in dict.fromkeys(requirements) if text not in self._seen]
         if new and sent:
@@ -69,12 +110,23 @@ class ProviderMeaningReader:
     @property
     def coverage(self) -> str:
         """What was not read by the model, in the words the person sees."""
-        parts = []
         if self.answered < self.asked and self.error is None:
-            parts.append(f"A IA leu {self.answered} de {self.asked} requisitos em aberto a tempo.")
+            return f"A IA leu {self.answered} de {self.asked} requisitos em aberto a tempo."
         if self.lines_left_out:
-            parts.append(f"{self.lines_left_out} linha(s) longas demais não foram enviadas à IA.")
-        return " ".join(parts)
+            return f"{self.lines_left_out} linha(s) passaram do limite e não foram enviadas à IA."
+        return ""
+
+    @property
+    def failure(self) -> str:
+        """Say who did not answer and why, without the text a provider puts in its errors."""
+        if self.answered or (self.error is None and not self.timed_out):
+            return ""
+        name = PROVIDER_NAMES.get(self.provider.name, "A IA")
+        if isinstance(self.error, ProviderCallError):
+            return _REASONS.get(self.error.error.category, _NO_ANSWER).format(name)
+        if self.error is None or isinstance(self.error, TimeoutError):
+            return _REASONS[ProviderErrorCategory.TIMEOUT].format(name)
+        return _NO_ANSWER.format(name)
 
     def _ask(self, requirements: list[str], lines: list[str]) -> None:
         chosen = requirements[:MAX_REQUIREMENTS]

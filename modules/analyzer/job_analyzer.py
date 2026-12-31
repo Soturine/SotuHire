@@ -13,6 +13,7 @@ from modules.ats.ats_score import calculate_simple_ats_score, job_terms, keyword
 from modules.core.terms import split_by_mention
 from modules.core.text_utils import extract_keywords, first_sentences
 from modules.github_analyzer.schemas import GitHubAnalyzerReport
+from modules.matching.meaning import MeaningReader
 from modules.matching.models import MatchResultV2
 from modules.portfolio.schemas import ProjectAnalysisReport
 from modules.preferences.opportunity_fit import calculate_opportunity_fit_score
@@ -96,6 +97,7 @@ def analyze_job_v2(
     preferences_fit_score: int = 60,
     fallback_resume_text: str = "",
     fallback_job_text: str = "",
+    reader: MeaningReader | None = None,
 ) -> JobAnalysisSchema:
     """Analyze structured resume/job data through Match Engine 2 with legacy fallback."""
     try:
@@ -110,6 +112,7 @@ def analyze_job_v2(
             profile_items=profile_items,
             preferences_fit_score=preferences_fit_score,
             resume_text=fallback_resume_text,
+            reader=reader,
         )
         return job_analysis_from_match_v2(result)
     except Exception:

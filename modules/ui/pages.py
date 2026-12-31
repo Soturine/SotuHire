@@ -466,10 +466,7 @@ def _render_result_content(
     if result.warning:
         st.warning(result.warning)
     if result.memory_used:
-        shared = (
-            " e enviado ao Gemini com sua autorização" if result.memory_shared_with_provider else ""
-        )
-        st.info(f"Análise personalizada com base no seu histórico local{shared}.")
+        st.info("Análise personalizada com base no seu histórico local.")
     else:
         st.caption("Nenhuma memória local relevante foi usada nesta análise.")
     if analysis.analysis_version == "match_engine_v2":
