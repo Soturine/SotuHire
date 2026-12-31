@@ -47,6 +47,8 @@ def test_a_denial_or_a_need_to_learn_is_quoted_back(requirement: str, line: str)
         ("Power BI", "Power BI seria um diferencial para mim"),
         ("Python", "Python é meu próximo objetivo"),
         ("Vendas", "Vendas é minha paixão"),
+        ("Experiência com SAP", "O SAP entrou na usina em 2021, eu já tinha saído"),
+        ("PHP 8 ou superior", "Fiz sites em PHP 4 entre 2003 e 2005"),
     ],
 )
 def test_what_a_job_asks_or_what_a_thing_is_does_not_prove_it(requirement: str, line: str) -> None:
@@ -83,6 +85,12 @@ def test_two_lines_that_disagree_are_both_shown(resume: str) -> None:
         ("Vendas", "Vendas internas por 3 anos\nNão tenho experiência com vendas externas"),
         ("Caixa", "Operei caixa por 3 anos e nunca tive quebra de caixa"),
         ("Gestão de equipe", "Coordenei cinco analistas"),
+        ("PHP 7 ou superior", "Fiz sites em PHP 8"),
+        ("Conhecimento prático em Docker", "Docker e docker-compose"),
+        ("CNH categoria E com EAR", "CNH E c/ EAR, validade 2099"),
+        ("Bachelor's degree in Education", "B.Ed. in Education, State University, 2012"),
+        ("Fiscalização de obras", "Fiscalizei 5 obras residenciais"),
+        ("Project management", "Project Manager, 2014 - 2021"),
     ],
 )
 def test_ordinary_sentences_still_prove(requirement: str, resume: str) -> None:
@@ -128,6 +136,19 @@ def test_an_area_never_stands_for_a_degree_a_licence_or_someone_else(
     requirement: str, line: str
 ) -> None:
     assert _read(requirement, line)[0] not in {"similar", "met"}
+
+
+@pytest.mark.parametrize(
+    ("requirement", "line"),
+    [
+        ("Phlebotomist", "Taught medical English to a class of phlebotomists"),
+        ("CREA ativo", "CREA: pedido de registro protocolado, em análise"),
+        ("Power BI", "Excel 4 | Word 5 | Power BI 0"),
+        ("Caldeiraria", "Caldeiraria está fora do que eu faço"),
+    ],
+)
+def test_other_people_and_what_is_still_to_come_prove_nothing(requirement: str, line: str) -> None:
+    assert _read(requirement, line)[0] != "met"
 
 
 def test_an_area_is_only_the_area() -> None:

@@ -174,7 +174,15 @@ _CODE = re.compile(
 )
 _STRICT = re.compile(r"(?:nr|iso|isoiec|iec|nbr|ohsas|cpa|rdc|astm|asme|sae|din)\d+|cnh[a-e]")
 _IS = re.compile(r"(?<!\w)[ÉéÈè](?!\w)")
-_SHORT_DEGREE = re.compile(r"\b([BM])\. ?(S|A|Sc|Ed|Eng)\.(?= )")  # "B.S. in Computer Science"
+_SHORT_DEGREE = re.compile(
+    r"(?<![\w.])([BM])\. ?(S|A|Sc|Ed|Eng)\.(?=[ ,]|$)"
+)  # "B.S. in Computer Science"
+_DEGREE_AREA = {"Ed": " Education", "Eng": " Engineering"}
+# "CNH E c/ EAR", "curso p/ operador"
+_SHORT_WORDS = [
+    (re.compile(rf"(?<![\w/]){short}/ ?(?=\w)", re.I), long)
+    for short, long in (("c", "com "), ("p", "para "), ("s", "sem "))
+]
 _LICENCE = re.compile(
     r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
     r"\bhabilita[çc][ãa]o(?=[\s:]+(?:(?:categorias?|cat\.?)[\s:]+)?(?-i:[A-E]{1,2})\b)|"
@@ -186,7 +194,7 @@ _LICENCE = re.compile(
 _CNH = re.compile(
     r"\b[Cc][Nn][Hh]\b(?:\s+(?i:definitiva|v[áa]lida|ativa|profissional))?[\s:(–\"“-]*"
     r"(?:,?\s*(?i:(?:na |de |da )?(?:categorias?|cat\.?|tipo))[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
-    r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|e\s+[A-E]\b)))"
+    r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|com\b|e\s+[A-E]\b)))"
     r"(?P<more>(?:\s*(?:,|/|\bou\b|\be\b)\s*[A-E]\b)*)"
 )
 _DRIVES_TOO = {"c": "bc", "d": "bcd", "e": "bcde"}
@@ -390,6 +398,15 @@ _SENTENCE = re.compile(
 )
 
 
+def written_out(text: str) -> str:
+    """Degrees and small words written short, in full: "B.Ed." is a bachelor's degree."""
+    for short, long in _SHORT_WORDS:
+        text = short.sub(long, text)
+    return _SHORT_DEGREE.sub(
+        lambda m: ("Bachelor" if m[1] == "B" else "Master") + _DEGREE_AREA.get(m[2], ""), text
+    )
+
+
 def denies_any(line: str, mentions: Callable[[str], bool]) -> bool:
     """Tell whether the line denies something, praise like "nunca tive quebra de caixa" aside."""
     denied = _NO_CATCH.sub(" ", read_claims(line).denied)
@@ -415,7 +432,7 @@ def without_a_catch(line: str, *, about: str = "", a_little_is_enough: bool = Fa
     """
     asked = plain(about)
     kept = []
-    for sentence in _SENTENCE.split(_IS.sub("eh", _SHORT_DEGREE.sub(r"\1\2", line))):
+    for sentence in _SENTENCE.split(_IS.sub("eh", written_out(line))):
         words = _NO_CATCH.sub(" ", plain(sentence))
         words = words.replace(asked, " ") if asked else words
         if _A_CATCH.search(words) or (not a_little_is_enough and _NOT_QUITE.search(words)):
@@ -563,7 +580,7 @@ class Claim:
 def plain(text: str) -> str:
     """Accent-free text where a code is one word: "NR 10 e 35" also reads "nr10 nr35"."""
     named = _IS.sub(
-        "eh", _SHORT_DEGREE.sub(r"\1\2", text)
+        "eh", written_out(text)
     )  # without its accent, "é" would read as "e", which starts a clause
     named = _LICENCE.sub("CNH", named)
     named = _CNH.sub(_spell_licence, named)
@@ -579,7 +596,8 @@ def is_strict_code(word: str) -> bool:
 
 def education_asked(statement: str) -> int:
     """The level of education a requirement asks for; technical courses are compared by name."""
-    level = _degree(plain(statement))
+    # "PHP 8 ou superior" asks for a version, not for a degree.
+    level = _degree(re.sub(r"(\d) ou superior\b", r"\1", plain(statement)))
     return 0 if level in {1, 3} else level
 
 
@@ -790,4 +808,5 @@ __all__ = [
     "still_under_way",
     "what_is_denied",
     "without_a_catch",
+    "written_out",
 ]

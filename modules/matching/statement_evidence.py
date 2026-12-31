@@ -165,6 +165,9 @@ _FILLER = frozenset(
         "professional",
         "proficient",
         "proficiente",
+        "pratica",
+        "pratico",
+        "practical",
         "via",
     ]
 )
@@ -397,6 +400,16 @@ _ASKS_PRACTICE = re.compile(
     r"\b(?:experiencias?|vivencia|atuacao|pratica|experienced?|background|hands-on)\b"
 )
 _PROFESSIONAL = re.compile(r"\b(experiencia|atuacao|vivencia|experience) profissional\b")
+# Said beside a certificate; the validity in the line is read apart, by its date.
+_STILL_VALID = re.compile(
+    r"\b(?:em dia|dentro d[ao] (?:validade|prazo)|na validade|in good standing|up to date)\b"
+)
+_VERSION_ASKED = re.compile(
+    r"\b(?P<version>\d{1,2}(?:\.\d+)?)\s*(?:\+|ou (?:superior|mais recente|acima)|"
+    r"or (?:higher|later|newer|above))(?! ?(?:anos?|mes|years?|months?))",
+    re.IGNORECASE,
+)
+_OLD_VERSION = "O currículo fala de uma versão anterior à pedida. Confira se vale."
 _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação."
 
 
@@ -426,6 +439,9 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
         about = [said for said in plainly if _says(said, need)]
         proven = _assess_lines(statement, about, [need])
         if proven.status == "met":
+            if _older(statement, need, proven.evidence):
+                evidence = plainly.get(proven.evidence, proven.evidence)
+                return StatementAssessment("partial", evidence=evidence, reason=_OLD_VERSION)
             against = _denied_elsewhere(need, lines)
             if against:
                 reason = (
@@ -435,6 +451,21 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
                 return StatementAssessment("partial", evidence=evidence, reason=reason)
             return replace(proven, evidence=plainly.get(proven.evidence, proven.evidence))
     return StatementAssessment("partial", evidence=found.evidence, reason=_ANOTHER_SUBJECT)
+
+
+def _older(statement: str, need: _Need, line: str) -> bool:
+    """ "PHP 8 ou superior" is not "PHP 4"; a line with no version says nothing against it."""
+    asked = _VERSION_ASKED.search(statement)
+    if asked is None:
+        return False
+    said = [
+        float(found)
+        for word in need.words
+        for found in re.findall(
+            rf"\b{re.escape(word)} v?(\d{{1,2}}(?:\.\d+)?)\b", normalize_text(line)
+        )
+    ]
+    return bool(said) and max(said) < float(asked["version"])
 
 
 def _denied_elsewhere(need: _Need, lines: list[str]) -> str:
@@ -774,6 +805,7 @@ def _best_words(words: tuple[str, ...], texts: list[tuple[str, str]]) -> Stateme
 
 def _alternatives(statement: str) -> list[str]:
     """ "Zendesk ou Freshdesk": any one satisfies it, keeping the head of the first."""
+    statement = _VERSION_ASKED.sub(" ", statement)  # "8 ou superior" offers no choice
     if not offers_alternatives(statement):
         return [statement]
     pieces = [
@@ -794,11 +826,13 @@ def _alternatives(statement: str) -> list[str]:
 
 
 def offers_alternatives(statement: str) -> bool:
-    return bool(re.search(r"\s(?:ou|or)\s", statement, re.IGNORECASE))
+    asked = _VERSION_ASKED.sub(" ", statement)
+    return bool(re.search(r"\s(?:ou|or)\s", asked, re.IGNORECASE))
 
 
 def meaningful_words(text: str) -> list[str]:
-    normalized = _PROFESSIONAL.sub(r"\1", DURATION.sub(" ", plain(text)))
+    normalized = _STILL_VALID.sub(" ", DURATION.sub(" ", plain(_VERSION_ASKED.sub(" ", text))))
+    normalized = _PROFESSIONAL.sub(r"\1", normalized)
     words = [_SAME.get(word, _ACTIONS.get(word, word)) for word in tokenize(normalized)]
     meaningful = [word for word in words if word not in _FILLER and not word.isdigit()]
     if not meaningful:  # "Superior completo", "Curso técnico": the filler is all there is.
@@ -806,7 +840,16 @@ def meaningful_words(text: str) -> list[str]:
     return list(dict.fromkeys(meaningful))
 
 
+# "Taught English to a class of phlebotomists": a profession in the plural, after a preposition.
+_OTHER_PEOPLE = re.compile(
+    r"\b(?:d[eoa]s?|para|com|of|for|to|with|among)(?: \w+)? \w{4,}(?:ists|istas|eir[oa]s|cians|"
+    r"[ld]ores|ers|ors|og[oa]s|eutas)\b"
+)
+
+
 def _mentions(text: str, word: str) -> bool:
+    if _A_PROFESSION.fullmatch(word):
+        text = _OTHER_PEOPLE.sub(" ", text)
     if word in _DOES or word in _DONE_BY or word in _BOSSES:
         text = _SOMEONE_ELSES_ROLE.sub(" ", text)
     return _root(word) in _roots(text) or _did(text, word) or contains_term(text, word)
@@ -843,7 +886,7 @@ def _verb_stems(text: str) -> frozenset[str]:
 
 
 # Who asks for "Contador" asks for the profession: "contabilidade" is not close enough.
-_A_PROFESSION = re.compile(r"\w+(?:ist[ao]|eir[oa]|d[oe]ra?|tora?|nte|ogo|oga|ian)")
+_A_PROFESSION = re.compile(r"\w+(?:ists?|ist[ao]|eir[oa]|d[oe]ra?|tora?|nte|ogo|oga|ian)")
 
 
 def _in_the_family(text: str, word: str) -> bool:

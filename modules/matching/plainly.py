@@ -220,6 +220,7 @@ _ASKED_FOR = re.compile(r"^(?:requisitos?|requirements?|exigencias?)\b[^:]{0,24}
 _SEEKS = re.compile(
     r"\b(?:em busca d\w+|a procura d\w+|(?:primeira|nova) oportunidade|primeiro emprego|seeking|"
     r"looking for|objetivo profissional|candidat\w+ (?:a|ao|for|to)|candidate for|"
+    r"pedido de (?:registro|inscricao|licenca)|protocolad[oa]|(?:em|sob) analise(?! d)|under review|"
     r"aguard\w+|awaiting|waiting for|solicit(?:ei|ado|ada)|applied for|em tramite|tramitando|"
     r"matricula (?:cancel|tranc|suspen)\w+|pendentes?|pending|provisori[oa]s?|temporary|baixad[oa]|cassad[oa]|revoked|inscrit[oa] n[oa] "
     r"(?:prova|exame)|\d+[ao] fase|antes d[eo] inici\w+|contato rapido)\b"
@@ -417,7 +418,7 @@ def _leads(
     ):
         return False
     after = tokens[at[-1] + 1 :]
-    if after and after[0] in _BEING and not _said_of_me(after[1:]):
+    if after and (after[0] in _BEING or _IT_DID.fullmatch(after[0])) and not _said_of_me(after[1:]):
         return False
     if not after or _PORTUGUESE.search(piece):
         return True
@@ -432,6 +433,7 @@ _BEING = _words(
     "eh sao foi foram era eram sera serao seria seriam is are was were be been being became "
     "continua permanece parece virou esta estao estava estavam fica ficam"
 )
+_IT_DID = re.compile(r"\w{3,}(?:ou|eu|iu)")  # "O SAP entrou na usina em 2021"
 _MINE = _words("meu minha meus minhas my mine")
 _WHAT_I_USE = _words(
     "principal principais forte fortes especialidade main primary strongest strong specialty "

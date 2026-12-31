@@ -103,7 +103,7 @@ def test_a_server_that_is_closed_leaves_the_rules(tmp_path: Path, monkeypatch) -
 
     data = client.post(
         "/api/v1/ats/analyze",
-        json={"resume_text": "Camareira em hotel", "job_text": "Requisitos:\n- Hotelaria"},
+        json={"resume_text": "Camareira em hotel", "job_text": "Requisitos:\n- Arrumação de quartos"},
     ).json()["data"]
 
     adherence = data["report"]["adherence"]
