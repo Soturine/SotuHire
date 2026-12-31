@@ -11,6 +11,7 @@ import pytest
 from apps.api.config import ApiSettings
 from apps.api.main import create_app
 from fastapi.testclient import TestClient
+from modules.ai import deadline
 from modules.ai.providers.openai_provider import OpenAIProvider
 from modules.radar import service as radar_service
 from modules.radar.service import JobRadarService
@@ -86,15 +87,17 @@ def test_only_the_best_new_jobs_are_explained(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_the_run_answers_in_time_with_every_job_saved(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[float] = []
+    """The clock runs ahead 8 s in each answer, so a slow computer does not change the count."""
+    calls: list[int] = []
+    real = time.monotonic
+    monkeypatch.setattr(deadline.time, "monotonic", lambda: real() + 8 * len(calls))
 
     def slow(_self: OpenAIProvider, _body: dict[str, Any]) -> dict[str, Any]:
-        calls.append(time.monotonic())
-        time.sleep(1.5)
+        calls.append(1)
         return {"output_text": json.dumps(EXPLANATION), "status": "completed"}
 
     monkeypatch.setattr(OpenAIProvider, "_execute_request", slow)
-    client = _client(monkeypatch, jobs=30, limit=8)
+    client = _client(monkeypatch, jobs=30, limit=30)
 
     data = _run(client)
 
