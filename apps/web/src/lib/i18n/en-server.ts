@@ -1164,6 +1164,14 @@ export const enServer: Readonly<Record<string, string>> = {
     "This list is a reminder: nothing is sent for you.",
   Contato: "Contact",
   "Dados que ficaram fora desta cópia: {0}.": "Data left out of this copy: {0}.",
+  "Um texto que você salvou parece conter uma chave de acesso, e a cópia leva esse texto. Apague a chave antes de entregar a cópia a alguém: {0}.":
+    "A text you saved seems to contain an access key, and the copy carries that text. Delete the key before giving the copy to anyone: {0}.",
+  "Estão danificados na cópia e não serão restaurados: {0}.":
+    "They are damaged in the copy and will not be restored: {0}.",
+  "Há um diagrama. Aqui o texto dele foi lido no fim; muitos leitores o ignoram.":
+    "There is a diagram. Here its text was read at the end; many readers ignore it.",
+  "Há outro documento embutido neste, e ele não foi lido. Abra no Word, salve de novo como .docx e envie o novo arquivo.":
+    "There is another document embedded in this one, and it was not read. Open it in Word, save it again as .docx and send the new file.",
   "Encontrei o que parece ser uma chave de acesso e troquei por [REDACTED] só na cópia: {0}.":
     "I found what looks like an access key and replaced it with [REDACTED] in the copy only: {0}.",
   "A cópia de segurança feita antes ficou sem: {0}.":

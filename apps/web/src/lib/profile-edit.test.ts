@@ -66,6 +66,19 @@ describe("editing who the person is", () => {
     });
   });
 
+  it("a city keeps its state", () => {
+    const base = { ...stored, preferred_locations: ["São Paulo, SP"] } as UniversalCareerProfile;
+    const form = {
+      ...identityForm(base),
+      preferred_locations: "São Paulo, SP, Recife, PE, Remoto",
+    };
+    expect(identityPatch({ form, base }).preferred_locations).toEqual([
+      "São Paulo, SP",
+      "Recife, PE",
+      "Remoto",
+    ]);
+  });
+
   it("a newer profile never takes the place of what is being typed", () => {
     const newer = { ...stored, headline: "Maître", summary: "Dez anos de salão" };
     const next = followSaved(typing({ headline: "Garçom líder" }), newer);

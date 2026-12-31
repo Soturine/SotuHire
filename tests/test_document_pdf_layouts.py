@@ -94,6 +94,21 @@ def test_what_was_typed_in_a_form_follows_its_label() -> None:
     assert _text(_pdf(draw)) == ["Nome: Ana Teste", "Cargo: Enfermeira", "Senha:", "Fim"]
 
 
+def test_a_ticked_box_is_told_from_an_empty_one() -> None:
+    def draw(page: Canvas) -> None:
+        for index, (name, ticked) in enumerate([("NR-35", True), ("NR-10", False)]):
+            page.drawString(100, HEIGHT - 60 - 30 * index, f"{name} com certificado em mãos")
+            page.acroForm.checkbox(
+                name=name, checked=ticked, x=72, y=int(HEIGHT) - 62 - 30 * index, size=14
+            )
+
+    # Before: "NR-35" and "NR-10", as if both were ticked.
+    assert _text(_pdf(draw)) == [
+        "[x] NR-35 com certificado em mãos",
+        "[ ] NR-10 com certificado em mãos",
+    ]
+
+
 def test_text_typed_over_the_page_is_read_where_it_is_seen() -> None:
     page = _pdf(lambda c: _lines(c, ["Ana Teste", "Experiência"], step=100))
     place = (50, HEIGHT - 120, 400, HEIGHT - 90)

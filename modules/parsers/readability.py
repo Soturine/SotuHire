@@ -19,6 +19,8 @@ FindingCode = Literal[
     "table",
     "contact_outside_body",
     "text_box",
+    "diagram",
+    "embedded_document",
     "images",
     "hidden_links",
     "replaced_characters",
