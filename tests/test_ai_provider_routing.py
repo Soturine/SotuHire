@@ -17,5 +17,4 @@ def test_gemini_failure_reports_actual_provider_and_fallback(monkeypatch):
     assert result.requested_provider == "gemini"
     assert result.provider == "local"
     assert result.fallback_used
-    assert "Gemini falhou, então usei análise local" in result.warning
-    assert "Motivo:" in result.warning
+    assert result.warning == ("Gemini recusou a chave salva. O resultado é só das regras locais.")

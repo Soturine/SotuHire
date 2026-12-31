@@ -63,16 +63,12 @@ export const enServer: Readonly<Record<string, string>> = {
     "Little structured evidence was detected in the resume.",
   "Contexto de carreira não foi enviado ao provider externo.":
     "Career context was not sent to the external provider.",
-  "Evidências sensíveis foram omitidas do contexto externo.":
-    "Sensitive evidence was left out of the external context.",
   "ATS consultou evidências do Career Context Engine.":
     "ATS used evidence from the Career Context Engine.",
   "Provider não retornou análise GitHub estruturada; usei análise local.":
     "The provider did not return a structured GitHub analysis; I used the local analysis.",
   "Envie resume_text ou profile.": "Send resume_text or profile.",
   "Envie job_text ou job.": "Send job_text or job.",
-  "Provider de IA falhou na análise ATS; mantive a revisão local.":
-    "The AI provider failed on the ATS analysis; I kept the local review.",
   "Provider de IA falhou no ajuste de currículo; mantive sugestões locais.":
     "The AI provider failed on the resume tailoring; I kept the local suggestions.",
   "Projeto não encontrado no portfólio.": "Project not found in the portfolio.",
@@ -549,8 +545,81 @@ export const enServer: Readonly<Record<string, string>> = {
   "A vaga exige {0} e não há evidência desse registro nas fontes analisadas.":
     "The job requires {0} and there is no evidence of this license in the sources analyzed.",
   "Critério pessoal: não entra na avaliação.": "Personal criterion: not part of the assessment.",
-  "O tema aparece, mas o tempo de experiência não é calculado. Confira as datas.":
-    "The topic appears, but the length of experience is not computed. Check the dates.",
+  "As regras responderam todos os requisitos; a IA não foi chamada.":
+    "The rules answered every requirement; the AI was not called.",
+  "A IA leu {0} de {1} requisitos em aberto e falhou nos outros. Analise de novo para ela tentar o resto.":
+    "The AI read {0} of {1} open requirements and failed on the others. Analyze again for it to try the rest.",
+  "Não estavam na cópia e continuam aqui: {0}.": "Not in the copy and still here: {0}.",
+  "A IA leu {0} de {1} requisitos em aberto a tempo. Analise de novo para ela ler o resto.":
+    "The AI read {0} of {1} open requirements in time. Analyze again for it to read the rest.",
+  "{0} linha(s) passaram do limite e não foram enviadas à IA.":
+    "{0} line(s) went over the limit and were not sent to the AI.",
+  "{0} recusou a chave salva. O resultado é só das regras locais.":
+    "{0} refused the saved key. The result comes from the local rules only.",
+  "{0} não liberou este modelo para a sua chave. O resultado é só das regras locais.":
+    "{0} did not allow this model for your key. The result comes from the local rules only.",
+  "{0} informou que a cota da conta acabou. O resultado é só das regras locais.":
+    "{0} says the account quota is used up. The result comes from the local rules only.",
+  "{0} pediu para ativar a cobrança da conta. O resultado é só das regras locais.":
+    "{0} asks for billing to be enabled. The result comes from the local rules only.",
+  "{0} informou que o limite do projeto acabou. O resultado é só das regras locais.":
+    "{0} says the project limit was reached. The result comes from the local rules only.",
+  "{0} pediu para esperar antes de novas consultas. O resultado é só das regras locais.":
+    "{0} asks to wait before new requests. The result comes from the local rules only.",
+  "{0} não tem o modelo escolhido. O resultado é só das regras locais.":
+    "{0} does not have the chosen model. The result comes from the local rules only.",
+  "{0} está com o modelo indisponível agora. O resultado é só das regras locais.":
+    "{0} has this model unavailable right now. The result comes from the local rules only.",
+  "{0} se recusou a ler este texto. O resultado é só das regras locais.":
+    "{0} refused to read this text. The result comes from the local rules only.",
+  "{0} respondeu fora do formato combinado. O resultado é só das regras locais.":
+    "{0} answered outside the agreed format. The result comes from the local rules only.",
+  "{0} devolveu uma resposta vazia. O resultado é só das regras locais.":
+    "{0} returned an empty answer. The result comes from the local rules only.",
+  "{0} cortou a resposta no meio. O resultado é só das regras locais.":
+    "{0} cut the answer short. The result comes from the local rules only.",
+  "{0} não respondeu a tempo. O resultado é só das regras locais.":
+    "{0} did not answer in time. The result comes from the local rules only.",
+  "{0} não respondeu. O resultado é só das regras locais.":
+    "{0} did not answer. The result comes from the local rules only.",
+  "A IA entendeu esta linha como a mesma coisa com outras palavras. Só você sabe: confirme.":
+    "The AI read this line as the same thing in other words. Only you know: confirm it.",
+  "A IA entendeu esta linha como um curso sobre isso; a vaga pede experiência. Confirme.":
+    "The AI read this line as a course about it; the job asks for experience. Check it.",
+  "As palavras estão no currículo, mas a IA entendeu que você não tem ou não faz isso. Confira a linha.":
+    "The words are in the resume, but the AI read that you do not have or do this. Check the line.",
+  "As palavras estão no currículo, mas a IA entendeu que isso é de outra pessoa. Confira a linha.":
+    "The words are in the resume, but the AI read that this is about someone else. Check the line.",
+  "As palavras estão no currículo, mas a IA entendeu que isso ainda não aconteceu ou não terminou. Confira a linha.":
+    "The words are in the resume, but the AI read that this has not happened or finished yet. Check the line.",
+  "As palavras estão no currículo, mas a IA entendeu que isso não vale mais. Confira a linha.":
+    "The words are in the resume, but the AI read that this is no longer valid. Check the line.",
+  "A vaga pede {0}. A IA leu “{1}” como a mesma coisa. Se for, confirme na lista de requisitos.":
+    "The job asks for {0}. The AI read “{1}” as the same thing. If it is, confirm it in the requirements list.",
+  "Escolha um modelo do servidor local de IA.": "Choose a model from the local AI server.",
+  "O endereço do servidor de IA precisa ser deste computador, como http://127.0.0.1:11434/v1.":
+    "The AI server address must be on this computer, such as http://127.0.0.1:11434/v1.",
+  "{0} sem modelo ou endereço válido; usei análise local.":
+    "{0} has no valid model or address; I used the local analysis.",
+  "{0} respondeu e tem o modelo {1}.": "{0} answered and has the model {1}.",
+  "{0} não respondeu. Abra o programa e teste de novo.":
+    "{0} did not answer. Open the program and test again.",
+  "{0} respondeu, mas não tem o modelo escolhido.":
+    "{0} answered, but does not have the chosen model.",
+  "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas.":
+    "The topic appears, but the line does not say for how long. Check the dates.",
+  "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira.":
+    "The time may reach what is asked, but without the months it is not certain. Check it.",
+  "O tempo escrito nesta linha é menor que o pedido. Confira se outras experiências somam.":
+    "The time written in this line is less than what is asked. Check if other experience adds up.",
+  "O currículo indica conhecimento limitado. Confira se basta para a vaga.":
+    "The resume shows limited knowledge. Check if it is enough for the job.",
+  "O currículo mostra um curso; a vaga pede experiência.":
+    "The resume shows a course; the job asks for experience.",
+  "A linha fala de pessoas com quem você trabalhou. Confira se vale para você.":
+    "The line is about people you worked with. Check if it applies to you.",
+  "A linha fala de outra pessoa, não de você: “{0}”.":
+    "The line is about someone else, not you: “{0}”.",
   "As palavras aparecem em trechos diferentes do currículo. Confira o contexto.":
     "The words appear in different parts of the resume. Check the context.",
   "O próprio currículo diz que não: “{0}”.": "The resume itself says no: “{0}”.",
@@ -1111,4 +1180,27 @@ export const enServer: Readonly<Record<string, string>> = {
     "The AI explained {0} of {1} new jobs, starting with the best matches. Another {2} only have the local analysis.",
   "Você ligou um lembrete a esta tarefa, e desfazer apagaria os dois. Nada foi mudado.":
     "You linked a reminder to this task, and undoing would delete both. Nothing was changed.",
+  "Aprove a proposta antes de executar.": "Approve the proposal before running it.",
+  "A proposta venceu antes de ser executada. Peça de novo ao Copilot.":
+    "The proposal expired before it ran. Ask the Copilot again.",
+  "Seus dados mudaram depois desta proposta, então ela não foi executada. Peça uma nova.":
+    "Your data changed after this proposal, so it did not run. Ask for a new one.",
+  "A ação não terminou. Nada foi mudado.": "The action did not finish. Nothing was changed.",
+  "Só dá para desfazer uma ação já executada e que permite desfazer.":
+    "Only an action that already ran and allows it can be undone.",
+  "Esta ação não pode ser desfeita por aqui.": "This action cannot be undone here.",
+  "Esta tarefa já existia antes da proposta. Nada foi mudado.":
+    "This task existed before the proposal. Nothing was changed.",
+  "A tarefa foi mudada depois da ação, e desfazer apagaria essa mudança. Nada foi mudado.":
+    "The task was changed after the action, and undoing would erase that change. Nothing was changed.",
+  "A evidência foi mudada depois da ação, e desfazer apagaria essa mudança. Nada foi mudado.":
+    "The evidence was changed after the action, and undoing would erase that change. Nothing was changed.",
+  "Escreva o que você quer planejar.": "Write what you want to plan.",
+  "Este plano já foi concluído ou cancelado.": "This plan was already finished or cancelled.",
+  "Esta proposta já foi decidida. Atualize a tela para ver como ficou.":
+    "This proposal was already decided. Refresh the page to see the result.",
+  "Esta proposta mudou em outra aba. Atualize a tela e tente de novo.":
+    "This proposal changed in another tab. Refresh the page and try again.",
+  "Este plano mudou em outra aba. Atualize a tela e tente de novo.":
+    "This plan changed in another tab. Refresh the page and try again.",
 };

@@ -9,16 +9,6 @@ from pydantic import Field
 from modules.ai.schemas.common import StrictSchema
 
 
-class AtsAiReviewOutput(StrictSchema):
-    """Evidence-only ATS observations produced by an optional provider."""
-
-    keyword_observations: list[str] = Field(default_factory=list)
-    safe_to_add_if_true: list[str] = Field(default_factory=list)
-    missing_without_evidence: list[str] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
-    confidence: float = Field(default=0.0, ge=0, le=1)
-
-
 class ResumeTailorAiOutput(StrictSchema):
     """Evidence-backed tailoring ideas produced by an optional provider."""
 

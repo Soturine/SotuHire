@@ -422,7 +422,7 @@ class JobTracker:
                 provider_used=str(metadata.get("provider_used", "local")),
                 model_requested=str(metadata.get("model_requested", "local")),
                 model_used=str(metadata.get("model_used", "local")),
-                prompt_id=str(metadata.get("prompt_id", "match_analysis_evidence_based_v1")),
+                prompt_id=str(metadata.get("prompt_id", "requirement_review_v1")),
                 prompt_version=str(metadata.get("prompt_version", "1.0.0")),
                 fallback_used=bool(metadata.get("fallback_used", False)),
                 result=record.analysis.model_dump(mode="json"),
@@ -439,7 +439,7 @@ class JobTracker:
                 provider_used=str(metadata.get("provider_used", "local")),
                 model_requested=str(metadata.get("model_requested", "local")),
                 model_used=str(metadata.get("model_used", "local")),
-                prompt_id="ats_analysis_v1",
+                prompt_id=str(metadata.get("prompt_id", "requirement_review_v1")),
                 prompt_version=str(metadata.get("prompt_version", "1.0.0")),
                 fallback_used=bool(metadata.get("fallback_used", False)),
                 result={

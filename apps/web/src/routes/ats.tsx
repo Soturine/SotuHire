@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
 import { SectionCard } from "@/components/section-card";
 import { ErrorState, LoadingState } from "@/components/states";
+import { useAiReader, whatIsSent } from "@/features/ats/ai-reader";
 import { AdherenceSection, AtsAnswers, StructureSection } from "@/features/ats/ats-report";
 import {
   OriginalBesideText,
@@ -14,7 +15,7 @@ import {
 import { fileToBase64 } from "@/features/document-ingestion/resume-import";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
-import type { ResumeFileReading } from "@/lib/api/types";
+import type { AdherenceItem, ResumeFileReading } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/mocks/samples";
 import { tx } from "@/lib/i18n/tx";
@@ -40,6 +41,7 @@ function AtsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [reading, setReading] = useState<ResumeFileReading | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const aiReader = useAiReader();
 
   const analysis = useMutation({
     mutationFn: (texts: Texts) =>
@@ -54,6 +56,22 @@ function AtsPage() {
       setReading(read);
       setResume(read.pages.map((page) => page.text).join("\n"));
       analysis.reset();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  // A model only suggested it. The fact exists from here on because the person said so.
+  const confirm = useMutation({
+    mutationFn: (item: AdherenceItem) =>
+      api.profileAddItem({
+        type: "technical_skill",
+        title: item.requirement,
+        description: item.evidence,
+        evidence: item.evidence,
+      }),
+    onSuccess: (_saved, item) => {
+      toast.success(tx`${item.requirement} está no seu Perfil.`);
+      if (analysis.variables) analysis.mutate(analysis.variables);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -164,6 +182,15 @@ function AtsPage() {
           {tx(
             "O arquivo é lido neste computador e não fica guardado. O resultado é uma conferência local: não reproduz o sistema de nenhuma empresa nem prevê contratação.",
           )}
+          {aiReader && (
+            <>
+              {" "}
+              {whatIsSent(aiReader)}{" "}
+              <Link to="/settings" hash="ia" className="font-semibold underline">
+                {tx("Mudar em Configurações")}
+              </Link>
+            </>
+          )}
         </p>
         <button
           type="button"
@@ -192,7 +219,13 @@ function AtsPage() {
               </p>
             )}
             <AtsAnswers report={result.report} readability={reading?.readability ?? null} />
-            {result.report.adherence && <AdherenceSection adherence={result.report.adherence} />}
+            {result.report.adherence && (
+              <AdherenceSection
+                adherence={result.report.adherence}
+                onSame={(item) => confirm.mutate(item)}
+                pending={confirm.isPending}
+              />
+            )}
             {result.report.structure && <StructureSection structure={result.report.structure} />}
           </>
         ) : null}

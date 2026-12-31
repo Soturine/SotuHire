@@ -37,7 +37,13 @@ import { ResumeImport } from "@/features/document-ingestion/resume-import";
 import { MasterOnboarding, ProfileUpdatesPanel } from "@/features/resume-studio/profile-sync";
 import { keepSaved } from "@/lib/api/keep";
 import { ApiHttpError, isNotFound } from "@/lib/api/client";
-import { draftKey, pickDraft, readDraft, safeStorage } from "@/features/resume-studio/draft";
+import {
+  draftKey,
+  pickDraft,
+  readDraft,
+  safeStorage,
+  variantFromMaster,
+} from "@/features/resume-studio/draft";
 import { ProfessionalAssetsPanel } from "@/features/professional-assets/professional-assets-panel";
 import { downloadResumeExport } from "@/features/resume-studio/resume-download";
 import { useApi } from "@/lib/api/hooks";
@@ -1040,23 +1046,6 @@ function VariantDiff({ variant }: { variant: ResumeVariant }) {
       ))}
     </div>
   );
-}
-
-function variantFromMaster(master: MasterResume): ResumeVariant {
-  const now = new Date().toISOString();
-  return {
-    resume_variant_id: crypto.randomUUID().replaceAll("-", ""),
-    master_resume_id: master.master_resume_id,
-    job_snapshot_id: "",
-    title: tx("Meu currículo"),
-    target_role: master.target_role,
-    sections: structuredClone(master.sections),
-    source_profile_item_ids: master.source_profile_item_ids,
-    change_set: [],
-    validation_warnings: [],
-    created_at: now,
-    updated_at: now,
-  };
 }
 
 function emptyVariant(): ResumeVariant {

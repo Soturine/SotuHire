@@ -167,7 +167,7 @@ def test_an_ad_in_prose_is_not_reduced_to_its_verbs() -> None:
         ("COREN inativo", "COREN ativo", "partial"),
         ("CRM cancelado", "CRM ativo", "partial"),
         ("SAP: não", "SAP", "missing"),
-        ("Excel: sim, SAP: não", "Excel", "met"),
+        ("Excel: sim, SAP: não", "Excel", "partial"),
         ("Não fiz curso de NR-10", "NR-10", "missing"),
         ("Pretendo tirar CNH B em 2027", "CNH B", "missing"),
         ("Learning Docker", "Docker", "missing"),

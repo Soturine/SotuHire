@@ -91,50 +91,83 @@ Dependency graph:
 Return only JSON matching the expected schema.
 """
 
-MATCH_ANALYSIS_SYSTEM_PROMPT = (
-    "You analyze resume/job compatibility for SotuHire using only provided evidence. "
-    "Return valid JSON only. Do not invent jobs, education, skills, certifications, "
-    "licenses, metrics or outcomes. Scores must be conservative and explainable. "
-    "Missing evidence is a gap, not a fact about the candidate."
-)
+PLAN_GOAL_SYSTEM_PROMPT = """You read one sentence that a person typed about their working life, in \
+Portuguese or English, and say what it is about. You only classify; you never give advice.
 
-MATCH_ANALYSIS_USER_TEMPLATE = """Analyze compatibility and return JSON matching the schema.
+goal, exactly one:
+- interview: a talk with a recruiter, a manager or the owner, a group activity, a selection stage, \
+or what to say there
+- public_exam: a job in government or in a state company, its exam or its notice
+- academic: a master's, a PhD, a scholarship, research
+- transition: tired of the current field, or wants another one
+- application: send or prepare an application for one specific opening
+- resume: write, update or shorten the document with their experience
+- portfolio: let others see own work, pieces or projects
+- follow_up: an application was already sent and nobody answered
+- search: out of work, first job, or looking for openings
+- learning: study or gain one skill
+- none: anything else, such as health, weather, recipes, general questions or somebody else's life
 
-Preferences:
-{preferences}
+topic: only for transition, academic and learning: the field, role or skill the person wants to \
+reach, copied letter by letter from the sentence. Empty in every other case, and never the job they \
+want to leave.
 
-Job details:
-{job_details}
-
-Authorized memory context:
-{memory_context}
-
-RESUME:
-{resume_text}
-
-JOB:
-{job_text}
+Examples (sentence -> goal, topic):
+não quero mais ser garçom, penso em trabalhar com logística -> transition, logística
+não quero mais ser garçom -> transition, (empty)
+a dona do salão me chamou para conversar na quinta -> interview, (empty)
+they have my CV since March and said nothing -> follow_up, (empty)
+perdi o emprego -> search, (empty)
+abriu seleção nos Correios -> public_exam, (empty)
+onde coloco as roupas que costurei para o pessoal ver -> portfolio, (empty)
+I need to learn welding -> learning, welding
+meu irmão virou policial -> none, (empty)
+quanto é 12 vezes 9 -> none, (empty)
+"""
+PLAN_GOAL_USER_TEMPLATE = """Sentence:
+{intent}
 """
 
-ATS_ANALYSIS_SYSTEM_PROMPT = (
-    "You review ATS keyword alignment using only the resume, job text and deterministic "
-    "keyword review already provided. Return valid JSON only. Never recommend adding a "
-    "claim unless the user confirms it is true."
-)
+REQUIREMENT_REVIEW_SYSTEM_PROMPT = """You compare job requirements with numbered lines of one \
+person's resume. You only classify; you never decide if the person is good for the job. Portuguese \
+and English are both used.
 
-ATS_ANALYSIS_USER_TEMPLATE = """Review ATS evidence and return JSON matching the schema.
+Look at every requirement, in order. Return a reading only for those that some line answers or \
+denies; leave out a requirement when the best link is related or unrelated. When there is a single \
+requirement, always return its reading. Fields, in order:
+- requirement: its number.
+- line: number of the single line that best speaks to it.
+- link: same (the line names the same thing) | equivalent (other words, and doing what the line says \
+always includes the thing asked) | related (near, but someone could do what the line says without \
+the thing asked) | denied (the line says the person does not have it) | unrelated.
+- who: candidate | someone_else (a relative, the team, a client, a student, an intern, the people \
+the candidate managed) | unclear. A line without a subject is about the candidate.
+- when: done_or_current | in_progress (still studying, not finished) | planned (wants to, will, \
+scheduled, to do) | expired.
+- depth: practice | training_only (a course, when experience is asked) | limited (little, basic, \
+superficial).
 
-Deterministic review:
-{deterministic_review}
+Be skeptical. Similar spelling is not a link. A lower occupation is related, not equivalent. Another \
+public, another machine or another tool is related or unrelated.
 
-Keywords:
-{keywords}
+Examples (requirement <- line : link, who, when, depth):
+Jardinagem <- Podava as plantas e cortava a grama do clube : equivalent, candidate, done_or_current, practice
+Médico <- Meu pai é médico : same, someone_else, done_or_current, practice
+Ruby <- Contratei programadores que sabem Ruby : same, someone_else, done_or_current, practice
+NR-12 <- NR-12 prevista para agosto : same, candidate, planned, practice
+Direito trabalhista <- Curso de extensão em direito trabalhista : same, candidate, done_or_current, training_only
+Dentista <- Auxiliar de saúde bucal : related, candidate, done_or_current, practice
+Perl <- PHP : unrelated, candidate, done_or_current, practice
+Francês <- Francês: só o básico : same, candidate, done_or_current, limited
+Team leadership <- Ran a crew of six painters : equivalent, candidate, done_or_current, practice
+Salesforce <- My department works with Salesforce, I only handle mail : same, someone_else, done_or_current, limited
+Dirigir ônibus <- Cobrador de ônibus : related, candidate, done_or_current, practice"""  # noqa: E501
 
-RESUME:
-{resume_text}
+REQUIREMENT_REVIEW_USER_TEMPLATE = """REQUIREMENTS
+{requirements}
 
-JOB:
-{job_text}
+LINES
+{lines}
 """
 
 RESUME_TAILOR_SYSTEM_PROMPT = (
@@ -491,22 +524,24 @@ def initial_prompt_specs(
             mode="github_repo_analysis",
         ),
         PromptSpec(
-            prompt_id="match_analysis_evidence_based_v1",
+            prompt_id="requirement_review_v1",
             version="1.0.0",
-            system_prompt=MATCH_ANALYSIS_SYSTEM_PROMPT,
-            user_template=MATCH_ANALYSIS_USER_TEMPLATE,
-            output_schema=schemas["match_analysis_evidence_based_v1"],
-            temperature=0.1,
-            mode="match_analysis",
+            system_prompt=REQUIREMENT_REVIEW_SYSTEM_PROMPT,
+            user_template=REQUIREMENT_REVIEW_USER_TEMPLATE,
+            output_schema=schemas["requirement_review_v1"],
+            temperature=0,
+            mode="requirement_review",
+            untrusted_fields=("requirements", "lines"),
         ),
         PromptSpec(
-            prompt_id="ats_analysis_v1",
+            prompt_id="plan_goal_v1",
             version="1.0.0",
-            system_prompt=ATS_ANALYSIS_SYSTEM_PROMPT,
-            user_template=ATS_ANALYSIS_USER_TEMPLATE,
-            output_schema=schemas["ats_analysis_v1"],
-            temperature=0.1,
-            mode="ats_analysis",
+            system_prompt=PLAN_GOAL_SYSTEM_PROMPT,
+            user_template=PLAN_GOAL_USER_TEMPLATE,
+            output_schema=schemas["plan_goal_v1"],
+            temperature=0,
+            mode="plan_goal",
+            untrusted_fields=("intent",),
         ),
         PromptSpec(
             prompt_id="resume_tailor_v1",
@@ -625,7 +660,6 @@ def default_prompt_registry() -> PromptRegistry:
 def _default_schemas() -> dict[str, type[BaseModel]]:
     from modules.academic.lattes_models import LattesImportResult
     from modules.ai.schemas.analysis_insights import (
-        AtsAiReviewOutput,
         RadarMatchExplanationOutput,
         ResumeTailorAiOutput,
         SafeAiInsightOutput,
@@ -645,19 +679,20 @@ def _default_schemas() -> dict[str, type[BaseModel]]:
     )
     from modules.ai.schemas.domain_classification import DomainClassificationOutput
     from modules.ai.schemas.job_extraction import JobExtractionOutput
+    from modules.ai.schemas.plan_goal import PlanGoalOutput
+    from modules.ai.schemas.requirement_review import RequirementReviewOutput
     from modules.ai.schemas.resume_extraction import ResumeExtractionOutput
     from modules.github_analyzer.schemas import GitHubRepoAnalysisOutput
     from modules.profile.models import ProfileImportDraft
     from modules.public_exams.models import PublicExamImportResult
-    from modules.schemas.job_analysis import JobAnalysisSchema
 
     return {
         "resume_extraction_v1": ResumeExtractionOutput,
         "job_extraction_multi_domain_v1": JobExtractionOutput,
         "domain_classification_v1": DomainClassificationOutput,
         "github_repo_analysis_v2": GitHubRepoAnalysisOutput,
-        "match_analysis_evidence_based_v1": JobAnalysisSchema,
-        "ats_analysis_v1": AtsAiReviewOutput,
+        "plan_goal_v1": PlanGoalOutput,
+        "requirement_review_v1": RequirementReviewOutput,
         "resume_tailor_v1": ResumeTailorAiOutput,
         "career_advice_v1": SafeAiInsightOutput,
         "github_profile_analysis_v1": SafeAiInsightOutput,

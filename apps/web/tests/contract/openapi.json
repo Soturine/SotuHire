@@ -119,6 +119,10 @@
      "partial": {
       "minimum": 0.0,
       "type": "integer"
+     },
+     "similar": {
+      "minimum": 0.0,
+      "type": "integer"
      }
     },
     "required": [
@@ -151,6 +155,7 @@
      "status": {
       "enum": [
        "met",
+       "similar",
        "in_profile",
        "partial",
        "missing",
@@ -174,6 +179,16 @@
        "$ref": "#/components/schemas/AdherenceItem"
       },
       "type": "array"
+     },
+     "meaning": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeaningUse"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "preferred": {
       "$ref": "#/components/schemas/AdherenceCount"
@@ -836,6 +851,9 @@
      "configured": {
       "type": "boolean"
      },
+     "endpoint": {
+      "type": "string"
+     },
      "model": {
       "type": "string"
      },
@@ -854,7 +872,10 @@
        "gemini",
        "openai",
        "anthropic",
-       "openai_future"
+       "openai_future",
+       "ollama",
+       "lm_studio",
+       "openai_compatible"
       ],
       "type": "string"
      },
@@ -916,7 +937,10 @@
          "gemini",
          "openai",
          "anthropic",
-         "openai_future"
+         "openai_future",
+         "ollama",
+         "lm_studio",
+         "openai_compatible"
         ],
         "type": "string"
        },
@@ -949,7 +973,10 @@
        "gemini",
        "openai",
        "anthropic",
-       "openai_future"
+       "openai_future",
+       "ollama",
+       "lm_studio",
+       "openai_compatible"
       ],
       "type": "string"
      },
@@ -1033,6 +1060,10 @@
        }
       ]
      },
+     "endpoint": {
+      "maxLength": 2048,
+      "type": "string"
+     },
      "model": {
       "maxLength": 120,
       "type": "string"
@@ -1052,7 +1083,10 @@
        "gemini",
        "openai",
        "anthropic",
-       "openai_future"
+       "openai_future",
+       "ollama",
+       "lm_studio",
+       "openai_compatible"
       ],
       "type": "string"
      },
@@ -1173,6 +1207,19 @@
      "response_rate",
      "segment"
     ],
+    "type": "object"
+   },
+   "AnalyzeSessionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "use_ai": {
+      "type": "boolean"
+     }
+    },
     "type": "object"
    },
    "ApiEnvelope_AiFeedbackPage_": {
@@ -7280,6 +7327,9 @@
       "maxLength": 4000,
       "minLength": 1,
       "type": "string"
+     },
+     "use_ai": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -11957,6 +12007,33 @@
       "type": "number"
      }
     },
+    "type": "object"
+   },
+   "MeaningUse": {
+    "properties": {
+     "answered": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "asked": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "model": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "answered",
+     "asked",
+     "provider"
+    ],
     "type": "object"
    },
    "NotificationBulkResponse": {
@@ -17859,6 +17936,14 @@
    },
    "RequirementMatch": {
     "properties": {
+     "basis": {
+      "enum": [
+       "words",
+       "meaning",
+       "doubt"
+      ],
+      "type": "string"
+     },
      "candidate_evidence": {
       "items": {
        "$ref": "#/components/schemas/CandidateEvidence"
@@ -21509,7 +21594,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/RequestMetadata"
+        "$ref": "#/components/schemas/AnalyzeSessionRequest"
        }
       }
      }

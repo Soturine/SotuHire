@@ -4,11 +4,11 @@ import { Bell, CalendarPlus, Download, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell";
-import { showError } from "@/lib/notify";
+import { showError, toast } from "@/lib/notify";
 import { SectionCard } from "@/components/section-card";
 import { ErrorState } from "@/components/states";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCareerWorkflowApi, type CareerTask } from "@/lib/api/career-workflows";
+import { useCareerWorkflowApi, type CareerTask, type Reminder } from "@/lib/api/career-workflows";
 import { useApiMode } from "@/lib/api/mode";
 import { usePreferences } from "@/lib/preferences";
 import { TextField } from "@/components/field";
@@ -96,6 +96,24 @@ function CareerPage() {
       await queryClient.invalidateQueries({ queryKey: ["career-reminders", mode, baseUrl] });
     },
   });
+  const moveReminder = useMutation({
+    onError: showError,
+    mutationFn: ({ reminder, status }: { reminder: Reminder; status: string }) =>
+      api.saveReminder({ ...reminder, status }),
+    onSuccess: async (_saved, { reminder, status }) => {
+      await queryClient.invalidateQueries({ queryKey: ["career-reminders", mode, baseUrl] });
+      if (status !== "dismissed") return;
+      toast.success(tx`Lembrete dispensado: ${reminder.title}`, {
+        action: {
+          label: tx("Desfazer"),
+          onClick: () => moveReminder.mutate({ reminder, status: reminder.status }),
+        },
+      });
+    },
+  });
+  const waiting = reminders.data?.filter(
+    (reminder) => reminder.status !== "dismissed" && reminder.status !== "cancelled",
+  );
   const savePlan = useMutation({
     onError: showError,
     mutationFn: () => api.savePlan({ title: planTitle }),
@@ -229,9 +247,20 @@ function CareerPage() {
             <ErrorState error={reminders.error} onRetry={() => reminders.refetch()} />
           )}
           <div className="mt-5 grid gap-2">
-            {reminders.data?.map((reminder) => (
+            {waiting?.map((reminder) => (
               <article key={reminder.reminder_id} className="rounded-lg bg-muted/60 p-3">
-                <strong className="text-sm">{reminder.title}</strong>
+                <div className="flex items-start justify-between gap-2">
+                  <strong className="min-w-0 break-words text-sm">{reminder.title}</strong>
+                  <button
+                    type="button"
+                    disabled={moveReminder.isPending}
+                    onClick={() => moveReminder.mutate({ reminder, status: "dismissed" })}
+                    aria-label={tx`Dispensar o lembrete ${reminder.title}`}
+                    className="min-h-6 shrink-0 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    {tx("Dispensar")}
+                  </button>
+                </div>
                 <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                   <CalendarPlus className="h-3.5 w-3.5" />
                   {format.date(reminder.remind_at, { dateStyle: "medium", timeStyle: "short" })}

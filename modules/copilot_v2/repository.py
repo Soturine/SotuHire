@@ -376,7 +376,9 @@ class CopilotRepository:
             if proposal is None:
                 raise KeyError(proposal_id)
             if ProposalStatus(proposal.status) not in expected:
-                raise ValueError(f"Invalid proposal transition: {proposal.status} -> {target}")
+                raise ValueError(
+                    "Esta proposta já foi decidida. Atualize a tela para ver como ficou."
+                )
             if proposal.expires_at and proposal.expires_at <= utc_now():
                 target, timestamp_field = ProposalStatus.EXPIRED, ""
             elif (
@@ -434,7 +436,7 @@ class CopilotRepository:
             values,
         )
         if cursor.rowcount != 1:
-            raise ValueError("Concurrent proposal transition rejected")
+            raise ValueError("Esta proposta mudou em outra aba. Atualize a tela e tente de novo.")
         updated = self._proposal_in(connection, proposal.proposal_id)
         assert updated is not None
         return updated
@@ -633,7 +635,7 @@ class CopilotRepository:
         if current is None:
             raise KeyError(plan_id)
         if current.status not in expected:
-            raise ValueError(f"Plan cannot transition from {current.status} to {target}")
+            raise ValueError("Este plano já foi concluído ou cancelado.")
         now = utc_now()
         with connect_database(self.database_path) as connection:
             placeholders = ",".join("?" for _ in expected)
@@ -643,7 +645,7 @@ class CopilotRepository:
                 (target, now.isoformat(), plan_id, *sorted(expected)),
             )
             if result.rowcount != 1:
-                raise ValueError("Plan changed concurrently")
+                raise ValueError("Este plano mudou em outra aba. Atualize a tela e tente de novo.")
         updated = self.get_plan(plan_id)
         if updated is None:
             raise KeyError(plan_id)

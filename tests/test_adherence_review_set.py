@@ -1,7 +1,8 @@
 """One hundred ordinary sentences, by an independent reviewer who fixed each answer before running.
 
 The reviewer had not seen the rules' own examples. ``seen`` accepts ``met`` or ``partial``;
-``not`` accepts ``partial`` or ``missing``.
+``not`` accepts ``partial`` or ``missing``. Two answers went from ``met`` to ``partial`` in 2.3.0: a
+sentence that also says what is lacking now asks for a second look before it counts as proof.
 """
 
 from __future__ import annotations
@@ -105,7 +106,7 @@ SENTENCES = [
     ("Java", "JavaScript", "missing"),
     ("JavaScript, TypeScript e React", "Java", "missing"),
     ("Testes automatizados com Selenium", "Selenium ou Cypress", "met"),
-    ("Projetos pessoais em Go, não usei em produção", "Go", "met"),
+    ("Projetos pessoais em Go, não usei em produção", "Go", "partial"),
     ("Kubernetes: apenas noções", "Kubernetes avançado", "not"),
     ("Migrated databases from Oracle to PostgreSQL", "PostgreSQL", "met"),
     ("Curso de Docker em andamento", "Docker", "not"),
@@ -126,7 +127,7 @@ SENTENCES = [
     ("Cozinheira com experiência em cozinha industrial", "Cozinha industrial", "met"),
     ("Vendedora de loja de roupas", "Experiência em vendas", "met"),
     ("Vendas no varejo, nunca atrasei meta", "Vendas", "met"),
-    ("Recepção de hóspedes sem uso de sistema", "Recepção de hóspedes", "met"),
+    ("Recepção de hóspedes sem uso de sistema", "Recepção de hóspedes", "partial"),
     ("Curso de cabeleireiro interrompido em 2020", "Curso de cabeleireiro", "not"),
     (
         "Ajudei clientes com contas canceladas e registro de reclamações",

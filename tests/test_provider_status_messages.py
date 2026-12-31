@@ -26,6 +26,6 @@ def test_missing_key_and_runtime_failure_use_friendly_messages(monkeypatch):
     result = analyze_structured("Python", "Vaga Python", provider=GeminiProvider(api_key=""))
 
     assert "Gemini indisponível. Usando análise local." in warning
-    assert "Gemini falhou, então usei análise local." in result.warning
+    assert result.warning == ("Gemini recusou a chave salva. O resultado é só das regras locais.")
     assert result.provider == "local"
     assert result.fallback_used

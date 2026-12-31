@@ -67,7 +67,7 @@ def test_execute_revalidates_dependency_hash_after_approval(tmp_path: Path) -> N
     # A relevant dependency changes between approval and execution.
     copilot.repository.save_node(_node("changed-after-approval"))
 
-    with pytest.raises(PermissionError, match="stale"):
+    with pytest.raises(PermissionError, match="dados mudaram"):
         copilot.execute(proposal.proposal_id)
 
     assert _count(database, "SELECT COUNT(*) FROM career_tasks") == 0
@@ -89,7 +89,7 @@ def test_execute_rejects_expired_approved_proposal(tmp_path: Path) -> None:
             ((_now() - timedelta(minutes=1)).isoformat(), proposal.proposal_id),
         )
 
-    with pytest.raises(PermissionError, match="expired"):
+    with pytest.raises(PermissionError, match="venceu"):
         copilot.execute(proposal.proposal_id)
 
     assert _count(database, "SELECT COUNT(*) FROM career_tasks") == 0
@@ -203,7 +203,7 @@ def test_undo_archive_does_not_overwrite_later_edit(tmp_path: Path) -> None:
     # A later, legitimate human decision on the same evidence.
     copilot.repository.review_node("evidence-1", ReviewStatus.REJECTED)
 
-    with pytest.raises(ValueError, match="conflict"):
+    with pytest.raises(ValueError, match="desfazer apagaria"):
         copilot.undo(proposal.proposal_id)
 
     node = copilot.repository.get_node("evidence-1")
@@ -240,7 +240,7 @@ def test_undo_task_does_not_delete_task_edited_by_user(tmp_path: Path) -> None:
     task = next(item for item in workflows.list_tasks() if item.task_id == task_id)
     workflows.save_task(task.model_copy(update={"status": "completed", "updated_at": _now()}))
 
-    with pytest.raises(ValueError, match="conflict"):
+    with pytest.raises(ValueError, match="desfazer apagaria"):
         copilot.undo(proposal.proposal_id)
     assert _count(database, "SELECT COUNT(*) FROM career_tasks") == 1
 

@@ -98,6 +98,9 @@ class RequirementMatch(MatchModel):
     gap_severity: GapSeverity = "medium"
     safe_action: str = ""
     note: str = ""
+    # "meaning": a model says the line is the same thing; "doubt": it reads the line another way.
+    # Neither is proof: the person has to confirm it.
+    basis: Literal["words", "meaning", "doubt"] = "words"
 
 
 class CriticalGap(MatchModel):

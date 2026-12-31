@@ -100,3 +100,10 @@ def test_provider_diagnostic_marks_account_block_without_hiding_it() -> None:
     assert result["error_category"] == "INSUFFICIENT_QUOTA"
     assert result["request_id"] == "req_safe"
     assert result["metrics"]["diagnostic_success"] == 0
+
+
+def test_every_golden_case_has_a_valid_answer_without_a_provider(tmp_path) -> None:
+    """The gate the CI runs: a new task must say what the app answers without AI."""
+    gate = ("--suite", "golden", "--providers", "local", "--fail-on-regression")
+    completed, _ = _run(tmp_path, *gate)
+    assert completed.returncode == 0, completed.stdout[-300:] + completed.stderr[-300:]

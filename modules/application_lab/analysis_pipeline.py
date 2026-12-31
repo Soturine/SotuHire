@@ -5,6 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import dataclass
 
+from modules.ai.requirement_review import ProviderMeaningReader
 from modules.ai.structured_job_extractor import extract_structured_job_local
 from modules.ai.structured_resume_extractor import extract_structured_resume_local
 from modules.analyzer.job_analyzer import job_analysis_from_match_v2
@@ -25,6 +26,7 @@ from modules.ats.report import (
     build_adherence_report,
     build_structure_report,
 )
+from modules.ats.review import meaning_use
 from modules.context import (
     CareerContext,
     CareerContextEvidence,
@@ -62,8 +64,12 @@ def build_local_analysis_products(
     master: MasterResume,
     job: JobSnapshot,
     context: CareerContext,
+    reader: ProviderMeaningReader | None = None,
 ) -> LocalAnalysisProducts:
-    """Call the four real local domain tools over one immutable evidence selection."""
+    """Call the four real local domain tools over one immutable evidence selection.
+
+    ``reader`` is passed only when the person asked for it in this analysis; it reads the resume.
+    """
     chosen = chosen_refs(session, master)
     evidence = [*context.evidence, *_resume_entry_evidence(master)]
     selected_ids = (
@@ -106,11 +112,14 @@ def build_local_analysis_products(
         resume=resume_extraction.output,
         job=job_extraction.output,
         resume_text=resume_text,
+        reader=reader,
     )
     job_analysis = job_analysis_from_match_v2(match_result)
     job_keywords = job_terms(job_text)
     present_keywords, missing_keywords = split_by_mention(job_keywords, resume_text)
-    adherence = build_adherence_report(shown_in_resume, match_result, job_text=job_text)
+    adherence = build_adherence_report(
+        shown_in_resume, match_result, job_text=job_text, meaning=meaning_use(reader)
+    )
     ats_result = ApplicationAtsAnalysis(
         report=AtsReport(structure=build_structure_report(resume_text), adherence=adherence),
         ats_score=calculate_simple_ats_score(resume_text, job_text),
@@ -138,7 +147,7 @@ def build_local_analysis_products(
         master_resume=scoped_master,
         job_snapshot=job,
         evidence_scope=scope,
-        engine_versions={"match": "5", "ats": "5", "readiness": "5", "tailor": "3"},
+        engine_versions={"match": "6", "ats": "6", "readiness": "6", "tailor": "3"},
     )
     return LocalAnalysisProducts(
         scope=scope,

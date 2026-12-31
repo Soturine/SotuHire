@@ -62,8 +62,8 @@ class PromptRegistry:
 - `job_extraction_multi_domain_v1`;
 - `domain_classification_v1`;
 - `github_repo_analysis_v2`;
-- `match_analysis_evidence_based_v1`;
-- `ats_analysis_v1`;
+- `plan_goal_v1`;
+- `requirement_review_v1`;
 - `resume_tailor_v1`;
 - `career_advice_v1`;
 - `source_import_enrichment_v1`;

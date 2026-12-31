@@ -9,6 +9,7 @@ from typing import Any, Literal, cast, get_args
 from uuid import uuid4
 
 from modules.ai.claim_validation import unsupported_credential_claims
+from modules.ai.requirement_review import ProviderMeaningReader
 from modules.application_lab.analysis_pipeline import (
     build_local_analysis_products,
     chosen_refs,
@@ -165,7 +166,7 @@ class ApplicationLabService:
         )
 
     def analyze(
-        self, session_id: str
+        self, session_id: str, *, reader: ProviderMeaningReader | None = None
     ) -> tuple[ApplicationReadinessReport, list[ApplicationSuggestion], AnalysisSnapshot]:
         """Run Match, ATS, readiness and Tailor directly with independent snapshots."""
         session = self._session(session_id)
@@ -193,7 +194,7 @@ class ApplicationLabService:
                 selected_evidence_ids=[] if chosen else None,
                 selected_source_refs=chosen,
             )
-            products = build_local_analysis_products(session, master, job, context)
+            products = build_local_analysis_products(session, master, job, context, reader)
             scope = products.scope
             selected_evidence = products.selected_evidence
             scoped_master = products.scoped_master
@@ -965,11 +966,11 @@ class ApplicationLabService:
             (
                 item
                 for item in adherence.items
-                if item.status in {"in_profile", "partial", "missing"}
+                if item.status in {"in_profile", "similar", "partial", "missing"}
             ),
             key=lambda item: (
                 item.importance != "required",
-                ("in_profile", "partial", "missing").index(item.status),
+                ("in_profile", "similar", "partial", "missing").index(item.status),
             ),
         )
         available = (
@@ -1004,6 +1005,14 @@ class ApplicationLabService:
                         session,
                         f"A vaga pede {item.requirement}. Está confirmado no seu Perfil, mas não "
                         "aparece no currículo. Escreva no Estúdio.",
+                    )
+                )
+            elif item.status == "similar":
+                suggestions.append(
+                    self._advice(
+                        session,
+                        f"A vaga pede {item.requirement}. A IA leu “{item.evidence}” como a mesma "
+                        "coisa. Se for, confirme na lista de requisitos.",
                     )
                 )
             elif item.status == "partial":

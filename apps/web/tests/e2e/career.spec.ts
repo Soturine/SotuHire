@@ -19,6 +19,21 @@ test("career reminders link to a task only when the user chooses one", async ({ 
   await expect(related).toHaveValue("");
 });
 
+// Dismissing existed in the API and had no button, so a reminder stayed on the page forever.
+test("a reminder is dismissed and can be brought back", async ({ page }) => {
+  await page.goto("/career");
+  await page.getByLabel("Título").fill("Lembrete fictício para dispensar");
+  await page.getByLabel("Data e hora").fill("2026-12-01T09:30");
+  await page.getByRole("button", { name: /Agendar lembrete local/ }).click();
+  const dismiss = page.getByRole("button", {
+    name: "Dispensar o lembrete Lembrete fictício para dispensar",
+  });
+  await dismiss.click();
+  await expect(dismiss).toHaveCount(0);
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(dismiss).toBeVisible();
+});
+
 // A task could be created and never finished, so an overdue one was asked for by the Cockpit forever.
 test("a task is finished, moves below the open ones, and can be reopened", async ({ page }) => {
   await page.goto("/career");

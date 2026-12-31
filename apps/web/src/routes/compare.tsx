@@ -299,7 +299,8 @@ function Coverage({
 function Missing({ adherence }: { adherence: AdherenceReport }) {
   const open = adherence.items.filter(
     (item) =>
-      item.importance === "required" && ["missing", "partial", "unknown"].includes(item.status),
+      item.importance === "required" &&
+      ["missing", "similar", "partial", "unknown"].includes(item.status),
   );
   if (!open.length) return <span className="text-muted-foreground">{tx("Nada em aberto")}</span>;
   return (

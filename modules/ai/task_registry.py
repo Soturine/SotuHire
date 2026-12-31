@@ -131,18 +131,11 @@ def default_ai_task_registry(prompts: PromptRegistry | None = None) -> AiTaskReg
             "eligibility_requires_confirmed_profile",
         ),
         (
-            "match_explanation",
-            "match_analysis_evidence_based_v1",
-            "MatchAnalysisInput@1",
+            "requirement_review",
+            "requirement_review_v1",
+            "RequirementReviewInput@1",
             "match",
-            "external_context_opt_in_confirmed_only",
-        ),
-        (
-            "ats_review",
-            "ats_analysis_v1",
-            "AtsReviewInput@1",
-            "ats",
-            "external_context_opt_in_confirmed_only",
+            "resume_lines_without_contact",
         ),
         (
             "resume_tailor",
@@ -227,6 +220,13 @@ def default_ai_task_registry(prompts: PromptRegistry | None = None) -> AiTaskReg
             "FollowUpDraftingInput@1",
             "follow_up",
             "external_context_opt_in_confirmed_only",
+        ),
+        (
+            "plan_goal",
+            "plan_goal_v1",
+            "PlanGoalInput@1",
+            "career_plan",
+            "only_the_sentence_typed",
         ),
         (
             "career_plan_explanation",

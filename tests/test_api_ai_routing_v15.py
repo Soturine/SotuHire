@@ -39,19 +39,8 @@ class FakeGeminiProvider:
         )
 
     def generate_structured(self, prompt, payload: dict[str, object]):
-        if prompt.prompt_id == "match_analysis_evidence_based_v1":
-            return self.analyze(
-                str(payload.get("resume_text", "")),
-                str(payload.get("job_text", "")),
-            )
-        if prompt.prompt_id == "ats_analysis_v1":
-            return {
-                "keyword_observations": ["Python aparece como evidencia direta."],
-                "safe_to_add_if_true": ["Docker pode ser destacado se for verdadeiro."],
-                "missing_without_evidence": ["Kubernetes"],
-                "warnings": ["Nao adicionar Kubernetes sem evidencia."],
-                "confidence": 0.72,
-            }
+        if prompt.prompt_id == "requirement_review_v1":
+            return {"readings": []}
         if prompt.prompt_id == "resume_tailor_v1":
             return {
                 "safe_keywords": ["Python", "FastAPI"],
@@ -110,7 +99,7 @@ def test_match_uses_backend_gemini_runtime_without_returning_key(
     assert payload["data"]["provider_requested"] == "gemini"
     assert payload["data"]["model_requested"] == "gemini-test-model"
     assert payload["data"]["model_used"] == "gemini-test-model"
-    assert payload["data"]["prompt_id"] == "match_analysis_evidence_based_v1"
+    assert payload["data"]["prompt_id"] == "requirement_review_v1"
     assert payload["data"]["prompt_version"] == "1.0.0"
     assert payload["data"]["analysis_mode"] == "ai"
     assert payload["data"]["fallback_used"] is False
@@ -265,7 +254,7 @@ def test_ats_and_tailor_use_gemini_prompts_without_leaking_key(tmp_path: Path, m
     ats_payload = ats.json()
     assert ats_payload["data"]["provider_used"] == "gemini"
     assert ats_payload["data"]["analysis_mode"] == "ai"
-    assert "Python aparece como evidencia direta." in ats_payload["data"]["ai_insights"]
+    assert ats_payload["data"]["prompt_id"] == "requirement_review_v1"
     assert FAKE_KEY not in json.dumps(ats_payload)
 
     assert tailor.status_code == 200

@@ -57,7 +57,8 @@ from apps.api.schemas.application_lab import (
     ResumeVariantPage,
     ResumeVariantResponse,
 )
-from apps.api.services.analysis import confirmed_statements
+from apps.api.services.ai_settings import get_ai_runtime
+from apps.api.services.analysis import confirmed_statements, meaning_reader
 
 ANALYSIS_PROGRESS = [
     "Extraindo currículo",
@@ -229,8 +230,10 @@ class ApplicationLabApiService:
         self._call(self.domain.cancel_session, session_id)
         return self.detail(session_id)
 
-    def analyze(self, session_id: str) -> ApplicationLabAnalyzeResponse:
-        _, _, snapshot = self._call(self.domain.analyze, session_id)
+    def analyze(self, session_id: str, *, use_ai: bool = False) -> ApplicationLabAnalyzeResponse:
+        """Compare by rules; ``use_ai`` is asked for in each analysis, never remembered."""
+        reader = meaning_reader(get_ai_runtime("match")) if use_ai else None
+        _, _, snapshot = self._call(self.domain.analyze, session_id, reader=reader)
         detail = self.detail(session_id)
         bundle = detail.analysis_bundle
         return ApplicationLabAnalyzeResponse(

@@ -225,8 +225,8 @@ nav:
           - Resume Extraction v1: 04-ai/prompts/resume-extraction-v1.md
           - Job Extraction Multi-Domain v1: 04-ai/prompts/job-extraction-multi-domain-v1.md
           - Domain Classification v1: 04-ai/prompts/domain-classification-v1.md
-          - Match Analysis Evidence-Based v1: 04-ai/prompts/match-analysis-evidence-based-v1.md
-          - ATS Analysis v1: 04-ai/prompts/ats-analysis-v1.md
+          - Plan Goal v1: 04-ai/prompts/plan-goal-v1.md
+          - Requirement Review v1: 04-ai/prompts/requirement-review-v1.md
           - Resume Tailor v1: 04-ai/prompts/resume-tailor-v1.md
           - GitHub Repo Analysis v2: 04-ai/prompts/github-repo-analysis-v2.md
           - GitHub Profile Analysis v1: 04-ai/prompts/github-profile-analysis-v1.md
@@ -263,6 +263,7 @@ nav:
           - Release notes v2.1.0: releases/v2.1.md
           - Release notes v2.0: releases/v2.0.md
       - Auditorias:
+          - Evolução v2.3.0: 00-audit/2026-12-v2.3.0-ledger.md
           - Evolução integral 2026-12: 00-audit/2026-12-evolution-ledger.md
           - Assurance independente 2026-11: 00-audit/2026-11-independent-assurance-audit.md
           - Dependências 2026-11: 00-audit/2026-11-dependency-review.md

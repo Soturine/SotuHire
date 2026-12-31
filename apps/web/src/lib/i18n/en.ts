@@ -1333,7 +1333,6 @@ export const en: Readonly<Record<string, string>> = {
     "API mode, AI providers and checks of the local environment.",
   "Seções das configurações": "Settings sections",
   Extensão: "Extension",
-  Notificações: "Notifications",
   Geral: "General",
   "Modo de operação": "Operating mode",
   "Demo usa dados fictícios. Real consome sua API local.":
@@ -3031,7 +3030,35 @@ export const en: Readonly<Record<string, string>> = {
   "Remover “{0}” do portfólio?": "Remove “{0}” from the portfolio?",
   "As evidências ligadas a ele continuam no seu Perfil.":
     "The evidence tied to it stays in your Profile.",
+  "Parece atender": "Looks like a match",
+  "requisitos obrigatórios visíveis no currículo. Mais {0} para você confirmar.":
+    "required items visible in the resume. {0} more for you to confirm.",
+  "{0} releu {1} requisito(s) e só apontou linhas do seu currículo. Quem decide se é a mesma coisa é você.":
+    "{0} reread {1} requirement(s) and only pointed at lines of your resume. You decide whether they mean the same thing.",
+  "É a mesma coisa: guardar {0} no Perfil": "Same thing: save {0} to my Profile",
+  "É a mesma coisa: guardar no Perfil": "Same thing: save to my Profile",
+  "As linhas do currículo, sem as de contato, e os requisitos em aberto vão para {0}, neste computador.":
+    "The resume lines, without contact details, and the open requirements go to {0}, on this computer.",
+  "As linhas do currículo, sem as de contato, e os requisitos em aberto são enviados para {0}.":
+    "The resume lines, without contact details, and the open requirements are sent to {0}.",
+  "Servidor local": "Local server",
+  "As regras comparam palavras. Um modelo pode achar a mesma coisa dita de outro jeito.":
+    "The rules compare words. A model can find the same thing said another way.",
+  "Reler com {0}": "Reread with {0}",
+  "Regras fixas compararam cada requisito com os fatos que você confirmou. {0} só apontou frases parecidas, que não contam como prova. Nenhum número aqui é chance de entrevista.":
+    "Fixed rules compared each requirement with the facts you confirmed. {0} only pointed at similar sentences, which do not count as proof. No number here is a chance of an interview.",
+  "{0} está no seu Perfil.": "{0} is in your Profile.",
+  "Mudar em Configurações": "Change it in Settings",
+  "As análises agora usam {0}, neste computador.": "Analyses now use {0}, on this computer.",
+  "Usar este modelo nas análises": "Use this model in analyses",
+  "Com a IA ligada, os fluxos permitidos ao lado usam {0} neste computador. Nada é enviado para fora.":
+    "With AI on, the flows allowed beside this use {0} on this computer. Nothing is sent outside.",
+  "Modelo neste computador: não usa chave e nada sai da máquina.":
+    "Model on this computer: no key, and nothing leaves the machine.",
   "Fora desta cópia ({0})": "Not in this copy ({0})",
   "{0} de {1} fatos confirmados do seu Perfil usados, começando pelos mais próximos da vaga.":
     "{0} of {1} confirmed facts from your Profile used, starting with the closest to the job.",
+  "Lembrete dispensado: {0}": "Reminder dismissed: {0}",
+  "Dispensar o lembrete {0}": "Dismiss the reminder {0}",
+  Dispensar: "Dismiss",
 };

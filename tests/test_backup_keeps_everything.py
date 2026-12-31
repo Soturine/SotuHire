@@ -343,3 +343,15 @@ def test_the_api_explains_a_restore_that_could_not_finish(
     message = answer.json()["error"]["message"]
     assert "Outro programa está usando os dados locais" in message
     assert "cópia de segurança feita antes é sotuhire-data-backup-" in message
+
+
+def test_what_was_made_after_the_copy_stays_and_is_said(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    _write(data / "notes.json", {"text": "before"})
+    archive = create_backup(data_dir=data).archive_path
+    _write(data / "later-store.json", {"text": "after"})
+
+    result = restore_backup(archive, destination=data, dry_run=False)
+
+    assert (data / "later-store.json").exists()
+    assert any("continuam aqui: later-store.json." in text for text in result.warnings)

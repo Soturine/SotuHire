@@ -130,7 +130,7 @@
                              "ai_support":  {
                                                 "enabled":  true,
                                                 "prompt_ids":  [
-                                                                   "match_analysis_evidence_based_v1"
+                                                                   "requirement_review_v1"
                                                                ],
                                                 "providers":  [
                                                                   "gemini",
@@ -148,7 +148,7 @@
                                        ],
                              "docs":  [
                                           "docs/03-business-rules/matching-rules.md",
-                                          "docs/04-ai/prompts/match-analysis-evidence-based-v1.md"
+                                          "docs/04-ai/prompts/requirement-review-v1.md"
                                       ],
                              "status":  "complete",
                              "verification_ref":  "capability:match",
@@ -182,7 +182,7 @@
                              "ai_support":  {
                                                 "enabled":  true,
                                                 "prompt_ids":  [
-                                                                   "ats_analysis_v1"
+                                                                   "requirement_review_v1"
                                                                ],
                                                 "providers":  [
                                                                   "gemini",
@@ -200,7 +200,7 @@
                                        ],
                              "docs":  [
                                           "docs/03-business-rules/ats-rules.md",
-                                          "docs/04-ai/prompts/ats-analysis-v1.md"
+                                          "docs/04-ai/prompts/requirement-review-v1.md"
                                       ],
                              "status":  "complete",
                              "verification_ref":  "capability:ats",
@@ -882,8 +882,7 @@
                                                                    "profile_items_extractor_v1",
                                                                    "profile_lattes_extractor_v1",
                                                                    "public_exam_notice_extractor_v1",
-                                                                   "match_analysis_evidence_based_v1",
-                                                                   "ats_analysis_v1",
+                                                                   "requirement_review_v1",
                                                                    "resume_tailor_v1",
                                                                    "job_wishlist_builder_v1",
                                                                    "job_radar_match_explanation_v1",
@@ -958,8 +957,7 @@
                              "ai_support":  {
                                                 "enabled":  true,
                                                 "prompt_ids":  [
-                                                                   "match_analysis_evidence_based_v1",
-                                                                   "ats_analysis_v1",
+                                                                   "requirement_review_v1",
                                                                    "resume_tailor_v1"
                                                                ],
                                                 "providers":  [
@@ -1249,6 +1247,7 @@
                              "ai_support": {
                                  "enabled": true,
                                  "prompt_ids": [
+                                     "plan_goal_v1",
                                      "career_plan_explanation_v1",
                                      "certification_recommendation_explanation_v1",
                                      "project_gap_recommendation_v1"

@@ -6,7 +6,17 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-AiProvider = Literal["local", "gemini", "openai", "anthropic", "openai_future"]
+AiProvider = Literal[
+    "local",
+    "gemini",
+    "openai",
+    "anthropic",
+    "openai_future",
+    # A model on the person's own computer: nothing leaves it.
+    "ollama",
+    "lm_studio",
+    "openai_compatible",
+]
 AiSettingsStatus = Literal["ready", "configured", "not_configured", "planned", "error"]
 AiSettingsPreset = Literal["local_safe", "basic", "complete", "custom"]
 AiModelSource = Literal["cache", "provider_api", "builtin"]
@@ -19,6 +29,7 @@ class AiSettingsResponse(BaseModel):
 
     provider: AiProvider = "local"
     model: str = "local"
+    endpoint: str = Field(default="", description="Address of a local AI server; loopback only.")
     configured: bool = True
     status: AiSettingsStatus = "ready"
     preset: AiSettingsPreset = "local_safe"
@@ -49,6 +60,7 @@ class AiSettingsUpdateRequest(BaseModel):
     provider: AiProvider = "local"
     # Empty means the selected provider's default (resolved by the settings service).
     model: str = Field(default="", max_length=120)
+    endpoint: str = Field(default="", max_length=2048)
     api_key: str | None = Field(default=None, max_length=5000)
     preset: AiSettingsPreset = "custom"
     use_ai: bool = False

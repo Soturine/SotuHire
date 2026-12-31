@@ -124,6 +124,14 @@ class SuggestionEditRequest(LabApiModel):
     request_id: str = Field(default="", max_length=120)
 
 
+class AnalyzeSessionRequest(LabApiModel):
+    request_id: str = Field(default="", max_length=120)
+    use_ai: bool = Field(
+        default=False,
+        description="Send the resume lines and the open requirements to the configured provider.",
+    )
+
+
 class RequestMetadata(LabApiModel):
     request_id: str = Field(default="", max_length=120)
 

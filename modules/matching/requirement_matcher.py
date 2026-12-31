@@ -22,10 +22,12 @@ from modules.matching.models import (
     RequirementMatch,
 )
 from modules.matching.statement_evidence import (
+    A_CATCH,
     assess_statement,
     is_qualified,
     meaningful_words,
     only_not_affirmed,
+    only_with_a_catch,
 )
 
 
@@ -257,6 +259,11 @@ def _match_lines(
                 note="O tema aparece, mas não o nível, o número ou o tempo pedido. Confira.",
             )
         )
+    elif match.match_status == "met" and all(
+        only_with_a_catch(item.skill, lines.get(item.evidence_source, []))
+        for item in match.candidate_evidence
+    ):
+        match = _partial(requirement, match.candidate_evidence, note=A_CATCH)
     for source, texts in lines.items():
         found = assess_statement(requirement.requirement_text, texts)
         if found.status == "not_applicable":
@@ -274,7 +281,9 @@ def _match_lines(
         if found.denied and from_lines_only:
             return _missing(requirement, note=found.reason)
         better = _STATUS_RANK[found.status] > _STATUS_RANK[match.match_status]
-        if better or found.status == match.match_status == "partial":
+        # A name found by the extractor says less than the sentence it came from.
+        qualified = found.status == "partial" and bool(found.reason) and from_lines_only
+        if better or qualified or found.status == match.match_status == "partial":
             proven = found.status == "met"
             match = RequirementMatch(
                 requirement=requirement,

@@ -37,7 +37,9 @@ CheckCode = Literal[
     "repetition",
     "unusual_characters",
 ]
-AdherenceStatus = Literal["met", "in_profile", "partial", "missing", "unknown", "not_applicable"]
+AdherenceStatus = Literal[
+    "met", "similar", "in_profile", "partial", "missing", "unknown", "not_applicable"
+]
 
 
 class _Model(BaseModel):
@@ -71,6 +73,19 @@ class AdherenceCount(_Model):
     missing: int = Field(ge=0)
     assessed: int = Field(ge=0, description="met + partial + missing: the denominator.")
     not_assessed: int = Field(ge=0)
+    similar: int = Field(
+        default=0, ge=0, description="Inside partial: a model says it is the same; not confirmed."
+    )
+
+
+class MeaningUse(_Model):
+    """What an optional model read, so the page can say who read what and what stayed out."""
+
+    provider: str
+    model: str = ""
+    asked: int = Field(ge=0, description="Requirements sent to the model.")
+    answered: int = Field(ge=0)
+    note: str = ""
 
 
 class AdherenceReport(_Model):
@@ -78,6 +93,7 @@ class AdherenceReport(_Model):
     items: list[AdherenceItem] = Field(default_factory=list)
     required: AdherenceCount
     preferred: AdherenceCount
+    meaning: MeaningUse | None = None
 
 
 class AtsReport(_Model):
@@ -104,7 +120,11 @@ def build_structure_report(resume_text: str) -> StructureReport:
 
 
 def build_adherence_report(
-    in_resume: MatchResultV2, with_profile: MatchResultV2, *, job_text: str
+    in_resume: MatchResultV2,
+    with_profile: MatchResultV2,
+    *,
+    job_text: str,
+    meaning: MeaningUse | None = None,
 ) -> AdherenceReport:
     """Tell what the resume shows from what only the confirmed profile shows."""
     known = {_key(match): match for match in with_profile.requirement_matches}
@@ -114,6 +134,7 @@ def build_adherence_report(
         items=items,
         required=_count(items, "required"),
         preferred=_count(items, "preferred"),
+        meaning=meaning,
     )
 
 
@@ -128,6 +149,8 @@ def _item(match: RequirementMatch, with_profile: RequirementMatch) -> AdherenceI
     if status != "met" and with_profile.match_status == "met":
         status, shown = "in_profile", with_profile
         note = "Está confirmado no seu Perfil, mas o currículo não mostra."
+    elif status == "partial" and match.basis == "meaning":
+        status = "similar"
     return AdherenceItem(
         requirement=match.requirement.requirement_text,
         importance="required" if match.requirement.importance == "required" else "preferred",
@@ -143,9 +166,10 @@ def _count(items: list[AdherenceItem], importance: str) -> AdherenceCount:
     missing = status["missing"] + status["in_profile"]
     return AdherenceCount(
         met=status["met"],
-        partial=status["partial"],
+        partial=status["partial"] + status["similar"],
+        similar=status["similar"],
         missing=missing,
-        assessed=status["met"] + status["partial"] + missing,
+        assessed=status["met"] + status["partial"] + status["similar"] + missing,
         not_assessed=status["unknown"] + status["not_applicable"],
     )
 

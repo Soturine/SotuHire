@@ -64,3 +64,13 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 
 
 _SNAPSHOT_KEY = pytest.StashKey[dict]()
+
+
+@pytest.fixture(autouse=True)
+def _no_reading_from_another_test():
+    """Answers of a provider are kept in memory while the app runs; each test starts without them."""
+    from modules.ai.requirement_review import forget_readings
+
+    forget_readings()
+    yield
+    forget_readings()

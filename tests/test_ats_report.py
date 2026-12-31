@@ -99,6 +99,7 @@ def test_adherence_says_out_of_how_many_and_what_only_the_profile_shows(
         "missing": 2,
         "assessed": 4,
         "not_assessed": 0,
+        "similar": 0,
     }
     items = {item["requirement"]: item for item in report["adherence"]["items"]}
     assert items["Inglês avançado"]["status"] == "in_profile"

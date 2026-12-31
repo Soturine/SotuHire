@@ -53,7 +53,6 @@ def initialize_state() -> None:
         "gemini_session_key": gemini_api_key(),
         "gemini_session_model": gemini_model(),
         "use_memory_this_analysis": True,
-        "share_memory_with_gemini": False,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -222,15 +221,6 @@ def render_sidebar() -> tuple[str, str]:
                 key="use_memory_this_analysis",
                 help="Busca apenas evidências relevantes no histórico local.",
             )
-            st.checkbox(
-                "Enviar contexto relevante para Gemini",
-                key="share_memory_with_gemini",
-                disabled=provider_selection != "Gemini",
-                help=(
-                    "Envia somente um resumo das evidências recuperadas para esta vaga, "
-                    "nunca a memória inteira."
-                ),
-            )
             st.caption("Revisão humana obrigatória. O SotuHire não inventa dados.")
         return mode, PROVIDERS[provider_selection]
 
@@ -278,9 +268,6 @@ def run_analysis(provider_name: str) -> None:
             model=st.session_state.get("gemini_session_model", gemini_model()),
         ),
         memory_evidence=memory_evidence,
-        share_memory_with_provider=bool(
-            provider_name == "gemini" and st.session_state.get("share_memory_with_gemini", False)
-        ),
     )
     CAREER_MEMORY.remember_analysis(
         st.session_state.analysis_result.analysis,
@@ -309,7 +296,6 @@ def analysis_fingerprint(provider_name: str) -> str:
             "key-present" if st.session_state.get("gemini_session_key", "") else "key-absent",
             build_preferences().model_dump_json(),
             str(st.session_state.get("use_memory_this_analysis", True)),
-            str(st.session_state.get("share_memory_with_gemini", False)),
         ]
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()

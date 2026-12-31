@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from modules.ai.plan_goal import GoalReading, read_goal
+from modules.ai.providers.base import AIProvider
 from modules.career_actions.models import CareerTask
 
 from .career_state import CareerStateEngine
@@ -141,7 +143,7 @@ class CareerCopilot:
             if proposal is None:
                 raise KeyError(proposal_id)
             if proposal.status != ProposalStatus.APPROVED:
-                raise PermissionError("Execution requires an approved proposal")
+                raise PermissionError("Aprove a proposta antes de executar.")
             self.registry.validate_input(proposal.action_type, proposal.after_preview)
             # The write lock is held, so no other writer can change the state between this
             # check and the effect below (WAL readers see the same committed snapshot).
@@ -151,12 +153,12 @@ class CareerCopilot:
                 closed = self.repository._set_proposal_status(
                     connection, proposal, ProposalStatus.EXPIRED
                 )
-                rejection = "Proposal expired before execution; propose it again"
+                rejection = "A proposta venceu antes de ser executada. Peça de novo ao Copilot."
             elif proposal.dependency_hash and proposal.dependency_hash != current_hash:
                 closed = self.repository._set_proposal_status(
                     connection, proposal, ProposalStatus.STALE
                 )
-                rejection = "Proposal is stale: its career-state dependencies changed"
+                rejection = "Seus dados mudaram depois desta proposta, então ela não foi executada. Peça uma nova."
             if closed is not None:
                 self.repository._insert_audit(
                     connection,
@@ -177,7 +179,7 @@ class CareerCopilot:
                     connection, "human", "proposal_executed", proposal=updated
                 )
         if rejection or updated is None:
-            raise PermissionError(rejection or "Execution did not complete")
+            raise PermissionError(rejection or "A ação não terminou. Nada foi mudado.")
         return {"proposal": updated.model_dump(mode="json"), "result": result}
 
     def undo(self, proposal_id: str) -> ProposedAction:
@@ -192,7 +194,9 @@ class CareerCopilot:
             if proposal is None:
                 raise KeyError(proposal_id)
             if proposal.status != ProposalStatus.EXECUTED or not proposal.reversible:
-                raise PermissionError("Only executed reversible proposals can be undone")
+                raise PermissionError(
+                    "Só dá para desfazer uma ação já executada e que permite desfazer."
+                )
             execution = self.repository.last_execution(connection, proposal_id)
             effect = execution["result"] if execution else {}
             if proposal.action_type == "create_task":
@@ -200,7 +204,7 @@ class CareerCopilot:
             elif proposal.action_type == "archive_evidence":
                 self._undo_archive(connection, proposal, effect)
             else:
-                raise PermissionError("Undo strategy is not executable")
+                raise PermissionError("Esta ação não pode ser desfeita por aqui.")
             self.repository._insert_execution(
                 connection,
                 proposal,
@@ -216,7 +220,7 @@ class CareerCopilot:
 
     def _undo_task(self, connection: Any, proposal: ProposedAction, effect: dict[str, Any]) -> None:
         if not effect.get("created"):
-            raise ValueError("Undo conflict: the task was not created by this proposal")
+            raise ValueError("Esta tarefa já existia antes da proposta. Nada foi mudado.")
         # Deleting a task takes its reminders along, and those were made by the person.
         if connection.execute(
             "SELECT 1 FROM reminders WHERE task_id=? LIMIT 1", (self._task_id(proposal),)
@@ -230,7 +234,9 @@ class CareerCopilot:
             (self._task_id(proposal), effect.get("updated_at")),
         )
         if cursor.rowcount != 1:
-            raise ValueError("Undo conflict: the task changed after execution")
+            raise ValueError(
+                "A tarefa foi mudada depois da ação, e desfazer apagaria essa mudança. Nada foi mudado."
+            )
 
     @staticmethod
     def _undo_archive(connection: Any, proposal: ProposedAction, effect: dict[str, Any]) -> None:
@@ -247,19 +253,26 @@ class CareerCopilot:
             ),
         )
         if cursor.rowcount != 1:
-            raise ValueError("Undo conflict: the evidence changed after execution")
+            raise ValueError(
+                "A evidência foi mudada depois da ação, e desfazer apagaria essa mudança. Nada foi mudado."
+            )
 
-    def plan(self, intent: str) -> CopilotPlan:
+    def plan(self, intent: str, provider: AIProvider | None = None) -> CopilotPlan:
         """Order review steps for what the person asked, from their current state.
 
         The rules live in ``planning.py``. A plan only points at screens: it never creates
-        proposals, and the text of the intent cannot call a tool.
+        proposals, and the text of the intent cannot call a tool. ``provider`` is asked only for
+        the goal, only when the rules found none.
         """
         if not intent.strip():
-            raise ValueError("Intent is required")
+            raise ValueError("Escreva o que você quer planejar.")
         state = self.state_engine.build()
         confirmed = self.repository.list_nodes(review_status="confirmed", limit=1_000)
         reading = read_intent(intent, state, confirmed)
+        answer = GoalReading()
+        if provider is not None and not reading.recognized:
+            answer = read_goal(provider, intent.strip())
+            reading = read_intent(intent, state, confirmed, named=answer.goal, topic=answer.topic)
         now = utc_now()
         steps = [
             CopilotPlanStep(
@@ -286,7 +299,9 @@ class CareerCopilot:
                 "recognized": reading.recognized,
                 "goals": list(reading.goals),
                 "topic": reading.topic,
-                "method": "local_rules",
+                "method": "provider" if answer.goal else "local_rules",
+                "read_by": provider.name if provider and answer.goal else "",
+                "note": answer.failure,
             },
             steps=steps,
             created_at=now,
