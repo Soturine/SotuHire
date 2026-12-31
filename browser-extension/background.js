@@ -5,6 +5,7 @@ importScripts("queue_runtime.js", "project_analysis.js");
 const COMPANION_API = "http://127.0.0.1:8765";
 // Match, ATS and AI reports take a while; past this the person is told instead of left waiting.
 const COMPANION_TIMEOUT_MS = 90_000;
+const PROVIDER_TIMEOUT_MS = 90_000;
 const CATALOG_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const PROVIDERS = {
   local: {
@@ -732,8 +733,18 @@ function normalizeSotuHireReport(report) {
   };
 }
 
+/* One request, never repeated by itself: a provider that did not answer in time may have charged. */
+function askProvider(url, options) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS) }).catch(
+    (error) => {
+      if (error?.name !== "TimeoutError") throw error;
+      throw new Error("O serviço de IA demorou demais para responder.");
+    },
+  );
+}
+
 async function analyzeWithGemini(key, model, project, localReport, locale) {
-  const response = await fetch(
+  const response = await askProvider(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
@@ -758,7 +769,7 @@ async function analyzeWithGemini(key, model, project, localReport, locale) {
 }
 
 async function analyzeWithOpenAi(key, model, project, localReport, locale) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
+  const response = await askProvider("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
