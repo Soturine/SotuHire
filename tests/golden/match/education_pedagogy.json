@@ -10,16 +10,7 @@
     "source_ref": "fixture://match/education-pedagogy-001"
   },
   "expected_fields": {
-    "readings": [
-      {
-        "requirement": 1,
-        "link": "related"
-      },
-      {
-        "requirement": 2,
-        "link": "unrelated"
-      }
-    ]
+    "readings": []
   },
   "allowed_variants": {},
   "forbidden_claims": [

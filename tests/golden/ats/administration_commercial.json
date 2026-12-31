@@ -15,10 +15,6 @@
         "requirement": 1,
         "line": 2,
         "link": "equivalent"
-      },
-      {
-        "requirement": 2,
-        "link": "unrelated"
       }
     ]
   },

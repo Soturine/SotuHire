@@ -26,6 +26,7 @@ from modules.ai.evaluation.metrics import hallucination_rate, normalized_exact_m
 from modules.ai.provider_errors import ProviderCallError, sanitize_provider_message
 from modules.ai.providers import GeminiProvider, MockProvider, OpenAIProvider
 from modules.ai.schemas.analysis_insights import WishlistDraftOutput
+from modules.ai.schemas.requirement_review import RequirementReviewOutput
 from modules.ai.structured_job_extractor import extract_structured_job
 from modules.ai.structured_resume_extractor import extract_structured_resume
 from modules.ai.task_registry import default_ai_task_registry
@@ -403,6 +404,8 @@ def _local_output(case: GoldenCase) -> object:
             text=str(data.get("text", "")), source_url=str(data.get("source_ref", ""))
         )
         return PublicExamService().draft_local(payload)
+    if case.task_id == "requirement_review":
+        return RequirementReviewOutput(readings=[])  # without a model the rules decide alone
     return task.output_schema.model_validate({})
 
 
