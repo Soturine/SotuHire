@@ -16,6 +16,7 @@ from modules.storage.database import connect_readonly_database, default_data_dir
 from modules.storage.json_recovery import json_store_health
 from modules.storage.legacy_migration import LEGACY_PATHS
 from modules.storage.migrations import LATEST_SCHEMA_VERSION, MigrationRunner
+from modules.storage.restore_journal import has_journal, read_notice
 
 
 class DataHealthIssue(BaseModel):
@@ -47,6 +48,7 @@ def check_data_health(
     root = Path(data_dir) if data_dir is not None else default_data_dir()
     database = Path(database_path) if database_path is not None else root / "sotuhire.db"
     report = DataHealthReport(data_dir=root, database_path=database)
+    _check_interrupted_restore(report)
     _check_legacy_files(report)
     _check_latest_backup(report)
     if database.exists():
@@ -72,6 +74,35 @@ def check_data_health(
         )
     report.healthy = not any(item.severity == "error" for item in report.issues)
     return report
+
+
+def _check_interrupted_restore(report: DataHealthReport) -> None:
+    if has_journal(report.data_dir):  # the app undoes it before it answers: this is the script
+        report.issues.append(
+            DataHealthIssue(
+                code="restore_unfinished",
+                severity="error",
+                message="Uma restauração está em andamento ou parou no meio, e os dados podem estar "
+                "misturados. Abra o SotuHire: ele desfaz o que ficou pela metade.",
+            )
+        )
+    elif notice := read_notice(report.data_dir):
+        report.issues.append(
+            DataHealthIssue(
+                code="restore_undone",
+                severity="warning",
+                message="O SotuHire fechou no meio de uma restauração. Tudo voltou a ser como estava "
+                "antes dela. Se ainda quiser restaurar, faça de novo.",
+            )
+            if notice.undone
+            else DataHealthIssue(
+                code="restore_incomplete",
+                severity="error",
+                message="O SotuHire fechou no meio de uma restauração e parte dos dados pode estar "
+                "misturada. Restaure a cópia de segurança feita antes: "
+                f"{notice.safety_copy or 'a mais recente'}.",
+            )
+        )
 
 
 def _check_latest_backup(report: DataHealthReport) -> None:

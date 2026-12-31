@@ -21,6 +21,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
   como tal; e a tela diz quando a fonte tinha mais vagas do que as lidas.
 - Lever: títulos das listas e texto final da vaga não se perdem, e empresas da região europeia são
   consultadas lá. Greenhouse: nome da empresa e data de publicação vêm da vaga.
+- Se o programa fosse encerrado no meio de uma restauração, parte dos dados ficava nova e parte antiga, sem
+  aviso. Agora tudo volta a ser como estava na próxima abertura, e Privacidade diz o que aconteceu.
 
 ## [2.3.0] - 2026-12-31
 
