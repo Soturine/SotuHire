@@ -172,23 +172,43 @@ def _tested_versions(lock: Path) -> str:
 
 def _prepare_web(*, install: bool, build: bool) -> None:
     npm = shutil.which("npm") or "npm"
-    installed = WEB / "node_modules" / ".package-lock.json"
-    lock = WEB / "package-lock.json"
-    if install and (not installed.exists() or installed.stat().st_mtime < lock.stat().st_mtime):
+    # Each mark is written only after its step ends, so an interrupted one runs again.
+    installed = WEB / "node_modules" / ".sotuhire-installed"
+    locked = _fingerprint([WEB / "package-lock.json"])
+    if install and _read(installed) != locked:
         print("Instalando as páginas...")
         _run([npm, "ci", "--no-audit", "--no-fund"], WEB, "instalar as páginas")
-        installed.touch()
-    if build and _older_than_sources(WEB / "dist" / "index.html"):
+        installed.write_text(locked, encoding="utf-8")
+    built = WEB / "dist" / ".sotuhire-built"
+    if build and _read(built) != _fingerprint(_page_sources()):
         print("Preparando as páginas...")
+        built.unlink(missing_ok=True)
         _run([npm, "run", "build"], WEB, "preparar as páginas")
+        built.write_text(_fingerprint(_page_sources()), encoding="utf-8")
 
 
-def _older_than_sources(page: Path) -> bool:
-    if not page.exists():
-        return True
-    made = page.stat().st_mtime
-    sources = [WEB / "index.html", WEB / "package-lock.json", *(WEB / "src").rglob("*")]
-    return any(path.stat().st_mtime > made for path in sources if path.is_file())
+def _page_sources() -> list[Path]:
+    made_here = {"dist", "node_modules", "test-results", "playwright-report", "tests", ".tanstack"}
+    return [
+        path
+        for entry in WEB.iterdir()
+        if entry.name not in made_here
+        for path in (entry.rglob("*") if entry.is_dir() else [entry])
+        if path.is_file()
+    ]
+
+
+def _fingerprint(files: list[Path]) -> str:
+    """What the files say, not when they were written: a ZIP brings the dates of its release."""
+    digest = hashlib.sha256()
+    for path in sorted(files):
+        digest.update(f"{path.relative_to(WEB).as_posix()}\0".encode())
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _read(mark: Path) -> str:
+    return mark.read_text(encoding="utf-8") if mark.is_file() else ""
 
 
 def _run(command: list[str], folder: Path, purpose: str) -> None:
