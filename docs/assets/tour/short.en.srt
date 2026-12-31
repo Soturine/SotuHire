@@ -1,0 +1,160 @@
+1
+00:00:00,767 --> 00:00:02,957
+SotuHire brings it all together.
+
+2
+00:00:03,127 --> 00:00:04,891
+It does not promise you a job.
+
+3
+00:00:05,127 --> 00:00:08,362
+It shows what you can prove,
+and what is still missing.
+
+4
+00:00:09,533 --> 00:00:11,643
+This is the heart of the program.
+
+5
+00:00:11,813 --> 00:00:15,883
+For each requirement, it shows the
+line of the resume that proves it.
+
+6
+00:00:15,993 --> 00:00:16,813
+Route planning:
+
+7
+00:00:16,853 --> 00:00:18,143
+it is in the resume.
+
+8
+00:00:18,453 --> 00:00:19,653
+Advanced Excel:
+
+9
+00:00:19,773 --> 00:00:20,973
+that too.
+
+10
+00:00:21,467 --> 00:00:22,977
+SQL is different:
+
+11
+00:00:23,147 --> 00:00:26,687
+the course is still in progress,
+so it does not count as done.
+
+12
+00:00:26,727 --> 00:00:28,337
+The same goes for Spanish:
+
+13
+00:00:28,567 --> 00:00:32,197
+the job asks for advanced,
+and the resume says intermediate.
+
+14
+00:00:33,300 --> 00:00:35,670
+And SAP was not found.
+
+15
+00:00:35,940 --> 00:00:38,587
+That speaks of the resume,
+not of the person.
+
+16
+00:00:38,800 --> 00:00:42,010
+If Marina has that experience,
+she can write it down.
+
+17
+00:00:42,280 --> 00:00:45,030
+If she does not,
+SotuHire will not make it up.
+
+18
+00:00:46,467 --> 00:00:49,257
+To change any data, it makes a proposal.
+
+19
+00:00:49,667 --> 00:00:53,784
+You see what changes, approve or reject it,
+and you can undo it later.
+
+20
+00:00:53,967 --> 00:00:55,790
+There is no approve all button.
+
+21
+00:00:57,167 --> 00:00:59,337
+Now, for those who read code.
+
+22
+00:00:59,647 --> 00:01:02,470
+The screens are built
+with React and TypeScript.
+
+23
+00:01:02,567 --> 00:01:08,037
+They talk to a Python API, made with FastAPI,
+that only answers this computer.
+
+24
+00:01:08,507 --> 00:01:10,697
+The data lives in SQLite.
+
+25
+00:01:11,700 --> 00:01:13,690
+Rules come before AI.
+
+26
+00:01:13,980 --> 00:01:17,750
+The AI suggests, the rules check,
+and the person approves.
+
+27
+00:01:17,960 --> 00:01:20,430
+No model ever saves anything by itself.
+
+28
+00:01:21,500 --> 00:01:25,910
+To measure accuracy,
+we used cases the program had never seen.
+
+29
+00:01:26,260 --> 00:01:31,530
+Out of 144 requirements the person
+did not meet, the rules got 6 wrong.
+
+30
+00:01:31,800 --> 00:01:33,630
+The goal was 5 at most.
+
+31
+00:01:33,920 --> 00:01:37,214
+We published the number anyway,
+and fixed what we could.
+
+32
+00:01:37,900 --> 00:01:43,610
+There are more than 2,500 Python tests,
+complete journeys in real browsers,
+
+33
+00:01:43,900 --> 00:01:46,900
+and a release only goes
+out when everything passes.
+
+34
+00:01:48,333 --> 00:01:52,363
+Try it in your browser,
+download it for free, or read the code.
+
+35
+00:01:52,593 --> 00:01:53,593
+SotuHire:
+
+36
+00:01:53,633 --> 00:01:55,398
+apply with what you can prove.

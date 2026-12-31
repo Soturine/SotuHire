@@ -2,17 +2,22 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
-## [Não lançado]
+## [2.4.0] - 2026-12-31
+
+Currículo e vaga colados são entendidos por inteiro sem IA, frases que só parecem provar contam menos, e há
+uma demonstração e um tour narrado no site. Extensão 0.12.1. Schema SQLite continua 8
+([notas da release](docs/releases/v2.4.0.md), [medições e defeitos](docs/00-audit/2026-12-v2.4.0-ledger.md)).
 
 ### Adicionado
 
 - [Demonstração no site](https://soturine.github.io/SotuHire/demo/dashboard/): as telas do aplicativo com
   pessoas e vagas fictícias, sem instalar nada. A página recusa toda conexão, então nada é enviado.
-
 - "O currículo diz que não": quando a própria pessoa escreveu que não sabe ou não tem, a tela mostra a
   linha. "Não encontrado" passa a explicar que fala do currículo, e não da pessoa.
 - "Parece atender" sem IA: um mapa de cerca de 50 áreas reconhece o trabalho de cada uma ("camareira em
   hotel" para hotelaria). Continua sendo só uma sugestão a confirmar.
+- [Tour guiado](https://soturine.github.io/SotuHire/tour/), em português e em inglês, com narração, legendas,
+  capítulos e transcrição.
 
 ### Alterado
 
@@ -37,6 +42,17 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Análise ATS: saiu a lista de palavras soltas ("avancado", "power") do fim da página.
 - A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
   resultado é um exemplo pronto.
+- Editais na demonstração do site: colar o próprio edital mostrava o exemplo sem dizer que o texto não foi
+  lido. Requisitos apareciam com códigos internos ("professional_registry").
+- Análise ATS: ao confirmar uma sugestão da IA, o relatório sumia durante a nova análise e a página pulava
+  para outro lugar. Agora ele fica na tela até a resposta nova chegar.
+- Candidaturas: mudar a etapa pelo cartão trocava "5 de 7 obrigatórios" pelas duas notas antigas.
+- Currículo com telefone de outro país ("(512) 555-0100", "+44 20 7946 0958") era avisado como sem telefone.
+- Aprovações: o tipo da tarefa e o modo de desfazer apareciam em inglês, e "entidade(s) afetada(s)" virou
+  "1 registro afetado". Em inglês, faltavam traduções nas próximas ações, no Perfil e em Configurações.
+- API: um corpo inválido que não era texto causava erro 500. Agora a resposta é 422 e diz onde está o erro,
+  sem repetir o que foi enviado.
+- A primeira tela mostrava a porta 8787 mesmo quando o SotuHire usava outra.
 - "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.
 - Teclado e leitor de tela: foco visível nos filtros do Radar e nos botões de escolher arquivo, títulos na
   ordem certa e regiões com nome.

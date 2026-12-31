@@ -1,0 +1,441 @@
+WEBVTT
+
+00:00:00.767 --> 00:00:04.297
+You find a good job,
+open your resume and wonder:
+
+00:00:04.467 --> 00:00:06.697
+does it show what the job asks for?
+
+00:00:06.947 --> 00:00:09.157
+Now multiply that by ten jobs,
+
+00:00:09.367 --> 00:00:13.190
+three versions of your resume and
+a handful of dates to remember.
+
+00:00:13.867 --> 00:00:16.057
+SotuHire brings it all together.
+
+00:00:16.227 --> 00:00:17.991
+It does not promise you a job.
+
+00:00:18.227 --> 00:00:21.462
+It shows what you can prove,
+and what is still missing.
+
+00:00:22.633 --> 00:00:27.203
+It is a free, open source career
+assistant that runs on your own computer.
+
+00:00:27.673 --> 00:00:29.063
+It works for any field:
+
+00:00:29.393 --> 00:00:34.343
+health care, logistics, education,
+technology, or your very first job.
+
+00:00:35.367 --> 00:00:37.477
+There is no account to create.
+
+00:00:37.907 --> 00:00:40.024
+Artificial intelligence is optional.
+
+00:00:40.127 --> 00:00:42.362
+And it never applies to a job for you.
+
+00:00:43.700 --> 00:00:48.510
+To look around without installing anything,
+open the demo on the website.
+
+00:00:48.960 --> 00:00:52.720
+The people and the jobs are made up,
+the results are ready-made,
+
+00:00:52.760 --> 00:00:55.172
+and nothing you type leaves your browser.
+
+00:00:55.700 --> 00:01:00.890
+To use it with your own data,
+install two free programs, Python and Node.
+
+00:01:01.360 --> 00:01:05.450
+Download the SotuHire ZIP file,
+extract it and run one command.
+
+00:01:05.760 --> 00:01:07.950
+Your browser opens already connected.
+
+00:01:09.033 --> 00:01:12.383
+The first time, you choose
+the language and the theme,
+
+00:01:12.633 --> 00:01:14.810
+and read in a few lines how it works.
+
+00:01:16.100 --> 00:01:18.670
+This is the home page, the Cockpit.
+
+00:01:18.920 --> 00:01:22.790
+We will follow Marina,
+a fictional person who works in logistics.
+
+00:01:23.200 --> 00:01:26.494
+She has just installed it,
+so there is nothing here yet.
+
+00:01:27.233 --> 00:01:30.143
+The menu follows the
+order of a job search:
+
+00:01:30.393 --> 00:01:34.163
+who I am, resumes,
+opportunities and applications.
+
+00:01:34.613 --> 00:01:37.672
+And the shortcut Control K
+finds any screen by name.
+
+00:01:39.133 --> 00:01:41.243
+It all starts with the Profile.
+
+00:01:41.713 --> 00:01:45.623
+Marina pastes her resume,
+and SotuHire splits the text into facts:
+
+00:01:45.853 --> 00:01:47.883
+jobs, courses and skills.
+
+00:01:48.173 --> 00:01:50.173
+For now, they are only candidates.
+
+00:01:51.200 --> 00:01:54.210
+She reads each one and
+confirms what is true.
+
+00:01:54.400 --> 00:01:55.750
+The rest stays out.
+
+00:01:55.940 --> 00:01:58.175
+This rule holds for the whole program:
+
+00:01:58.220 --> 00:02:00.044
+only what you confirmed counts.
+
+00:02:01.467 --> 00:02:03.117
+Now, the job.
+
+00:02:03.507 --> 00:02:06.307
+Marina pastes the posting,
+and SotuHire separates
+
+00:02:06.347 --> 00:02:09.170
+what is required from
+what is only nice to have.
+
+00:02:10.067 --> 00:02:13.487
+With two jobs saved,
+she can see side by side what
+
+00:02:13.527 --> 00:02:16.297
+each one asks for and
+what she already proves.
+
+00:02:16.627 --> 00:02:18.333
+It does not make up a winner.
+
+00:02:19.100 --> 00:02:22.520
+The Radar looks for jobs in
+public sources that you choose,
+
+00:02:22.560 --> 00:02:26.030
+with no login and without
+getting around any website.
+
+00:02:26.480 --> 00:02:28.950
+In this scene, the data is a sample.
+
+00:02:30.467 --> 00:02:35.037
+An ATS is the system many
+companies use to receive resumes.
+
+00:02:35.667 --> 00:02:37.857
+SotuHire does not copy any of them.
+
+00:02:38.027 --> 00:02:41.917
+It reads the file, on your computer,
+and asks three questions.
+
+00:02:43.000 --> 00:02:44.550
+Can the file be read?
+
+00:02:44.620 --> 00:02:45.720
+Is it well built?
+
+00:02:45.760 --> 00:02:47.231
+And does it fit this job?
+
+00:02:48.200 --> 00:02:50.310
+This is the heart of the program.
+
+00:02:50.480 --> 00:02:54.550
+For each requirement, it shows the
+line of the resume that proves it.
+
+00:02:54.660 --> 00:02:55.480
+Route planning:
+
+00:02:55.520 --> 00:02:56.810
+it is in the resume.
+
+00:02:57.120 --> 00:02:58.320
+Advanced Excel:
+
+00:02:58.440 --> 00:02:59.640
+that too.
+
+00:03:00.133 --> 00:03:01.643
+SQL is different:
+
+00:03:01.813 --> 00:03:05.353
+the course is still in progress,
+so it does not count as done.
+
+00:03:05.393 --> 00:03:07.003
+The same goes for Spanish:
+
+00:03:07.233 --> 00:03:10.863
+the job asks for advanced,
+and the resume says intermediate.
+
+00:03:11.967 --> 00:03:14.337
+And SAP was not found.
+
+00:03:14.607 --> 00:03:17.254
+That speaks of the resume,
+not of the person.
+
+00:03:17.467 --> 00:03:20.677
+If Marina has that experience,
+she can write it down.
+
+00:03:20.947 --> 00:03:23.697
+If she does not,
+SotuHire will not make it up.
+
+00:03:24.667 --> 00:03:28.337
+Without AI,
+it only recognizes similar words.
+
+00:03:28.627 --> 00:03:33.017
+With an AI model turned on,
+it also finds what was said in another way.
+
+00:03:33.447 --> 00:03:36.217
+This is a real model,
+running on this computer:
+
+00:03:36.427 --> 00:03:38.797
+the job asks for reports for managers,
+
+00:03:38.867 --> 00:03:41.514
+and it points to the
+dashboards Marina built.
+
+00:03:41.647 --> 00:03:44.037
+A suggestion does not count by itself.
+
+00:03:44.207 --> 00:03:46.117
+She is the one who confirms it.
+
+00:03:47.533 --> 00:03:49.783
+Time to prepare the application.
+
+00:03:50.313 --> 00:03:52.253
+SotuHire starts from what is confirmed
+
+00:03:52.293 --> 00:03:55.763
+and suggests changes to
+the resume, one by one.
+
+00:03:56.800 --> 00:03:59.250
+Marina accepts what makes sense.
+
+00:03:59.480 --> 00:04:01.892
+Whatever has no proof is only a reminder:
+
+00:04:02.020 --> 00:04:04.280
+if you have it, add it to your Profile.
+
+00:04:04.320 --> 00:04:05.990
+If you do not, leave it out.
+
+00:04:07.000 --> 00:04:11.270
+In the Studio, she writes on one
+side and sees the page on the other,
+
+00:04:11.420 --> 00:04:13.655
+just like the file that will come out.
+
+00:04:14.367 --> 00:04:17.977
+Then she downloads it
+as a PDF or a Word file.
+
+00:04:18.307 --> 00:04:22.277
+This is the actual file,
+with text that other programs can read.
+
+00:04:23.800 --> 00:04:27.490
+She is always the one who applies,
+on the company's website.
+
+00:04:28.080 --> 00:04:32.150
+Here, Marina moves the card and
+knows where each application stands.
+
+00:04:33.967 --> 00:04:36.827
+Interviews, tasks and reminders
+live in the same place,
+
+00:04:36.867 --> 00:04:39.278
+along with the stories she wants to tell.
+
+00:04:40.667 --> 00:04:45.177
+To skip the copy and paste,
+there is an extension for Chrome and Edge.
+
+00:04:45.527 --> 00:04:49.174
+It reads the job open on your screen,
+and only when you click.
+
+00:04:50.033 --> 00:04:53.013
+If SotuHire is closed, the capture is kept
+
+00:04:53.053 --> 00:04:55.465
+in the browser and is sent when it opens.
+
+00:04:56.867 --> 00:04:59.717
+The Copilot helps you
+decide what to do next.
+
+00:05:00.047 --> 00:05:04.077
+You tell it a goal, it builds a
+plan and shows what it is based on.
+
+00:05:04.227 --> 00:05:06.897
+It works with rules, even without AI.
+
+00:05:08.033 --> 00:05:10.823
+To change any data, it makes a proposal.
+
+00:05:11.233 --> 00:05:15.351
+You see what changes, approve or reject it,
+and you can undo it later.
+
+00:05:15.533 --> 00:05:17.357
+There is no approve all button.
+
+00:05:18.733 --> 00:05:21.823
+Your data stays in a
+folder on your computer.
+
+00:05:22.193 --> 00:05:25.723
+Under Privacy, you make a copy
+of everything with one click.
+
+00:05:26.667 --> 00:05:30.877
+If you want to use an outside
+AI service, the key is yours.
+
+00:05:31.227 --> 00:05:35.377
+When it compares your resume with a job,
+your contact lines stay out.
+
+00:05:35.487 --> 00:05:37.604
+And you can turn it off at any time.
+
+00:05:38.300 --> 00:05:42.970
+English or Portuguese, light or dark,
+on a large or a small screen.
+
+00:05:43.240 --> 00:05:45.150
+And Help explains every page.
+
+00:05:46.667 --> 00:05:48.837
+Now, for those who read code.
+
+00:05:49.147 --> 00:05:51.970
+The screens are built
+with React and TypeScript.
+
+00:05:52.067 --> 00:05:57.537
+They talk to a Python API, made with FastAPI,
+that only answers this computer.
+
+00:05:58.007 --> 00:06:00.197
+The data lives in SQLite.
+
+00:06:01.200 --> 00:06:03.190
+Rules come before AI.
+
+00:06:03.480 --> 00:06:07.250
+The AI suggests, the rules check,
+and the person approves.
+
+00:06:07.460 --> 00:06:09.930
+No model ever saves anything by itself.
+
+00:06:11.000 --> 00:06:15.410
+To measure accuracy,
+we used cases the program had never seen.
+
+00:06:15.760 --> 00:06:21.030
+Out of 144 requirements the person
+did not meet, the rules got 6 wrong.
+
+00:06:21.300 --> 00:06:23.130
+The goal was 5 at most.
+
+00:06:23.420 --> 00:06:26.714
+We published the number anyway,
+and fixed what we could.
+
+00:06:27.400 --> 00:06:33.110
+There are more than 2,500 Python tests,
+complete journeys in real browsers,
+
+00:06:33.400 --> 00:06:36.400
+and a release only goes
+out when everything passes.
+
+00:06:37.367 --> 00:06:38.857
+And there are limits.
+
+00:06:39.147 --> 00:06:43.977
+Without AI, a lot of experience
+written in other words goes unnoticed.
+
+00:06:44.247 --> 00:06:47.077
+The jobs and resumes in
+the tests are fictional.
+
+00:06:47.287 --> 00:06:51.051
+And it still needs to be tried
+by people who use screen readers.
+
+00:06:52.267 --> 00:06:55.567
+Back in the Cockpit,
+Marina now knows what she can prove,
+
+00:06:55.607 --> 00:06:58.077
+what is missing and what to do today.
+
+00:06:59.133 --> 00:07:03.163
+Try it in your browser,
+download it for free, or read the code.
+
+00:07:03.393 --> 00:07:04.393
+SotuHire:
+
+00:07:04.433 --> 00:07:06.198
+apply with what you can prove.

@@ -1,0 +1,52 @@
+{
+ "lang": "en",
+ "seconds": 118.4,
+ "version": "2.4.0",
+ "chapters": [
+  {
+   "id": "abertura",
+   "title": "Opening",
+   "start": 0,
+   "text": [
+    "SotuHire brings it all together. It does not promise you a job. It shows what you can prove, and what is still missing."
+   ]
+  },
+  {
+   "id": "ats",
+   "title": "Does the resume fit the job?",
+   "start": 8.77,
+   "text": [
+    "This is the heart of the program. For each requirement, it shows the line of the resume that proves it. Route planning: it is in the resume. Advanced Excel: that too.",
+    "SQL is different: the course is still in progress, so it does not count as done. The same goes for Spanish: the job asks for advanced, and the resume says intermediate.",
+    "And SAP was not found. That speaks of the resume, not of the person. If Marina has that experience, she can write it down. If she does not, SotuHire will not make it up."
+   ]
+  },
+  {
+   "id": "copilot",
+   "title": "Copilot and approvals",
+   "start": 45.7,
+   "text": [
+    "To change any data, it makes a proposal. You see what changes, approve or reject it, and you can undo it later. There is no approve all button."
+   ]
+  },
+  {
+   "id": "bastidores",
+   "title": "Behind the scenes",
+   "start": 56.4,
+   "text": [
+    "Now, for those who read code. The screens are built with React and TypeScript. They talk to a Python API, made with FastAPI, that only answers this computer. The data lives in SQLite.",
+    "Rules come before AI. The AI suggests, the rules check, and the person approves. No model ever saves anything by itself.",
+    "To measure accuracy, we used cases the program had never seen. Out of 144 requirements the person did not meet, the rules got 6 wrong. The goal was 5 at most. We published the number anyway, and fixed what we could.",
+    "There are more than 2,500 Python tests, complete journeys in real browsers, and a release only goes out when everything passes."
+   ]
+  },
+  {
+   "id": "conclusao",
+   "title": "Where to go next",
+   "start": 107.57,
+   "text": [
+    "Try it in your browser, download it for free, or read the code. SotuHire: apply with what you can prove."
+   ]
+  }
+ ]
+}

@@ -10,6 +10,7 @@ Use este índice para localizar a documentação atual. Documentos de versões a
 - [Visão do produto v2](01-product/v2-product-vision.md)
 - [Prévia visual v2](01-product/visual-preview.md)
 - [Roadmap atual](01-product/roadmap.md)
+- [Tour guiado, em vídeo](tour.md)
 - [Roteiro de demonstração](09-portfolio/demo-script.md)
 - [Case study](09-portfolio/portfolio-case-study.md)
 
@@ -135,7 +136,8 @@ Use este índice para localizar a documentação atual. Documentos de versões a
 
 ## Releases
 
-- [Release atual — v2.3.0](releases/v2.3.0.md)
+- [Release atual — v2.4.0](releases/v2.4.0.md)
+- [v2.3.0](releases/v2.3.0.md)
 - [v2.2.3](releases/v2.2.3.md)
 - [v2.2.2](releases/v2.2.2.md)
 - [v2.2.1](releases/v2.2.1.md)

@@ -364,7 +364,16 @@ export const enServer: Readonly<Record<string, string>> = {
   "{0} de {1} frases de experiência trazem um número.":
     "{0} of {1} experience sentences include a number.",
   "E-mail e telefone aparecem no texto.": "Email and phone appear in the text.",
-  "Não encontrei {0} no texto.": "I found no {0} in the text.",
+  "Não encontrei e-mail nem telefone no texto.": "I found no email or phone in the text.",
+  "Não encontrei e-mail no texto.": "I found no email in the text.",
+  "Não encontrei telefone no texto.": "I found no phone in the text.",
+  "Análise local": "Local analysis",
+  "Há tarefas vencidas que exigem revisão humana.": "Some tasks are overdue and need your review.",
+  "Há entrevista agendada nos próximos sete dias.": "There is an interview in the next seven days.",
+  "Torna projetos comprováveis e reutilizáveis.": "Makes projects provable and reusable.",
+  "Evita reutilizar material desatualizado.": "Avoids reusing outdated material.",
+  "Apagar a tarefa criada": "Remove the created task",
+  "Voltar a evidência à situação anterior": "Restore the evidence to its earlier status",
   "Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.":
     "Write contact details as text in the body of the document, not in an image or header.",
   "{0} seções com título reconhecível.": "{0} sections with a recognizable title.",

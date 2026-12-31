@@ -88,7 +88,22 @@ test("the person turns a local model on, sees where it pointed and decides", asy
     });
   }
 
-  await page.getByRole("button", { name: /guardar Hotelaria no Perfil/ }).click();
+  // While the answer is made again, the one being read stays, and the page does not jump.
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/ats/analyze", async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  const same = page.getByRole("button", { name: /guardar Hotelaria no Perfil/ });
+  const again = page.waitForRequest("**/ats/analyze");
+  await same.click();
+  const place = await page.evaluate(() => scrollY);
+  await again;
+  await expect(answers).toBeVisible();
+  await expect(same).toBeDisabled();
+  expect(await page.evaluate(() => scrollY)).toBe(place);
+  answer();
   await expect(page.getByText("Só no Perfil", { exact: true })).toBeVisible({ timeout: 40_000 });
   await page.goto("/profile");
   await expect(page.getByTestId("profile-items")).toContainText("Hotelaria");

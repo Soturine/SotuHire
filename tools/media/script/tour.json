@@ -1,56 +1,344 @@
 [
-{"ch":"abertura","pt":"Abertura","en":"Opening","beats":[
- {"id":"a1","shot":"card:doubt","pt":"Você encontra uma vaga boa, abre o currículo e fica na dúvida: ele mostra o que a vaga pede? Agora multiplique por dez vagas, três versões do currículo e várias datas para lembrar.","en":"You find a good job, open your resume and wonder: does it show what the job asks for? Now multiply that by ten jobs, three versions of your resume and a handful of dates to remember."},
- {"id":"a2","shot":"card:logo","pt":"O SotuHire reúne tudo isso. Ele não promete emprego. Ele mostra o que você consegue provar, e o que ainda falta.","en":"SotuHire brings it all together. It does not promise you a job. It shows what you can prove, and what is still missing."}]},
-{"ch":"o-que-e","pt":"O que é","en":"What it is","beats":[
- {"id":"b1","shot":"landing","pt":"É um assistente de carreira gratuito, de código aberto, que roda no seu computador. Serve para qualquer área: saúde, logística, educação, tecnologia, concurso ou primeiro emprego.","en":"It is a free, open source career assistant that runs on your own computer. It works for any field: health care, logistics, education, technology, or your very first job."},
- {"id":"b2","shot":"landing2","pt":"Não tem cadastro. A inteligência artificial é opcional. E ele nunca envia uma candidatura por você.","en":"There is no account to create. Artificial intelligence is optional. And it never applies to a job for you."}]},
-{"ch":"comecar","pt":"Como começar","en":"Getting started","beats":[
- {"id":"c1","shot":"site","pt":"Para conhecer sem instalar nada, abra a demonstração no site. As pessoas e as vagas são fictícias, os resultados já vêm prontos, e nada do que você digita sai do navegador.","en":"To look around without installing anything, open the demo on the website. The people and the jobs are made up, the results are ready-made, and nothing you type leaves your browser."},
- {"id":"c2","shot":"card:install","pt":"Para usar com os seus dados, instale dois programas gratuitos, o Python e o Node. Baixe o SotuHire em ZIP, extraia e rode um comando. O navegador abre já conectado.","en":"To use it with your own data, install two free programs, Python and Node. Download the SotuHire ZIP file, extract it and run one command. Your browser opens already connected."},
- {"id":"c3","shot":"onboarding","pt":"Na primeira vez, você escolhe o idioma e o tema, e lê em poucas linhas como ele funciona.","en":"The first time, you choose the language and the theme, and read in a few lines how it works."}]},
-{"ch":"cockpit","pt":"Encontrar as coisas","en":"Finding your way","beats":[
- {"id":"d1","shot":"cockpit_empty","pt":"Esta é a página inicial, o Cockpit. Vamos acompanhar a Marina, uma pessoa fictícia que trabalha com logística. Ela acabou de instalar, então ainda não há nada aqui.","en":"This is the home page, the Cockpit. We will follow Marina, a fictional person who works in logistics. She has just installed it, so there is nothing here yet."},
- {"id":"d2","shot":"menu","pt":"O menu segue a ordem da busca: quem eu sou, currículos, oportunidades e candidaturas. E o atalho Control K encontra qualquer tela pelo nome.","en":"The menu follows the order of a job search: who I am, resumes, opportunities and applications. And the shortcut Control K finds any screen by name."}]},
-{"ch":"perfil","pt":"Perfil e provas","en":"Profile and proof","beats":[
- {"id":"e1","shot":"import","pt":"Tudo começa pelo Perfil. A Marina cola o currículo dela, e o SotuHire separa o texto em fatos: experiências, cursos e competências. Por enquanto, são só candidatos.","en":"It all starts with the Profile. Marina pastes her resume, and SotuHire splits the text into facts: jobs, courses and skills. For now, they are only candidates."},
- {"id":"e2","shot":"confirm","pt":"Ela lê cada um e confirma o que é verdade. O resto fica de fora. Essa regra vale para o programa inteiro: só conta o que você confirmou.","en":"She reads each one and confirms what is true. The rest stays out. This rule holds for the whole program: only what you confirmed counts."}]},
-{"ch":"vagas","pt":"Oportunidades","en":"Opportunities","beats":[
- {"id":"f1","shot":"job","pt":"Agora, a vaga. A Marina cola o anúncio, e o SotuHire separa o que é obrigatório do que é só desejável.","en":"Now, the job. Marina pastes the posting, and SotuHire separates what is required from what is only nice to have."},
- {"id":"f2","shot":"compare","pt":"Com duas vagas salvas, dá para ver lado a lado o que cada uma pede e o que ela já comprova. Ele não inventa um vencedor.","en":"With two jobs saved, she can see side by side what each one asks for and what she already proves. It does not make up a winner."},
- {"id":"f3","shot":"radar","tag":"sample","pt":"O Radar procura vagas em fontes públicas que você escolhe, sem login e sem burlar site nenhum. Nesta cena, os dados são de exemplo.","en":"The Radar looks for jobs in public sources that you choose, with no login and without getting around any website. In this scene, the data is a sample."}]},
-{"ch":"ats","pt":"O currículo atende à vaga?","en":"Does the resume fit the job?","beats":[
- {"id":"g1","shot":"ats_file","pt":"ATS é o sistema que muitas empresas usam para receber currículos. O SotuHire não imita o de nenhuma delas. Ele lê o arquivo, no seu computador, e faz três perguntas.","en":"An ATS is the system many companies use to receive resumes. SotuHire does not copy any of them. It reads the file, on your computer, and asks three questions."},
- {"id":"g2","shot":"ats_answers","pt":"O arquivo pode ser lido? Está bem montado? E atende a esta vaga?","en":"Can the file be read? Is it well built? And does it fit this job?"},
- {"id":"g3","shot":"ats_proof","pt":"Este é o coração do programa. Para cada requisito, ele mostra a linha do currículo que prova. Planejamento de rotas: está no currículo. Excel avançado: também.","en":"This is the heart of the program. For each requirement, it shows the line of the resume that proves it. Route planning: it is in the resume. Advanced Excel: that too."},
- {"id":"g4","shot":"ats_doubt","pt":"SQL é diferente: o curso ainda está em andamento, então ele não conta como pronto. O mesmo vale para o inglês: a vaga pede avançado, e o currículo diz intermediário.","en":"SQL is different: the course is still in progress, so it does not count as done. The same goes for Spanish: the job asks for advanced, and the resume says intermediate."},
- {"id":"g5","shot":"ats_missing","pt":"E SAP não foi encontrado. Isso fala do currículo, não da pessoa. Se a Marina tem essa experiência, ela escreve. Se não tem, o SotuHire não inventa.","en":"And SAP was not found. That speaks of the resume, not of the person. If Marina has that experience, she can write it down. If she does not, SotuHire will not make it up."},
- {"id":"g6","shot":"ats_ai","tag":"localai","pt":"Sem IA, ele só reconhece palavras parecidas. Com um modelo de IA ligado, aponta também frases que dizem o mesmo de outro jeito. Aqui, é um modelo de verdade, rodando neste computador. A sugestão nunca conta sozinha: quem decide é você.","en":"Without AI, it only recognizes similar words. With an AI model turned on, it also points to sentences that say the same thing in another way. This is a real model, running on this computer. A suggestion never counts by itself: you decide."}]},
-{"ch":"preparar","pt":"Preparar a candidatura","en":"Preparing the application","beats":[
- {"id":"h1","shot":"lab","pt":"Hora de preparar a candidatura. O SotuHire parte do que está confirmado e sugere mudanças no currículo, uma por uma.","en":"Time to prepare the application. SotuHire starts from what is confirmed and suggests changes to the resume, one by one."},
- {"id":"h2","shot":"lab_decide","pt":"A Marina aceita o que faz sentido e recusa o resto. Uma frase sem prova no Perfil nem pode ser aceita.","en":"Marina accepts what makes sense and rejects the rest. A sentence with no proof in the Profile cannot even be accepted."},
- {"id":"h3","shot":"studio","pt":"No Estúdio, ela escreve de um lado e vê a página do outro, igual ao arquivo que vai sair.","en":"In the Studio, she writes on one side and sees the page on the other, just like the file that will come out."},
- {"id":"h4","shot":"export","pt":"Depois, baixa em PDF ou em Word. Este é o arquivo de verdade, com texto que outros programas conseguem ler.","en":"Then she downloads it as a PDF or a Word file. This is the actual file, with text that other programs can read."}]},
-{"ch":"acompanhar","pt":"Acompanhar","en":"Keeping track","beats":[
- {"id":"i1","shot":"tracker","pt":"Quem envia é sempre ela, no site da empresa. Aqui, a Marina move o cartão e sabe em que pé está cada candidatura.","en":"She is always the one who applies, on the company's website. Here, Marina moves the card and knows where each application stands."},
- {"id":"i2","shot":"interview","pt":"Entrevistas, tarefas e lembretes ficam no mesmo lugar, junto com as histórias que ela quer contar.","en":"Interviews, tasks and reminders live in the same place, along with the stories she wants to tell."}]},
-{"ch":"extensao","pt":"Extensão do navegador","en":"Browser extension","beats":[
- {"id":"j1","shot":"ext","pt":"Para não copiar e colar, há uma extensão para Chrome e Edge. Ela lê a vaga aberta na tela, e só quando você clica.","en":"To skip the copy and paste, there is an extension for Chrome and Edge. It reads the job open on your screen, and only when you click."},
- {"id":"j2","shot":"ext_queue","pt":"Se o SotuHire estiver fechado, a captura fica guardada no navegador e segue quando ele abrir.","en":"If SotuHire is closed, the capture is kept in the browser and is sent when it opens."}]},
-{"ch":"copilot","pt":"Copilot e aprovações","en":"Copilot and approvals","beats":[
- {"id":"k1","shot":"copilot","pt":"O Copilot ajuda a decidir o próximo passo. Você conta um objetivo, ele monta um plano e mostra em que se baseou. Funciona com regras, mesmo sem IA.","en":"The Copilot helps you decide what to do next. You tell it a goal, it builds a plan and shows what it is based on. It works with rules, even without AI."},
- {"id":"k2","shot":"approve","pt":"Para mudar algum dado, ele faz uma proposta. Você vê o que muda, aprova ou rejeita, e pode desfazer. Não existe um botão de aprovar tudo.","en":"To change any data, it makes a proposal. You see what changes, approve or reject it, and you can undo it. There is no approve all button."}]},
-{"ch":"privacidade","pt":"Privacidade e ajustes","en":"Privacy and settings","beats":[
- {"id":"l1","shot":"privacy","pt":"Os seus dados ficam em uma pasta do seu computador. Em Privacidade, você cria uma cópia de tudo com um clique.","en":"Your data stays in a folder on your computer. Under Privacy, you make a copy of everything with one click."},
- {"id":"l2","shot":"ai_settings","pt":"Se quiser usar uma IA externa, a chave é sua. O currículo segue sem nome e sem contato, e você pode desligar quando quiser.","en":"If you want to use an outside AI service, the key is yours. The resume goes without your name or contact details, and you can turn it off at any time."},
- {"id":"l3","shot":"themes","pt":"Português ou inglês, claro ou escuro, em tela grande ou pequena. E a Ajuda explica cada página.","en":"English or Portuguese, light or dark, on a large or a small screen. And Help explains every page."}]},
-{"ch":"bastidores","pt":"Bastidores de engenharia","en":"Behind the scenes","beats":[
- {"id":"m1","shot":"card:architecture","tag":"diagram","pt":"Agora, para quem avalia o código. As telas são em React e TypeScript. Elas falam com uma API em Python, feita com FastAPI, que só atende o próprio computador. Os dados ficam em SQLite.","en":"Now, for those who read code. The screens are built with React and TypeScript. They talk to a Python API, made with FastAPI, that only answers this computer. The data lives in SQLite."},
- {"id":"m2","shot":"card:rules","tag":"diagram","pt":"As regras vêm antes da IA. A IA sugere, a regra confere, e a pessoa aprova. Nenhum modelo grava nada sozinho.","en":"Rules come before AI. The AI suggests, the rules check, and the person approves. No model ever saves anything by itself."},
- {"id":"m3","shot":"card:measure","pt":"Para medir o acerto, usamos casos que o programa nunca tinha visto. De 144 requisitos não atendidos, as regras erraram 6. A meta era errar no máximo 5. Publicamos o número assim mesmo.","en":"To measure accuracy, we used cases the program had never seen. Out of 144 requirements that were not met, the rules got 6 wrong. The goal was 5 at most. We published the number anyway."},
- {"id":"m4","shot":"card:tests","pt":"São mais de 2.500 testes em Python, jornadas completas em navegador de verdade, e uma versão só sai quando tudo passa.","en":"There are more than 2,500 Python tests, complete journeys in real browsers, and a release only goes out when everything passes."},
- {"id":"m5","shot":"card:limits","pt":"E há limites. Sem IA, muita experiência escrita com outras palavras passa despercebida. As vagas e os currículos dos testes são fictícios. E ainda falta avaliar com pessoas que usam leitor de tela.","en":"And there are limits. Without AI, a lot of experience written in other words goes unnoticed. The jobs and resumes in the tests are fictional. And it still needs to be tried by people who use screen readers."}]},
-{"ch":"conclusao","pt":"Para continuar","en":"Where to go next","beats":[
- {"id":"n1","shot":"cockpit_full","pt":"De volta ao Cockpit, a Marina já sabe o que comprova, o que falta e o que fazer hoje.","en":"Back in the Cockpit, Marina now knows what she can prove, what is missing and what to do today."},
- {"id":"n2","shot":"card:end","pt":"Experimente no navegador, baixe de graça ou leia o código. SotuHire: candidate-se com o que você pode provar.","en":"Try it in your browser, download it for free, or read the code. SotuHire: apply with what you can prove."}]}
+ {
+  "ch": "abertura",
+  "pt": "Abertura",
+  "en": "Opening",
+  "beats": [
+   {
+    "id": "a1",
+    "shot": "card:doubt",
+    "pt": "Você encontra uma vaga boa, abre o currículo e fica na dúvida: ele mostra o que a vaga pede? Agora multiplique por dez vagas, três versões do currículo e várias datas para lembrar.",
+    "en": "You find a good job, open your resume and wonder: does it show what the job asks for? Now multiply that by ten jobs, three versions of your resume and a handful of dates to remember."
+   },
+   {
+    "id": "a2",
+    "shot": "card:logo",
+    "pt": "O SotuHire reúne tudo isso. Ele não promete emprego. Ele mostra o que você consegue provar, e o que ainda falta.",
+    "en": "SotuHire brings it all together. It does not promise you a job. It shows what you can prove, and what is still missing."
+   }
+  ]
+ },
+ {
+  "ch": "o-que-e",
+  "pt": "O que é",
+  "en": "What it is",
+  "beats": [
+   {
+    "id": "b1",
+    "shot": "landing",
+    "pt": "É um assistente de carreira gratuito, de código aberto, que roda no seu computador. Serve para qualquer área: saúde, logística, educação, tecnologia, concurso ou primeiro emprego.",
+    "en": "It is a free, open source career assistant that runs on your own computer. It works for any field: health care, logistics, education, technology, or your very first job."
+   },
+   {
+    "id": "b2",
+    "shot": "landing2",
+    "pt": "Não tem cadastro. A inteligência artificial é opcional. E ele nunca envia uma candidatura por você.",
+    "en": "There is no account to create. Artificial intelligence is optional. And it never applies to a job for you."
+   }
+  ]
+ },
+ {
+  "ch": "comecar",
+  "pt": "Como começar",
+  "en": "Getting started",
+  "beats": [
+   {
+    "id": "c1",
+    "shot": "site",
+    "pt": "Para conhecer sem instalar nada, abra a demonstração no site. As pessoas e as vagas são fictícias, os resultados já vêm prontos, e nada do que você digita sai do navegador.",
+    "en": "To look around without installing anything, open the demo on the website. The people and the jobs are made up, the results are ready-made, and nothing you type leaves your browser."
+   },
+   {
+    "id": "c2",
+    "shot": "card:install",
+    "pt": "Para usar com os seus dados, instale dois programas gratuitos, o Python e o Node. Baixe o SotuHire em ZIP, extraia e rode um comando. O navegador abre já conectado.",
+    "en": "To use it with your own data, install two free programs, Python and Node. Download the SotuHire ZIP file, extract it and run one command. Your browser opens already connected."
+   },
+   {
+    "id": "c3",
+    "shot": "onboarding",
+    "pt": "Na primeira vez, você escolhe o idioma e o tema, e lê em poucas linhas como ele funciona.",
+    "en": "The first time, you choose the language and the theme, and read in a few lines how it works."
+   }
+  ]
+ },
+ {
+  "ch": "cockpit",
+  "pt": "Encontrar as coisas",
+  "en": "Finding your way",
+  "beats": [
+   {
+    "id": "d1",
+    "shot": "cockpit_empty",
+    "pt": "Esta é a página inicial, o Cockpit. Vamos acompanhar a Marina, uma pessoa fictícia que trabalha com logística. Ela acabou de instalar, então ainda não há nada aqui.",
+    "en": "This is the home page, the Cockpit. We will follow Marina, a fictional person who works in logistics. She has just installed it, so there is nothing here yet."
+   },
+   {
+    "id": "d2",
+    "shot": "menu",
+    "pt": "O menu segue a ordem da busca: quem eu sou, currículos, oportunidades e candidaturas. E o atalho Control K encontra qualquer tela pelo nome.",
+    "en": "The menu follows the order of a job search: who I am, resumes, opportunities and applications. And the shortcut Control K finds any screen by name."
+   }
+  ]
+ },
+ {
+  "ch": "perfil",
+  "pt": "Perfil e provas",
+  "en": "Profile and proof",
+  "beats": [
+   {
+    "id": "e1",
+    "shot": "import",
+    "pt": "Tudo começa pelo Perfil. A Marina cola o currículo dela, e o SotuHire separa o texto em fatos: experiências, cursos e competências. Por enquanto, são só candidatos.",
+    "en": "It all starts with the Profile. Marina pastes her resume, and SotuHire splits the text into facts: jobs, courses and skills. For now, they are only candidates."
+   },
+   {
+    "id": "e2",
+    "shot": "confirm",
+    "pt": "Ela lê cada um e confirma o que é verdade. O resto fica de fora. Essa regra vale para o programa inteiro: só conta o que você confirmou.",
+    "en": "She reads each one and confirms what is true. The rest stays out. This rule holds for the whole program: only what you confirmed counts."
+   }
+  ]
+ },
+ {
+  "ch": "vagas",
+  "pt": "Oportunidades",
+  "en": "Opportunities",
+  "beats": [
+   {
+    "id": "f1",
+    "shot": "job",
+    "pt": "Agora, a vaga. A Marina cola o anúncio, e o SotuHire separa o que é obrigatório do que é só desejável.",
+    "en": "Now, the job. Marina pastes the posting, and SotuHire separates what is required from what is only nice to have."
+   },
+   {
+    "id": "f2",
+    "shot": "compare",
+    "pt": "Com duas vagas salvas, dá para ver lado a lado o que cada uma pede e o que ela já comprova. Ele não inventa um vencedor.",
+    "en": "With two jobs saved, she can see side by side what each one asks for and what she already proves. It does not make up a winner."
+   },
+   {
+    "id": "f3",
+    "shot": "radar",
+    "tag": "sample",
+    "pt": "O Radar procura vagas em fontes públicas que você escolhe, sem login e sem burlar site nenhum. Nesta cena, os dados são de exemplo.",
+    "en": "The Radar looks for jobs in public sources that you choose, with no login and without getting around any website. In this scene, the data is a sample."
+   }
+  ]
+ },
+ {
+  "ch": "ats",
+  "pt": "O currículo atende à vaga?",
+  "en": "Does the resume fit the job?",
+  "beats": [
+   {
+    "id": "g1",
+    "shot": "ats_file",
+    "pt": "ATS é o sistema que muitas empresas usam para receber currículos. O SotuHire não imita o de nenhuma delas. Ele lê o arquivo, no seu computador, e faz três perguntas.",
+    "en": "An ATS is the system many companies use to receive resumes. SotuHire does not copy any of them. It reads the file, on your computer, and asks three questions."
+   },
+   {
+    "id": "g2",
+    "shot": "ats_answers",
+    "pt": "O arquivo pode ser lido? Está bem montado? E atende a esta vaga?",
+    "en": "Can the file be read? Is it well built? And does it fit this job?"
+   },
+   {
+    "id": "g3",
+    "shot": "ats_proof",
+    "pt": "Este é o coração do programa. Para cada requisito, ele mostra a linha do currículo que prova. Planejamento de rotas: está no currículo. Excel avançado: também.",
+    "en": "This is the heart of the program. For each requirement, it shows the line of the resume that proves it. Route planning: it is in the resume. Advanced Excel: that too."
+   },
+   {
+    "id": "g4",
+    "shot": "ats_doubt",
+    "pt": "SQL é diferente: o curso ainda está em andamento, então ele não conta como pronto. O mesmo vale para o inglês: a vaga pede avançado, e o currículo diz intermediário.",
+    "en": "SQL is different: the course is still in progress, so it does not count as done. The same goes for Spanish: the job asks for advanced, and the resume says intermediate."
+   },
+   {
+    "id": "g5",
+    "shot": "ats_missing",
+    "pt": "E SAP não foi encontrado. Isso fala do currículo, não da pessoa. Se a Marina tem essa experiência, ela escreve. Se não tem, o SotuHire não inventa.",
+    "en": "And SAP was not found. That speaks of the resume, not of the person. If Marina has that experience, she can write it down. If she does not, SotuHire will not make it up."
+   },
+   {
+    "id": "g6",
+    "shot": "ats_ai",
+    "tag": "localai",
+    "pt": "Sem IA, ele só reconhece palavras parecidas. Com um modelo de IA ligado, ele também acha o que foi dito de outro jeito. Este é um modelo de verdade, rodando neste computador: a vaga pede dashboards, e ele aponta os painéis que a Marina montou. A sugestão não conta sozinha. Quem confirma é ela.",
+    "en": "Without AI, it only recognizes similar words. With an AI model turned on, it also finds what was said in another way. This is a real model, running on this computer: the job asks for reports for managers, and it points to the dashboards Marina built. A suggestion does not count by itself. She is the one who confirms it."
+   }
+  ]
+ },
+ {
+  "ch": "preparar",
+  "pt": "Preparar a candidatura",
+  "en": "Preparing the application",
+  "beats": [
+   {
+    "id": "h1",
+    "shot": "lab",
+    "pt": "Hora de preparar a candidatura. O SotuHire parte do que está confirmado e sugere mudanças no currículo, uma por uma.",
+    "en": "Time to prepare the application. SotuHire starts from what is confirmed and suggests changes to the resume, one by one."
+   },
+   {
+    "id": "h2",
+    "shot": "lab_decide",
+    "pt": "A Marina aceita o que faz sentido. O que não tem prova vira só um lembrete: se você tem, adicione ao Perfil. Se não tem, não escreva.",
+    "en": "Marina accepts what makes sense. Whatever has no proof is only a reminder: if you have it, add it to your Profile. If you do not, leave it out."
+   },
+   {
+    "id": "h3",
+    "shot": "studio",
+    "pt": "No Estúdio, ela escreve de um lado e vê a página do outro, igual ao arquivo que vai sair.",
+    "en": "In the Studio, she writes on one side and sees the page on the other, just like the file that will come out."
+   },
+   {
+    "id": "h4",
+    "shot": "export",
+    "pt": "Depois, baixa em PDF ou em Word. Este é o arquivo de verdade, com texto que outros programas conseguem ler.",
+    "en": "Then she downloads it as a PDF or a Word file. This is the actual file, with text that other programs can read."
+   }
+  ]
+ },
+ {
+  "ch": "acompanhar",
+  "pt": "Acompanhar",
+  "en": "Keeping track",
+  "beats": [
+   {
+    "id": "i1",
+    "shot": "tracker",
+    "pt": "Quem envia é sempre ela, no site da empresa. Aqui, a Marina move o cartão e sabe em que pé está cada candidatura.",
+    "en": "She is always the one who applies, on the company's website. Here, Marina moves the card and knows where each application stands."
+   },
+   {
+    "id": "i2",
+    "shot": "interview",
+    "pt": "Entrevistas, tarefas e lembretes ficam no mesmo lugar, junto com as histórias que ela quer contar.",
+    "en": "Interviews, tasks and reminders live in the same place, along with the stories she wants to tell."
+   }
+  ]
+ },
+ {
+  "ch": "extensao",
+  "pt": "Extensão do navegador",
+  "en": "Browser extension",
+  "beats": [
+   {
+    "id": "j1",
+    "shot": "ext",
+    "pt": "Para não copiar e colar, há uma extensão para Chrome e Edge. Ela lê a vaga aberta na tela, e só quando você clica.",
+    "en": "To skip the copy and paste, there is an extension for Chrome and Edge. It reads the job open on your screen, and only when you click."
+   },
+   {
+    "id": "j2",
+    "shot": "ext_queue",
+    "pt": "Se o SotuHire estiver fechado, a captura fica guardada no navegador e segue quando ele abrir.",
+    "en": "If SotuHire is closed, the capture is kept in the browser and is sent when it opens."
+   }
+  ]
+ },
+ {
+  "ch": "copilot",
+  "pt": "Copilot e aprovações",
+  "en": "Copilot and approvals",
+  "beats": [
+   {
+    "id": "k1",
+    "shot": "copilot",
+    "pt": "O Copilot ajuda a decidir o próximo passo. Você conta um objetivo, ele monta um plano e mostra em que se baseou. Funciona com regras, mesmo sem IA.",
+    "en": "The Copilot helps you decide what to do next. You tell it a goal, it builds a plan and shows what it is based on. It works with rules, even without AI."
+   },
+   {
+    "id": "k2",
+    "shot": "approve",
+    "pt": "Para mudar algum dado, ele faz uma proposta. Você vê o que muda, aprova ou rejeita, e pode desfazer depois. Não existe um botão de aprovar tudo.",
+    "en": "To change any data, it makes a proposal. You see what changes, approve or reject it, and you can undo it later. There is no approve all button."
+   }
+  ]
+ },
+ {
+  "ch": "privacidade",
+  "pt": "Privacidade e ajustes",
+  "en": "Privacy and settings",
+  "beats": [
+   {
+    "id": "l1",
+    "shot": "privacy",
+    "pt": "Os seus dados ficam em uma pasta do seu computador. Em Privacidade, você cria uma cópia de tudo com um clique.",
+    "en": "Your data stays in a folder on your computer. Under Privacy, you make a copy of everything with one click."
+   },
+   {
+    "id": "l2",
+    "shot": "ai_settings",
+    "pt": "Se quiser usar uma IA externa, a chave é sua. Ao comparar com a vaga, as linhas de contato do currículo ficam de fora. E você desliga quando quiser.",
+    "en": "If you want to use an outside AI service, the key is yours. When it compares your resume with a job, your contact lines stay out. And you can turn it off at any time."
+   },
+   {
+    "id": "l3",
+    "shot": "themes",
+    "pt": "Português ou inglês, claro ou escuro, em tela grande ou pequena. E a Ajuda explica cada página.",
+    "en": "English or Portuguese, light or dark, on a large or a small screen. And Help explains every page."
+   }
+  ]
+ },
+ {
+  "ch": "bastidores",
+  "pt": "Bastidores de engenharia",
+  "en": "Behind the scenes",
+  "beats": [
+   {
+    "id": "m1",
+    "shot": "card:architecture",
+    "tag": "diagram",
+    "pt": "Agora, para quem avalia o código. As telas são em React e TypeScript. Elas falam com uma API em Python, feita com FastAPI, que só atende o próprio computador. Os dados ficam em SQLite.",
+    "en": "Now, for those who read code. The screens are built with React and TypeScript. They talk to a Python API, made with FastAPI, that only answers this computer. The data lives in SQLite."
+   },
+   {
+    "id": "m2",
+    "shot": "card:rules",
+    "tag": "diagram",
+    "pt": "As regras vêm antes da IA. A IA sugere, a regra confere, e a pessoa aprova. Nenhum modelo grava nada sozinho.",
+    "en": "Rules come before AI. The AI suggests, the rules check, and the person approves. No model ever saves anything by itself."
+   },
+   {
+    "id": "m3",
+    "shot": "card:measure",
+    "pt": "Para medir o acerto, usamos casos que o programa nunca tinha visto. De 144 requisitos que a pessoa não atendia, as regras erraram 6. A meta era errar no máximo 5. Publicamos o número assim mesmo, e corrigimos o que deu para corrigir.",
+    "en": "To measure accuracy, we used cases the program had never seen. Out of 144 requirements the person did not meet, the rules got 6 wrong. The goal was 5 at most. We published the number anyway, and fixed what we could."
+   },
+   {
+    "id": "m4",
+    "shot": "card:tests",
+    "pt": "São mais de 2.500 testes em Python, jornadas completas em navegador de verdade, e uma versão só sai quando tudo passa.",
+    "en": "There are more than 2,500 Python tests, complete journeys in real browsers, and a release only goes out when everything passes."
+   },
+   {
+    "id": "m5",
+    "shot": "card:limits",
+    "pt": "E há limites. Sem IA, muita experiência escrita com outras palavras passa despercebida. As vagas e os currículos dos testes são fictícios. E ainda falta avaliar com pessoas que usam leitor de tela.",
+    "en": "And there are limits. Without AI, a lot of experience written in other words goes unnoticed. The jobs and resumes in the tests are fictional. And it still needs to be tried by people who use screen readers."
+   }
+  ]
+ },
+ {
+  "ch": "conclusao",
+  "pt": "Para continuar",
+  "en": "Where to go next",
+  "beats": [
+   {
+    "id": "n1",
+    "shot": "cockpit_full",
+    "pt": "De volta ao Cockpit, a Marina já sabe o que comprova, o que falta e o que fazer hoje.",
+    "en": "Back in the Cockpit, Marina now knows what she can prove, what is missing and what to do today."
+   },
+   {
+    "id": "n2",
+    "shot": "card:end",
+    "pt": "Experimente no navegador, baixe de graça ou leia o código. SotuHire: candidate-se com o que você pode provar.",
+    "en": "Try it in your browser, download it for free, or read the code. SotuHire: apply with what you can prove."
+   }
+  ]
+ }
 ]

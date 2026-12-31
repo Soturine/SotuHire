@@ -36,7 +36,7 @@ function ResumePage() {
     <AppShell
       title={tx("Currículo")}
       description={tx(
-        "Cole ou edite o texto do seu currículo. A extração roda local — nada sai da sua máquina.",
+        "Cole ou edite o texto do seu currículo e veja o que o SotuHire entende dele.",
       )}
       actions={
         <>

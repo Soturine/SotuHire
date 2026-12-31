@@ -17,6 +17,7 @@ import zipfile
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -29,6 +30,7 @@ from modules.storage.backup import create_backup, restore_backup
 from modules.storage.health import check_data_health
 from modules.storage.json_recovery import degraded_marker_name
 from modules.storage.migrations import MigrationRunner
+from modules.storage.restore_journal import RestoreNotice, read_notice, write_notice
 from tests.api_test_helpers import api_client
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -359,3 +361,16 @@ def test_ctrl_c_in_the_script_leaves_the_data_as_it_was(
 
     assert _state(data) == _state(folder / "data")
     assert not (data / ".restore").exists()
+
+
+@pytest.mark.parametrize(
+    ("undone", "days", "said"),
+    [(True, 6, True), (True, 8, False), (False, 8, True), (False, 400, True)],
+)
+def test_an_undone_restore_is_news_for_a_week_and_a_stuck_one_until_it_is_solved(
+    tmp_path: Path, undone: bool, days: int, said: bool
+) -> None:
+    write_notice(
+        tmp_path, RestoreNotice(undone=undone, at=datetime.now(UTC) - timedelta(days=days))
+    )
+    assert (read_notice(tmp_path) is not None) is said

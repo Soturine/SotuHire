@@ -1335,7 +1335,7 @@ function LocalExtensionPanel() {
   });
   const handshakeQ = useQuery({
     queryKey: ["extension-handshake", mode, baseUrl],
-    queryFn: () => api.extensionHandshake("0.12.0"),
+    queryFn: () => api.extensionHandshake("0.12.1"),
     retry: false,
   });
   const capturesQ = useQuery({

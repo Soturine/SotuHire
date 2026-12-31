@@ -41,15 +41,16 @@ shows what is missing. Deciding and applying stay with you.
 ## See it working
 
 [Open the demonstration](https://soturine.github.io/SotuHire/demo/dashboard/) and try anything: these are the screens of the app, with fictional people
-and jobs. Nothing leaves your browser. Or watch the tour:
+and jobs. Nothing leaves your browser. Or watch the narrated tour:
 
-<video class="sotu-film" controls muted playsinline preload="none" poster="../assets/screenshots/app/cockpit.png" aria-label="Tour of SotuHire with sample data, no sound">
-<source src="../assets/demo/sotuhire-demo.webm" type="video/webm">
-<a href="../assets/demo/sotuhire-demo.gif">See the tour as a GIF</a>
+<video class="sotu-film sotu-film--tour" controls playsinline preload="none" poster="../assets/tour/tour.en.jpg" aria-label="Tour of SotuHire in English, with narration and captions">
+<source src="../assets/tour/sotuhire-tour-en.mp4" type="video/mp4">
+<track kind="captions" src="../assets/tour/tour.en.vtt" srclang="en" label="English" default>
+<track kind="chapters" src="../assets/tour/tour.en.chapters.vtt" srclang="en" label="Chapters">
 </video>
 
-Recorded in the real application, in Portuguese, with a fictional person and no sound. The app is
-also available in English.
+Recorded in the real app, with a fictional person. [Chapters, transcript and the 2-minute version](tour.md) ·
+[Em português](../tour.md)
 { .sotu-caption }
 
 <div class="sotu-steps" markdown>
@@ -104,5 +105,5 @@ Technical documentation is in Portuguese.
 - [Architecture overview](../02-architecture/overview.md): React, FastAPI and SQLite on one machine.
 - [Evidence Graph](../02-architecture/evidence-graph.md): how a fact keeps its source and review.
 - [Human approval](../02-architecture/human-approved-copilot.md): preview, run, record and undo.
-- [Latest audit](../00-audit/2026-12-v2.3.0-ledger.md): defects found, fixes and measurements.
+- [Latest audit](../00-audit/2026-12-v2.4.0-ledger.md): defects found, fixes and measurements.
 - [Code on GitHub](https://github.com/Soturine/SotuHire), under the Apache 2.0 licence.

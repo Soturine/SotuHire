@@ -1,0 +1,52 @@
+{
+ "lang": "pt-BR",
+ "seconds": 107.3,
+ "version": "2.4.0",
+ "chapters": [
+  {
+   "id": "abertura",
+   "title": "Abertura",
+   "start": 0,
+   "text": [
+    "O SotuHire reúne tudo isso. Ele não promete emprego. Ele mostra o que você consegue provar, e o que ainda falta."
+   ]
+  },
+  {
+   "id": "ats",
+   "title": "O currículo atende à vaga?",
+   "start": 7.93,
+   "text": [
+    "Este é o coração do programa. Para cada requisito, ele mostra a linha do currículo que prova. Planejamento de rotas: está no currículo. Excel avançado: também.",
+    "SQL é diferente: o curso ainda está em andamento, então ele não conta como pronto. O mesmo vale para o inglês: a vaga pede avançado, e o currículo diz intermediário.",
+    "E SAP não foi encontrado. Isso fala do currículo, não da pessoa. Se a Marina tem essa experiência, ela escreve. Se não tem, o SotuHire não inventa."
+   ]
+  },
+  {
+   "id": "copilot",
+   "title": "Copilot e aprovações",
+   "start": 39.63,
+   "text": [
+    "Para mudar algum dado, ele faz uma proposta. Você vê o que muda, aprova ou rejeita, e pode desfazer depois. Não existe um botão de aprovar tudo."
+   ]
+  },
+  {
+   "id": "bastidores",
+   "title": "Bastidores de engenharia",
+   "start": 50,
+   "text": [
+    "Agora, para quem avalia o código. As telas são em React e TypeScript. Elas falam com uma API em Python, feita com FastAPI, que só atende o próprio computador. Os dados ficam em SQLite.",
+    "As regras vêm antes da IA. A IA sugere, a regra confere, e a pessoa aprova. Nenhum modelo grava nada sozinho.",
+    "Para medir o acerto, usamos casos que o programa nunca tinha visto. De 144 requisitos que a pessoa não atendia, as regras erraram 6. A meta era errar no máximo 5. Publicamos o número assim mesmo, e corrigimos o que deu para corrigir.",
+    "São mais de 2.500 testes em Python, jornadas completas em navegador de verdade, e uma versão só sai quando tudo passa."
+   ]
+  },
+  {
+   "id": "conclusao",
+   "title": "Para continuar",
+   "start": 96.53,
+   "text": [
+    "Experimente no navegador, baixe de graça ou leia o código. SotuHire: candidate-se com o que você pode provar."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,145 @@
+{
+ "lang": "en",
+ "seconds": 429.2,
+ "version": "2.4.0",
+ "chapters": [
+  {
+   "id": "abertura",
+   "title": "Opening",
+   "start": 0,
+   "text": [
+    "You find a good job, open your resume and wonder: does it show what the job asks for? Now multiply that by ten jobs, three versions of your resume and a handful of dates to remember.",
+    "SotuHire brings it all together. It does not promise you a job. It shows what you can prove, and what is still missing."
+   ]
+  },
+  {
+   "id": "o-que-e",
+   "title": "What it is",
+   "start": 21.87,
+   "text": [
+    "It is a free, open source career assistant that runs on your own computer. It works for any field: health care, logistics, education, technology, or your very first job.",
+    "There is no account to create. Artificial intelligence is optional. And it never applies to a job for you."
+   ]
+  },
+  {
+   "id": "comecar",
+   "title": "Getting started",
+   "start": 42.93,
+   "text": [
+    "To look around without installing anything, open the demo on the website. The people and the jobs are made up, the results are ready-made, and nothing you type leaves your browser.",
+    "To use it with your own data, install two free programs, Python and Node. Download the SotuHire ZIP file, extract it and run one command. Your browser opens already connected.",
+    "The first time, you choose the language and the theme, and read in a few lines how it works."
+   ]
+  },
+  {
+   "id": "cockpit",
+   "title": "Finding your way",
+   "start": 75.33,
+   "text": [
+    "This is the home page, the Cockpit. We will follow Marina, a fictional person who works in logistics. She has just installed it, so there is nothing here yet.",
+    "The menu follows the order of a job search: who I am, resumes, opportunities and applications. And the shortcut Control K finds any screen by name."
+   ]
+  },
+  {
+   "id": "perfil",
+   "title": "Profile and proof",
+   "start": 98.37,
+   "text": [
+    "It all starts with the Profile. Marina pastes her resume, and SotuHire splits the text into facts: jobs, courses and skills. For now, they are only candidates.",
+    "She reads each one and confirms what is true. The rest stays out. This rule holds for the whole program: only what you confirmed counts."
+   ]
+  },
+  {
+   "id": "vagas",
+   "title": "Opportunities",
+   "start": 120.7,
+   "text": [
+    "Now, the job. Marina pastes the posting, and SotuHire separates what is required from what is only nice to have.",
+    "With two jobs saved, she can see side by side what each one asks for and what she already proves. It does not make up a winner.",
+    "The Radar looks for jobs in public sources that you choose, with no login and without getting around any website. In this scene, the data is a sample."
+   ]
+  },
+  {
+   "id": "ats",
+   "title": "Does the resume fit the job?",
+   "start": 149.7,
+   "text": [
+    "An ATS is the system many companies use to receive resumes. SotuHire does not copy any of them. It reads the file, on your computer, and asks three questions.",
+    "Can the file be read? Is it well built? And does it fit this job?",
+    "This is the heart of the program. For each requirement, it shows the line of the resume that proves it. Route planning: it is in the resume. Advanced Excel: that too.",
+    "SQL is different: the course is still in progress, so it does not count as done. The same goes for Spanish: the job asks for advanced, and the resume says intermediate.",
+    "And SAP was not found. That speaks of the resume, not of the person. If Marina has that experience, she can write it down. If she does not, SotuHire will not make it up.",
+    "Without AI, it only recognizes similar words. With an AI model turned on, it also finds what was said in another way. This is a real model, running on this computer: the job asks for reports for managers, and it points to the dashboards Marina built. A suggestion does not count by itself. She is the one who confirms it."
+   ]
+  },
+  {
+   "id": "preparar",
+   "title": "Preparing the application",
+   "start": 226.77,
+   "text": [
+    "Time to prepare the application. SotuHire starts from what is confirmed and suggests changes to the resume, one by one.",
+    "Marina accepts what makes sense. Whatever has no proof is only a reminder: if you have it, add it to your Profile. If you do not, leave it out.",
+    "In the Studio, she writes on one side and sees the page on the other, just like the file that will come out.",
+    "Then she downloads it as a PDF or a Word file. This is the actual file, with text that other programs can read."
+   ]
+  },
+  {
+   "id": "acompanhar",
+   "title": "Keeping track",
+   "start": 263.03,
+   "text": [
+    "She is always the one who applies, on the company's website. Here, Marina moves the card and knows where each application stands.",
+    "Interviews, tasks and reminders live in the same place, along with the stories she wants to tell."
+   ]
+  },
+  {
+   "id": "extensao",
+   "title": "Browser extension",
+   "start": 279.9,
+   "text": [
+    "To skip the copy and paste, there is an extension for Chrome and Edge. It reads the job open on your screen, and only when you click.",
+    "If SotuHire is closed, the capture is kept in the browser and is sent when it opens."
+   ]
+  },
+  {
+   "id": "copilot",
+   "title": "Copilot and approvals",
+   "start": 296.1,
+   "text": [
+    "The Copilot helps you decide what to do next. You tell it a goal, it builds a plan and shows what it is based on. It works with rules, even without AI.",
+    "To change any data, it makes a proposal. You see what changes, approve or reject it, and you can undo it later. There is no approve all button."
+   ]
+  },
+  {
+   "id": "privacidade",
+   "title": "Privacy and settings",
+   "start": 317.97,
+   "text": [
+    "Your data stays in a folder on your computer. Under Privacy, you make a copy of everything with one click.",
+    "If you want to use an outside AI service, the key is yours. When it compares your resume with a job, your contact lines stay out. And you can turn it off at any time.",
+    "English or Portuguese, light or dark, on a large or a small screen. And Help explains every page."
+   ]
+  },
+  {
+   "id": "bastidores",
+   "title": "Behind the scenes",
+   "start": 345.9,
+   "text": [
+    "Now, for those who read code. The screens are built with React and TypeScript. They talk to a Python API, made with FastAPI, that only answers this computer. The data lives in SQLite.",
+    "Rules come before AI. The AI suggests, the rules check, and the person approves. No model ever saves anything by itself.",
+    "To measure accuracy, we used cases the program had never seen. Out of 144 requirements the person did not meet, the rules got 6 wrong. The goal was 5 at most. We published the number anyway, and fixed what we could.",
+    "There are more than 2,500 Python tests, complete journeys in real browsers, and a release only goes out when everything passes.",
+    "And there are limits. Without AI, a lot of experience written in other words goes unnoticed. The jobs and resumes in the tests are fictional. And it still needs to be tried by people who use screen readers."
+   ]
+  },
+  {
+   "id": "conclusao",
+   "title": "Where to go next",
+   "start": 411.5,
+   "text": [
+    "Back in the Cockpit, Marina now knows what she can prove, what is missing and what to do today.",
+    "Try it in your browser, download it for free, or read the code. SotuHire: apply with what you can prove."
+   ]
+  }
+ ]
+}

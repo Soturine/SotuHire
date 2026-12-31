@@ -10,6 +10,7 @@ on:
       - "overrides/**"
       - "browser-extension/README.md"
       - "apps/web/**"
+      - "scripts/fetch_tour.py"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -37,6 +38,9 @@ jobs:
 
       - name: Build documentation
         run: mkdocs build --strict
+
+      - name: Fetch the tour videos and check them
+        run: python scripts/fetch_tour.py site/assets/tour
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

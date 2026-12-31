@@ -7,7 +7,8 @@ lang: en
 
 # Getting started
 
-SotuHire runs on your own computer. You need no account, no AI key and no extension.
+SotuHire runs on your own computer. You need no account, no AI key and no extension. Prefer to watch
+first? The [guided tour](tour.md) shows everything in a few minutes.
 
 ## Install
 

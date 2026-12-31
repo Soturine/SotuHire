@@ -334,6 +334,24 @@
   display: block;
   width: 100%;
 }
+.sotu-film--tour {
+  aspect-ratio: 16 / 9;
+}
+.md-typeset ol.sotu-chapters {
+  columns: 16rem;
+  list-style: none;
+  margin-inline: 0;
+}
+.md-typeset ol.sotu-chapters li {
+  break-inside: avoid;
+  margin-inline: 0;
+}
+.sotu-chapters a {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.6rem;
+  padding-block: 0.2rem;
+}
 .md-typeset .sotu-caption {
   color: var(--sotu-quiet);
   font-size: 0.75rem;

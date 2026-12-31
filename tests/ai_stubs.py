@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.request
 from typing import Any
 
 import pytest
@@ -57,3 +58,16 @@ def record_requests(monkeypatch: pytest.MonkeyPatch, answer: object) -> list[str
     monkeypatch.setattr(AnthropicProvider, "_execute", anthropic)
     monkeypatch.setattr(GeminiProvider, "_execute_request", gemini)
     return sent
+
+
+def send_everything_to(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The three paid providers call this address, on this computer, instead of their own."""
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", url)
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", url)
+    real = urllib.request.urlopen
+
+    def redirected(request: Any, **options: Any) -> Any:
+        request.full_url = f"{url}/v1/responses"
+        return real(request, **options)
+
+    monkeypatch.setattr("modules.ai.providers.openai_provider.urllib.request.urlopen", redirected)

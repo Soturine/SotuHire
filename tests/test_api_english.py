@@ -79,3 +79,18 @@ def test_every_reason_the_engine_gives_has_an_english_version() -> None:
         and text not in catalog
     ]
     assert missing == []
+
+
+def test_every_reason_of_the_next_actions_has_an_english_version() -> None:
+    """They are plain values in a tuple, which the test above does not see."""
+    tree = ast.parse((ROOT / "modules/copilot_v2/career_state.py").read_text(encoding="utf-8"))
+    actions = next(n for n in ast.walk(tree) if getattr(n, "name", "") == "candidates")
+    said = {
+        text
+        for item in ast.walk(actions)
+        if isinstance(item, ast.Tuple)
+        for value in item.elts
+        if (text := _template(value)) and text.endswith(".")
+    }
+    assert len(said) > 6
+    assert sorted(said - set(_catalog())) == []

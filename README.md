@@ -13,9 +13,15 @@ seu computador e não cria conta.
 **[Site e guias](https://soturine.github.io/SotuHire/)** ·
 **[Para recrutadores](#para-recrutadores)** · **[English](https://soturine.github.io/SotuHire/en/)**
 
-![Passeio pelo SotuHire: início, Cockpit, Perfil, Estúdio de Currículo, Análise ATS, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
+<p>
+<a href="https://soturine.github.io/SotuHire/tour/"><img src="docs/assets/tour/tour.pt-BR.jpg" alt="Assista em português: o tour narrado do SotuHire, com legendas" width="49%"></a>
+<a href="https://soturine.github.io/SotuHire/en/tour/"><img src="docs/assets/tour/tour.en.jpg" alt="Watch in English: the narrated tour of SotuHire, with captions" width="49%"></a>
+</p>
 
-<sub>Gravado do aplicativo real, com uma pessoa fictícia. [Em vídeo](docs/assets/demo/sotuhire-demo.webm).</sub>
+**[Assista em português](https://soturine.github.io/SotuHire/tour/)** · **[Watch in English](https://soturine.github.io/SotuHire/en/tour/)** ·
+[Versão de 2 minutos](https://soturine.github.io/SotuHire/tour/#short)
+
+<sub>Gravado no aplicativo real, com uma pessoa fictícia. A voz é gerada por computador.</sub>
 
 **Está recrutando?** Projeto completo em React, TypeScript, Python e FastAPI:
 [resumo de um minuto](#para-recrutadores) e
@@ -36,7 +42,30 @@ seu computador e não cria conta.
 Serve para qualquer área: saúde, direito, educação, indústria, serviços, tecnologia, concursos,
 primeiro emprego ou transição.
 
+## O tour, por capítulos
+
+Um caso do começo ao fim: a Marina traz o currículo, confirma o que é verdade, compara com uma vaga e
+acompanha a candidatura.
+
+| Parte | O que mostra |
+| --- | --- |
+| Começo | Para que serve, como experimentar sem instalar e onde fica cada coisa |
+| Perfil e vagas | Colar o currículo, confirmar os fatos, salvar e comparar vagas |
+| O currículo atende à vaga? | A linha que prova cada requisito, o que é parcial, o que falta e o que a IA sugere |
+| Candidatura | Ajustar o currículo, baixar em PDF, acompanhar e capturar vagas pelo navegador |
+| Controle | Aprovar cada mudança, desfazer, copiar os dados e escolher a IA |
+| Bastidores | Arquitetura, medição, testes e limites |
+
+Em português: [capítulos e vídeo](https://soturine.github.io/SotuHire/tour/) · [transcrição](https://soturine.github.io/SotuHire/tour/#transcricao) ·
+[legendas](docs/assets/tour/tour.pt-BR.srt). In English: [chapters and video](https://soturine.github.io/SotuHire/en/tour/) ·
+[transcript](https://soturine.github.io/SotuHire/en/tour/#transcript) · [captions](docs/assets/tour/tour.en.srt).
+Quer refazer ou editar? O [projeto do vídeo](tools/media/README.md) está aqui.
+
 ## Veja por dentro
+
+![Passeio pelo SotuHire: início, Cockpit, Perfil, Estúdio de Currículo, Análise ATS, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
+
+<sub>Gravado do aplicativo real, com uma pessoa fictícia. [Em vídeo](docs/assets/demo/sotuhire-demo.webm).</sub>
 
 **Comparar com a vaga.** Cada resposta mostra a linha do currículo que a sustenta.
 
@@ -163,7 +192,7 @@ O SotuHire **não**:
 - prevê a decisão de uma empresa.
 
 O que ainda falta: a comparação pode errar, por isso confira a linha ao lado de cada resposta; a extensão
-foi testada por inteiro só no Chromium e não está na Chrome Web Store; PDF digitalizado (imagem) pede um
+foi testada no Chromium e no Edge e não está na Chrome Web Store; PDF digitalizado (imagem) pede um
 comando a mais, `python start.py --ocr`; o uso com leitor de tela ainda não foi avaliado.
 
 ## Para recrutadores
@@ -171,8 +200,9 @@ comando a mais, `python start.py --ocr`; o uso com leitor de tela ainda não foi
 Projeto completo, do problema ao produto publicado: aplicativo web, API, extensão de navegador,
 documentação em dois idiomas e versões com notas.
 
-**[Leia o estudo de caso](docs/09-portfolio/portfolio-case-study.md)**: problema, decisões,
-concessões e aprendizados.
+**Tem 2 minutos?** Veja a [versão curta do tour](https://soturine.github.io/SotuHire/tour/#short). **Tem 10?** Leia o
+[estudo de caso](docs/09-portfolio/portfolio-case-study.md): problema, decisões, concessões e
+aprendizados.
 
 | | Tecnologias |
 | --- | --- |
@@ -181,14 +211,15 @@ concessões e aprendizados.
 | Extensão | Chrome Manifest V3 |
 | Qualidade | pytest, Playwright, axe, Pyright, CodeQL |
 
-O que foi verificado na versão 2.3.0:
+O que foi verificado na versão 2.4.0:
 
-- **2.367 testes** de Python, repetidos a cada mudança no Windows e no Linux;
+- **2.561 testes** de Python, repetidos a cada mudança no Windows e no Linux;
 - **274 execuções no navegador**, somando Chromium, Firefox e WebKit, e 14 jornadas com a API e o
   banco reais;
-- **67 verificações** da extensão empacotada, num Chromium de verdade;
-- **100 casos fechados**, escritos por quem não viu o código: o SotuHire disse "atende" sem a pessoa ter
-  em 3, contra 20 na versão anterior ([como foi medido](docs/00-audit/2026-12-v2.3.0-ledger.md));
+- **69 verificações** da extensão empacotada, num Chromium de verdade;
+- **240 casos fechados**, escritos por quem não viu o código: de 144 requisitos que a pessoa não atendia,
+  as regras erraram 6, contra 8 na versão anterior. A meta era 5
+  ([como foi medido](docs/00-audit/2026-12-v2.4.0-ledger.md));
 - IA local testada com um modelo de verdade; Gemini, OpenAI e Claude, **só com respostas simuladas**.
 
 Três decisões que mostram o raciocínio:
@@ -209,7 +240,7 @@ flowchart TB
 ```
 
 Mais fundo: [modelo de ameaças](docs/06-engineering/v2-security-threat-model.md) ·
-[auditoria, com defeitos e medições](docs/00-audit/2026-12-v2.3.0-ledger.md) ·
+[auditoria, com defeitos e medições](docs/00-audit/2026-12-v2.4.0-ledger.md) ·
 [índice da documentação](docs/documentation-index.md)
 
 ## Contribuir

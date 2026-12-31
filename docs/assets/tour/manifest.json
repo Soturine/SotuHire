@@ -1,0 +1,77 @@
+{
+  "release": "tour-v1",
+  "app": {
+    "version": "2.4.0",
+    "commit": "70a4cd2e53a4d7bea34ca66b1e68d470ff4e1f10"
+  },
+  "videos": [
+    {
+      "kind": "tour",
+      "lang": "pt-BR",
+      "name": "sotuhire-tour-pt-BR.mp4",
+      "url": "https://github.com/Soturine/SotuHire/releases/download/tour-v1/sotuhire-tour-pt-BR.mp4",
+      "bytes": 40672132,
+      "sha256": "5f4ef8e177ec1d9d151fac2d66a2b6c0b2cc2fecc31e3f983d94baeaf5f78905",
+      "seconds": 385.97,
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "video": "h264 High yuv420p",
+      "audio": "aac 48000 Hz 2 ch",
+      "lufs": -16.3,
+      "true_peak_dbtp": -4.3,
+      "black_frames": 0
+    },
+    {
+      "kind": "tour",
+      "lang": "en",
+      "name": "sotuhire-tour-en.mp4",
+      "url": "https://github.com/Soturine/SotuHire/releases/download/tour-v1/sotuhire-tour-en.mp4",
+      "bytes": 40684854,
+      "sha256": "44da9848a5a6a36a53f3ea16e95d0858e1fdd591e4baede1ebae5c0450d52d2d",
+      "seconds": 429.2,
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "video": "h264 High yuv420p",
+      "audio": "aac 48000 Hz 2 ch",
+      "lufs": -16.1,
+      "true_peak_dbtp": -4.2,
+      "black_frames": 0
+    },
+    {
+      "kind": "short",
+      "lang": "pt-BR",
+      "name": "sotuhire-short-pt-BR.mp4",
+      "url": "https://github.com/Soturine/SotuHire/releases/download/tour-v1/sotuhire-short-pt-BR.mp4",
+      "bytes": 8490790,
+      "sha256": "6825b1f94c6bf441a5c400c4b777c71de70c352dfdd97776cc14b7c57e9180f6",
+      "seconds": 107.3,
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "video": "h264 High yuv420p",
+      "audio": "aac 48000 Hz 2 ch",
+      "lufs": -16.3,
+      "true_peak_dbtp": -4.3,
+      "black_frames": 0
+    },
+    {
+      "kind": "short",
+      "lang": "en",
+      "name": "sotuhire-short-en.mp4",
+      "url": "https://github.com/Soturine/SotuHire/releases/download/tour-v1/sotuhire-short-en.mp4",
+      "bytes": 8336638,
+      "sha256": "fc3ab3b35cea148db7b92941cc53d50286d293f7065d252dbc6f26e4570ce65a",
+      "seconds": 118.4,
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "video": "h264 High yuv420p",
+      "audio": "aac 48000 Hz 2 ch",
+      "lufs": -16.1,
+      "true_peak_dbtp": -4.4,
+      "black_frames": 0
+    }
+  ]
+}

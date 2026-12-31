@@ -57,6 +57,18 @@ const LEVEL: Record<string, string> = {
   warning: tx("Atenção"),
 };
 
+const TASK: Record<string, string> = {
+  application: tx("Candidatura"),
+  certification: tx("Certificação"),
+  custom: tx("Outra"),
+  document: tx("Documento"),
+  follow_up: tx("Retorno"),
+  interview: tx("Entrevista"),
+  networking: tx("Contatos"),
+  project: tx("Projeto"),
+  study: tx("Estudo"),
+};
+
 const VISIBILITY: Record<string, string> = {
   private: tx("Só para você"),
   exportable: tx("Pode ser compartilhado"),
@@ -168,6 +180,7 @@ export const fieldLabel = read(FIELD);
 export function valueLabel(field: string, value: string): string {
   if (field === "priority") return levelLabel(value);
   if (field === "status" || field === "review_status") return stateLabel(value);
+  if (field === "task_type") return TASK[value] ?? humanize(value);
   return value;
 }
 
