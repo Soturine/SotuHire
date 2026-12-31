@@ -18,6 +18,21 @@ function watch(page: Page) {
   return problems;
 }
 
+/** The sample data arrives without the network, so an idle network does not mean a finished page. */
+async function still(page: Page) {
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let timer = setTimeout(done, 400);
+        new MutationObserver(() => {
+          clearTimeout(timer);
+          timer = setTimeout(done, 400);
+        }).observe(document.body, { subtree: true, childList: true, attributes: true });
+      }),
+  );
+}
+
 for (const screen of SCREENS) {
   test(`/${screen} opens by its own address, with nothing failing or leaving`, async ({ page }) => {
     const problems = watch(page);
@@ -44,7 +59,7 @@ for (const [locale, theme] of [
       );
       await page.goto(`${screen}/`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await still(page);
       const found = await new AxeBuilder({ page }).analyze();
       expect(found.violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
     });
