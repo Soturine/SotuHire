@@ -19,7 +19,7 @@ seu computador e não cria conta.
 </p>
 
 **[Assista em português](https://soturine.github.io/SotuHire/tour/)** · **[Watch in English](https://soturine.github.io/SotuHire/en/tour/)** ·
-[Versão de 2 minutos](https://soturine.github.io/SotuHire/tour/#short)
+2 minutos: [em português](https://soturine.github.io/SotuHire/tour/#short), [in English](https://soturine.github.io/SotuHire/en/tour/#short)
 
 <sub>Gravado no aplicativo real, com uma pessoa fictícia. A voz é gerada por computador.</sub>
 

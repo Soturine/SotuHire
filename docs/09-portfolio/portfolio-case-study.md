@@ -1,3 +1,8 @@
+---
+description: O problema, as decisões, o que foi medido e o que ainda falta.
+look: case
+---
+
 # Case study — coordenar carreira sem retirar controle
 
 **Se você tem dois minutos**, veja a [versão curta do tour](../tour.md#short) (também

@@ -1,133 +1,99 @@
 ---
 other: en/getting-started/
-description: Instale o SotuHire, confirme os primeiros fatos e compare uma vaga.
+description: Da instalação à primeira vaga comparada. Sem conta, sem IA obrigatória e sem saber programar.
+look: guide
 ---
 
 # Primeiros passos
 
-Este guia leva da instalação ao primeiro Career State útil. O SotuHire funciona localmente e pode
-ser usado sem IA externa ou extensão. Prefere ver antes? O [tour guiado](../tour.md) mostra tudo em poucos
-minutos.
+O SotuHire roda no seu computador. Prefere ver antes de instalar? Assista ao [tour guiado](../tour.md) ou
+abra a [demonstração](https://soturine.github.io/SotuHire/demo/dashboard/).
 
-## 1. Inicie o ambiente local
+## 1. Instale e abra
 
-Instale [Python 3.11 ou mais novo](https://www.python.org/downloads/),
-[Node.js 22 ou mais novo](https://nodejs.org/) e [Git](https://git-scm.com/downloads). Depois:
+1. **Instale o Python e o Node.js.** São gratuitos:
+   [Python 3.11 ou mais novo](https://www.python.org/downloads/) e
+   [Node.js 22 ou mais novo](https://nodejs.org/). No Windows, marque **Add python.exe to PATH** ao instalar
+   o Python.
+2. **Baixe o SotuHire.** [Baixe o ZIP](https://github.com/Soturine/SotuHire/releases/latest/download/SotuHire.zip)
+   e extraia numa pasta sua.
+3. **Abra um terminal na pasta** que contém o arquivo `start.py`. No Windows, clique na barra de endereço da
+   pasta, digite `cmd` e tecle Enter.
+4. **Digite o comando** e tecle Enter:
 
-```bash
-git clone https://github.com/Soturine/SotuHire.git
-cd SotuHire
-python start.py
-```
+    ```bash
+    python start.py
+    ```
 
-Sem Git, [baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/releases/latest/download/SotuHire.zip),
-extraia, abra um terminal na pasta que contém `start.py` e rode só o último comando. No Windows, clique na
-barra de endereço da pasta, digite `cmd` e tecle Enter. No Linux e no macOS, se `python` não existir, use
-`python3`.
+No Linux e no macOS, se `python` não existir, use `python3`.
 
-O último comando instala o que falta e abre o navegador já conectado. Na primeira vez leva alguns
-minutos. Deixe o terminal aberto: Ctrl+C fecha o SotuHire e os dados continuam no computador.
-
-### Atualizar
-
-Antes, crie uma cópia em **Privacidade** e feche o SotuHire com Ctrl+C.
-
-- **Com Git:** `git pull` e `python start.py`. Os dados continuam no lugar.
-- **Com ZIP:** extraia a versão nova em outra pasta e copie para dentro dela a pasta `data` da versão antiga,
-  substituindo a que veio. Perfil, currículos, candidaturas e chaves de IA ficam nela. Se você criou um
-  arquivo `.env`, copie também. Rode `python start.py` na pasta nova e só apague a antiga depois de conferir.
+O comando instala o que falta e abre o navegador já conectado. Na primeira vez leva alguns minutos. Deixe o
+terminal aberto: Ctrl+C fecha o SotuHire, e os dados continuam no computador.
 
 Se as telas mostrarem **Dados de exemplo**, o navegador não está conectado. Veja
 [Resolver problemas](troubleshooting.md).
 
-Ao abrir o produto pela primeira vez:
+??? note "Prefere usar Git?"
 
-1. escolha pt-BR ou en-US;
-2. selecione tema claro, escuro ou do sistema;
-3. leia a explicação local-first;
-4. conclua o onboarding sobre perfil, evidências, IA opcional e aprovação humana.
+    ```bash
+    git clone https://github.com/Soturine/SotuHire.git
+    cd SotuHire
+    python start.py
+    ```
 
-## 2. Comece pelo Perfil Universal
+## 2. Traga o que você já tem
 
-O perfil reúne fatos profissionais e acadêmicos que podem ser reutilizados em currículo, Match,
-portfólio e candidaturas. Você pode:
+Abra **Perfil profissional**. Dá para cadastrar um fato por vez ou importar um currículo, um Lattes ou um
+texto colado. Não precisa preencher tudo: comece pelas experiências recentes, pela formação e pelo que você
+consegue mostrar com um exemplo.
 
-- cadastrar itens manualmente;
-- importar texto ou currículo;
-- importar dados acadêmicos compatíveis;
-- revisar candidatos antes de confirmar.
+O que é importado entra como sugestão. Nada vira fato sozinho.
 
-Não é necessário preencher tudo. Comece por objetivo, experiências recentes, formação, projetos e
-competências que você consegue sustentar com uma fonte ou exemplo.
+## 3. Confirme o que é verdade
 
-## 3. Importe um currículo, se quiser
+Abra **Evidências**. Cada item mostra de onde veio. Confirme o que está certo, corrija datas e nomes e recuse
+o que não vale mais.
 
-A importação aceita os formatos documentados no [Resume Studio](../02-architecture/resume-studio.md).
-Extração não atualiza o perfil silenciosamente: os itens entram como candidatos para revisão.
-
-Confirme apenas conteúdo correto. Corrija datas, títulos e descrições antes de usar o material em
-uma candidatura.
-
-## 4. Revise a Evidence Inbox
-
-A Inbox separa informação capturada de fatos confirmados. Antes de abrir o Cockpit, revise os
-candidatos mais importantes e observe:
-
-- tipo de evidência;
-- resumo;
-- origem;
-- confiança;
-- possíveis duplicatas;
-- marcação de dado sensível.
-
-Os estados `candidate`, `confirmed`, `rejected` e `stale` são explicados no
+Só o que você confirma conta quando uma vaga é comparada. O que cada estado quer dizer está no
 [guia da jornada](career-workflow.md#estados-de-revisao).
 
-## 5. Abra o Career Cockpit
+## 4. Compare uma vaga
 
-Com algumas evidências confirmadas, o Cockpit resume cobertura, lacunas, candidaturas, entrevistas,
-aprovações e Next Best Actions. Ele não produz um score único de “qualidade profissional”. Cada
-prioridade mostra razão e sinais usados.
+Abra **Preparar candidatura** e cole o anúncio. O SotuHire lista o que a vaga pede e mostra, ao lado de cada
+item, a frase que o prova. O que falta fica à vista.
 
-Use o Cockpit para escolher uma ação pequena e verificável: revisar evidência, completar um projeto,
-preparar uma candidatura ou organizar um follow-up.
+A comparação pode errar. Por isso, leia a frase antes de confiar na resposta.
 
-## 6. Use o Copilot com aprovação
+## 5. Ajuste o currículo e acompanhe
 
-O Copilot pode explicar o estado, organizar um plano e preparar propostas. Ele não pode enviar uma
-candidatura, fazer login, resolver CAPTCHA, enviar e-mail ou publicar portfólio.
+Aceite ou recuse cada mudança sugerida e baixe em PDF ou DOCX. Quem envia a candidatura é você. Depois, mova o
+cartão no **Tracker** conforme a empresa responde.
 
-Quando houver escrita local:
+O **Cockpit de carreira** junta tudo: o que já está provado, o que espera por você e o próximo passo.
 
-```text
-proposta → preview → impacto → aprovação → execução → audit → undo, quando suportado
-```
+## 6. Se quiser, ligue a IA e a extensão
 
-Leia [Copilot, propostas e aprovações](career-workflow.md#copilot-propostas-e-aprovacoes) antes da
-primeira execução.
+Tudo acima funciona sem elas.
 
-## 7. IA e extensão são opcionais
+- **IA.** Pode ser um modelo no seu computador (Ollama ou LM Studio) ou um provedor. Ela aponta frases que
+  parecem atender à vaga; quem confirma é você.
+- **Copilot.** Organiza um plano e prepara mudanças. Cada uma mostra o que muda e só vale depois da sua
+  [aprovação](career-workflow.md#copilot-propostas-e-aprovacoes).
+- **Extensão.** Salva a vaga aberta no navegador quando você clica. Veja o [guia da extensão](extension.md).
 
-O caminho determinístico local continua disponível sem Gemini, OpenAI, Ollama ou LM Studio. Um
-provider pode ajudar com explicações e drafts, mas não confirma evidências nem controla regras.
+## Atualizar
 
-A extensão captura a página visível mediante ação do usuário. Ela não lê automaticamente
-currículos locais e não habilita auto-apply. Consulte o
-[guia da extensão](extension.md).
+Antes, crie uma cópia em **Privacidade** e feche o SotuHire com Ctrl+C.
 
-## 8. Privacidade básica
+- **Com ZIP:** extraia a versão nova em outra pasta e copie para dentro dela a pasta `data` da versão antiga,
+  substituindo a que veio. Perfil, currículos, candidaturas e chaves de IA ficam nela. Se você criou um
+  arquivo `.env`, copie também. Rode `python start.py` na pasta nova e só apague a antiga depois de conferir.
+- **Com Git:** `git pull` e `python start.py`. Os dados continuam no lugar.
 
-- dados de carreira começam locais;
-- chaves de provider ficam no backend local;
-- evidência sensível não entra em contexto externo por padrão;
-- conteúdo importado passa por revisão;
-- integrações externas exigem opt-in e finalidade compatível;
-- backup deve ser feito antes de migração ou restore.
+## Onde ficam os seus dados
 
-Detalhes: [privacidade do contexto](../04-ai/copilot-context-and-privacy.md) e
-[threat model](../06-engineering/v2-security-threat-model.md).
+No seu computador, na pasta `data`. Uma IA de provedor só recebe o trecho necessário, e só depois que você a
+liga. Detalhes: [o que vai para a IA](../04-ai/copilot-context-and-privacy.md) e
+[ameaças consideradas](../06-engineering/v2-security-threat-model.md).
 
-## Próximo passo
-
-Continue no [guia completo da jornada](career-workflow.md), que cobre Evidence Inbox, Cockpit,
-portfólio, oportunidades, candidaturas, entrevistas, plano de carreira e Approval Queue.
+Para conhecer cada parte com calma, siga para o [guia da jornada](career-workflow.md).

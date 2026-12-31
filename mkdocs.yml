@@ -40,6 +40,8 @@ theme:
     - navigation.tabs
     - navigation.sections
     - navigation.top
+    - navigation.footer
+    - toc.follow
     - navigation.prune
     - content.code.copy
     - content.tabs.link
@@ -62,7 +64,8 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-  - pymdownx.highlight
+  - pymdownx.highlight:
+      pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.snippets
   - pymdownx.tasklist:
@@ -78,6 +81,7 @@ nav:
   - Início: index.md
   - Demonstração: https://soturine.github.io/SotuHire/demo/dashboard/
   - Tour guiado: tour.md
+  - Documentação: documentation-index.md
   - Usar:
       - Primeiros passos: 05-user-guide/getting-started.md
       - Extensão do navegador: 05-user-guide/extension.md
@@ -319,7 +323,6 @@ nav:
           - Resume Tailor DOCX: 07-development/resume-tailor-docx.md
           - Repository metadata: 07-development/repository-metadata.md
   - Histórico:
-      - Índice completo: documentation-index.md
       - Auditorias antigas:
           - Baseline v2.0: 00-audit/v2.0-baseline-full-repository-audit.md
           - Arquitetura/dead code v2.0: 00-audit/v2.0-dead-code-dedup-and-architecture-audit.md

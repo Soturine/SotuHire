@@ -55,7 +55,7 @@ def test_both_home_pages_tell_the_same_story() -> None:
     portuguese, english = map(_home, HOMES)
 
     for mark in (
-        *('data-kind="proven"', 'data-kind="pending"', 'data-kind="missing"', "<video"),
+        *('data-kind="proven"', 'data-kind="pending"', 'data-kind="missing"', "<!-- tour -->"),
         *("<section", "data-sotu-story", "data-sotu-screens", 'type="radio"', "data-4=", "<h3>"),
     ):
         assert portuguese.count(mark) == english.count(mark) > 0, mark
@@ -67,14 +67,13 @@ def test_every_part_of_the_home_menu_and_every_picture_exists(page: str) -> None
     home = _home(page)
     sections = re.findall(r"^  - \[([\w-]+), ", home.split("---")[1], re.MULTILINE)
 
-    assert len(sections) == 5
+    assert len(sections) == 6
     for section in sections:
         assert f'id="{section}"' in home, section
     pictures = re.findall(r'(?:src|srcset|poster)="([^"]+)"', home)
-    assert len(pictures) > 8
+    assert len(pictures) > 6
     for picture in pictures:
-        if not picture.endswith(".mp4"):  # the films are fetched when the site is published
-            assert (ROOT / page).parent.joinpath(picture).resolve().exists(), picture
+        assert (ROOT / page).parent.joinpath(picture).resolve().exists(), picture
 
 
 @pytest.mark.parametrize("page", HOMES)
@@ -111,6 +110,18 @@ def test_the_drawing_of_the_measurement_has_as_many_squares_as_it_says(page: str
 
     assert round(width / side) * round(height / side) == int(said[2])
     assert wrong == int(said[1])
+
+
+def test_the_gallery_shows_the_screens_of_today() -> None:
+    """The gallery once kept the pictures of an old version; the README always has the current ones."""
+    gallery = (ROOT / "docs/01-product/visual-preview.md").read_text(encoding="utf-8")
+    pictures = re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", gallery)
+
+    assert len(pictures) > 6
+    for words, picture in pictures:
+        assert words, picture
+        assert (ROOT / "docs/01-product" / picture).resolve().exists(), picture
+        assert "v2.0" not in picture
 
 
 def test_who_asked_for_less_motion_gets_none() -> None:

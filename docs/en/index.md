@@ -4,10 +4,11 @@ tagline: see what you can already prove for every job
 other: .
 description: Compare every job with what you can already prove. It is free, runs on your computer and changes nothing without your approval.
 lang: en
-hide: [navigation, toc, path]
+hide: [navigation, toc, path, footer]
 template: home.html
 sections_label: On this page
 sections:
+  - [video, Video]
   - [how-it-works, How it works]
   - [screens, Screens]
   - [privacy, Privacy]
@@ -25,6 +26,7 @@ SotuHire compares the job with your experience and sorts it into three: what you
 left to confirm and what you do not have yet. It is free, runs on your computer and needs no account.
 
 [Try it now](https://soturine.github.io/SotuHire/demo/dashboard/){ .sotu-button .sotu-button--main }
+[Watch the video](#video){ .sotu-button .sotu-button--play data-sotu-watch="tour-film" }
 [Install](#install){ .sotu-button }
 { .sotu-actions }
 
@@ -48,6 +50,20 @@ The demonstration opens in the browser, with fictional people. There is nothing 
 </ul>
 </section>
 </div>
+
+<section class="sotu-band sotu-band--navy" id="video" markdown>
+
+## Watch someone use it
+
+Marina, a fictional person who works in logistics, goes from a loose resume to an application she can
+follow. Recorded in the real app, with a computer-generated voice and captions.
+
+<!-- tour -->
+
+[Transcript and downloads](tour.md)
+{ .sotu-aside }
+
+</section>
 
 <section class="sotu-band sotu-band--sheet" id="how-it-works" markdown>
 
@@ -94,26 +110,6 @@ The demonstration uses the screens of the app, with fictional people and jobs. N
 </ul>
 </div>
 
-<div class="sotu-watch" markdown>
-<div markdown>
-
-### Would you rather watch?
-
-Marina, a fictional person who works in logistics, goes from a loose resume to an application she can
-follow. Recorded in the real app, with a computer-generated voice.
-
-[2-minute version](tour.md#short){ .sotu-button }
-[Chapters and transcript](tour.md){ .sotu-button }
-{ .sotu-actions }
-
-</div>
-<video class="sotu-film sotu-film--tour" controls playsinline preload="none" poster="../assets/tour/tour.en.jpg" aria-label="Tour of SotuHire in English, with narration and captions">
-<source src="../assets/tour/sotuhire-tour-en.mp4" type="video/mp4">
-<track kind="captions" src="../assets/tour/tour.en.vtt" srclang="en" label="English" default>
-<track kind="chapters" src="../assets/tour/tour.en.chapters.vtt" srclang="en" label="Chapters">
-</video>
-</div>
-
 </section>
 
 <section class="sotu-band sotu-band--sheet" id="privacy" markdown>
@@ -123,7 +119,7 @@ follow. Recorded in the real app, with a computer-generated voice.
 Almost nothing, and you decide. Choose how to use AI and see the difference.
 
 <div class="sotu-border">
-<fieldset>
+<fieldset class="sotu-choice">
 <legend>AI help</legend>
 <label><input type="radio" name="ia" value="off" checked> Off</label>
 <label><input type="radio" name="ia" value="local"> On my computer</label>

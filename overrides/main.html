@@ -8,3 +8,70 @@
   <meta property="og:image" content="{{ config.site_url }}assets/screenshots/app/cockpit.png">
   {% endif %}
 {% endblock %}
+{#- The menu, then the page's title on its own band. The Portuguese sections say nothing to who reads
+    in English, so those pages have a menu of their own. -#}
+{% block tabs %}
+  {% if page and page.meta and page.meta.lang == "en" %}
+  <nav class="md-tabs" aria-label="SotuHire">
+    <div class="md-grid">
+      <ul class="md-tabs__list">
+        {% for link, name in [("en/", "Home"), ("en/tour/", "Guided tour"), ("en/getting-started/", "Getting started"), ("en/extension/", "Browser extension")] %}
+        <li class="md-tabs__item{% if page.url == link %} md-tabs__item--active{% endif %}"><a class="md-tabs__link" href="{{ link | url }}">{{ name }}</a></li>
+        {% endfor %}
+        <li class="md-tabs__item"><a class="md-tabs__link" href="{{ config.site_url }}demo/dashboard/">Demonstration</a></li>
+      </ul>
+    </div>
+  </nav>
+  {% else %}
+  {% import "partials/tabs-item.html" as item with context %}
+  <nav class="md-tabs" aria-label="{{ lang.t('tabs') }}" data-md-component="tabs">
+    <div class="md-grid">
+      <ul class="md-tabs__list">
+        {% for nav_item in nav.items if nav_item.title != "English" %}
+          {{ item.render(nav_item) }}
+        {% endfor %}
+      </ul>
+    </div>
+  </nav>
+  {% endif %}
+  {% if page and page.content and "</h1>" in page.content %}
+  <section class="sotu-title" aria-label="{{ page.title | striptags }}">
+    <div class="md-grid md-typeset">
+      {% if page.ancestors %}<p class="sotu-title__where">{% for section in page.ancestors | reverse %}<span>{{ section.title }}</span>{% endfor %}</p>{% endif %}
+      {{ page.content.split("</h1>", 1)[0] }}</h1>
+      {% if page.meta.description %}<p class="sotu-title__words">{{ page.meta.description }}</p>{% endif %}
+      {% set words = page.content | striptags | wordcount %}
+      {% if page.meta.look != "tour" and words > 300 %}
+      {% set minutes = (words / 200) | round(0, "ceil") | int %}
+      <p class="sotu-title__time">{{ minutes }} {{ "min read" if page.meta.lang == "en" else "min de leitura" }}</p>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if page and page.content and "</h1>" in page.content %}
+    {% include "partials/tags.html" %}
+    <div class="sotu-look sotu-look--{{ page.meta.look or 'plain' }}">
+    {{ page.content.split("</h1>", 1)[1] }}
+    </div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+{% block footer %}
+  {{ super() }}
+  {% set en = page and page.meta and page.meta.lang == "en" %}
+  <section class="sotu-foot" aria-label="SotuHire">
+    <div class="md-grid">
+      <p><b>SotuHire</b> {{ "Free, open source, on your computer." if en else "Grátis, de código aberto, no seu computador." }}</p>
+      <ul>
+        <li><a href="{{ config.site_url }}demo/dashboard/">{{ "Demonstration" if en else "Demonstração" }}</a></li>
+        <li><a href="{{ ('en/tour/' if en else 'tour/') | url }}">{{ "Guided tour" if en else "Tour guiado" }}</a></li>
+        <li><a href="{{ ('en/getting-started/' if en else '05-user-guide/getting-started/') | url }}">{{ "Install" if en else "Instalar" }}</a></li>
+        <li><a href="{{ 'documentation-index/' | url }}">{{ "Documentation (in Portuguese)" if en else "Documentação" }}</a></li>
+        <li><a href="{{ config.repo_url }}">GitHub</a></li>
+      </ul>
+    </div>
+  </section>
+{% endblock %}
