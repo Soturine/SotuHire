@@ -18,6 +18,7 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from modules.local_api.app import LocalCompanionApp, LocalCompanionService
@@ -28,7 +29,7 @@ from modules.storage.backup import create_backup, restore_backup
 from modules.storage.health import check_data_health
 from modules.storage.json_recovery import degraded_marker_name
 from modules.storage.migrations import MigrationRunner
-from tests.api_test_helpers import TEST_API_TOKEN, api_client
+from tests.api_test_helpers import api_client
 
 ROOT = Path(__file__).resolve().parents[1]
 KILLED = 9
@@ -279,9 +280,10 @@ def test_the_script_the_backup_and_the_extension_do_not_use_half_a_restore(
     with zipfile.ZipFile(archive) as bundle:
         assert json.loads(bundle.read("profile/profiles.json")) == {"v": "atual"}
 
-    auth = LocalAuthManager(installation_token=TEST_API_TOKEN)
+    extension = uuid4().hex
+    auth = LocalAuthManager(installation_token=extension)
     status, _ = LocalCompanionApp(LocalCompanionService(), auth=auth).handle(
-        "GET", "/capture/context-summary", token=TEST_API_TOKEN
+        "GET", "/capture/context-summary", token=extension
     )
     assert status == 200
     assert _state(data)["sotuhire.db"] == before["sotuhire.db"]
