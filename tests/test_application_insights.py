@@ -44,6 +44,8 @@ def test_a_vacancy_that_was_never_compared_is_not_a_zero(client) -> None:
 def prepare(job, *statuses, optional=()):
     """What the Lab leaves on a card: the comparison, requirement by requirement."""
     tracker = get_tracker_service().tracker
+    card = tracker.get(job["id"])
+    assert card is not None
     matches = [
         {"match_status": status, "requirement": {"importance": importance}}
         for importance, group in (("required", statuses), ("preferred", optional))
@@ -52,7 +54,7 @@ def prepare(job, *statuses, optional=()):
     snapshot = SnapshotStore(tracker.database_path).create_analysis(
         AnalysisSnapshot(
             analysis_type="match",
-            job_snapshot_id=tracker.get(job["id"]).job_snapshot_id,
+            job_snapshot_id=card.job_snapshot_id,
             result={"requirement_matches": matches, "case": job["id"]},
         )
     )
