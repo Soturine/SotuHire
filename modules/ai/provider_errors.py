@@ -165,6 +165,10 @@ def classify_openai_error(
     )
 
 
+# By name: the SDK moved from httpx to httpx2, and neither is a dependency of the app.
+_CONNECTION_ERRORS = {"ConnectionError", "NetworkError", "ProtocolError", "ProxyError"}
+
+
 def classify_gemini_error(
     exception: BaseException,
     *,
@@ -203,7 +207,11 @@ def classify_gemini_error(
             category, retryable = ProviderErrorCategory.INSUFFICIENT_QUOTA, False
         else:
             category, retryable = ProviderErrorCategory.RATE_LIMIT, True
-    elif status in {408, 504} or "timeout" in lower or "deadline_exceeded" in lower:
+    elif (
+        status in {408, 504}
+        or "deadline_exceeded" in lower
+        or "timeout" in f"{type(exception).__name__} {lower}".casefold()
+    ):
         category, retryable = ProviderErrorCategory.TIMEOUT, True
     elif status in {500, 502, 503} or "unavailable" in lower or "servererror" in lower:
         category, retryable = ProviderErrorCategory.MODEL_UNAVAILABLE, True
@@ -211,6 +219,8 @@ def classify_gemini_error(
         category, retryable = ProviderErrorCategory.INVALID_REQUEST, False
     elif "safety" in lower or "blocked" in lower:
         category, retryable = ProviderErrorCategory.SAFETY_BLOCK, False
+    elif any(kind.__name__ in _CONNECTION_ERRORS for kind in type(exception).__mro__):
+        category, retryable = ProviderErrorCategory.NETWORK, True
     else:
         category, retryable = ProviderErrorCategory.UNKNOWN, False
     return ProviderError(
@@ -332,7 +342,9 @@ def _integer(value: object) -> int | None:
 
 
 def _retry_after_from_message(message: str) -> float | None:
-    match = re.search(r"(?i)(?:please\s+)?retry\s+in\s+([0-9]+(?:\.[0-9]+)?)\s*s", message)
+    match = re.search(
+        r"(?i)(?:retry\s+in\s+|retryDelay['\"]?\s*:\s*['\"]?)([0-9]+(?:\.[0-9]+)?)\s*s", message
+    )
     return float(match.group(1)) if match else None
 
 

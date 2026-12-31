@@ -24,7 +24,12 @@ class JsonGuardResult(Generic[T]):
 
 
 def says_nothing(answer: BaseModel) -> bool:
-    """Whether no field carries anything: `{}` fits most schemas, but nobody analyzed anything."""
+    """Whether no field carries anything: `{}` fits most schemas, but nobody analyzed anything.
+
+    A schema for which "none" is a real answer says so with ``EMPTY_IS_AN_ANSWER``.
+    """
+    if getattr(type(answer), "EMPTY_IS_AN_ANSWER", False):
+        return False
     values = answer.model_dump(exclude_defaults=True).values()
     return all(value in ("", None, [], {}) for value in values)
 
