@@ -255,6 +255,27 @@ def install_fixtures(context: BrowserContext, recorder: Recorder, github_down: d
 CHANNEL = {"name": "chromium", "headless": True}
 
 
+@contextmanager
+def held(context: BrowserContext, url: str):
+    """Hold the worker's requests to `url` until the block ends, then let them go on."""
+    waiting: list = []
+    context.route(url, waiting.append)
+
+    def asked() -> None:
+        deadline = time.time() + 15
+        while not waiting:
+            if time.time() > deadline:
+                raise RuntimeError(f"the extension never asked for {url}")
+            context.pages[0].wait_for_timeout(50)
+
+    try:
+        yield asked
+    finally:
+        context.unroute(url)
+        for route in waiting:
+            route.continue_()
+
+
 def launch(
     playwright, profile: Path, unpacked: Path, port: int, *, scale: int = 1
 ) -> BrowserContext:
@@ -574,6 +595,21 @@ def mode_a(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
         popup.act("capture")
         queue = popup.storage().get("pendingCompanionActions", [])
         check(steps, "the same capture is queued once", len(queue) == 1, queued=len(queue))
+
+        popup.page.evaluate("chrome.storage.local.remove('pendingCompanionActions')")
+        with held(context, "http://127.0.0.1:8765/health") as asked:
+            popup.page.click("button[data-action='capture']")
+            asked()
+            popup.page.close()  # what a click outside, or the browser, does to it
+        popup.open(job)
+        queue = popup.storage().get("pendingCompanionActions", [])
+        check(
+            steps,
+            "a capture survives the popup closing before SotuHire answers",
+            [item["body"]["job_title"] for item in queue] == [JOB_TITLE]
+            and popup.page.is_visible("#waiting-bar"),
+            queued=len(queue),
+        )
 
         for _ in range(7):  # more openings than an item has attempts
             popup.open(job)
@@ -937,6 +973,32 @@ def mode_b(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
                 not tracker["error"] and not again["error"],
                 first=tracker["text"][:200],
                 second=again["text"][:200],
+            )
+            keys: list[str] = []
+            with held(context, "http://127.0.0.1:8765/capture/job") as asked:
+                context.on(
+                    "request",
+                    lambda q: (
+                        keys.append(q.headers.get("x-sotuhire-idempotency-key", ""))
+                        if q.url.endswith("/capture/job")
+                        else None
+                    ),
+                )
+                popup.page.click("button[data-action='capture']")
+                asked()
+                popup.page.close()
+                popup.open(job)  # still being sent: opening again must not send a second one
+                time.sleep(1)
+            deadline = time.time() + 15
+            while popup.storage().get("pendingCompanionActions") and time.time() < deadline:
+                time.sleep(0.2)
+            left = len(popup.storage().get("pendingCompanionActions", []))
+            check(
+                steps,
+                "closing and reopening the popup during a send neither loses nor repeats it",
+                left == 0 and len(keys) == 1,
+                left=left,
+                sent=len(keys),
             )
             exam = popup.act("capture-public-exam")
             check(
