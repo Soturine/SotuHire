@@ -147,3 +147,27 @@ def test_one_plain_line_is_enough_beside_another_with_a_catch() -> None:
     found = assess_statement("Python", lines)
 
     assert (found.status, found.evidence) == ("met", lines[1])
+
+
+@pytest.mark.parametrize(
+    ("requirement", "line", "status"),
+    [
+        ("Elaboração de relatórios", "Elaborava relatórios mensais", "met"),
+        ("Conferência de cargas", "Conferia cargas na doca", "met"),
+        ("Carregamento de caminhões", "Carregava caminhões", "met"),
+        # the verb alone does not say of what
+        ("Experiência com compras", "Comprava material de escritório", "partial"),
+        ("Administração", "Administrava medicação intramuscular", "partial"),
+        # words that only look like the same family
+        ("Partos", "Partia cedo para o trabalho", "missing"),
+        ("Consultoria", "Consultei o médico", "missing"),
+        ("Assistência técnica", "Assistia aulas técnicas", "missing"),
+        # and it proves no more than the noun would
+        ("Conferência de cargas", "Nunca conferi cargas", "missing"),
+        ("Elaboração de relatórios", "Meu chefe elaborava relatórios", "partial"),
+    ],
+)
+def test_the_verb_says_the_same_as_its_noun_when_the_object_is_there(
+    requirement: str, line: str, status: str
+) -> None:
+    assert assess_statement(requirement, [line]).status == status

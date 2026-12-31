@@ -270,6 +270,18 @@ _LEADS = re.compile(
     r"dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|two|three|four|five|six|seven|eight|"
     r"nine|ten|twelve|up to|ate|mais|over) )*(?P<whom>\w+)"
 )
+# Nouns made from regular verbs. The bare endings ("compra") need a longer stem: "parto" is not
+# "partia". Only forms the person writes about what they did count as the verb.
+_ACTION_NOUN = re.compile(
+    r"(?P<long>[a-z]{4,})(?:acao|icao|amento|imento|encia|ancia|anca|agem)|"
+    r"(?P<short>[a-z]{5,})(?:as?|os?|es?)"
+)
+_ACTION_VERB = re.compile(
+    r"(?P<stem>[a-z]{4,})"
+    r"(?:ava|avamos|ei|amos|ando|ar|ia|iamos|i|imos|emos|endo|indo|er|ir)"
+)
+# "Assistia às aulas" is watching.
+_NOT_THE_VERB = frozenset({"assistencia"})
 _PERSONAL = re.compile(
     r"\b(?:idade|boa aparencia|sexo (?:masculino|feminino)|estado civil|solteir[oa]s?|casad[oa]s?|"
     r"sem filhos|gravid[ae]z?|nacionalidade|naturalidade|religiao|etnia|ate \d{2} anos|"
@@ -521,7 +533,8 @@ def _assess(need: _Need, claims: list[Claim]) -> StatementAssessment:
         # "Produzi relatórios" is not "experiência em produção": one verb alone says too little.
         word = _root(need.words[0])
         if not any(word in _roots(claim.affirmed, actions=False) for claim in claims) and any(
-            word in _roots(claim.affirmed) for claim in claims
+            word in _roots(claim.affirmed) or _did(claim.affirmed, need.words[0])
+            for claim in claims
         ):
             return StatementAssessment("partial", evidence=best.evidence, reason=_OTHER_WORD)
     return best if best.status == "met" else _with_unfinished(need, claims, best)
@@ -678,7 +691,19 @@ def meaningful_words(text: str) -> list[str]:
 def _mentions(text: str, word: str) -> bool:
     if word in _DOES or word in _DONE_BY or word in _BOSSES:
         text = _SOMEONE_ELSES_ROLE.sub(" ", text)
-    return _root(word) in _roots(text) or contains_term(text, word)
+    return _root(word) in _roots(text) or _did(text, word) or contains_term(text, word)
+
+
+def _did(text: str, work: str) -> bool:
+    """ "Conferia cargas" says "conferência de cargas": the verb of a Portuguese noun of action."""
+    noun = _ACTION_NOUN.fullmatch(work)
+    if noun is None or work in _NOT_THE_VERB:
+        return False
+    stem = noun["long"] or noun["short"]
+    return any(
+        verb is not None and verb["stem"] == stem
+        for verb in map(_ACTION_VERB.fullmatch, tokenize(text))
+    )
 
 
 def mentions_all(text: str, phrase: str) -> bool:
