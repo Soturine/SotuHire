@@ -32,12 +32,14 @@ from modules.ai.exceptions import AIJsonError
 from modules.ai.json_guard import says_nothing, validate_ai_json
 from modules.ai.prompt_spec import PromptSpec
 from modules.ai.provider_errors import (
+    GATEWAY_GAVE_UP,
     ProviderCallError,
     ProviderError,
     ProviderErrorCategory,
     ProviderRetryPolicy,
     parse_retry_after,
     sanitize_provider_message,
+    was_never_sent,
 )
 from modules.ai.providers.base import AIProvider
 from modules.schemas.job_analysis import JobAnalysisSchema
@@ -269,8 +271,12 @@ class AnthropicProvider(AIProvider):
     def _classify(self, exc: Exception, attempt: int) -> ProviderError | None:
         names = {cls.__name__ for cls in type(exc).__mro__}
         known = next(((c, r) for name, c, r in _ERROR_CLASSES if name in names), None)
-        if known is not None:
+        if getattr(exc, "status_code", None) in GATEWAY_GAVE_UP:
+            category, retryable = ProviderErrorCategory.TIMEOUT, False
+        elif known is not None:
             category, retryable = known
+            if "APIConnectionError" in names or "APITimeoutError" in names:
+                retryable = was_never_sent(exc)
         elif "APIStatusError" in names:
             status = getattr(exc, "status_code", None)
             retryable = isinstance(status, int) and status >= 500
