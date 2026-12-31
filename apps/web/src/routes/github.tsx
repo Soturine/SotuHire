@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Github, Lightbulb, PlayCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Lightbulb, PlayCircle } from "lucide-react";
+import { Github } from "@/components/github-icon";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ActionableInsights } from "@/components/actionable-insights";

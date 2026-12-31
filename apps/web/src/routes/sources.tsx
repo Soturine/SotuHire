@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Filter,
   FlaskConical,
-  Github,
   Merge,
   Monitor,
   PlugZap,
@@ -21,6 +20,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
+import { Github } from "@/components/github-icon";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { PageTabs } from "@/components/page-tabs";
