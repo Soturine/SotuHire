@@ -79,8 +79,8 @@ def read(content: bytes, numbers: list[int]) -> dict[str, Any]:
 
     logging.disable(logging.CRITICAL)  # its log quotes nothing, but nobody reads it here
     started = time.monotonic()
-    engine = RapidOCR()
-    document = pypdfium2.PdfDocument(content)
+    engine: Any = RapidOCR()  # its answer has four declared types; the default steps give one
+    document: Any = pypdfium2.PdfDocument(content)
     pages: list[dict[str, Any]] = []
     for number in numbers[:MAX_PAGES]:
         if time.monotonic() - started > MAX_SECONDS:
