@@ -17,7 +17,7 @@ from modules.core.entity_identity import (
     profile_item_identity,
     project_identity,
 )
-from modules.storage.backup import create_backup
+from modules.storage.backup import create_backup, recover_interrupted_restore
 from modules.storage.database import connect_database, default_data_dir
 from modules.storage.migrations import MigrationRunner
 
@@ -88,6 +88,8 @@ def migrate_local_data(
         report.success = not report.warnings
         return report
 
+    if mode == "apply":
+        recover_interrupted_restore(root)  # before anything is read
     entities = _discover(root, report)
     report.found = _counts(entities)
     entities, duplicates = _deduplicate_entities(entities)

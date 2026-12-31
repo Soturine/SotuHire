@@ -55,6 +55,7 @@ falha, a tela diz que a resposta veio das regras locais e por quê.
 
 Em **Privacidade**, crie a cópia e guarde o arquivo onde preferir. Chaves de IA não entram nela.
 Restaurar confere o arquivo antes e guarda o estado atual, para você poder voltar.
+Se o SotuHire fechar no meio, tudo volta a ser como estava quando você abrir de novo.
 [Como funciona](../02-architecture/backup-restore-and-data-health.md).
 
 ## Onde ficam os meus dados
