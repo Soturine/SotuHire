@@ -123,7 +123,7 @@ def add_areas(
 
     It needs no model. When one read that very line and did not accept it, the refusal stands.
     """
-    where = {
+    where: dict[str, EvidenceSource] = {
         text: source
         for source, texts in reversed(lines.items())
         for text in reversed(texts)
