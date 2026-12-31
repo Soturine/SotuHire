@@ -12,6 +12,7 @@ import { useApi } from "@/lib/api/hooks";
 import type { JobPosting } from "@/lib/api/types";
 import { showError, toast } from "@/lib/notify";
 import { tx } from "@/lib/i18n/tx";
+import { modalityLabel, seniorityLabel } from "@/lib/labels";
 
 export const Route = createFileRoute("/job")({
   head: () => ({ meta: [{ title: tx("Vaga — SotuHire") }] }),
@@ -137,7 +138,14 @@ function JobPage() {
               <div>
                 <div className="text-display text-xl">{job.title}</div>
                 <div className="text-xs text-muted-foreground">
-                  {[job.company, job.modality, job.seniority].filter(Boolean).join(", ")}
+                  {[
+                    job.company,
+                    job.location,
+                    modalityLabel(job.modality),
+                    seniorityLabel(job.seniority),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                 </div>
               </div>
               <SkillBlock title={tx("Obrigatórios")} items={job.required_skills} tone="primary" />
@@ -146,7 +154,7 @@ function JobPage() {
                 items={job.preferred_skills ?? job.desired_skills ?? []}
                 tone="muted"
               />
-              {job.responsibilities && (
+              {!!job.responsibilities?.length && (
                 <div>
                   <div className="mb-1.5 text-xs font-medium text-muted-foreground">
                     {tx("Responsabilidades")}

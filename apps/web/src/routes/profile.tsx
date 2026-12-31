@@ -63,7 +63,7 @@ import {
   type IdentityDraft,
   type IdentityKey,
 } from "@/lib/profile-edit";
-import { profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
+import { profileAreaLabel, profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
 
@@ -230,7 +230,7 @@ function ProfileHero({
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={tx("Áreas")}>
             {domains.map((domain) => (
               <li key={domain} className="rounded-md bg-surface-accent px-2 py-0.5 text-sm">
-                {domain}
+                {profileAreaLabel(domain)}
               </li>
             ))}
           </ul>
@@ -477,7 +477,9 @@ function FactCard({
             </Chip>
             <Chip>{tx`Origem: ${sourceLabel(item.source)}`}</Chip>
             <Chip>{confidenceLabel(item.confidence)}</Chip>
-            {(item.domain || item.area) && <Chip>{item.domain || item.area}</Chip>}
+            {(item.domain || item.area) && (
+              <Chip>{profileAreaLabel(item.domain || item.area)}</Chip>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -1335,6 +1337,8 @@ function DraftRow({
   leading?: ReactNode;
   children?: ReactNode;
 }) {
+  const period = [item.start_date, item.end_date].filter(Boolean).join(" – ");
+  const where = [item.organization || item.institution, period].filter(Boolean).join(", ");
   return (
     <div className="flex gap-3 rounded-lg border border-l-4 border-l-warning bg-surface p-3.5">
       {leading}
@@ -1345,10 +1349,11 @@ function DraftRow({
           <Chip>{confidenceLabel(item.confidence)}</Chip>
           <Chip tone="warning">{tx("Revisar")}</Chip>
         </div>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        {where && <p className="mt-1 text-sm">{where}</p>}
+        <p className="mt-1.5 whitespace-pre-line text-sm text-muted-foreground">
           {item.description || item.evidence || tx("Sem descrição.")}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{tx`${item.domain || item.area || tx("Área não informada")} · Origem: ${sourceLabel(item.source)}`}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{tx`${profileAreaLabel(item.domain || item.area) || tx("Área não informada")} · Origem: ${sourceLabel(item.source)}`}</p>
       </div>
       {children ? <div className="shrink-0 self-center">{children}</div> : null}
     </div>

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from modules.core.text_utils import normalize_text
-from modules.parsers.job_requirements import job_terms, stated_requirements
+from modules.parsers.job_requirements import job_terms, stated_duties, stated_requirements
 from modules.schemas.job_posting import JobModality, JobPostingSchema
 
 SKILL_CATALOG = [
@@ -45,6 +45,9 @@ SKILL_CATALOG = [
     "Kanban",
     "Machine Learning",
 ]
+CITY_PATTERN = re.compile(
+    r"\b([A-ZÀ-Ý][A-Za-zÀ-ÿ' -]{2,30})\s*[,/-]\s*([A-Z]{2})\b",
+)
 TITLE_LABELS = ("cargo", "vaga", "posicao", "role", "title")
 COMPANY_LABELS = ("empresa", "company", "companhia")
 LOCATION_LABELS = ("localizacao", "local", "location", "cidade")
@@ -74,6 +77,37 @@ def _labeled_value(lines: list[str], labels: tuple[str, ...]) -> str:
                 separator = re.search(r"[:\-]", line)
                 return line[separator.end() :].strip() if separator else match.group(1).strip()
     return ""
+
+
+_WORK_PLACE = re.compile(
+    r"\b(?:remot[oa]|remote|hibrid[oa]|hybrid|presencial|on-?site|home office)\b"
+)
+
+
+def _company_under_the_title(lines: list[str], title: str) -> str:
+    """The usual top of an ad: title, company, then the place. Without the place it is a guess."""
+    first = next((i for i, line in enumerate(lines[:4]) if line.strip("# -*") == title), None)
+    if first is None or len(lines) < first + 3:
+        return ""
+    company, place = lines[first + 1], lines[first + 2]
+    said = normalize_text(company)
+    if (
+        len(company.split()) > 8
+        or company[-1] in ".:;!?"
+        or ":" in company
+        or _WORK_PLACE.search(said)
+    ):
+        return ""
+    if CITY_PATTERN.search(company) or len(place) > 80 or not company[0].isalnum():
+        return ""
+    located = CITY_PATTERN.search(place) or _WORK_PLACE.search(normalize_text(place))
+    return company if located else ""
+
+
+def _place_at_the_top(lines: list[str]) -> str:
+    """ "Campinas, SP - Híbrido" in the first lines, as every ad of a job board opens."""
+    found = (CITY_PATTERN.search(line) for line in lines[1:5] if len(line) <= 80)
+    return next((match[0].strip() for match in found if match), "")
 
 
 def _detect_title(lines: list[str]) -> str:
@@ -210,14 +244,18 @@ def _skills_asked(text: str) -> tuple[list[str], list[str]]:
     def asked(importance: str) -> list[str]:
         items = [item.text for item in stated if item.importance == importance]
         # The skill list only knows some trades: an item it does not know keeps the ad's own words.
-        return [*_detect_skills("\n".join(items)), *(i for i in items if not _detect_skills(i))]
+        # So does a short one that says how much: "Excel avançado" is not "Excel".
+        whole = [i for i in items if len(i.split()) <= 3 and len(_detect_skills(i)) == 1]
+        short = _detect_skills("\n".join(i for i in items if i not in whole))
+        return _unique([*(i for i in items if i in whole or not _detect_skills(i)), *short])
 
     required, desired = asked("required"), asked("preferred")
     if not stated:
         desired = _detect_skills(_desired_section(text))
     desired = [skill for skill in desired if skill not in required]
-    anywhere = [skill for skill in _detect_skills(text) if skill not in desired]
-    return _unique([*anywhere, *required]), _unique(desired)
+    said = normalize_text("\n".join([*required, *desired]))
+    anywhere = [s for s in _detect_skills(text) if normalize_text(s) not in said]
+    return _unique([*required, *anywhere]), _unique(desired)
 
 
 def parse_job_description(text: str) -> JobPostingSchema:
@@ -230,10 +268,12 @@ def parse_job_description(text: str) -> JobPostingSchema:
     normalized = normalize_text(clean_text)
     required_skills, desired_skills = _skills_asked(clean_text)
     salary_min, salary_max = _detect_salary(clean_text)
+    title = _detect_title(lines)
     job = JobPostingSchema(
-        title=_detect_title(lines),
-        company=_labeled_value(lines, COMPANY_LABELS),
-        location=_labeled_value(lines, LOCATION_LABELS),
+        title=title,
+        company=_labeled_value(lines, COMPANY_LABELS) or _company_under_the_title(lines, title),
+        location=_labeled_value(lines, LOCATION_LABELS) or _place_at_the_top(lines),
+        responsibilities=stated_duties(clean_text),
         modality=_detect_modality(normalized),
         salary_min=salary_min,
         salary_max=salary_max,

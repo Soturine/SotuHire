@@ -4387,6 +4387,7 @@ function normalizeJobPosting(value: unknown): JobPosting {
     title: asString(raw.title) || tx("Vaga sem título"),
     company: asString(raw.company),
     source: asString(raw.source) || asString(raw.source_url),
+    location: asString(raw.location),
     modality: asString(raw.modality),
     seniority: asString(raw.seniority),
     domain: asString(raw.domain),

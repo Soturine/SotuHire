@@ -534,6 +534,7 @@ export interface JobPosting {
   title: string;
   company?: string;
   source?: string;
+  location?: string;
   modality?: string;
   seniority?: string;
   domain?: string;

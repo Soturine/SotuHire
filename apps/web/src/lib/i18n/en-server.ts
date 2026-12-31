@@ -807,6 +807,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "A text with claims needs evidence before it is confirmed.",
   "Extração local conservadora: revise antes de adicionar ao perfil.":
     "Conservative local extraction: review before adding to the profile.",
+  "Seu nome e contato não viram fato: eles ficam em Identidade e objetivos.":
+    "Your name and contact do not become a fact: they go in Identity and goals.",
   "{0} [trecho não virou|trechos não viraram] item: {1}. Se algum importar, adicione à mão no Perfil.":
     "{0} [passage|passages] did not become an item: {1}. If any matters, add it by hand in the Profile.",
   "O texto tem itens demais para uma revisão só: {0} ficaram de fora, a partir do fim. Importe essa parte em outra vez.":
