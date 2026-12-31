@@ -209,7 +209,7 @@ def test_html_links_are_reported() -> None:
 
 def test_html_after_an_active_element_is_read_or_declared_missing() -> None:
     after = "<h2>Experiência</h2><p>Enfermeira</p>"
-    for closed in ("<embed src='a.svg'>", "<object><iframe></object>", "<script>1<2</script>"):
+    for closed in ("<embed src='a.svg'>", "<object><p>x</object>", "<script>1<2</script>"):
         result = _html(f"<p>Ana</p>{closed}{after}")
         assert _lines(result) == ["Ana", "Experiência", "Enfermeira"], closed
         assert _codes(result) == ["active_content"]
@@ -218,6 +218,9 @@ def test_html_after_an_active_element_is_read_or_declared_missing() -> None:
         # Before: "Lido", with everything after it gone.
         assert _codes(result) == ["page_not_read", "active_content"], unclosed
         assert not result.readability.complete
+    # Newer Python releases read what follows an open iframe as its content, as browsers do.
+    result = _html(f"<p>Ana</p><object><iframe></object>{after}")
+    assert "page_not_read" in _codes(result) or "Enfermeira" in _lines(result)
 
 
 def test_text_in_another_alphabet_saved_without_utf8_is_declared() -> None:
