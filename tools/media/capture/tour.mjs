@@ -9,6 +9,7 @@ import path from "node:path";
 import { ROOT, start } from "./app.mjs";
 import { Recorder, VIEW } from "./recorder.mjs";
 import { scenes } from "./scenes.mjs";
+import { screenWords } from "./words.mjs";
 
 const { chromium } = createRequire(path.join(ROOT, "apps/web/package.json"))("@playwright/test");
 const [lang, voice, out, only] = process.argv.slice(2);
@@ -41,26 +42,33 @@ try {
     browser,
     out,
     L: (pt, en) => (lang === "pt" ? pt : en),
+    T: screenWords(lang),
     persona: read(path.join(here, "../script/persona.json"))[lang],
   };
   const page = (t.page = await context.newPage());
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (problem) => console.log("PAGE ERROR", problem.message));
-  for (const [shot, film] of scenes) {
+  for (const [shot, film, other = "page"] of scenes) {
+    const from = Date.now();
+    const took = () => `took ${Math.round((Date.now() - from) / 1000)} s`;
+    const failed = async (name, problem) => {
+      await t.page.screenshot({ path: path.join(out, `error-${name}.png`) });
+      throw new Error(`${name}: ${problem.message}`);
+    };
+    if (!shot) {
+      await film(null, t).catch((problem) => failed("between", problem));
+      continue;
+    }
     const beat = beats[shot];
     if (!beat) throw new Error(`no such scene in the script: ${shot}`);
-    const from = Date.now();
     const kept = !wanted || wanted.includes(shot);
-    const r = new Recorder(page, path.join(out, kept ? shot : "_skipped"), words[beat.id], seconds[beat.id]);
-    try {
-      await film(r, t);
-    } catch (problem) {
-      await t.page.screenshot({ path: path.join(out, `error-${shot}.png`) });
-      throw new Error(`${shot}: ${problem.message}`);
-    }
+    const folder = path.join(out, kept ? shot : "_skipped");
+    const r = await new Recorder(t[other], folder, words[beat.id], seconds[beat.id]).open();
+    await film(r, t).catch((problem) => failed(shot, problem));
+    const log = await r.close();
     if (kept)
-      console.log(shot, `${r.log.frames.length} pictures, ${r.log.seconds.toFixed(1)} s (voice ${seconds[beat.id]}), took ${Math.round((Date.now() - from) / 1000)} s`);
-    if (wanted && wanted.at(-1) === shot) break;
+      console.log(shot, `${log.frames.length} pictures, ${log.seconds.toFixed(1)} s (voice ${seconds[beat.id]}), ${took()}`);
+    if (wanted?.at(-1) === shot) break;
   }
 } finally {
   await browser.close();

@@ -100,3 +100,8 @@ describe("counted texts", () => {
     );
   });
 });
+
+it("no interface text leaves the plural to the reader", () => {
+  const texts = [...Object.keys(en), ...Object.values(en)];
+  expect(texts.filter((text) => /[a-zç]\((?:s|ões|es|is)\)/.test(text))).toEqual([]);
+});

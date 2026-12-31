@@ -1,0 +1,21 @@
+{
+  "name": "sotuhire-tour",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The narrated tours of SotuHire, in Portuguese and English, as an editable project.",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --public-dir=public",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.553",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.553"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  }
+}

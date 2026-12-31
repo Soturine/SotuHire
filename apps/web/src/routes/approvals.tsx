@@ -21,6 +21,7 @@ import { toast } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { actionLabel, fieldLabel, valueLabel } from "@/lib/codes";
+import { fill } from "@/lib/i18n/fill";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/approvals")({ component: ApprovalQueue });
@@ -52,8 +53,8 @@ const COPY = {
     before: "Hoje",
     after: tx("Depois de executar"),
     changed: "muda",
-    affected: "entidade(s) afetada(s)",
-    evidence: tx("evidência(s)"),
+    affected: "{0} [registro afetado|registros afetados]",
+    evidence: tx("{0} [evidência|evidências]"),
     undo: tx("Como desfazer"),
     noUndo: tx("Não reversível"),
     approve: "Aprovar",
@@ -97,8 +98,8 @@ const COPY = {
     before: "Today",
     after: "After running",
     changed: "changes",
-    affected: "affected entity(s)",
-    evidence: "evidence reference(s)",
+    affected: "{0} affected [record|records]",
+    evidence: "{0} evidence [item|items]",
     undo: "How to undo",
     noUndo: "Not reversible",
     approve: "Approve",
@@ -272,11 +273,9 @@ function ProposalCard({
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <FileDiff aria-hidden className="h-3.5 w-3.5" />
-              {item.affected_entities.length} {t.affected}
+              {fill(t.affected, [item.affected_entities.length])}
             </span>
-            <span>
-              {item.evidence_refs.length} {t.evidence}
-            </span>
+            <span>{fill(t.evidence, [item.evidence_refs.length])}</span>
             <span className="inline-flex items-center gap-1">
               <RotateCcw aria-hidden className="h-3.5 w-3.5" />
               {item.reversible ? `${t.undo}: ${item.undo_strategy}` : t.noUndo}

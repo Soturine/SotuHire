@@ -61,6 +61,13 @@ test("the resume check says that its answer is an example, and that no AI wrote 
   await expect(page.getByText("provider configurado")).toHaveCount(0);
 });
 
+test("a pasted exam notice is answered with an example, and the page says so", async ({ page }) => {
+  await page.goto("public-exams/");
+  await page.getByTestId("public-exams-analyze").click();
+  await expect(page.getByText("o seu texto não foi lido")).toBeVisible();
+  await expect(page.getByText("professional_registry")).toHaveCount(0);
+});
+
 test("every screen has its own page, so no address answers 404 without a server", async ({
   request,
 }) => {

@@ -37,6 +37,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Análise ATS: saiu a lista de palavras soltas ("avancado", "power") do fim da página.
 - A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
   resultado é um exemplo pronto.
+- Editais na demonstração do site: colar o próprio edital mostrava o exemplo sem dizer que o texto não foi
+  lido. Requisitos apareciam com códigos internos ("professional_registry").
 - "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.
 - Teclado e leitor de tela: foco visível nos filtros do Radar e nos botões de escolher arquivo, títulos na
   ordem certa e regiões com nome.

@@ -45,7 +45,7 @@ export class Recorder {
     this.last = data;
     const file = `${String(this.log.frames.length).padStart(4, "0")}.jpg`;
     fs.writeFileSync(path.join(this.folder, file), Buffer.from(data, "base64"));
-    this.log.frames.push([Math.round(this.t), file]);
+    this.log.frames.push([Math.round(this.t), file, ...(this.small ? [1] : [])]);
     return true;
   }
   async hold(ms) {
@@ -139,6 +139,29 @@ export class Recorder {
       this.t += FRAME;
     }
     await this.settle(2);
+  }
+  /** The same, inside a panel that scrolls by itself. */
+  async scrollInside(target, top) {
+    const by = (await this.box(target)).y - top;
+    const panel = await target.first().evaluateHandle((el) => {
+      while (el.parentElement && !(el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)))
+        el = el.parentElement;
+      return el;
+    });
+    const start = await panel.evaluate((el) => el.scrollTop);
+    for (let i = 1; i <= 20; i++) {
+      await panel.evaluate((el, y) => el.scrollTo({ top: y, behavior: "instant" }), start + by * ease(i / 20));
+      await this.snap();
+      this.t += FRAME;
+    }
+  }
+  /** The same page in a phone's window, and back. */
+  async phone(on) {
+    this.small = on;
+    await this.page.setViewportSize(on ? { width: 390, height: 844 } : VIEW);
+    await this.page.waitForTimeout(600);
+    this.last = null;
+    await this.settle();
   }
   /** Get closer to one or more elements, or step back with null. */
   async zoom(locators, { pad = 28, most = 1.7 } = {}) {
