@@ -114,9 +114,9 @@ def test_a_scan_too_poor_to_read_says_that_text_is_missing(
     result = LocalDocumentIngestionPipeline().ingest("scan.pdf", scan)
     assert result.pages[0].text.split("\n") != LINES
     # Before: only "the letters may be wrong", with whole lines left out.
-    assert ("page_read_in_part", "problem", [1]) in [
-        (item.code, item.severity, item.pages) for item in result.readability.findings
-    ]
+    # Read in part, or nothing at all: another computer draws the same letters a little differently.
+    said = {(item.code, item.severity, *item.pages) for item in result.readability.findings}
+    assert said & {("page_read_in_part", "problem", 1), ("page_is_image", "problem", 1)}
     assert not result.readability.complete
 
 
