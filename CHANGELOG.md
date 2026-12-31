@@ -12,6 +12,13 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 ### Corrigido
 
 - Em Fontes, o link para o guia do fluxo autenticado levava a uma página que não existe.
+- IA paga: um pedido que passou do prazo ou perdeu a conexão era refeito sozinho e podia ser cobrado duas
+  vezes. Agora o aplicativo não repete, e na análise de vaga avisa que o pedido pode ter sido cobrado.
+- O teste de conexão da IA dizia "falhou" e ainda fazia outro pedido ao provedor depois disso.
+- Extensão: se o GitHub demorava, a análise pela IA começava depois que a extensão já tinha desistido.
+- IA do próprio computador: um modelo lento fazia a tela perder até o resultado local, e uma resposta vazia
+  aparecia como análise feita por IA.
+- Radar: com o servidor local de IA fechado, criar o rascunho da lista de desejos dava erro.
 
 ## [2.3.0] - 2026-12-31
 
