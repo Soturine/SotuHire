@@ -291,6 +291,10 @@ _AREAS: list[tuple[str, str]] = [
 _FOR_THEM = r"(?<!para )(?<!pra )(?<!for )(?<!to )(?<!client )(?<!cliente )(?<!clientes )"
 
 
+def _words(text: str) -> frozenset[str]:
+    return frozenset(text.split())
+
+
 @dataclass(frozen=True, slots=True)
 class _Area:
     names: re.Pattern[str]
@@ -331,9 +335,9 @@ def _asked(requirement: str) -> tuple[_Area, ...]:
 
 
 # Words a vacancy adds to the name of an area without asking for more.
-_ABOUT_AN_AREA = frozenset(
+_ABOUT_AN_AREA = _words(
     "ramo mercado trabalho rotina rotinas ambiente ambientes servico servicos industry sector "
-    "field work working environment roles role".split()
+    "field work working environment roles role"
 )
 
 

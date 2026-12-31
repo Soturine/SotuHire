@@ -20,6 +20,11 @@ from modules.core.text_utils import normalize_text, tokenize
 # or may not include the person.
 Standing = Literal["affirmed", "unfinished", "unsure", "theirs", "other", "denied"]
 
+
+def _words(text: str) -> frozenset[str]:
+    return frozenset(text.split())
+
+
 LEVELS = {
     "basico": 1,
     "basic": 1,
@@ -466,15 +471,13 @@ _VERB_ONLY = frozenset(
 
 
 # "Nunca utilizei a linguagem", "I have never used the tool": the name was said before.
-_POINTS_BACK = frozenset(
-    (
-        "trabalhei mexi operei pratiquei apliquei exerci atuo utilizo faco fazer usar utilizar "
-        "linguagem ferramenta sistema programa software tecnologia plataforma maquina equipamento "
-        "idioma lingua assunto area atividade funcao tarefa pratica profissionalmente nela nele "
-        "nisso disso essa esse esta este na no it this that language tool system program "
-        "technology platform machine area task practice professionally the any use using practiced "
-        "tried touched contato experiencia trabalho emprego ainda ate hoje contact experience work job"
-    ).split()
+_POINTS_BACK = _words(
+    "trabalhei mexi operei pratiquei apliquei exerci atuo utilizo faco fazer usar utilizar "
+    "linguagem ferramenta sistema programa software tecnologia plataforma maquina equipamento "
+    "idioma lingua assunto area atividade funcao tarefa pratica profissionalmente nela nele "
+    "nisso disso essa esse esta este na no it this that language tool system program "
+    "technology platform machine area task practice professionally the any use using practiced "
+    "tried touched contato experiencia trabalho emprego ainda ate hoje contact experience work job"
 )
 
 
