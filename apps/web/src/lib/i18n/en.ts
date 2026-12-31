@@ -3107,4 +3107,5 @@ export const en: Readonly<Record<string, string>> = {
   Sênior: "Senior",
   Liderança: "Lead",
   Especialista: "Specialist",
+  "https://… (opcional)": "https://… (optional)",
 };

@@ -76,6 +76,18 @@ def test_vacancies_are_compared_by_what_the_person_confirmed(
     assert (second["modality"], second["contract"], second["salary_min"]) == ("unknown", "", None)
 
 
+def test_a_card_saved_by_2_3_0_does_not_show_the_work_model_as_the_city(
+    client: TestClient, tmp_path: Path
+) -> None:
+    text = "Analista\nEmpresa Exemplo\nCampinas, SP - Híbrido\nRequisitos\n- Excel"
+    old = JobSnapshot(title="Analista", location="hybrid", description=text, raw_text=text)
+    saved = SnapshotStore(tmp_path / "sotuhire.db").create_job(old).snapshot_id
+    other = _save(tmp_path, "Chef de cozinha", KITCHEN)
+    first, second = _compare(client, saved, other).json()["data"]["jobs"]
+    assert (first["location"], first["modality"]) == ("Campinas, SP", "hybrid")
+    assert second["location"] == ""
+
+
 def test_the_comparison_has_no_ranking_score(client: TestClient, tmp_path: Path) -> None:
     ids = [_save(tmp_path, "A", LOGISTICS), _save(tmp_path, "B", KITCHEN)]
     body = _compare(client, *ids).text

@@ -52,6 +52,7 @@ import type {
   MasterResume,
   ResumeExportFormat,
   ResumeSection,
+  ResumeEntry,
   ResumeVariant,
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
@@ -902,6 +903,9 @@ function EditorSection({
                 {entry.subtitle ? (
                   <span className="font-normal text-muted-foreground"> · {entry.subtitle}</span>
                 ) : null}
+                {period(entry) ? (
+                  <span className="font-normal text-muted-foreground"> · {period(entry)}</span>
+                ) : null}
               </strong>
               <span
                 className={cn(
@@ -1004,10 +1008,7 @@ function ResumePreview({
                     .filter((entry) => entry.enabled)
                     .map((entry) => (
                       <div key={entry.entry_id}>
-                        <h4 className="text-xs font-bold">{entry.title}</h4>
-                        {entry.subtitle && (
-                          <p className="text-xs text-slate-600">{entry.subtitle}</p>
-                        )}
+                        <h4 className="text-xs font-bold">{entryHeading(entry)}</h4>
                         <p className="mt-1 whitespace-pre-line text-xs leading-4">
                           {entry.content}
                         </p>
@@ -1020,6 +1021,15 @@ function ResumePreview({
       </article>
     </div>
   );
+}
+
+const period = (entry: ResumeEntry) =>
+  [entry.start_date, entry.end_date].filter(Boolean).join(" – ");
+
+/** The line `CanonicalDocumentEntry.heading` writes in the PDF and DOCX: what, where and when. */
+function entryHeading(entry: ResumeEntry): string {
+  const label = [entry.title, entry.subtitle].filter(Boolean).join(" — ");
+  return [label, period(entry)].filter(Boolean).join(" | ");
 }
 
 function VariantDiff({ variant }: { variant: ResumeVariant }) {

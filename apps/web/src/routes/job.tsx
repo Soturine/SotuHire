@@ -88,7 +88,7 @@ function JobPage() {
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://… (opcional)"
+            placeholder={tx("https://… (opcional)")}
             className="mb-3 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <textarea
