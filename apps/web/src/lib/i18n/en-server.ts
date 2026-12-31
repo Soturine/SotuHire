@@ -549,6 +549,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "The rules answered every requirement; the AI was not called.",
   "A IA leu {0} de {1} requisitos em aberto e falhou nos outros. Analise de novo para ela tentar o resto.":
     "The AI read {0} of {1} open requirements and failed on the others. Analyze again for it to try the rest.",
+  "Outra aba salvou este campo. Salve de novo para ficar com o seu texto, ou descarte para ver o que está salvo.":
+    "Another tab saved this field. Save again to keep your text, or discard to see what is saved.",
   "Não estavam na cópia e continuam aqui: {0}.": "Not in the copy and still here: {0}.",
   "A IA leu {0} de {1} requisitos em aberto a tempo. Analise de novo para ela ler o resto.":
     "The AI read {0} of {1} open requirements in time. Analyze again for it to read the rest.",

@@ -19,6 +19,7 @@ SCRIPTS = (
 COMPANION = [
     *sorted(Path("modules/local_api").glob("*.py")),
     Path("modules/portfolio/ai_analysis.py"),
+    Path("modules/portfolio/analyzer.py"),
 ]
 # Written for the AI provider, stored in the project's data, or a name.
 NOT_SHOWN = re.compile(

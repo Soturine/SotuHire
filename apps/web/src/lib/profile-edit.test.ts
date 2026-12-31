@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProfileItem } from "@/lib/api/types";
-import { profileItemDraft, profileItemPatch } from "./profile-edit";
+import type { ProfileItem, UniversalCareerProfile } from "@/lib/api/types";
+import {
+  changedFields,
+  followSaved,
+  identityForm,
+  identityPatch,
+  profileItemDraft,
+  profileItemPatch,
+} from "./profile-edit";
 
 const item = {
   title: "Triagm",
@@ -34,5 +41,48 @@ describe("editing a profile fact", () => {
     expect(
       profileItemPatch(plain, { ...profileItemDraft(plain), organization: "Alfa", domain: "UTI" }),
     ).toEqual({ organization: "Alfa", area: "UTI" });
+  });
+});
+
+describe("editing who the person is", () => {
+  const stored = {
+    display_name: null,
+    headline: "Garçom",
+    summary: "",
+    primary_domains: ["Restaurantes"],
+  } as unknown as UniversalCareerProfile;
+  const typing = (patch: object) => ({
+    form: { ...identityForm(stored), ...patch },
+    base: stored,
+  });
+
+  it("sends only what changed, with the value it replaces", () => {
+    expect(
+      identityPatch(typing({ display_name: "Ana", primary_domains: "Hotéis, Bares" })),
+    ).toEqual({
+      display_name: "Ana",
+      primary_domains: ["Hotéis", "Bares"],
+      expected: { display_name: null, primary_domains: ["Restaurantes"] },
+    });
+  });
+
+  it("a newer profile never takes the place of what is being typed", () => {
+    const newer = { ...stored, headline: "Maître", summary: "Dez anos de salão" };
+    const next = followSaved(typing({ headline: "Garçom líder" }), newer);
+    expect([next.form.headline, next.form.summary]).toEqual(["Garçom líder", "Dez anos de salão"]);
+    // The save still says it started from "Garçom", so the API can refuse it.
+    expect(identityPatch(next)).toEqual({
+      headline: "Garçom líder",
+      expected: { headline: "Garçom" },
+    });
+  });
+
+  it("after a save, only what was typed meanwhile is still pending", () => {
+    const sent = typing({ headline: "Maître", primary_domains: "Hotéis,Bares" });
+    const saved = { ...stored, headline: "Maître", primary_domains: ["Hotéis", "Bares"] };
+    const form = { ...sent.form, summary: "Novo" };
+    const next = followSaved({ form, base: saved }, saved, sent.form);
+    expect(changedFields(next)).toEqual(["summary"]);
+    expect(next.form.primary_domains).toBe("Hotéis, Bares");
   });
 });

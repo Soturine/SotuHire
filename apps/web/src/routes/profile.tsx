@@ -42,6 +42,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ApiHttpError } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
 import type {
@@ -51,7 +52,17 @@ import type {
   UniversalCareerProfile,
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
-import { profileItemDraft, profileItemPatch } from "@/lib/profile-edit";
+import {
+  changedFields,
+  followSaved,
+  identityForm,
+  identityPatch,
+  profileItemDraft,
+  profileItemPatch,
+  splitList,
+  type IdentityDraft,
+  type IdentityKey,
+} from "@/lib/profile-edit";
 import { profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
@@ -742,7 +753,7 @@ function AddFactDialog({
 }
 
 const IDENTITY_FIELDS: {
-  key: keyof ReturnType<typeof profileFormDefaults>;
+  key: IdentityKey;
   label: string;
   hint?: string;
   placeholder?: string;
@@ -781,42 +792,39 @@ function IdentityPanel({
   invalidate: () => Promise<void>;
 }) {
   const api = useApi();
-  const saved = useMemo(() => profileToForm(profile), [profile]);
-  const [form, setForm] = useState(saved);
-  useEffect(() => setForm(saved), [saved]);
-  const dirty = (Object.keys(saved) as (keyof typeof saved)[]).some(
-    (key) => form[key] !== saved[key],
-  );
+  const [draft, setDraft] = useState(() => ({ form: identityForm(profile), base: profile }));
+  // What arrives while the person types never takes the place of what they typed.
+  useEffect(() => setDraft((current) => followSaved(current, profile)), [profile]);
+  const { form } = draft;
+  const dirty = changedFields(draft).length > 0;
   const saveProfile = useMutation({
-    mutationFn: () =>
-      api.profileSave({
-        display_name: form.display_name,
-        headline: form.headline,
-        summary: form.summary,
-        primary_domains: splitList(form.primary_domains),
-        secondary_domains: splitList(form.secondary_domains),
-        career_moments: splitList(form.career_moments),
-        target_roles: splitList(form.target_roles),
-        target_seniority: splitList(form.target_seniority),
-        preferred_locations: splitList(form.preferred_locations),
-        preferred_work_models: splitList(form.preferred_work_models),
-        preferred_contract_types: splitList(form.preferred_contract_types),
-      }),
-    onSuccess: () => {
+    mutationFn: (sent: IdentityDraft) => api.profileSave(identityPatch(sent)),
+    onSuccess: ({ profile: stored }, sent) => {
+      setDraft(({ form }) => followSaved({ form, base: stored }, stored, sent.form));
       toast.success(tx("Perfil atualizado."));
       void invalidate();
     },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : tx("Falha ao salvar.")),
+    onError: async (error) => {
+      if (error instanceof ApiHttpError && error.status === 409) {
+        // Keep what was typed; saving again, or discarding, is now a choice about the newer text.
+        const latest = await api.profile();
+        setDraft(({ form, base }) => ({
+          form: followSaved({ form, base }, latest.profile).form,
+          base: latest.profile,
+        }));
+      }
+      toast.error(error instanceof Error ? error.message : tx("Falha ao salvar."));
+    },
   });
-  const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
+  const set = (key: IdentityKey) => (value: string) =>
+    setDraft((current) => ({ ...current, form: { ...current.form, [key]: value } }));
 
   return (
     <form
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        saveProfile.mutate();
+        saveProfile.mutate(draft);
       }}
     >
       <PanelCard
@@ -906,7 +914,7 @@ function IdentityPanel({
           variant="ghost"
           size="sm"
           disabled={!dirty || saveProfile.isPending}
-          onClick={() => setForm(saved)}
+          onClick={() => setDraft(({ base }) => ({ form: identityForm(base), base }))}
         >
           <Undo2 aria-hidden className="h-3.5 w-3.5" /> {tx("Descartar")}
         </Button>
@@ -1395,40 +1403,8 @@ function Chip({
   );
 }
 
-function profileFormDefaults() {
-  return {
-    display_name: "",
-    headline: "",
-    summary: "",
-    primary_domains: "",
-    secondary_domains: "",
-    career_moments: "",
-    target_roles: "",
-    target_seniority: "",
-    preferred_locations: "",
-    preferred_work_models: "",
-    preferred_contract_types: "",
-  };
-}
-
 function itemFormDefaults() {
   return { type: "project", title: "", organization: "", domain: "", evidence: "" };
-}
-
-function profileToForm(profile: UniversalCareerProfile): ReturnType<typeof profileFormDefaults> {
-  return {
-    display_name: profile.display_name || "",
-    headline: profile.headline || "",
-    summary: profile.summary || "",
-    primary_domains: profile.primary_domains.join(", "),
-    secondary_domains: profile.secondary_domains.join(", "),
-    career_moments: profile.career_moments.join(", "),
-    target_roles: profile.target_roles.join(", "),
-    target_seniority: profile.target_seniority.join(", "),
-    preferred_locations: profile.preferred_locations.join(", "),
-    preferred_work_models: profile.preferred_work_models.join(", "),
-    preferred_contract_types: profile.preferred_contract_types.join(", "),
-  };
 }
 
 /** Waiting for the person's decision: a rejected fact was already decided. */
@@ -1449,13 +1425,6 @@ function profileSummary(profile?: UniversalCareerProfile) {
       ].filter(Boolean),
     ).size,
   };
-}
-
-function splitList(value: string): string[] {
-  return value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
 }
 
 function confidenceLabel(value: ProfileItem["confidence"]): string {

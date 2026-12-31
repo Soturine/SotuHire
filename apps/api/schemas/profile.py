@@ -15,7 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProfileUpdateRequest(BaseModel):
-    """Update profile-level fields."""
+    """Update profile-level fields; the ones left out keep what is stored.
+
+    ``expected`` holds what the client was showing for the fields it changes. If another tab saved
+    something else there meanwhile, the answer is 409 and nothing is written.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -30,6 +34,7 @@ class ProfileUpdateRequest(BaseModel):
     preferred_locations: list[str] = Field(default_factory=list, max_length=60)
     preferred_work_models: list[str] = Field(default_factory=list, max_length=20)
     preferred_contract_types: list[str] = Field(default_factory=list, max_length=30)
+    expected: dict[str, str | list[str] | None] = Field(default_factory=dict, max_length=11)
     request_id: str = Field(default="", max_length=120)
 
 

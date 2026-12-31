@@ -301,3 +301,23 @@ def test_profile_import_rejects_empty_text(tmp_path: Path, monkeypatch) -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_two_tabs_do_not_erase_each_other(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = api_client()
+
+    def save(**body: object):
+        return client.put("/api/v1/profile", json=body)
+
+    assert save(headline="Garçom", expected={"headline": None}).status_code == 200
+    # Another field from another tab: nothing to dispute, and the headline stays.
+    assert save(target_roles=["Maître"], expected={"target_roles": []}).status_code == 200
+
+    refused = save(headline="Cozinheira", expected={"headline": ""})
+    stored = client.get("/api/v1/profile").json()["data"]["profile"]
+
+    assert refused.status_code == 409
+    assert "Outra aba salvou" in str(refused.json())
+    assert (stored["headline"], stored["target_roles"]) == ("Garçom", ["Maître"])
+    assert save(headline="Cozinheira", expected={"headline": "Garçom"}).status_code == 200

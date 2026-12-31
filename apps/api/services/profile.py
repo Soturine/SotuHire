@@ -9,7 +9,7 @@ from modules.ai.tracing import record_ai_run, runtime_model, runtime_trace_kwarg
 from modules.evidence import EvidenceReviewStatus
 from modules.profile import ProfileContextOrchestrator
 from modules.profile.models import ProfileImportDraft, ProfileItem
-from modules.profile.service import UniversalCareerProfileService
+from modules.profile.service import ProfileChangedError, UniversalCareerProfileService
 from modules.security.credentials import contains_secret_field
 
 from apps.api.schemas.profile import (
@@ -37,8 +37,11 @@ def profile_get() -> ProfileResponse:
 
 def profile_update(request: ProfileUpdateRequest) -> ProfileResponse:
     """Update top-level profile metadata."""
-    data = request.model_dump(exclude={"request_id"})
-    profile = UniversalCareerProfileService().update_profile(data)
+    data = request.model_dump(exclude={"request_id", "expected"}, exclude_unset=True)
+    try:
+        profile = UniversalCareerProfileService().update_profile(data, expected=request.expected)
+    except ProfileChangedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return ProfileResponse(profile=profile, message="Perfil atualizado.")
 
 

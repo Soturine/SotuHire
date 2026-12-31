@@ -310,7 +310,12 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeProfileResult,
       ),
 
-    profileSave: (payload: Partial<ProfileResult["profile"]>) =>
+    /** Fields left out keep what is stored; `expected` is what each changed one replaces. */
+    profileSave: (
+      payload: Partial<ProfileResult["profile"]> & {
+        expected?: Record<string, string | string[] | null>;
+      },
+    ) =>
       call<ProfileResult>(
         mode,
         baseUrl,
