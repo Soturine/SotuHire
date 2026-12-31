@@ -20,6 +20,8 @@ antigas. Extensão continua na 0.12.1 e o schema SQLite, em 8 ([notas da release
 
 - Candidaturas na demonstração do site: os cartões mostravam as duas notas antigas ("Comp. 63", "ATS 60").
   Agora dizem "2 de 3 obrigatórios", como no aplicativo.
+- Candidaturas: ao mudar a situação de uma vaga recém-criada antes de a lista terminar de carregar, as
+  outras sumiam da tela até a página ser aberta de novo. Nada era apagado.
 
 ## [2.4.0] - 2026-12-31
 

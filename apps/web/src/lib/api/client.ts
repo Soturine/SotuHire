@@ -717,7 +717,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         "/tracker/jobs",
         undefined,
         {
-          jobs: [...demoCreatedJobs(), ...mockPersonaJobs()],
+          jobs: demoTrackerJobs(),
           context_summary: "",
           job_contexts: {},
         },
@@ -3012,27 +3012,27 @@ function mockProfileResult(): ProfileResult {
   };
 }
 
-// Demo mode only: what a server would keep of the applications created in this page session, so a
-// refetch of the list (SH-NEW-041) still shows them and moving one updates that one.
-const demoJobs = new Map<string, TrackerJob>();
+// Demo mode only: what a server would keep of the applications created or changed in this page
+// session, so that reading the list again (SH-NEW-041) still shows them as the person left them.
+const demoCreated = new Map<string, TrackerJob>();
+const demoChanged = new Map<string, TrackerJob>();
 
-function demoCreatedJobs(): TrackerJob[] {
-  return [...demoJobs.values()].reverse();
+function demoTrackerJobs(): TrackerJob[] {
+  return [...[...demoCreated.values()].reverse(), ...mockPersonaJobs()].map(
+    (job) => demoChanged.get(job.id) ?? job,
+  );
 }
 
 function rememberDemoJob(mode: ApiMode, job: TrackerJob): TrackerJob {
-  if (mode === "demo") demoJobs.set(job.id, job);
+  if (mode === "demo") demoCreated.set(job.id, job);
   return job;
 }
 
 function demoUpdatedJob(mode: ApiMode, id: string, patch: Partial<TrackerJob>): TrackerJob {
-  const created = demoJobs.get(id);
-  if (created) {
-    const updated = { ...created, ...patch, id };
-    if (mode === "demo") demoJobs.set(id, updated);
-    return updated;
-  }
-  return { ...(mockPersonaJobs().find((job) => job.id === id) ?? mockPersonaJobs()[0]!), ...patch };
+  const jobs = demoTrackerJobs();
+  const changed = { ...(jobs.find((job) => job.id === id) ?? jobs[0]!), ...patch };
+  if (mode === "demo") demoChanged.set(changed.id, changed);
+  return changed;
 }
 
 function mockPersonaJobs(): TrackerJob[] {
