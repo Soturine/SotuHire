@@ -69,6 +69,12 @@ test("the Copilot turns a goal into steps and opens the right screen", async ({ 
   await page.getByRole("button", { name: "Montar plano" }).click();
   const plan = page.getByTestId("copilot-plan");
   await expect(plan).toContainText("Entendi: preparar entrevista");
+  await page.getByRole("button", { name: "Descartar plano" }).click();
+  await expect(plan).toHaveCount(0);
+  const request = page.getByLabel("O que você quer fazer agora?");
+  await expect(request).toHaveValue("");
+  await request.fill("Preparar entrevista");
+  await page.getByRole("button", { name: "Montar plano" }).click();
   await plan.getByRole("link", { name: /Reler a vaga/ }).click();
   await expect(page).toHaveURL(/\/match$/);
   await expect(plan).toHaveCount(0);

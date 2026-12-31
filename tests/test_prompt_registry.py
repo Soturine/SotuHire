@@ -18,6 +18,7 @@ def test_default_prompt_registry_lists_initial_prompts() -> None:
         "job_radar_match_explanation_v1",
         "job_wishlist_builder_v1",
         "opportunity_enrichment_v1",
+        "plan_goal_v1",
         "portfolio_gap_analysis_v1",
         "profile_items_extractor_v1",
         "profile_lattes_extractor_v1",

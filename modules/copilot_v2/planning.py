@@ -1,8 +1,9 @@
 """Turn what the person wants to do into review steps, with transparent rules.
 
-The text is matched against a small list of career goals; it is never executed, sent anywhere or
-given authority. Each step says why it is there and which screen it opens. When no goal is
-recognized the plan says so and falls back to the general review list, instead of pretending.
+The text is matched against a small list of career goals; it is never executed or given authority.
+Each step says why it is there and which screen it opens. When no goal is recognized the plan says
+so and falls back to the general review list, instead of pretending. A model the person chose to ask
+may then name the goal, from the same list: it cannot add a step or a screen.
 """
 
 from __future__ import annotations
@@ -298,8 +299,19 @@ _NOT_A_TOPIC = frozenset(
 )
 
 
-def read_intent(intent: str, state: CareerState, confirmed: list[EvidenceNode]) -> PlanReading:
-    """Choose the steps for ``intent`` from the person's current state."""
+def read_intent(
+    intent: str,
+    state: CareerState,
+    confirmed: list[EvidenceNode],
+    *,
+    named: str = "",
+    topic: str = "",
+) -> PlanReading:
+    """Choose the steps for ``intent`` from the person's current state.
+
+    ``named`` and ``topic`` are what an optional model read; they only count when the rules
+    recognized no goal, and an unknown name is ignored.
+    """
     text = normalize_text(intent)
     found = sorted(
         ((match, goal) for goal in _GOALS if (match := goal.signals.search(text))),
@@ -311,10 +323,13 @@ def read_intent(intent: str, state: CareerState, confirmed: list[EvidenceNode]) 
         if match.start() >= end and len(goals) < MAX_GOALS:  # one phrase names one goal
             goals.append(goal)
             end = match.end()
+    by_rules = bool(goals)
+    if not by_rules:
+        goals = [goal for goal in _GOALS if goal.code == named]
     if not goals:
         return PlanReading((), "", tuple(_from_state(state, None))[:MAX_STEPS])
 
-    topic = _topic(intent, goals)
+    topic = _topic(intent, goals) if by_rules else topic
     related = {action for goal in goals for action in goal.related_actions}
     steps = [
         *_from_state(state, related),

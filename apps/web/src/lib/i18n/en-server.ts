@@ -1177,4 +1177,27 @@ export const enServer: Readonly<Record<string, string>> = {
     "The AI explained {0} of {1} new jobs, starting with the best matches. Another {2} only have the local analysis.",
   "Você ligou um lembrete a esta tarefa, e desfazer apagaria os dois. Nada foi mudado.":
     "You linked a reminder to this task, and undoing would delete both. Nothing was changed.",
+  "Aprove a proposta antes de executar.": "Approve the proposal before running it.",
+  "A proposta venceu antes de ser executada. Peça de novo ao Copilot.":
+    "The proposal expired before it ran. Ask the Copilot again.",
+  "Seus dados mudaram depois desta proposta, então ela não foi executada. Peça uma nova.":
+    "Your data changed after this proposal, so it did not run. Ask for a new one.",
+  "A ação não terminou. Nada foi mudado.": "The action did not finish. Nothing was changed.",
+  "Só dá para desfazer uma ação já executada e que permite desfazer.":
+    "Only an action that already ran and allows it can be undone.",
+  "Esta ação não pode ser desfeita por aqui.": "This action cannot be undone here.",
+  "Esta tarefa já existia antes da proposta. Nada foi mudado.":
+    "This task existed before the proposal. Nothing was changed.",
+  "A tarefa foi mudada depois da ação, e desfazer apagaria essa mudança. Nada foi mudado.":
+    "The task was changed after the action, and undoing would erase that change. Nothing was changed.",
+  "A evidência foi mudada depois da ação, e desfazer apagaria essa mudança. Nada foi mudado.":
+    "The evidence was changed after the action, and undoing would erase that change. Nothing was changed.",
+  "Escreva o que você quer planejar.": "Write what you want to plan.",
+  "Este plano já foi concluído ou cancelado.": "This plan was already finished or cancelled.",
+  "Esta proposta já foi decidida. Atualize a tela para ver como ficou.":
+    "This proposal was already decided. Refresh the page to see the result.",
+  "Esta proposta mudou em outra aba. Atualize a tela e tente de novo.":
+    "This proposal changed in another tab. Refresh the page and try again.",
+  "Este plano mudou em outra aba. Atualize a tela e tente de novo.":
+    "This plan changed in another tab. Refresh the page and try again.",
 };

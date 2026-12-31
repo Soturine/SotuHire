@@ -3058,4 +3058,7 @@ export const en: Readonly<Record<string, string>> = {
   "Fora desta cópia ({0})": "Not in this copy ({0})",
   "{0} de {1} fatos confirmados do seu Perfil usados, começando pelos mais próximos da vaga.":
     "{0} of {1} confirmed facts from your Profile used, starting with the closest to the job.",
+  "Lembrete dispensado: {0}": "Reminder dismissed: {0}",
+  "Dispensar o lembrete {0}": "Dismiss the reminder {0}",
+  Dispensar: "Dismiss",
 };

@@ -142,6 +142,7 @@ Prompts usados por código:
 
 - `resume_extraction_v1`;
 - `job_extraction_multi_domain_v1`;
+- `plan_goal_v1`;
 - `requirement_review_v1`;
 - `resume_tailor_v1`;
 - `github_repo_analysis_v2`;

@@ -128,7 +128,7 @@ def test_write_tool_requires_approval_and_supports_undo(tmp_path: Path) -> None:
         reason="Currículo associado está desatualizado.",
     )
 
-    with pytest.raises(PermissionError, match="approved"):
+    with pytest.raises(PermissionError, match="Aprove a proposta"):
         copilot.execute(proposal.proposal_id)
 
     approved = copilot.approve(proposal.proposal_id)
@@ -171,7 +171,7 @@ def test_changed_career_state_marks_proposal_stale(tmp_path: Path) -> None:
     reviewed = copilot.approve(proposal.proposal_id)
 
     assert reviewed.status == ProposalStatus.STALE
-    with pytest.raises(PermissionError, match="approved"):
+    with pytest.raises(PermissionError, match="Aprove a proposta"):
         copilot.execute(proposal.proposal_id)
 
 
@@ -224,5 +224,5 @@ def test_plan_can_pause_resume_and_cancel_persistently(tmp_path: Path) -> None:
     persisted = copilot.repository.get_plan(plan.plan_id)
     assert persisted is not None
     assert persisted.status == "cancelled"
-    with pytest.raises(ValueError, match="cannot transition"):
+    with pytest.raises(ValueError, match="já foi concluído ou cancelado"):
         copilot.transition_plan(plan.plan_id, "resume")

@@ -123,12 +123,7 @@ class ProviderMeaningReader:
         """Say who did not answer and why, without the text a provider puts in its errors."""
         if self.answered or (self.error is None and not self.timed_out):
             return ""
-        name = PROVIDER_NAMES.get(self.provider.name, "A IA")
-        if isinstance(self.error, ProviderCallError):
-            return _REASONS.get(self.error.error.category, _NO_ANSWER).format(name)
-        if self.error is None or isinstance(self.error, TimeoutError):
-            return _REASONS[ProviderErrorCategory.TIMEOUT].format(name)
-        return _NO_ANSWER.format(name)
+        return failure_text(self.provider.name, self.error or TimeoutError())
 
     def _ask(self, requirements: list[str], lines: list[str]) -> None:
         chosen = requirements[:MAX_REQUIREMENTS]
@@ -187,10 +182,26 @@ class ProviderMeaningReader:
         return readings
 
 
+def failure_text(provider: str, error: Exception) -> str:
+    """Who did not answer and why, in the words the person sees."""
+    name = PROVIDER_NAMES.get(provider, "A IA")
+    if isinstance(error, ProviderCallError):
+        return _REASONS.get(error.error.category, _NO_ANSWER).format(name)
+    if isinstance(error, TimeoutError):
+        return _REASONS[ProviderErrorCategory.TIMEOUT].format(name)
+    return _NO_ANSWER.format(name)
+
+
 def forget_readings() -> None:
     """Drop the answers kept in memory for this run of the app."""
     with _CACHE_LOCK:
         _CACHE.clear()
 
 
-__all__ = ["BUDGET_SECONDS", "PROMPT_ID", "ProviderMeaningReader", "forget_readings"]
+__all__ = [
+    "BUDGET_SECONDS",
+    "PROMPT_ID",
+    "ProviderMeaningReader",
+    "failure_text",
+    "forget_readings",
+]

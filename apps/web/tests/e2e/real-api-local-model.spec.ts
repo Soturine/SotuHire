@@ -33,6 +33,11 @@ test.beforeAll(async () => {
         return;
       }
       received.push(body);
+      if (body.includes("plan_goal_v1")) {
+        const answer = JSON.stringify({ goal: "interview", topic: "" });
+        response.end(JSON.stringify({ choices: [{ message: { content: answer } }] }));
+        return;
+      }
       const line = Number(/(\d+)\. Camareira/.exec(JSON.parse(body).messages.at(-1).content)?.[1]);
       const reading = {
         requirement: 1,
@@ -87,6 +92,17 @@ test("the person turns a local model on, sees where it pointed and decides", asy
   await expect(page.getByText("Só no Perfil", { exact: true })).toBeVisible({ timeout: 40_000 });
   await page.goto("/profile");
   await expect(page.getByTestId("profile-items")).toContainText("Hotelaria");
+
+  // The Copilot asks the model only after the button, and only about the sentence.
+  await page.getByRole("button", { name: "Abrir Copilot contextual" }).click();
+  await page.getByLabel("O que você quer fazer agora?").fill("Vou falar com a gerente na terça");
+  await page.getByRole("button", { name: "Montar plano" }).click();
+  const plan = page.getByTestId("copilot-plan");
+  await expect(plan).toContainText("Não reconheci um objetivo");
+  await page.getByRole("button", { name: "Perguntar ao Ollama" }).click();
+  await expect(plan).toContainText("Entendi: preparar entrevista", { timeout: 40_000 });
+  await page.getByRole("button", { name: "Descartar plano" }).click();
+  await expect(plan).toHaveCount(0);
 
   for (const body of received) expect(body).not.toMatch(/ana@example|90000|Ana Fict/i);
 });

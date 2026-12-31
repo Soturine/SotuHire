@@ -84,7 +84,7 @@ def test_prompt_catalog_comes_from_registry_and_marks_unconsumed_contracts() -> 
     expected = render_catalog(rows)
     by_id = {row["prompt_id"]: row for row in rows}
 
-    assert len(rows) == 24
+    assert len(rows) == 25
     # its only "consumer" (modules/ai/guidance.py) was imported by nothing
     assert by_id["career_advice_v1"]["status"] == "registrado sem consumidor"
     assert by_id["career_advice_v1"]["consumers"] == []

@@ -222,6 +222,13 @@ def default_ai_task_registry(prompts: PromptRegistry | None = None) -> AiTaskReg
             "external_context_opt_in_confirmed_only",
         ),
         (
+            "plan_goal",
+            "plan_goal_v1",
+            "PlanGoalInput@1",
+            "career_plan",
+            "only_the_sentence_typed",
+        ),
+        (
             "career_plan_explanation",
             "career_plan_explanation_v1",
             "CareerPlanExplanationInput@1",

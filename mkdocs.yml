@@ -225,6 +225,7 @@ nav:
           - Resume Extraction v1: 04-ai/prompts/resume-extraction-v1.md
           - Job Extraction Multi-Domain v1: 04-ai/prompts/job-extraction-multi-domain-v1.md
           - Domain Classification v1: 04-ai/prompts/domain-classification-v1.md
+          - Plan Goal v1: 04-ai/prompts/plan-goal-v1.md
           - Requirement Review v1: 04-ai/prompts/requirement-review-v1.md
           - Resume Tailor v1: 04-ai/prompts/resume-tailor-v1.md
           - GitHub Repo Analysis v2: 04-ai/prompts/github-repo-analysis-v2.md

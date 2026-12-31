@@ -127,6 +127,20 @@ function demoSave<T>(mode: ApiMode, list: T[], item: T): T {
   return item;
 }
 
+/** As the API does: a known reminder is updated, any other is new. */
+function saveDemoReminder(mode: ApiMode, payload: Partial<Reminder>): Reminder {
+  const index = demoStore.reminders.findIndex((item) => item.reminder_id === payload.reminder_id);
+  const known = demoStore.reminders[index];
+  if (mode === "demo" && known) return (demoStore.reminders[index] = { ...known, ...payload });
+  return demoSave(mode, demoStore.reminders, {
+    reminder_id: crypto.randomUUID(),
+    task_id: payload.task_id ?? "",
+    remind_at: payload.remind_at ?? new Date().toISOString(),
+    title: payload.title ?? "",
+    status: "scheduled",
+  });
+}
+
 /** As the API does: a known task is updated, any other is new. */
 function saveDemoTask(mode: ApiMode, payload: Partial<CareerTask>): CareerTask {
   const index = demoStore.tasks.findIndex((task) => task.task_id === payload.task_id);
@@ -230,19 +244,7 @@ export function makeCareerWorkflowApi(mode: ApiMode, baseUrl: string) {
     reminders: () =>
       request<Reminder[]>(mode, baseUrl, "/career/reminders", undefined, [...demoStore.reminders]),
     saveReminder: (payload: Partial<Reminder>) =>
-      request(
-        mode,
-        baseUrl,
-        "/career/reminders",
-        post(payload),
-        demoSave(mode, demoStore.reminders, {
-          reminder_id: crypto.randomUUID(),
-          task_id: payload.task_id ?? "",
-          remind_at: payload.remind_at ?? now,
-          title: payload.title ?? "",
-          status: "scheduled",
-        }),
-      ),
+      request(mode, baseUrl, "/career/reminders", post(payload), saveDemoReminder(mode, payload)),
     plans: () =>
       request<CareerPlan[]>(mode, baseUrl, "/career/plans", undefined, [...demoStore.plans]),
     savePlan: (payload: Partial<CareerPlan>) =>

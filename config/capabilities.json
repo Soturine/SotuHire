@@ -1247,6 +1247,7 @@
                              "ai_support": {
                                  "enabled": true,
                                  "prompt_ids": [
+                                     "plan_goal_v1",
                                      "career_plan_explanation_v1",
                                      "certification_recommendation_explanation_v1",
                                      "project_gap_recommendation_v1"

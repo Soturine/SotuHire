@@ -30,6 +30,7 @@ Cada documento deve conter:
 - `resume-extraction-v1.md`
 - `job-extraction-multi-domain-v1.md`
 - `domain-classification-v1.md`
+- `plan-goal-v1.md`
 - `requirement-review-v1.md`
 - `resume-tailor-v1.md`
 - `github-repo-analysis-v2.md`

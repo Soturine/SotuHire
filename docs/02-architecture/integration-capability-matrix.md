@@ -29,7 +29,7 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | professional_assets | Professional Assets | `/application-lab` | 5 | sem contexto dedicado | não | A extensão abre o Resume Studio por IDs e nunca lê documentos ou assets locais. | Revisões e dependency_hash preservam o estado usado pelo Application Kit. | complete | Envio por e-mail, calendário externo e submissão automática permanecem fora do produto. |
 | opportunity_intelligence | Opportunity Intelligence e Taxonomias | `/radar` | 9 | opportunity_intelligence | opportunity_enrichment_v1, taxonomy_mapping_explanation_v1 | A extensão entrega capturas públicas; não executa ranking nem confirma taxonomia. | Observações imutáveis e rankings versionados no SQLite schema 7. | complete | Datasets oficiais não são baixados implicitamente; stores de Opportunity legados continuam em contrato separado. |
 | interview_workflows | Interview, STAR e Follow-up | `/interviews` | 13 | interview | interview_question_generation_v1, interview_answer_drafting_v1, star_story_structuring_v1, follow_up_drafting_v1 | Sem envio de entrevista, resposta ou follow-up pela extensão. | Session guarda IDs dos snapshots de vaga/currículo e evidence_scope_id. | complete | Follow-up permanece rascunho e envio é sempre manual. |
-| career_actions | Tarefas, Reminders e Career Plan | `/career` | 8 | career_plan | career_plan_explanation_v1, certification_recommendation_explanation_v1, project_gap_recommendation_v1 | Sem calendário externo, notificações ou execução de tarefa pela extensão. | dependency_hash marca plano stale quando dependências mudam. | complete | ICS é somente download; nenhum calendário é alterado automaticamente. |
+| career_actions | Tarefas, Reminders e Career Plan | `/career` | 8 | career_plan | plan_goal_v1, career_plan_explanation_v1, certification_recommendation_explanation_v1, project_gap_recommendation_v1 | Sem calendário externo, notificações ou execução de tarefa pela extensão. | dependency_hash marca plano stale quando dependências mudam. | complete | ICS é somente download; nenhum calendário é alterado automaticamente. |
 
 ## Contratos por capacidade
 
@@ -570,7 +570,7 @@ Cada capacidade registra um commit-base ancestral verificável; o manifesto não
 | `stores` | `modules/storage/career_workflows.py` |
 | `profile_integration` | Planos citam perfil/evidências sem promover recomendações a fatos. |
 | `context_purpose` | `career_plan` |
-| `ai_support` | enabled=true; prompts=career_plan_explanation_v1, certification_recommendation_explanation_v1, project_gap_recommendation_v1; providers=local, gemini, openai; fallback=Tarefas, plano e ICS locais |
+| `ai_support` | enabled=true; prompts=plan_goal_v1, career_plan_explanation_v1, certification_recommendation_explanation_v1, project_gap_recommendation_v1; providers=local, gemini, openai; fallback=Tarefas, plano e ICS locais |
 | `extension_support` | Sem calendário externo, notificações ou execução de tarefa pela extensão. |
 | `dedupe_strategy` | IDs próprios e upsert transacional no SQLite schema 7. |
 | `snapshot_support` | dependency_hash marca plano stale quando dependências mudam. |

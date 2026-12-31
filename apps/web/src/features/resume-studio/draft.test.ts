@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ResumeVariant } from "@/lib/api/types";
-import { pickDraft } from "./draft";
+import type { MasterResume, ResumeSection, ResumeVariant } from "@/lib/api/types";
+import { pickDraft, variantFromMaster } from "./draft";
 
 const base = {
   resume_variant_id: "v1",
@@ -36,5 +36,53 @@ describe("pickDraft", () => {
   it("ignores a draft of another variant", () => {
     const other = { ...base, resume_variant_id: "v2", updated_at: "2026-11-15T00:00:00Z" };
     expect(pickDraft(other, server).restoredDraft).toBe(false);
+  });
+});
+
+describe("variantFromMaster", () => {
+  const section = (type: string, title: string, position: number): ResumeSection => ({
+    section_id: type,
+    section_type: type,
+    title,
+    position,
+    enabled: true,
+    content: "",
+    entries: [],
+    created_at: base.created_at,
+    updated_at: base.created_at,
+  });
+  const master = (changes: Partial<MasterResume>): MasterResume => ({
+    master_resume_id: "m1",
+    profile_id: "",
+    title: "Currículo Mestre",
+    target_role: "Analista",
+    summary: "Analista fictícia com dez anos de operação.",
+    raw_text: "",
+    source_type: "profile",
+    source_refs: [],
+    source_profile_item_ids: [],
+    sections: [section("contact", "Contato", 0), section("experience", "Experiência", 1)],
+    validation_warnings: [],
+    created_at: base.created_at,
+    updated_at: base.created_at,
+    ...changes,
+  });
+
+  it("keeps the opening text, right below the contact", () => {
+    // The bug: the summary is a field of the Master, and the exported version never had it.
+    const { sections } = variantFromMaster(master({}));
+    expect(sections.map((item) => [item.section_type, item.position])).toEqual([
+      ["contact", 0],
+      ["summary", 1],
+      ["experience", 2],
+    ]);
+    expect(sections[1]!.content).toBe("Analista fictícia com dez anos de operação.");
+    expect(sections[1]!.title).toBe("Resumo");
+  });
+
+  it("adds nothing when the summary is empty or already a section", () => {
+    expect(variantFromMaster(master({ summary: " " })).sections).toHaveLength(2);
+    const own = [section("summary", "Resumo", 0)];
+    expect(variantFromMaster(master({ sections: own })).sections).toHaveLength(1);
   });
 });

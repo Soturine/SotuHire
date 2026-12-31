@@ -98,8 +98,15 @@ export interface CopilotPlan {
   intent: string;
   title: string;
   status: string;
-  /** What the local rules understood; ``recognized`` is false for the general review list. */
-  context_summary: { recognized: boolean; goals: string[]; topic: string };
+  /** What was understood; ``recognized`` is false for the general review list. */
+  context_summary: {
+    recognized: boolean;
+    goals: string[];
+    topic: string;
+    /** Who named the goal when the rules did not, and why it did not answer. */
+    read_by?: string;
+    note?: string;
+  };
   steps: Array<{
     step_id: string;
     title: string;
@@ -386,12 +393,18 @@ export const v2Api = (mode: ApiMode, baseUrl: string) => ({
           body: JSON.stringify(payload),
         }),
   /** Review steps for what the person wants to do; the API creates no proposal from it. */
-  plan: (intent: string) =>
+  plan: (intent: string, useAi = false) =>
     mode === "demo"
       ? Promise.resolve(demoPlan(intent))
       : request<CopilotPlan>(baseUrl, "/copilot/plans", {
           method: "POST",
-          body: JSON.stringify({ intent }),
+          body: JSON.stringify({ intent, use_ai: useAi }),
+        }),
+  cancelPlan: (planId: string) =>
+    mode === "demo"
+      ? Promise.resolve(null)
+      : request<CopilotPlan>(baseUrl, `/copilot/plans/${encodeURIComponent(planId)}/cancel`, {
+          method: "POST",
         }),
   /** Accent-insensitive, every word must appear: the same rule as the API (copilot_v2/search.py). */
   search: (query: string, signal?: AbortSignal) => {

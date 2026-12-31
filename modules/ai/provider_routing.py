@@ -49,6 +49,7 @@ _CONSUMERS = {
     "interview_answer_drafting": "Interviews",
     "star_story_structuring": "STAR bank",
     "follow_up_drafting": "Follow-up drafts",
+    "plan_goal": "Copilot",
     "career_plan_explanation": "Career plan",
     "certification_recommendation_explanation": "Career actions",
     "project_gap_recommendation": "Career actions",

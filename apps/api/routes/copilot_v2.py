@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from apps.api.routes.responses import ok
 from apps.api.schemas.common import ApiEnvelope
+from apps.api.services.ai_settings import get_ai_runtime
 
 router = APIRouter(prefix="/api/v2", tags=["career-copilot-v2"])
 
@@ -98,6 +99,10 @@ class ProposalCreate(StrictRequest):
 
 class CopilotPlanCreate(StrictRequest):
     intent: str = Field(min_length=1, max_length=4_000)
+    use_ai: bool = Field(
+        default=False,
+        description="Ask the configured model for the goal when the rules recognize none.",
+    )
 
 
 class GlobalSearchResult(StrictRequest):
@@ -292,7 +297,10 @@ def undo_proposal(proposal_id: str) -> ApiEnvelope[ProposedAction]:
 
 @router.post("/copilot/plans", status_code=201, response_model=ApiEnvelope[CopilotPlan])
 def create_plan(payload: CopilotPlanCreate) -> ApiEnvelope[CopilotPlan]:
-    return ok(_copilot().plan(payload.intent))
+    """``use_ai`` is asked for in each plan, never remembered; only the sentence is sent."""
+    runtime = get_ai_runtime("career_advice") if payload.use_ai else None
+    asked = runtime if runtime and runtime.use_ai and runtime.provider_name != "local" else None
+    return ok(_copilot().plan(payload.intent, asked.provider if asked else None))
 
 
 @router.post("/copilot/plans/{plan_id}/{action}", response_model=ApiEnvelope[CopilotPlan])

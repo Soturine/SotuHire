@@ -94,7 +94,7 @@ def test_post_approval_change_returns_conflict_without_effect(monkeypatch, tmp_p
     queue = client.get("/api/v2/approvals").json()["data"]
 
     assert executed.status_code == 409
-    assert "stale" in str(executed.json())
+    assert "Seus dados mudaram" in str(executed.json())
     assert [item["status"] for item in queue] == ["stale"]
     assert client.get("/api/v1/career/tasks").json()["data"] == []
 

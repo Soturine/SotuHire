@@ -16,6 +16,7 @@ FALLBACKS = {
     "job_extraction_multi_domain_v1": "Parser local de vaga",
     "domain_classification_v1": "Classificador determinístico de domínio",
     "github_repo_analysis_v2": "Analisador heurístico do repositório",
+    "plan_goal_v1": "Regras do planejador do Copilot",
     "requirement_review_v1": "Resposta das regras do Match Engine",
     "resume_tailor_v1": "Regras locais de adaptação segura",
     "career_advice_v1": "Orientação local baseada em evidências",

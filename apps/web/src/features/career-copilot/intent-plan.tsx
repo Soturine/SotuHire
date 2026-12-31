@@ -5,7 +5,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAiReader } from "@/features/ats/ai-reader";
 import { useApiMode } from "@/lib/api/mode";
+import { showError } from "@/lib/notify";
 import { usePreferences } from "@/lib/preferences";
 import { actionCopy, ACTIONS } from "@/lib/recommendations";
 import { v2Api, type CopilotPlan } from "./api";
@@ -86,9 +88,21 @@ export function IntentPlan({ onNavigate }: { onNavigate: () => void }) {
   const { locale } = usePreferences();
   const pt = locale === "pt-BR";
   const [intent, setIntent] = useState("");
+  const reader = useAiReader((settings) => settings.allow_profile && settings.allow_tailor);
   const plan = useMutation({
-    mutationFn: (text: string) => v2Api(mode, baseUrl).plan(text),
+    mutationFn: ({ text, useAi = false }: { text: string; useAi?: boolean }) =>
+      v2Api(mode, baseUrl).plan(text, useAi),
   });
+  const discard = useMutation({
+    mutationFn: (planId: string) => v2Api(mode, baseUrl).cancelPlan(planId),
+    onSuccess: () => {
+      plan.reset();
+      setIntent("");
+      document.getElementById("copilot-intent")?.focus();
+    },
+    onError: showError,
+  });
+  const asked = plan.variables;
 
   return (
     <div className="space-y-3">
@@ -96,7 +110,7 @@ export function IntentPlan({ onNavigate }: { onNavigate: () => void }) {
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (intent.trim()) plan.mutate(intent.trim());
+          if (intent.trim()) plan.mutate({ text: intent.trim() });
         }}
       >
         <label htmlFor="copilot-intent" className="block font-semibold">
@@ -124,6 +138,44 @@ export function IntentPlan({ onNavigate }: { onNavigate: () => void }) {
           </p>
         )}
         {plan.data && <PlanSteps plan={plan.data} pt={pt} onNavigate={onNavigate} />}
+        {plan.data?.context_summary.note && (
+          <p role="status" className="mt-2 text-sm">
+            {plan.data.context_summary.note}
+          </p>
+        )}
+        {plan.data && (
+          <div className="mt-3 space-y-2">
+            {!plan.data.context_summary.recognized && reader && asked && !asked.useAi && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={plan.isPending}
+                  onClick={() => plan.mutate({ text: asked.text, useAi: true })}
+                >
+                  {pt ? `Perguntar ao ${reader.name}` : `Ask ${reader.name}`}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  {reader.onThisComputer
+                    ? pt
+                      ? "Só a frase que você escreveu é lida, neste computador."
+                      : "Only the sentence you wrote is read, on this computer."
+                    : pt
+                      ? `Só a frase que você escreveu é enviada para ${reader.name}.`
+                      : `Only the sentence you wrote is sent to ${reader.name}.`}
+                </p>
+              </>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={discard.isPending}
+              onClick={() => discard.mutate(plan.data.plan_id)}
+            >
+              {pt ? "Descartar plano" : "Discard plan"}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

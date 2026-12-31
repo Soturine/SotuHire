@@ -91,6 +91,43 @@ Dependency graph:
 Return only JSON matching the expected schema.
 """
 
+PLAN_GOAL_SYSTEM_PROMPT = """You read one sentence that a person typed about their working life, in \
+Portuguese or English, and say what it is about. You only classify; you never give advice.
+
+goal, exactly one:
+- interview: a talk with a recruiter, a manager or the owner, a group activity, a selection stage, \
+or what to say there
+- public_exam: a job in government or in a state company, its exam or its notice
+- academic: a master's, a PhD, a scholarship, research
+- transition: tired of the current field, or wants another one
+- application: send or prepare an application for one specific opening
+- resume: write, update or shorten the document with their experience
+- portfolio: let others see own work, pieces or projects
+- follow_up: an application was already sent and nobody answered
+- search: out of work, first job, or looking for openings
+- learning: study or gain one skill
+- none: anything else, such as health, weather, recipes, general questions or somebody else's life
+
+topic: only for transition, academic and learning: the field, role or skill the person wants to \
+reach, copied letter by letter from the sentence. Empty in every other case, and never the job they \
+want to leave.
+
+Examples (sentence -> goal, topic):
+não quero mais ser garçom, penso em trabalhar com logística -> transition, logística
+não quero mais ser garçom -> transition, (empty)
+a dona do salão me chamou para conversar na quinta -> interview, (empty)
+they have my CV since March and said nothing -> follow_up, (empty)
+perdi o emprego -> search, (empty)
+abriu seleção nos Correios -> public_exam, (empty)
+onde coloco as roupas que costurei para o pessoal ver -> portfolio, (empty)
+I need to learn welding -> learning, welding
+meu irmão virou policial -> none, (empty)
+quanto é 12 vezes 9 -> none, (empty)
+"""
+PLAN_GOAL_USER_TEMPLATE = """Sentence:
+{intent}
+"""
+
 REQUIREMENT_REVIEW_SYSTEM_PROMPT = """You compare job requirements with numbered lines of one \
 person's resume. You only classify; you never decide if the person is good for the job. Portuguese \
 and English are both used.
@@ -495,6 +532,16 @@ def initial_prompt_specs(
             untrusted_fields=("requirements", "lines"),
         ),
         PromptSpec(
+            prompt_id="plan_goal_v1",
+            version="1.0.0",
+            system_prompt=PLAN_GOAL_SYSTEM_PROMPT,
+            user_template=PLAN_GOAL_USER_TEMPLATE,
+            output_schema=schemas["plan_goal_v1"],
+            temperature=0,
+            mode="plan_goal",
+            untrusted_fields=("intent",),
+        ),
+        PromptSpec(
             prompt_id="resume_tailor_v1",
             version="1.0.0",
             system_prompt=RESUME_TAILOR_SYSTEM_PROMPT,
@@ -630,6 +677,7 @@ def _default_schemas() -> dict[str, type[BaseModel]]:
     )
     from modules.ai.schemas.domain_classification import DomainClassificationOutput
     from modules.ai.schemas.job_extraction import JobExtractionOutput
+    from modules.ai.schemas.plan_goal import PlanGoalOutput
     from modules.ai.schemas.requirement_review import RequirementReviewOutput
     from modules.ai.schemas.resume_extraction import ResumeExtractionOutput
     from modules.github_analyzer.schemas import GitHubRepoAnalysisOutput
@@ -641,6 +689,7 @@ def _default_schemas() -> dict[str, type[BaseModel]]:
         "job_extraction_multi_domain_v1": JobExtractionOutput,
         "domain_classification_v1": DomainClassificationOutput,
         "github_repo_analysis_v2": GitHubRepoAnalysisOutput,
+        "plan_goal_v1": PlanGoalOutput,
         "requirement_review_v1": RequirementReviewOutput,
         "resume_tailor_v1": ResumeTailorAiOutput,
         "career_advice_v1": SafeAiInsightOutput,
