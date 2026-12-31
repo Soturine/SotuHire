@@ -133,7 +133,7 @@ def _is_image(page: dict[str, Any], text: str | None = None) -> bool:
     """A scan with the page number typed over it is still a scan."""
     if page.get("error"):
         return False
-    text = page["text"].strip() if text is None else text
+    text = str(page["text"]).strip() if text is None else text
     few = page["image_share"] >= 0.5 and len(text.split()) < _FEW_WORDS
     return (page["drawn"] and not text) or few
 
