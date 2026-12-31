@@ -5451,7 +5451,8 @@ function normalizeTrackerJobs(value: unknown): TrackerJobsResult {
 }
 
 function normalizeTrackerJobEnvelope(value: unknown): { job: TrackerJob } {
-  return { job: normalizeTrackerJob(asRecord(value).job) };
+  const raw = asRecord(value);
+  return { job: { ...normalizeTrackerJob(raw.job), required: requiredCount(raw) } };
 }
 
 function normalizeTrackerJob(value: unknown): TrackerJob {

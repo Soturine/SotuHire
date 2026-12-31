@@ -1333,8 +1333,8 @@ export const en: Readonly<Record<string, string>> = {
     "Some entries are not confirmed yet; review them before exporting.",
   "Currículo — SotuHire": "Resume — SotuHire",
   "Currículo extraído": "Resume extracted",
-  "Cole ou edite o texto do seu currículo. A extração roda local — nada sai da sua máquina.":
-    "Paste or edit your resume text. Extraction runs locally — nothing leaves your machine.",
+  "Cole ou edite o texto do seu currículo e veja o que o SotuHire entende dele.":
+    "Paste or edit the text of your resume and see what SotuHire understands from it.",
   "Cole seu currículo aqui…": "Paste your resume here…",
   "Extrair perfil": "Extract profile",
   "Perfil extraído": "Extracted profile",
@@ -2129,7 +2129,7 @@ export const en: Readonly<Record<string, string>> = {
   "Item de perfil": "Profile item",
   "Restauração de demonstração concluída.": "Sample restoration finished.",
   "Backup validado. Nenhum dado foi alterado.": "Backup validated. No data was changed.",
-  "Local seguro": "Safe place",
+  "Local seguro": "Local only",
   "Provider configurado com sucesso.": "Provider configured.",
   "Não foi possível testar o provider. Verifique a chave e o modelo.":
     "Could not test the provider. Check the key and the model.",
@@ -3126,4 +3126,9 @@ export const en: Readonly<Record<string, string>> = {
   "Conhecimento da área": "Field knowledge",
   "Competência obrigatória": "Required skill",
   "Competência desejável": "Preferred skill",
+  Outra: "Other",
+  Retorno: "Follow-up",
+  Contatos: "Networking",
+  "Nesta demonstração, nem o arquivo nem os textos são lidos: a resposta já vem pronta.":
+    "In this demo, neither the file nor the texts are read: the answer is ready-made.",
 };

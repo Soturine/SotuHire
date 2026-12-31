@@ -16,6 +16,8 @@ from modules.schemas.resume_profile import ResumeProfileSchema
 PHONE_PATTERN = re.compile(
     r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?"
     r"(?!(?:19|20)\d{2}[-\s]?(?:19|20)\d{2}(?!\d))\d{4,5}[-\s]?\d{4}(?!\d)"
+    r"|(?<!\d)(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?!\d)"  # (512) 555-0100
+    r"|\+(?!55)\d(?:[\s().-]{0,2}\d){7,13}(?!\d)"  # any other country: +44 20 7946 0958
 )
 PERIOD_PATTERN = re.compile(
     r"\b(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*/?\s*\d{2,4}"

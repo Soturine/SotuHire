@@ -39,6 +39,13 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
   resultado é um exemplo pronto.
 - Editais na demonstração do site: colar o próprio edital mostrava o exemplo sem dizer que o texto não foi
   lido. Requisitos apareciam com códigos internos ("professional_registry").
+- Candidaturas: mudar a etapa pelo cartão trocava "5 de 7 obrigatórios" pelas duas notas antigas.
+- Currículo com telefone de outro país ("(512) 555-0100", "+44 20 7946 0958") era avisado como sem telefone.
+- Aprovações: o tipo da tarefa e o modo de desfazer apareciam em inglês, e "entidade(s) afetada(s)" virou
+  "1 registro afetado". Em inglês, faltavam traduções nas próximas ações, no Perfil e em Configurações.
+- API: um corpo inválido que não era texto causava erro 500. Agora a resposta é 422 e diz onde está o erro,
+  sem repetir o que foi enviado.
+- A primeira tela mostrava a porta 8787 mesmo quando o SotuHire usava outra.
 - "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.
 - Teclado e leitor de tela: foco visível nos filtros do Radar e nos botões de escolher arquivo, títulos na
   ordem certa e regiões com nome.

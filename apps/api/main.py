@@ -140,11 +140,13 @@ def _install_exception_handlers(app: FastAPI) -> None:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        # Where and why, never what was sent: it may be a key, a resume or bytes that are not text.
+        errors = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
         return _error_response(
             code="invalid_payload",
             message="Payload inválido para o contrato da API.",
             status_code=422,
-            details={"errors": exc.errors()},
+            details={"errors": errors},
             request_id=_request_id(request),
         )
 

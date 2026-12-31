@@ -10,7 +10,7 @@ import { useApiMode } from "@/lib/api/mode";
 import type { AdherenceReport, ComparedJob } from "@/lib/api/types";
 import { formatDate, formatNumber } from "@/lib/i18n";
 import { pageLocale, tx } from "@/lib/i18n/tx";
-import { modalityLabel } from "@/lib/labels";
+import { masterTitle, modalityLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 const MOST = 4;
@@ -169,7 +169,7 @@ function Comparison({ jobs, resume }: { jobs: ComparedJob[]; resume: string }) {
     <section className="space-y-3" data-testid="job-comparison">
       <p className="text-sm text-muted-foreground">
         {resume
-          ? tx`Comparado com “${resume}” e com os fatos confirmados do Perfil. Não há nota nem ranking: a escolha é sua.`
+          ? tx`Comparado com “${masterTitle(resume)}” e com os fatos confirmados do Perfil. Não há nota nem ranking: a escolha é sua.`
           : tx(
               "Comparado só com os fatos confirmados do Perfil, porque ainda não há Currículo Mestre. Não há nota nem ranking: a escolha é sua.",
             )}

@@ -5,7 +5,8 @@ import { ApiModeBadge } from "@/components/api-mode-badge";
 import { BrandMark, BrandWordmark } from "@/components/brand";
 import { ProofLegend, ProofStrip } from "@/components/proof-strip";
 import { tx } from "@/lib/i18n/tx";
-import { API_LOCAL_HOST, APP_VERSION } from "@/lib/labels";
+import { useApiMode } from "@/lib/api/mode";
+import { APP_VERSION } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -92,6 +93,7 @@ const PROMISES = [
 ];
 
 function Landing() {
+  const { baseUrl } = useApiMode();
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 md:px-8">
@@ -221,7 +223,7 @@ function Landing() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-6 text-sm text-muted-foreground md:px-8">
           <p className="flex items-center gap-2">
             <BrandMark className="h-5 w-5" /> SotuHire {APP_VERSION}, {tx("API local em")}{" "}
-            {API_LOCAL_HOST}
+            {new URL(baseUrl).host}
           </p>
           <nav aria-label={tx("Rodapé")} className="flex gap-5">
             <Link to="/privacy" className="hover:text-foreground hover:underline">

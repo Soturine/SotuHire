@@ -180,17 +180,18 @@ def _count(items: list[AdherenceItem], importance: str) -> AdherenceCount:
 
 def _contact(text: str) -> StructureCheck:
     profile = parse_resume_text(text)
-    absent = [
-        name
-        for name, value in (("e-mail", profile.email), ("telefone", profile.phone))
-        if not value
-    ]
-    if not absent:
+    if profile.email and profile.phone:
         return _ok("contact", "E-mail e telefone aparecem no texto.")
+    if profile.email:
+        said = "Não encontrei telefone no texto."
+    elif profile.phone:
+        said = "Não encontrei e-mail no texto."
+    else:
+        said = "Não encontrei e-mail nem telefone no texto."
     return StructureCheck(
         code="contact",
-        status="problem" if len(absent) == 2 else "attention",
-        message=f"Não encontrei {' nem '.join(absent)} no texto.",
+        status="attention" if profile.email or profile.phone else "problem",
+        message=said,
         action="Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.",
     )
 

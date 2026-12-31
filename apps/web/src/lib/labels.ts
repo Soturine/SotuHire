@@ -6,7 +6,10 @@ import { tx } from "@/lib/i18n/tx";
 export const APP_VERSION = "2.4.0";
 export const APP_NAME = "SotuHire";
 export const APP_TAGLINE = tx("Copiloto de carreira · evidências · aprovação humana");
-export const API_LOCAL_HOST = "127.0.0.1:8787";
+
+/** The title the app gives follows the language; the one a person wrote stays as it is. */
+export const masterTitle = (title: string) =>
+  title === "Currículo Mestre" ? tx("Currículo Mestre") : title;
 
 export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   found: tx("Encontrada"),

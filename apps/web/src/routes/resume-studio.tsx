@@ -56,6 +56,7 @@ import type {
   ResumeVariant,
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
+import { masterTitle } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { templateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
@@ -473,9 +474,6 @@ function ConflictNotice({
   );
 }
 
-const masterTitle = (master: MasterResume) =>
-  master.title === "Currículo Mestre" ? tx("Currículo Mestre") : master.title;
-
 function StudioHeader({
   master,
   variant,
@@ -509,7 +507,7 @@ function StudioHeader({
       <div className="min-w-0">
         <h2 className="truncate text-xl font-semibold tracking-tight">{variant.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {tx`Derivada de “${masterTitle(master)}”`}
+          {tx`Derivada de “${masterTitle(master.title)}”`}
           {variant.target_role ? (
             <>
               {" "}

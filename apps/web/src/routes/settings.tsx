@@ -1386,7 +1386,7 @@ function enabledFlowSummary(toggles: AiToggleState): string {
   const flows = [
     toggles.lattes && "Lattes",
     toggles.profile && tx("Perfil Universal"),
-    toggles.publicExams && "Editais/Concursos",
+    toggles.publicExams && tx("Editais / Concursos"),
     toggles.match && tx("Match"),
     toggles.ats && "ATS",
     toggles.tailor && tx("Tailor"),

@@ -120,7 +120,8 @@ export const scenes = [
         [t.L("candidaturas", "applications"), "Candidaturas"],
       ]) {
         await r.at(said, 450);
-        await r.click(nav.getByRole("button", { name: t.T(group) }), { ms: 330 });
+        const heading = nav.getByRole("button", { name: t.T(group) });
+        await (group === "Candidaturas" ? r.click(heading, { ms: 330 }) : r.move(heading, { ms: 330 }));
       }
       await r.at("Control", 250);
       await t.page.keyboard.press("Control+K");
@@ -165,20 +166,14 @@ export const scenes = [
       const add = drafts.getByRole("button", { name: t.T("Adicionar ao perfil") });
       await r.scroll(drafts.getByRole("heading", { level: 3 }).first(), { top: 150, ms: 700 });
       await quiet(t);
-      for (let i = 0; i < 3; i++) {
-        const left = await add.count();
-        await r.click(add.first(), { ms: 380 });
-        await t.page.waitForFunction(
-          ([id, n]) => document.querySelectorAll(`[data-testid="${id}"] button`).length < n,
-          ["profile-draft-items", left],
-        ).catch(() => {});
-        await r.settle();
-      }
-      while (await add.count()) {
-        const left = await add.count();
-        await add.first().click();
-        await t.page.waitForTimeout(350);
-        if ((await add.count()) >= left) break;
+      const added = async (left) => {
+        for (let i = 0; i < 100 && (await add.count()) >= left; i++) await t.page.waitForTimeout(50);
+      };
+      for (let left = await add.count(), i = 0; left; left--, i++) {
+        if (i < 3) await r.click(add.first(), { ms: 380 });
+        else await add.first().click();
+        await added(left);
+        if (i < 3) await r.settle();
       }
       await go(t, "/profile");
       await quiet(t);
@@ -375,6 +370,7 @@ export const scenes = [
       await t.page.locator('input[type="file"]').first().setInputFiles(t.resumePdf);
       await t.page.waitForTimeout(2500);
       await t.page.getByLabel(t.T("Descrição da vaga")).fill(t.persona.job);
+      await t.page.getByLabel(t.T("Descrição da vaga")).evaluate((el) => (el.scrollTop = 0));
       await quiet(t);
     },
   ],
@@ -384,7 +380,8 @@ export const scenes = [
       await r.at(t.L("Com um", "With an"), 900);
       await r.click(role(t.page, "button", t.T("Analisar currículo")));
       await r.wait(t.page.getByTestId("meaning-use"), 900);
-      const seen = requirement(t, 8);
+      // What the model found goes to the top of its group, with a button.
+      const seen = requirements(t).filter({ has: t.page.getByRole("button") }).first();
       await r.scroll(seen, { top: 270, ms: 1000 });
       await r.zoom(seen, { most: 1.4 });
       await r.at(t.L("a vaga", "the job"));
@@ -633,9 +630,9 @@ export const scenes = [
   ],
 ];
 
-function requirement(t, n) {
+function requirements(t) {
   return t.page
     .getByRole("region", { name: new RegExp(`^(${t.T("Obrigatórios")}|${t.T("Desejáveis")}) ·`) })
-    .getByRole("listitem")
-    .nth(n);
+    .getByRole("listitem");
 }
+const requirement = (t, n) => requirements(t).nth(n);

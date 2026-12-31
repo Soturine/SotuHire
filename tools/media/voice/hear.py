@@ -1,4 +1,4 @@
-"""Listen to the narration and time it: python hear.py <pt|en> <folder>
+"""Listen to the narration and time it: python hear.py <pt|en> <folder> [beat,beat]
 
 faster-whisper transcribes every beat. The words of the script get the times of the words it heard
 (``words.json``: what captions and scenes follow), ``seconds.json`` gets the length of each beat,
@@ -54,11 +54,17 @@ def timed(script: list[str], heard: list[tuple[str, float, float]], length: floa
 
 def main() -> None:
     lang, folder = sys.argv[1], Path(sys.argv[2])
+    only = sys.argv[3].split(",") if len(sys.argv) > 3 else None
     model = WhisperModel("medium", device="cpu", compute_type="int8", cpu_threads=5)
     chapters = json.loads((HERE / "../script/tour.json").read_text("utf-8"))
-    words, seconds = {}, {}
+    words, seconds = (
+        json.loads((folder / f"{name}.json").read_text("utf-8")) if only else {}
+        for name in ("words", "seconds")
+    )
     same = total = 0
     for beat in (beat for chapter in chapters for beat in chapter["beats"]):
+        if only and beat["id"] not in only:
+            continue
         file = folder / f"{beat['id']}.wav"
         info = sf.info(file)
         segments, _ = model.transcribe(

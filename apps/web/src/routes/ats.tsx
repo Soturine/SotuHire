@@ -179,9 +179,13 @@ function AtsPage() {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-xs text-muted-foreground">
-          {tx(
-            "O arquivo é lido neste computador e não fica guardado. O resultado é uma conferência local: não reproduz o sistema de nenhuma empresa nem prevê contratação.",
-          )}
+          {mode === "demo"
+            ? tx(
+                "Nesta demonstração, nem o arquivo nem os textos são lidos: a resposta já vem pronta.",
+              )
+            : tx(
+                "O arquivo é lido neste computador e não fica guardado. O resultado é uma conferência local: não reproduz o sistema de nenhuma empresa nem prevê contratação.",
+              )}
           {aiReader && (
             <>
               {" "}

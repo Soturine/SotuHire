@@ -149,3 +149,20 @@ def test_an_unreadable_file_is_refused_with_the_reason(name: str, content: bytes
 def test_the_largest_document_the_screen_accepts_reaches_the_reader() -> None:
     response = _send("cv.txt", b"a " * (5 * 1024 * 1024))
     assert response.status_code != 413
+
+
+@pytest.mark.parametrize(
+    "phone",
+    ["(19) 90000-0000", "+55 11 90000 0000", "(512) 555-0100", "512-555-0100", "+1 512 555 0100"]
+    + ["+44 20 7946 0958", "+351 912 345 678"],
+)
+def test_a_phone_of_any_country_is_a_phone(phone: str) -> None:
+    text = RESUME.replace(RESUME.splitlines()[1], f"ana@example.invalid | {phone}")
+    assert _status(text)["contact"] == "ok"
+
+
+@pytest.mark.parametrize("not_a_phone", ["2019-2021", "03/2022 - 11/2024", "CPF 123.456.789-00"])
+def test_a_date_or_a_document_is_not_a_phone(not_a_phone: str) -> None:
+    text = f"Ana Fictícia\nana@example.invalid\n{not_a_phone}\nExperiência\nAnalista"
+    checks = {check.code: check for check in build_structure_report(text).checks}
+    assert checks["contact"].message == "Não encontrei telefone no texto."
