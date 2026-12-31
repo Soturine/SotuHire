@@ -29,8 +29,10 @@ O modelo só classifica. Ele não escreve texto, não cita trecho, não dá nota
 Não são enviados: o Perfil, a memória de carreira, fatos sensíveis, nem os requisitos que só um
 documento comprova (registro profissional, código exato).
 
-O nome sai quando está na primeira linha, acima do contato, ou depois de "Nome:". Escrito em outro
-lugar, ele **pode** ir junto. Na dúvida entre um número qualquer e um telefone, o número é retirado.
+Tudo o que é curto antes do primeiro título ("Experiência", "Formação") fica de fora: nome, cidade,
+estado civil e idade. O nome achado ali também sai do resto do texto. Sem nenhum título e sem contato por
+perto, um nome solto **pode** ir junto. Na dúvida entre um número qualquer e um telefone, o número é
+retirado.
 
 ## Contrato de saída
 
