@@ -252,7 +252,7 @@ function ProfileHero({
           pending={summary.pending}
         />
         <p className="mt-3 text-sm">
-          {tx`${summary.confirmed} de ${summary.items} fatos confirmados por você, de ${summary.sources} fonte(s).`}
+          {tx`${summary.confirmed} de ${summary.items} [fato confirmado|fatos confirmados] por você, de ${summary.sources} [fonte|fontes].`}
         </p>
         <ProofLegend className="mt-1.5" />
       </div>
@@ -341,7 +341,7 @@ function FactsPanel({
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-highlight/50 px-4 py-3 text-sm">
           <CircleDot aria-hidden className="h-4 w-4 shrink-0 text-warning-strong" />
           <p className="min-w-0 flex-1">
-            <strong className="font-semibold">{tx`${pending} fato(s) aguardam sua confirmação.`}</strong>{" "}
+            <strong className="font-semibold">{tx`${pending} [fato aguarda|fatos aguardam] sua confirmação.`}</strong>{" "}
             <span className="text-muted-foreground">
               {tx("Fatos não confirmados não entram no Currículo Mestre.")}
             </span>
@@ -857,7 +857,7 @@ function IdentityPanel({
           <Field
             label={tx("Resumo")}
             optional
-            hint={tx`${form.summary.length} caracteres. Três a cinco frases costumam bastar.`}
+            hint={tx`${form.summary.length} [caractere|caracteres]. Três a cinco frases costumam bastar.`}
             className="md:col-span-2"
           >
             {(control) => (
@@ -1255,7 +1255,7 @@ function ImportPanel({
       {lattesDraft && (
         <PanelCard
           title={tx("Candidatos do Lattes")}
-          description={tx`${lattesDraft.items.length} candidato(s), confiança ${confidenceLabel(lattesDraft.confidence).toLowerCase()}.`}
+          description={tx`${lattesDraft.items.length} [candidato|candidatos], confiança ${confidenceLabel(lattesDraft.confidence).toLowerCase()}.`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <select

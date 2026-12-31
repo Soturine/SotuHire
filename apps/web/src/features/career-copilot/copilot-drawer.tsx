@@ -93,7 +93,7 @@ export function CopilotDrawer({ pathname }: { pathname: string }) {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               {state.data
-                ? tx`${state.data.confirmed_facts} fatos confirmados e ${state.data.facts_to_review} para revisar.`
+                ? tx`${state.data.confirmed_facts} [fato confirmado|fatos confirmados] e ${state.data.facts_to_review} para revisar.`
                 : tx("Carregando contexto mínimo…")}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
