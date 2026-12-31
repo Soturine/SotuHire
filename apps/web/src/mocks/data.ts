@@ -18,7 +18,7 @@ import { tx } from "@/lib/i18n/tx";
 
 export const mockHealth: Health = {
   status: "ok",
-  version: "2.3.0",
+  version: "2.4.0",
   local_first: true,
   environment: "mock",
   capabilities: [

@@ -135,7 +135,7 @@ python scripts/capture_extension_screenshots.py           # imagens e vídeo des
 ```
 
 `verify_extension_modes.py` carrega o ZIP num Chromium real, abre o popup de verdade e usa um
-diretório de dados descartável. Resultado na 0.12.0
+diretório de dados descartável. Resultado na 0.12.1
 ([relatório](../docs/00-audit/2026-12-extension-modes-report.json)):
 
 | Modo | Verificações |

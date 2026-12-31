@@ -1439,8 +1439,8 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           profile_summary: tx("Resumo seguro demo do Perfil Universal."),
           enabled_flows: ["job", "public_exam", "github", "profile_evidence"],
           ai_provider_status: "local",
-          extension_version: "0.12.0",
-          companion_version: "2.3.0",
+          extension_version: "0.12.1",
+          companion_version: "2.4.0",
           api_version: "v1",
           compatible: true,
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
@@ -1448,7 +1448,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeExtensionStatus,
       ),
 
-    extensionHandshake: (extension_version = "0.12.0") =>
+    extensionHandshake: (extension_version = "0.12.1") =>
       call<ExtensionHandshake>(
         mode,
         baseUrl,
@@ -1456,14 +1456,14 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify({ extension_version }) },
         {
           extension_version,
-          companion_version: "2.3.0",
+          companion_version: "2.4.0",
           api_version: "v1",
-          app_version: "2.3.0",
+          app_version: "2.4.0",
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
           compatible: true,
           warnings: [],
           min_supported_extension_version: "0.9.1",
-          max_tested_extension_version: "0.12.0",
+          max_tested_extension_version: "0.12.1",
           min_supported_companion_version: "1.9.5",
         },
         normalizeExtensionHandshake,
@@ -3871,7 +3871,7 @@ function normalizeHealth(value: unknown): Health {
   return {
     status: asString(raw.status) || "ok",
     service: asString(raw.service),
-    version: asString(raw.version) || "2.3.0",
+    version: asString(raw.version) || "2.4.0",
     local_first: asBoolean(raw.local_first, true),
     environment: asString(raw.environment),
     capabilities: stringList(raw.capabilities),
