@@ -82,7 +82,19 @@ def main() -> int:
                 }
 
                 popup = context.new_page()
-                popup.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+                # The popup looks for SotuHire, and here nothing answers on its port.
+                popup.on(
+                    "console",
+                    lambda m: (
+                        errors.append(m.text)
+                        if m.type == "error"
+                        and not (
+                            "ERR_CONNECTION_REFUSED" in m.text
+                            and m.location["url"] == "http://127.0.0.1:8765/health"
+                        )
+                        else None
+                    ),
+                )
                 popup.on("pageerror", lambda e: errors.append(str(e)))
                 popup.goto(f"chrome-extension://{extension_id}/popup.html")
                 popup.wait_for_load_state("domcontentloaded")

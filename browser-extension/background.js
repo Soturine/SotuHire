@@ -103,7 +103,7 @@ async function handleMessage(message) {
   if (message.type === "SOTUHIRE_COMPANION_PAIR") return pairCompanion();
   if (message.type === "SOTUHIRE_COMPANION_STATUS") return companionStatus();
   if (message.type === "SOTUHIRE_COMPANION_REQUEST") {
-    return companionRequest(message.path, message.body, message.idempotencyKey);
+    return companionRequestOnce(message.path, message.body, message.idempotencyKey);
   }
   if (message.type === "SOTUHIRE_AI_STATUS") return aiStatus();
   if (message.type === "SOTUHIRE_AI_SAVE_KEY") {
@@ -165,6 +165,19 @@ async function companionStatus() {
       Number(saved.companionSessionExpiresAt || 0) > Date.now(),
   );
   return { paired };
+}
+
+// A popup closed during a send and opened again sends what is still stored: same key, same answer.
+const inFlight = new Map();
+function companionRequestOnce(path, body, idempotencyKey) {
+  if (!idempotencyKey) return companionRequest(path, body);
+  if (!inFlight.has(idempotencyKey)) {
+    inFlight.set(
+      idempotencyKey,
+      companionRequest(path, body, idempotencyKey).finally(() => inFlight.delete(idempotencyKey)),
+    );
+  }
+  return inFlight.get(idempotencyKey);
 }
 
 async function companionRequest(path, body, idempotencyKey = "") {
