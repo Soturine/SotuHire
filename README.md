@@ -180,13 +180,15 @@ concessões e aprendizados.
 | Extensão | Chrome Manifest V3 |
 | Qualidade | pytest, Playwright, axe, Pyright, CodeQL |
 
-O que foi verificado na versão 2.2.3:
+O que foi verificado na versão 2.3.0:
 
-- **1.634 testes** de Python, repetidos a cada mudança no Windows e no Linux;
-- **271 execuções no navegador**, somando Chromium, Firefox e WebKit, e 11 jornadas com a API e o
+- **2.367 testes** de Python, repetidos a cada mudança no Windows e no Linux;
+- **274 execuções no navegador**, somando Chromium, Firefox e WebKit, e 14 jornadas com a API e o
   banco reais;
 - **67 verificações** da extensão empacotada, num Chromium de verdade;
-- IA testada com respostas gravadas, **sem chamadas reais** a provedores.
+- **100 casos fechados**, escritos por quem não viu o código: o SotuHire disse "atende" sem a pessoa ter
+  em 3, contra 20 na versão anterior ([como foi medido](docs/00-audit/2026-12-v2.3.0-ledger.md));
+- IA local testada com um modelo de verdade; Gemini, OpenAI e Claude, **só com respostas simuladas**.
 
 Três decisões que mostram o raciocínio:
 
