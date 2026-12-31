@@ -9,7 +9,6 @@ import {
   FileText,
   FlaskConical,
   FolderKanban,
-  Github,
   Inbox,
   Kanban,
   LifeBuoy,
@@ -26,6 +25,7 @@ import {
   Wand2,
   type LucideIcon,
 } from "lucide-react";
+import { Github } from "@/components/github-icon";
 
 import type { TranslationKey } from "@/lib/i18n";
 
