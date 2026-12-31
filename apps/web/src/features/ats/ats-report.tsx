@@ -6,6 +6,7 @@ import {
   CircleSlash2,
   Equal,
   IdCard,
+  SearchX,
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -35,10 +36,11 @@ const STATUS: Record<AdherenceItem["status"], { label: string; icon: LucideIcon;
   in_profile: { label: tx("Só no Perfil"), icon: IdCard, cls: "text-accent-strong" },
   similar: { label: tx("Parece atender"), icon: Equal, cls: "text-accent-strong" },
   partial: { label: tx("Em parte"), icon: CircleDashed, cls: "text-warning-strong" },
-  missing: { label: tx("Não encontrado"), icon: XCircle, cls: "text-destructive-strong" },
+  missing: { label: tx("Não encontrado"), icon: SearchX, cls: "text-destructive-strong" },
   unknown: { label: tx("Confirme você"), icon: CircleHelp, cls: "text-muted-foreground" },
   not_applicable: { label: tx("Não avaliado"), icon: CircleSlash2, cls: "text-muted-foreground" },
 };
+const DENIED = { label: tx("O currículo diz que não"), icon: XCircle, cls: STATUS.missing.cls };
 const ORDER = Object.keys(STATUS);
 
 /** Three questions, three answers. They are never blended into one number. */
@@ -66,7 +68,7 @@ export function AtsAnswers({
         tone={reading?.tone ?? "none"}
         detail={
           readability
-            ? tx`${readability.words} palavras, ${readability.pages_with_text} de ${readability.pages_total} página(s)`
+            ? tx`${readability.words} [palavra|palavras], ${readability.pages_with_text} de ${readability.pages_total} [página|páginas]`
             : unreadNote
         }
       />
@@ -127,6 +129,7 @@ export function AdherenceSection({
   pending?: boolean;
 }) {
   const { meaning } = adherence;
+  const onlyNotFound = adherence.items.some((item) => item.status === "missing" && !item.denied);
   const groups = [
     { key: "required", title: tx("Obrigatórios"), count: adherence.required },
     { key: "preferred", title: tx("Desejáveis"), count: adherence.preferred },
@@ -147,11 +150,18 @@ export function AdherenceSection({
           <div className="max-w-prose space-y-1 text-sm" data-testid="meaning-use">
             {meaning.answered > 0 && (
               <p>
-                {tx`${providerName(meaning.provider)} releu ${meaning.answered} requisito(s) e só apontou linhas do seu currículo. Quem decide se é a mesma coisa é você.`}
+                {tx`${providerName(meaning.provider)} releu ${meaning.answered} [requisito|requisitos] e só apontou linhas do seu currículo. Quem decide se é a mesma coisa é você.`}
               </p>
             )}
             {meaning.note && <p className="text-warning-strong">{meaning.note}</p>}
           </div>
+        )}
+        {onlyNotFound && (
+          <p className="max-w-prose text-sm text-muted-foreground">
+            {tx(
+              "“Não encontrado” fala do currículo, não de você: a experiência pode estar escrita de outro jeito.",
+            )}
+          </p>
         )}
         {groups.map(({ key, title, count }) => {
           const items = adherence.items
@@ -194,7 +204,7 @@ function AdherenceRow({
   onSame: ((item: AdherenceItem) => void) | undefined;
   pending: boolean;
 }) {
-  const status = STATUS[item.status];
+  const status = item.denied ? DENIED : STATUS[item.status];
   const Icon = status.icon;
   return (
     <li className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[9.5rem_1fr]">

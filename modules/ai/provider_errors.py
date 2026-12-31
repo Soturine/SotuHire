@@ -167,6 +167,22 @@ def classify_openai_error(
 
 # By name: the SDK moved from httpx to httpx2, and neither is a dependency of the app.
 _CONNECTION_ERRORS = {"ConnectionError", "NetworkError", "ProtocolError", "ProxyError"}
+_NOT_SENT_ERRORS = {"ConnectError", "ConnectTimeout", "ConnectionRefusedError", "gaierror"}
+# The gateway stopped waiting (524 is Cloudflare's); the model behind it may have finished.
+GATEWAY_GAVE_UP = {504, 524}
+
+
+def was_never_sent(exception: BaseException | None) -> bool:
+    """Whether the failure came before the request left, so the provider cannot have charged it.
+
+    A timeout or a connection lost later says nothing about the work: the provider may have done
+    it and charged. Asking again by ourselves would pay twice for one answer.
+    """
+    while exception is not None:
+        if any(kind.__name__ in _NOT_SENT_ERRORS for kind in type(exception).__mro__):
+            return True
+        exception = exception.__cause__
+    return False
 
 
 def classify_gemini_error(
@@ -208,11 +224,12 @@ def classify_gemini_error(
         else:
             category, retryable = ProviderErrorCategory.RATE_LIMIT, True
     elif (
-        status in {408, 504}
+        status in {408, *GATEWAY_GAVE_UP}
         or "deadline_exceeded" in lower
         or "timeout" in f"{type(exception).__name__} {lower}".casefold()
     ):
-        category, retryable = ProviderErrorCategory.TIMEOUT, True
+        category = ProviderErrorCategory.TIMEOUT
+        retryable = status == 408 or was_never_sent(exception)
     elif status in {500, 502, 503} or "unavailable" in lower or "servererror" in lower:
         category, retryable = ProviderErrorCategory.MODEL_UNAVAILABLE, True
     elif status == 400 or "invalid_argument" in lower:
@@ -220,7 +237,7 @@ def classify_gemini_error(
     elif "safety" in lower or "blocked" in lower:
         category, retryable = ProviderErrorCategory.SAFETY_BLOCK, False
     elif any(kind.__name__ in _CONNECTION_ERRORS for kind in type(exception).__mro__):
-        category, retryable = ProviderErrorCategory.NETWORK, True
+        category, retryable = ProviderErrorCategory.NETWORK, was_never_sent(exception)
     else:
         category, retryable = ProviderErrorCategory.UNKNOWN, False
     return ProviderError(
@@ -281,14 +298,15 @@ def _openai_category(
         if "rate_limit_exceeded" in lower or retry_after is not None:
             return ProviderErrorCategory.RATE_LIMIT, True
         return ProviderErrorCategory.RATE_LIMIT, True
-    if status_code in {408, 504}:
-        return ProviderErrorCategory.TIMEOUT, True
+    if status_code == 408 or status_code in GATEWAY_GAVE_UP:
+        return ProviderErrorCategory.TIMEOUT, status_code == 408
     if status_code is not None and status_code >= 500:
         return ProviderErrorCategory.PROVIDER_INTERNAL, True
     if status_code == 400:
         return ProviderErrorCategory.INVALID_REQUEST, False
     if "timeout" in lower:
-        return ProviderErrorCategory.TIMEOUT, True
+        return ProviderErrorCategory.TIMEOUT, False
+    # urllib raises URLError only while it connects and sends; a lost answer comes as another error.
     if "network" in lower or "urlerror" in lower:
         return ProviderErrorCategory.NETWORK, True
     return ProviderErrorCategory.UNKNOWN, False
@@ -349,6 +367,7 @@ def _retry_after_from_message(message: str) -> float | None:
 
 
 __all__ = [
+    "GATEWAY_GAVE_UP",
     "ProviderCallError",
     "ProviderError",
     "ProviderErrorCategory",
@@ -357,4 +376,5 @@ __all__ = [
     "classify_openai_error",
     "parse_retry_after",
     "sanitize_provider_message",
+    "was_never_sent",
 ]

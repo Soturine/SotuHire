@@ -1,0 +1,145 @@
+{
+ "lang": "pt-BR",
+ "seconds": 385.97,
+ "version": "2.4.0",
+ "chapters": [
+  {
+   "id": "abertura",
+   "title": "Abertura",
+   "start": 0,
+   "text": [
+    "Você encontra uma vaga boa, abre o currículo e fica na dúvida: ele mostra o que a vaga pede? Agora multiplique por dez vagas, três versões do currículo e várias datas para lembrar.",
+    "O SotuHire reúne tudo isso. Ele não promete emprego. Ele mostra o que você consegue provar, e o que ainda falta."
+   ]
+  },
+  {
+   "id": "o-que-e",
+   "title": "O que é",
+   "start": 19.67,
+   "text": [
+    "É um assistente de carreira gratuito, de código aberto, que roda no seu computador. Serve para qualquer área: saúde, logística, educação, tecnologia, concurso ou primeiro emprego.",
+    "Não tem cadastro. A inteligência artificial é opcional. E ele nunca envia uma candidatura por você."
+   ]
+  },
+  {
+   "id": "comecar",
+   "title": "Como começar",
+   "start": 39.23,
+   "text": [
+    "Para conhecer sem instalar nada, abra a demonstração no site. As pessoas e as vagas são fictícias, os resultados já vêm prontos, e nada do que você digita sai do navegador.",
+    "Para usar com os seus dados, instale dois programas gratuitos, o Python e o Node. Baixe o SotuHire em ZIP, extraia e rode um comando. O navegador abre já conectado.",
+    "Na primeira vez, você escolhe o idioma e o tema, e lê em poucas linhas como ele funciona."
+   ]
+  },
+  {
+   "id": "cockpit",
+   "title": "Encontrar as coisas",
+   "start": 69.3,
+   "text": [
+    "Esta é a página inicial, o Cockpit. Vamos acompanhar a Marina, uma pessoa fictícia que trabalha com logística. Ela acabou de instalar, então ainda não há nada aqui.",
+    "O menu segue a ordem da busca: quem eu sou, currículos, oportunidades e candidaturas. E o atalho Control K encontra qualquer tela pelo nome."
+   ]
+  },
+  {
+   "id": "perfil",
+   "title": "Perfil e provas",
+   "start": 90.07,
+   "text": [
+    "Tudo começa pelo Perfil. A Marina cola o currículo dela, e o SotuHire separa o texto em fatos: experiências, cursos e competências. Por enquanto, são só candidatos.",
+    "Ela lê cada um e confirma o que é verdade. O resto fica de fora. Essa regra vale para o programa inteiro: só conta o que você confirmou."
+   ]
+  },
+  {
+   "id": "vagas",
+   "title": "Oportunidades",
+   "start": 111.07,
+   "text": [
+    "Agora, a vaga. A Marina cola o anúncio, e o SotuHire separa o que é obrigatório do que é só desejável.",
+    "Com duas vagas salvas, dá para ver lado a lado o que cada uma pede e o que ela já comprova. Ele não inventa um vencedor.",
+    "O Radar procura vagas em fontes públicas que você escolhe, sem login e sem burlar site nenhum. Nesta cena, os dados são de exemplo."
+   ]
+  },
+  {
+   "id": "ats",
+   "title": "O currículo atende à vaga?",
+   "start": 135.73,
+   "text": [
+    "ATS é o sistema que muitas empresas usam para receber currículos. O SotuHire não imita o de nenhuma delas. Ele lê o arquivo, no seu computador, e faz três perguntas.",
+    "O arquivo pode ser lido? Está bem montado? E atende a esta vaga?",
+    "Este é o coração do programa. Para cada requisito, ele mostra a linha do currículo que prova. Planejamento de rotas: está no currículo. Excel avançado: também.",
+    "SQL é diferente: o curso ainda está em andamento, então ele não conta como pronto. O mesmo vale para o inglês: a vaga pede avançado, e o currículo diz intermediário.",
+    "E SAP não foi encontrado. Isso fala do currículo, não da pessoa. Se a Marina tem essa experiência, ela escreve. Se não tem, o SotuHire não inventa.",
+    "Sem IA, ele só reconhece palavras parecidas. Com um modelo de IA ligado, ele também acha o que foi dito de outro jeito. Este é um modelo de verdade, rodando neste computador: a vaga pede dashboards, e ele aponta os painéis que a Marina montou. A sugestão não conta sozinha. Quem confirma é ela."
+   ]
+  },
+  {
+   "id": "preparar",
+   "title": "Preparar a candidatura",
+   "start": 202.07,
+   "text": [
+    "Hora de preparar a candidatura. O SotuHire parte do que está confirmado e sugere mudanças no currículo, uma por uma.",
+    "A Marina aceita o que faz sentido. O que não tem prova vira só um lembrete: se você tem, adicione ao Perfil. Se não tem, não escreva.",
+    "No Estúdio, ela escreve de um lado e vê a página do outro, igual ao arquivo que vai sair.",
+    "Depois, baixa em PDF ou em Word. Este é o arquivo de verdade, com texto que outros programas conseguem ler."
+   ]
+  },
+  {
+   "id": "acompanhar",
+   "title": "Acompanhar",
+   "start": 233.37,
+   "text": [
+    "Quem envia é sempre ela, no site da empresa. Aqui, a Marina move o cartão e sabe em que pé está cada candidatura.",
+    "Entrevistas, tarefas e lembretes ficam no mesmo lugar, junto com as histórias que ela quer contar."
+   ]
+  },
+  {
+   "id": "extensao",
+   "title": "Extensão do navegador",
+   "start": 248.73,
+   "text": [
+    "Para não copiar e colar, há uma extensão para Chrome e Edge. Ela lê a vaga aberta na tela, e só quando você clica.",
+    "Se o SotuHire estiver fechado, a captura fica guardada no navegador e segue quando ele abrir."
+   ]
+  },
+  {
+   "id": "copilot",
+   "title": "Copilot e aprovações",
+   "start": 263.93,
+   "text": [
+    "O Copilot ajuda a decidir o próximo passo. Você conta um objetivo, ele monta um plano e mostra em que se baseou. Funciona com regras, mesmo sem IA.",
+    "Para mudar algum dado, ele faz uma proposta. Você vê o que muda, aprova ou rejeita, e pode desfazer depois. Não existe um botão de aprovar tudo."
+   ]
+  },
+  {
+   "id": "privacidade",
+   "title": "Privacidade e ajustes",
+   "start": 284.5,
+   "text": [
+    "Os seus dados ficam em uma pasta do seu computador. Em Privacidade, você cria uma cópia de tudo com um clique.",
+    "Se quiser usar uma IA externa, a chave é sua. Ao comparar com a vaga, as linhas de contato do currículo ficam de fora. E você desliga quando quiser.",
+    "Português ou inglês, claro ou escuro, em tela grande ou pequena. E a Ajuda explica cada página."
+   ]
+  },
+  {
+   "id": "bastidores",
+   "title": "Bastidores de engenharia",
+   "start": 309.5,
+   "text": [
+    "Agora, para quem avalia o código. As telas são em React e TypeScript. Elas falam com uma API em Python, feita com FastAPI, que só atende o próprio computador. Os dados ficam em SQLite.",
+    "As regras vêm antes da IA. A IA sugere, a regra confere, e a pessoa aprova. Nenhum modelo grava nada sozinho.",
+    "Para medir o acerto, usamos casos que o programa nunca tinha visto. De 144 requisitos que a pessoa não atendia, as regras erraram 6. A meta era errar no máximo 5. Publicamos o número assim mesmo, e corrigimos o que deu para corrigir.",
+    "São mais de 2.500 testes em Python, jornadas completas em navegador de verdade, e uma versão só sai quando tudo passa.",
+    "E há limites. Sem IA, muita experiência escrita com outras palavras passa despercebida. As vagas e os currículos dos testes são fictícios. E ainda falta avaliar com pessoas que usam leitor de tela."
+   ]
+  },
+  {
+   "id": "conclusao",
+   "title": "Para continuar",
+   "start": 369.1,
+   "text": [
+    "De volta ao Cockpit, a Marina já sabe o que comprova, o que falta e o que fazer hoje.",
+    "Experimente no navegador, baixe de graça ou leia o código. SotuHire: candidate-se com o que você pode provar."
+   ]
+  }
+ ]
+}

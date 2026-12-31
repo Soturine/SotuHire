@@ -16,7 +16,7 @@ from modules.matching.evidence_matcher import (
     resume_lines,
 )
 from modules.matching.explanation_builder import build_match_explanation
-from modules.matching.meaning import MeaningReader, add_meaning
+from modules.matching.meaning import MeaningReader, add_areas, add_meaning
 from modules.matching.models import (
     CandidateEvidence,
     EvidenceSource,
@@ -65,6 +65,7 @@ def analyze_match_v2(
     matches = match_requirements(requirements, evidence, lines)
     if reader is not None:
         matches = add_meaning(matches, lines, reader)
+    matches = add_areas(matches, lines, reader)
     transferable = find_transferable_skills(evidence, requirements)
     critical_gaps = build_critical_gaps(matches)
     scores = calculate_match_scores(

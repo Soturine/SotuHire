@@ -24,3 +24,13 @@ def test_job_extract_returns_validation_error_for_empty_payload() -> None:
     payload = response.json()
     assert payload["ok"] is False
     assert payload["error"]["code"] == "invalid_payload"
+
+
+def test_an_invalid_body_is_refused_without_being_sent_back() -> None:
+    client = api_client()
+    binary = client.post("/api/v1/resume/read-file", files={"file": ("a.pdf", b"\x93\xff\x00")})
+    wrong = client.post("/api/v1/settings/ai", json={"api_key": ["segredo-ficticio"]})
+
+    assert (binary.status_code, wrong.status_code) == (422, 422)
+    assert "segredo-ficticio" not in wrong.text
+    assert wrong.json()["error"]["details"]["errors"][0]["loc"] == ["body", "api_key"]

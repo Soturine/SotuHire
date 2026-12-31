@@ -112,7 +112,9 @@ def test_the_rules_refuse_what_the_model_calls_the_same(requirement: str, line: 
     ],
 )
 def test_anything_less_than_a_clear_reading_changes_nothing(changes: dict[str, object]) -> None:
-    item, _ = _item("Hotelaria", "Camareira em hotel durante dois anos", _says(**changes))
+    item, _ = _item(
+        "Arrumação de quartos", "Camareira em hotel durante dois anos", _says(**changes)
+    )
 
     assert (item.status, item.note) == ("missing", "")
 
@@ -129,7 +131,7 @@ def test_anything_less_than_a_clear_reading_changes_nothing(changes: dict[str, o
 def test_a_reading_may_doubt_what_the_words_call_proven(
     changes: dict[str, object], words: str
 ) -> None:
-    line = "Folha de pagamento era com a contabilidade externa"
+    line = "Folha de pagamento, tudo com a contabilidade externa"
     without = review_adherence(line, "Requisitos:\n- Folha de pagamento", []).items[0]
     item, _ = _item("Folha de pagamento", line, _says(**changes))
 
@@ -219,14 +221,14 @@ def test_a_failure_keeps_the_rules_and_names_who_failed(
         )
 
     result = analyze_structured(
-        "Camareira em hotel", "Requisitos:\n- Hotelaria", provider=Fake(fail)
+        "Camareira em hotel", "Requisitos:\n- Arrumação de quartos", provider=Fake(fail)
     )
 
     assert (result.provider, result.requested_provider) == ("local", "openai")
     assert result.fallback_used
     assert words in result.warning
     assert "secret detail" not in result.warning
-    assert result.analysis.missing_requirements == ["Hotelaria"]
+    assert result.analysis.missing_requirements == ["Arrumação de quartos"]
 
 
 @pytest.mark.parametrize("answer", [{}, {"readings": "yes"}, "not json", None])
@@ -248,7 +250,9 @@ def test_a_slow_provider_does_not_hold_the_answer() -> None:
 
     reader = ProviderMeaningReader(Fake(slow), budget_seconds=0.2)
     started = time.monotonic()
-    report = review_adherence("Camareira em hotel", "Requisitos:\n- Hotelaria", [], reader)
+    report = review_adherence(
+        "Camareira em hotel", "Requisitos:\n- Arrumação de quartos", [], reader
+    )
     elapsed = time.monotonic() - started
     release.set()
 
@@ -265,7 +269,7 @@ def test_lines_too_long_are_left_out_and_said_so() -> None:
     )
 
     assert report.meaning is not None
-    assert report.meaning.note.startswith("1 linha(s) passaram do limite")
+    assert report.meaning.note.startswith("1 linha passou do limite")
 
 
 def test_an_instruction_inside_the_resume_cannot_make_a_requirement_met() -> None:

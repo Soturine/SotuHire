@@ -228,7 +228,7 @@ function TrackerPage() {
               {followUpsDue > 0 ? (
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-seal/10 px-2.5 py-1 text-xs font-medium text-seal-strong">
                   <BellRing aria-hidden className="h-3.5 w-3.5" />
-                  {tx`${followUpsDue} follow-up(s) com data vencida`}
+                  {tx`${followUpsDue} [follow-up|follow-ups] com data vencida`}
                 </p>
               ) : null}
             </div>
@@ -303,7 +303,7 @@ function TrackerPage() {
               <span className="rounded-full bg-muted px-2 py-0.5 tabular-nums">
                 {filteredJobs.length}
               </span>
-              <span>{tx`de ${totalCount} candidaturas`}</span>
+              <span>{tx`de ${totalCount} [candidatura|candidaturas]`}</span>
             </div>
           </div>
 
@@ -465,13 +465,18 @@ function JobCard({
         </select>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {job.match_score !== undefined && (
+        {job.required && (
+          <span className="inline-flex items-center rounded-full bg-chart-1/12 px-2 py-0.5 text-xs font-semibold tabular-nums">
+            {tx`${job.required.met} de ${job.required.total} obrigatórios`}
+          </span>
+        )}
+        {!job.required && job.match_score !== undefined && (
           <span className="inline-flex items-center gap-1 rounded-full bg-chart-1/12 px-2 py-0.5 text-xs font-semibold tabular-nums">
             <span className="font-normal text-muted-foreground">{tx("Comp.")}</span>{" "}
             {job.match_score}
           </span>
         )}
-        {job.ats_score !== undefined && (
+        {!job.required && job.ats_score !== undefined && (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-xs font-semibold text-accent-strong tabular-nums">
             <span className="font-normal">ATS</span> {job.ats_score}
           </span>
@@ -569,12 +574,17 @@ function ListView({
               </td>
               <td className="px-4 py-2.5">
                 <div className="flex justify-end gap-1.5 text-xs">
-                  {j.match_score !== undefined && (
+                  {j.required && (
+                    <span className="rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
+                      {tx`${j.required.met} de ${j.required.total} obrigatórios`}
+                    </span>
+                  )}
+                  {!j.required && j.match_score !== undefined && (
                     <span className="rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
                       {tx("Comp.")} {j.match_score}
                     </span>
                   )}
-                  {j.ats_score !== undefined && (
+                  {!j.required && j.ats_score !== undefined && (
                     <span className="rounded bg-accent/15 px-1.5 py-0.5 font-medium text-accent-strong tabular-nums">
                       ATS {j.ats_score}
                     </span>

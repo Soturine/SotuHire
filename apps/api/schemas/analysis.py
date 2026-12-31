@@ -295,6 +295,11 @@ class TrackerJobContext(BaseModel):
     next_action_hint: str = ""
     aligned_with_profile: bool | None = None
     recurring_gaps: list[str] = Field(default_factory=list)
+    required_met: int | None = Field(
+        default=None,
+        description="Required items the resume met in the preparation of this vacancy.",
+    )
+    required_total: int | None = None
 
 
 class TrackerJobResponse(TrackerJobContext):

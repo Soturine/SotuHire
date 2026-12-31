@@ -133,7 +133,7 @@ export function ResumeImport({
             {tx("PDF, DOCX, HTML, TXT ou JSON Resume · até 10 MiB · sem macros, scripts ou rede.")}
           </p>
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-muted">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
           <FileUp className="h-4 w-4" /> {tx("Escolher arquivo")}
           <input
             type="file"
@@ -271,7 +271,7 @@ export function ResumeImport({
                 <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {tx("Isto substitui o Currículo Mestre atual")}
               </p>
-              <p>{tx`“${current.title || tx("Currículo Mestre")}” (${countEntries(current)} blocos) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.`}</p>
+              <p>{tx`“${current.title || tx("Currículo Mestre")}” (${countEntries(current)} [bloco|blocos]) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.`}</p>
               <label className="flex items-start gap-2">
                 <input
                   type="checkbox"

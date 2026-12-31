@@ -12,6 +12,7 @@ import { useApi } from "@/lib/api/hooks";
 import type { JobPosting } from "@/lib/api/types";
 import { showError, toast } from "@/lib/notify";
 import { tx } from "@/lib/i18n/tx";
+import { modalityLabel, seniorityLabel } from "@/lib/labels";
 
 export const Route = createFileRoute("/job")({
   head: () => ({ meta: [{ title: tx("Vaga — SotuHire") }] }),
@@ -87,7 +88,7 @@ function JobPage() {
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://… (opcional)"
+            placeholder={tx("https://… (opcional)")}
             className="mb-3 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <textarea
@@ -97,7 +98,7 @@ function JobPage() {
             className="h-72 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm leading-relaxed outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-            <span>{tx`${text.length} caracteres`}</span>
+            <span>{tx`${text.length} [caractere|caracteres]`}</span>
             <button
               onClick={() => mut.mutate()}
               disabled={!text.trim() || mut.isPending}
@@ -137,7 +138,14 @@ function JobPage() {
               <div>
                 <div className="text-display text-xl">{job.title}</div>
                 <div className="text-xs text-muted-foreground">
-                  {[job.company, job.modality, job.seniority].filter(Boolean).join(", ")}
+                  {[
+                    job.company,
+                    job.location,
+                    modalityLabel(job.modality),
+                    seniorityLabel(job.seniority),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                 </div>
               </div>
               <SkillBlock title={tx("Obrigatórios")} items={job.required_skills} tone="primary" />
@@ -146,7 +154,7 @@ function JobPage() {
                 items={job.preferred_skills ?? job.desired_skills ?? []}
                 tone="muted"
               />
-              {job.responsibilities && (
+              {!!job.responsibilities?.length && (
                 <div>
                   <div className="mb-1.5 text-xs font-medium text-muted-foreground">
                     {tx("Responsabilidades")}

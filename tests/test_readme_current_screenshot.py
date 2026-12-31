@@ -27,7 +27,7 @@ def test_readme_references_only_current_product_visuals() -> None:
         assert Path(picture).exists(), picture
         if picture in ("docs/assets/logo.svg", "docs/assets/logo-dark.svg"):
             continue
-        assert picture.startswith((*current, "docs/assets/demo/")), picture
+        assert picture.startswith((*current, "docs/assets/demo/", "docs/assets/tour/")), picture
         assert "sotuhire-v" not in picture, picture
         assert 10_000 < Path(picture).stat().st_size < 3_000_000, picture
     demo = Path("docs/assets/demo/sotuhire-demo.gif")

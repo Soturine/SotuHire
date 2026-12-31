@@ -6,6 +6,7 @@ import re
 
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.providers.base import AIProvider
+from modules.core.text_utils import counted
 from modules.github_analyzer.context_builder import build_analysis_context, summarize_selected_files
 from modules.github_analyzer.dependency_graph import build_dependency_graph
 from modules.github_analyzer.evidence_index import EvidenceItem, build_evidence_index
@@ -501,8 +502,10 @@ def _summary(
         limitations.append("Testes não foram encontrados na árvore analisada.")
     return ExecutiveSummary(
         short_summary=(
-            f"{repo} tem nota técnica inicial {dimensions.architecture + dimensions.code_quality}/20 "
-            f"e {len(metadata.languages)} linguagem(ns) detectada(s)."
+            counted(
+                f"{repo} tem nota técnica inicial {dimensions.architecture + dimensions.code_quality}/20 "
+                f"e {len(metadata.languages)} [linguagem detectada|linguagens detectadas]."
+            )
         ),
         professional_summary=metadata.description
         or "Repositório analisado por estrutura e arquivos selecionados.",

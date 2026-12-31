@@ -36,7 +36,7 @@ function ResumePage() {
     <AppShell
       title={tx("Currículo")}
       description={tx(
-        "Cole ou edite o texto do seu currículo. A extração roda local — nada sai da sua máquina.",
+        "Cole ou edite o texto do seu currículo e veja o que o SotuHire entende dele.",
       )}
       actions={
         <>
@@ -84,7 +84,7 @@ function ResumePage() {
             className="h-80 w-full resize-none rounded-lg border border-input bg-card p-3 text-sm leading-relaxed outline-none transition-colors focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
           />
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-            <span>{tx`${text.length} caracteres`}</span>
+            <span>{tx`${text.length} [caractere|caracteres]`}</span>
             <button
               onClick={() => mut.mutate(text)}
               disabled={!text.trim() || mut.isPending}

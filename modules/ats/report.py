@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from modules.ats.ats_score import FORMAT_RISK_MARKERS
-from modules.core.text_utils import normalize_text, tokenize
+from modules.core.text_utils import counted, normalize_text, tokenize
 from modules.matching.models import MatchResultV2, RequirementMatch
 from modules.parsers.job_requirements import stated_requirements
 from modules.parsers.resume_parser import (
@@ -65,6 +65,9 @@ class AdherenceItem(_Model):
     status: AdherenceStatus
     evidence: str = ""
     note: str = ""
+    denied: bool = Field(
+        default=False, description="The resume speaks of it and says the person does not have it."
+    )
 
 
 class AdherenceCount(_Model):
@@ -74,7 +77,7 @@ class AdherenceCount(_Model):
     assessed: int = Field(ge=0, description="met + partial + missing: the denominator.")
     not_assessed: int = Field(ge=0)
     similar: int = Field(
-        default=0, ge=0, description="Inside partial: a model says it is the same; not confirmed."
+        default=0, ge=0, description="Inside partial: looks like the same thing; not confirmed."
     )
 
 
@@ -157,6 +160,7 @@ def _item(match: RequirementMatch, with_profile: RequirementMatch) -> AdherenceI
         status=status,
         evidence=next((item.evidence_text for item in shown.candidate_evidence), "")[:400],
         note=note,
+        denied=status == "missing" and match.basis == "denied",
     )
 
 
@@ -176,17 +180,18 @@ def _count(items: list[AdherenceItem], importance: str) -> AdherenceCount:
 
 def _contact(text: str) -> StructureCheck:
     profile = parse_resume_text(text)
-    absent = [
-        name
-        for name, value in (("e-mail", profile.email), ("telefone", profile.phone))
-        if not value
-    ]
-    if not absent:
+    if profile.email and profile.phone:
         return _ok("contact", "E-mail e telefone aparecem no texto.")
+    if profile.email:
+        said = "Não encontrei telefone no texto."
+    elif profile.phone:
+        said = "Não encontrei e-mail no texto."
+    else:
+        said = "Não encontrei e-mail nem telefone no texto."
     return StructureCheck(
         code="contact",
-        status="problem" if len(absent) == 2 else "attention",
-        message=f"Não encontrei {' nem '.join(absent)} no texto.",
+        status="attention" if profile.email or profile.phone else "problem",
+        message=said,
         action="Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.",
     )
 
@@ -198,7 +203,7 @@ def _sections(text: str) -> StructureCheck:
     return StructureCheck(
         code="sections",
         status="attention" if found else "problem",
-        message=f"{len(found)} seção(ões) com título reconhecível.",
+        message=counted(f"{len(found)} [seção|seções] com título reconhecível."),
         action="Use títulos comuns em linha própria: Experiência, Formação, Habilidades, Idiomas.",
     )
 
@@ -284,7 +289,7 @@ def _paragraphs(lines: list[str]) -> StructureCheck:
     return StructureCheck(
         code="long_paragraphs",
         status="attention",
-        message=f"{long} parágrafo(s) com mais de 80 palavras.",
+        message=counted(f"{long} [parágrafo|parágrafos] com mais de 80 palavras."),
         action="Divida em frases curtas, uma realização por linha.",
     )
 
@@ -315,7 +320,9 @@ def _characters(text: str) -> StructureCheck:
     return StructureCheck(
         code="unusual_characters",
         status="attention",
-        message=f"{len(strange)} símbolo(s) que outros leitores podem não entender.",
+        message=counted(
+            f"{len(strange)} [símbolo|símbolos] que outros leitores podem não entender."
+        ),
         action="Troque ícones e bordas por texto simples, como “E-mail:” e “Telefone:”.",
     )
 

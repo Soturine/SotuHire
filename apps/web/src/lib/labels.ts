@@ -3,10 +3,13 @@ import { tx } from "@/lib/i18n/tx";
 // Centralized public-facing labels for SotuHire.
 // Keep internal API enum values intact; this file translates them for the UI.
 
-export const APP_VERSION = "2.3.0";
+export const APP_VERSION = "2.4.0";
 export const APP_NAME = "SotuHire";
 export const APP_TAGLINE = tx("Copiloto de carreira · evidências · aprovação humana");
-export const API_LOCAL_HOST = "127.0.0.1:8787";
+
+/** The title the app gives follows the language; the one a person wrote stays as it is. */
+export const masterTitle = (title: string) =>
+  title === "Currículo Mestre" ? tx("Currículo Mestre") : title;
 
 export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   found: tx("Encontrada"),
@@ -25,6 +28,31 @@ export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   rejected: tx("Rejeitada"),
   archived: tx("Arquivada"),
 };
+
+const MODALITY: Record<string, string> = {
+  remote: tx("Remoto"),
+  hybrid: tx("Híbrido"),
+  onsite: tx("Presencial"),
+};
+
+/** Empty when the ad does not say, so the caller can leave it out. */
+export function modalityLabel(modality?: string | null): string {
+  return MODALITY[modality ?? ""] ?? "";
+}
+
+const SENIORITY: Record<string, string> = {
+  estagio: tx("Estágio"),
+  trainee: tx("Trainee"),
+  junior: tx("Júnior"),
+  pleno: tx("Pleno"),
+  senior: tx("Sênior"),
+  lead: tx("Liderança"),
+  especialista: tx("Especialista"),
+};
+
+export function seniorityLabel(seniority?: string | null): string {
+  return SENIORITY[seniority ?? ""] ?? seniority ?? "";
+}
 
 export function statusLabel(status?: string | null): string {
   if (!status) return "—";

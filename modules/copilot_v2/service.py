@@ -95,9 +95,9 @@ class CareerCopilot:
             risk=tool.risk_level,
             reversible=tool_id in {"create_task", "archive_evidence"},
             undo_strategy=(
-                "Remove the created local task"
+                "Apagar a tarefa criada"
                 if tool_id == "create_task"
-                else "Restore the prior evidence review status"
+                else "Voltar a evidência à situação anterior"
                 if tool_id == "archive_evidence"
                 else ""
             ),

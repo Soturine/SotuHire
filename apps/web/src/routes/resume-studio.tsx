@@ -52,9 +52,11 @@ import type {
   MasterResume,
   ResumeExportFormat,
   ResumeSection,
+  ResumeEntry,
   ResumeVariant,
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
+import { masterTitle } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { templateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
@@ -472,9 +474,6 @@ function ConflictNotice({
   );
 }
 
-const masterTitle = (master: MasterResume) =>
-  master.title === "Currículo Mestre" ? tx("Currículo Mestre") : master.title;
-
 function StudioHeader({
   master,
   variant,
@@ -493,7 +492,13 @@ function StudioHeader({
   warnings: number;
 }) {
   const facts = [
-    { label: tx("vínculos com o Perfil"), value: variant.source_profile_item_ids.length },
+    {
+      label:
+        variant.source_profile_item_ids.length === 1
+          ? tx("vínculo com o Perfil")
+          : tx("vínculos com o Perfil"),
+      value: variant.source_profile_item_ids.length,
+    },
     { label: tx`pág. ${pageSize} (aprox.)`, value: pages },
     { label: warnings === 1 ? tx("ponto a revisar") : tx("pontos a revisar"), value: warnings },
   ];
@@ -502,7 +507,7 @@ function StudioHeader({
       <div className="min-w-0">
         <h2 className="truncate text-xl font-semibold tracking-tight">{variant.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {tx`Derivada de “${masterTitle(master)}”`}
+          {tx`Derivada de “${masterTitle(master.title)}”`}
           {variant.target_role ? (
             <>
               {" "}
@@ -896,6 +901,9 @@ function EditorSection({
                 {entry.subtitle ? (
                   <span className="font-normal text-muted-foreground"> · {entry.subtitle}</span>
                 ) : null}
+                {period(entry) ? (
+                  <span className="font-normal text-muted-foreground"> · {period(entry)}</span>
+                ) : null}
               </strong>
               <span
                 className={cn(
@@ -942,9 +950,9 @@ function EditorSection({
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Link2 aria-hidden className="h-3 w-3" />
               {entry.source_profile_item_ids.length
-                ? tx`Vem de ${entry.source_profile_item_ids.length} fato(s) do Perfil`
+                ? tx`Vem de ${entry.source_profile_item_ids.length} [fato|fatos] do Perfil`
                 : tx("Sem vínculo com o Perfil")}
-              {entry.source_refs.length ? tx` · ${entry.source_refs.length} fonte(s)` : ""}
+              {entry.source_refs.length ? tx` · ${entry.source_refs.length} [fonte|fontes]` : ""}
             </p>
           </div>
         ))}
@@ -998,10 +1006,7 @@ function ResumePreview({
                     .filter((entry) => entry.enabled)
                     .map((entry) => (
                       <div key={entry.entry_id}>
-                        <h4 className="text-xs font-bold">{entry.title}</h4>
-                        {entry.subtitle && (
-                          <p className="text-xs text-slate-600">{entry.subtitle}</p>
-                        )}
+                        <h4 className="text-xs font-bold">{entryHeading(entry)}</h4>
                         <p className="mt-1 whitespace-pre-line text-xs leading-4">
                           {entry.content}
                         </p>
@@ -1014,6 +1019,15 @@ function ResumePreview({
       </article>
     </div>
   );
+}
+
+const period = (entry: ResumeEntry) =>
+  [entry.start_date, entry.end_date].filter(Boolean).join(" – ");
+
+/** The line `CanonicalDocumentEntry.heading` writes in the PDF and DOCX: what, where and when. */
+function entryHeading(entry: ResumeEntry): string {
+  const label = [entry.title, entry.subtitle].filter(Boolean).join(" — ");
+  return [label, period(entry)].filter(Boolean).join(" | ");
 }
 
 function VariantDiff({ variant }: { variant: ResumeVariant }) {
@@ -1041,7 +1055,7 @@ function VariantDiff({ variant }: { variant: ResumeVariant }) {
               <p className="mt-2 leading-5">{change.after || "—"}</p>
             </div>
           </div>
-          <footer className="border-t px-4 py-3 text-xs text-muted-foreground">{tx`${change.reason} · ${change.evidence_used.length} evidência(s)`}</footer>
+          <footer className="border-t px-4 py-3 text-xs text-muted-foreground">{tx`${change.reason} · ${change.evidence_used.length} [evidência|evidências]`}</footer>
         </article>
       ))}
     </div>

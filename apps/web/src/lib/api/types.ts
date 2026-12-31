@@ -534,6 +534,7 @@ export interface JobPosting {
   title: string;
   company?: string;
   source?: string;
+  location?: string;
   modality?: string;
   seniority?: string;
   domain?: string;
@@ -608,12 +609,14 @@ export interface AdherenceItem {
   status: "met" | "in_profile" | "similar" | "partial" | "missing" | "unknown" | "not_applicable";
   evidence: string;
   note: string;
+  /** The resume speaks of it and says the person does not have it. */
+  denied?: boolean;
 }
 
 export interface AdherenceCount {
   met: number;
   partial: number;
-  /** Of the partial ones, how many a model matched by meaning and wait for the person. */
+  /** Of the partial ones, how many look like the same thing and wait for the person. */
   similar?: number;
   missing: number;
   /** met + partial + missing: the denominator shown to the person. */
@@ -689,6 +692,8 @@ export type TrackerStatus =
   | "archived";
 
 export interface TrackerJob {
+  /** What the preparation counted, when there was one: the same "5 of 7" the other screens show. */
+  required?: { met: number; total: number };
   id: string;
   title: string;
   company: string;

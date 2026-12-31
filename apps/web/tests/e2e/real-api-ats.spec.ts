@@ -30,4 +30,10 @@ test("a real file and vacancy go through the real local API", async ({ page }) =
   await expect(page.getByText(/O próprio currículo diz que não/)).toBeVisible();
   await expect(page.getByText("Confirme você", { exact: true })).toBeVisible();
   await expect(page.getByText(/inovador/i)).toHaveCount(1); // only in the pasted ad
+
+  const stale = page.getByText(/mudou o texto depois desta análise/);
+  await expect(stale).toHaveCount(0);
+  await expect(page.getByTestId("ats-sample")).toHaveCount(0);
+  await page.getByLabel("Descrição da vaga").fill("Outra vaga");
+  await expect(stale).toBeVisible();
 });

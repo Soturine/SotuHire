@@ -13,6 +13,7 @@ from typing import Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from modules.core.text_utils import counted
 from modules.parsers.docx_text import read_docx
 from modules.parsers.json_resume_text import json_resume_sections
 from modules.parsers.pdf_text import read_pdf
@@ -89,6 +90,7 @@ _BLOCK_TAGS = frozenset(
 )
 MAX_LINKS = 100
 _UTF16_MARKS = (b"\xff\xfe", b"\xfe\xff")
+_OLD_OFFICE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # Word also wraps a .docx with a password in it
 
 
 class DocumentPage(BaseModel):
@@ -212,8 +214,10 @@ class LocalDocumentIngestionPipeline:
             extraction.find(
                 "hidden_links",
                 "info",
-                f"{len(hidden)} link(s) só aparecem ao clicar. Escreva o endereço por extenso se "
-                "ele for importante.",
+                counted(
+                    f"{len(hidden)} [link só aparece|links só aparecem] ao clicar. Escreva o endereço por extenso se "
+                    "ele for importante."
+                ),
             )
         blocks = _blocks(page.text for page in pages)
         warnings = [item.message for item in extraction.findings if item.severity != "info"]
@@ -265,6 +269,11 @@ def _type_from_filename(filename: str) -> DocumentType:
 def _sniff_type(content: bytes) -> DocumentType | None:
     if content.startswith(_UTF16_MARKS):
         return None  # Notepad's "Unicode": text, although every other byte is zero
+    if content.startswith(_OLD_OFFICE):
+        raise ValueError(
+            "O arquivo tem senha ou é do formato antigo do Word (.doc). Abra-o no Word e salve "
+            "como .docx, sem senha."
+        )
     prefix = content[:4096].lstrip()
     if prefix.startswith(b"%PDF-"):
         return "pdf"

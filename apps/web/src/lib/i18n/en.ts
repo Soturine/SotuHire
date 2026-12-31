@@ -91,13 +91,17 @@ export const en: Readonly<Record<string, string>> = {
   "Resultado da análise": "Analysis result",
   "O arquivo foi lido?": "Was the file read?",
   "Sem arquivo": "No file",
-  "{0} palavras, {1} de {2} página(s)": "{0} words, {1} of {2} page(s)",
+  "{0} [palavra|palavras], {1} de {2} [página|páginas]":
+    "{0} [word|words], {1} of {2} [page|pages]",
   "Você colou o texto. Envie o arquivo para conferir a leitura.":
     "You pasted the text. Upload the file to check how it is read.",
   "Está bem montado?": "Is it well built?",
   "verificações de estrutura sem ressalva": "structure checks with nothing to fix",
   "Atende a esta vaga?": "Does it meet this job?",
   "requisitos obrigatórios visíveis no currículo": "required items visible in the resume",
+  "“Não encontrado” fala do currículo, não de você: a experiência pode estar escrita de outro jeito.":
+    "“Not found” is about the resume, not about you: the experience may be written another way.",
+  "O currículo diz que não": "The resume says no",
   "O anúncio não traz requisito obrigatório que dê para comparar.":
     "The posting has no required item that can be compared.",
   Obrigatórios: "Required",
@@ -151,16 +155,16 @@ export const en: Readonly<Record<string, string>> = {
   "Faltou parte do texto": "Part of the text is missing",
   "Lido, com ressalvas": "Read, with remarks",
   "Lido por inteiro": "Read in full",
-  "{0} palavras em {1} de {2} página(s) · leitor {3}":
-    "{0} words in {1} of {2} page(s) · reader {3}",
+  "{0} [palavra|palavras] em {1} de {2} [página|páginas] · leitor {3}":
+    "{0} [word|words] in {1} of {2} [page|pages] · reader {3}",
   "Nenhum problema de leitura encontrado neste arquivo.": "No reading problem found in this file.",
-  "{0} linha(s) deixadas de fora de propósito": "{0} line(s) left out on purpose",
+  "{0} [linha|linhas] deixadas de fora de propósito": "{0} [line|lines] left out on purpose",
   "Página {0} · {1}:": "Page {0} · {1}:",
   "número de página": "page number",
   "texto oculto no Word, que não aparece na página":
     "hidden text in Word, which does not show on the page",
   "cabeçalho ou rodapé repetido": "repeated header or footer",
-  "{0} link(s) no arquivo": "{0} link(s) in the file",
+  "{0} [link|links] no arquivo": "{0} [link|links] in the file",
   "Seu arquivo": "Your file",
   "Arquivo original: {0}": "Original file: {0}",
   "O que foi lido, nesta ordem": "What was read, in this order",
@@ -180,6 +184,17 @@ export const en: Readonly<Record<string, string>> = {
     "Confirm that this resume replaces the current Master Resume.",
   "Selecione ao menos um bloco para o Currículo Mestre.":
     "Select at least one block for the Master Resume.",
+  "Exemplo pronto": "Ready-made example",
+  "Resultado de exemplo, igual para todos: nenhuma IA foi usada e o seu texto não foi lido.":
+    "Sample result, the same for everyone: no AI was used and your text was not read.",
+  "Resultado de exemplo.": "Sample result.",
+  "Ele é sempre este, mude ou não os textos acima.":
+    "It is always this one, whether or not you change the texts above.",
+  "Para analisar o seu currículo, use o SotuHire instalado.":
+    "To review your own resume, use the installed SotuHire.",
+  "Para analisar o seu currículo, conecte a API local em Configurações.":
+    "To review your own resume, connect the local API in Settings.",
+  "Sobre esta demonstração": "About this demonstration",
   "DEMO: alteração apenas simulada; nenhum currículo real foi salvo.":
     "DEMO: change only simulated; no real resume was saved.",
   "Rascunho adotado como Currículo Mestre.": "Draft adopted as the Master Resume.",
@@ -201,8 +216,8 @@ export const en: Readonly<Record<string, string>> = {
   "Revisei os blocos selecionados; eles podem entrar como evidência confirmada no Currículo Mestre.":
     "I reviewed the selected blocks; they may enter the Master Resume as confirmed evidence.",
   "Isto substitui o Currículo Mestre atual": "This replaces the current Master Resume",
-  "“{0}” ({1} blocos) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.":
-    "“{0}” ({1} blocks) stops being the Master used by new variants and by the Application Lab. It is not deleted: it stays in the local database and in the backups, and existing variants do not change. To bring only new items, use the Profile updates.",
+  "“{0}” ({1} [bloco|blocos]) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.":
+    "“{0}” ({1} [block|blocks]) stops being the Master used by new variants and by the Application Lab. It is not deleted: it stays in the local database and in the backups, and existing variants do not change. To bring only new items, use the Profile updates.",
   "Currículo Mestre": "Master Resume",
   "Quero substituir o Currículo Mestre atual por este currículo.":
     "I want to replace the current Master Resume with this one.",
@@ -246,8 +261,8 @@ export const en: Readonly<Record<string, string>> = {
   Arquivar: "Archive",
   "DEMO: Currículo Mestre fictício montado a partir do Perfil.":
     "DEMO: fictional Master Resume built from the Profile.",
-  "Currículo Mestre montado com {0} item(ns) confirmado(s) do Perfil.":
-    "Master Resume built with {0} confirmed Profile item(s).",
+  "Currículo Mestre montado com {0} [item|itens] [confirmado|confirmados] do Perfil.":
+    "Master Resume built with {0} confirmed Profile [item|items].",
   "Seu Currículo Mestre ainda não existe": "Your Master Resume does not exist yet",
   "Ele é o documento base das variantes por vaga. Use o que você já confirmou no Perfil; só fatos confirmados entram, cada um com a origem registrada.":
     "It is the base document of each job variant. Use what you already confirmed in the Profile; only confirmed facts go in, each with its source on record.",
@@ -264,16 +279,17 @@ export const en: Readonly<Record<string, string>> = {
   Texto: "Text",
   Início: "Start",
   Fim: "End",
-  "{0} item(ns) do Perfil adicionado(s) ao Currículo Mestre. Variantes existentes não mudam.":
-    "{0} Profile item(s) added to the Master Resume. Existing variants do not change.",
-  "{0} item(ns) do Mestre atualizado(s) com o texto do Perfil. Variantes existentes não mudam.":
-    "{0} Master item(s) updated with the Profile text. Existing variants do not change.",
+  "{0} [item|itens] do Perfil [adicionado|adicionados] ao Currículo Mestre. Variantes existentes não mudam.":
+    "{0} Profile [item|items] added to the Master Resume. Existing variants do not change.",
+  "{0} [item|itens] do Mestre [atualizado|atualizados] com o texto do Perfil. Variantes existentes não mudam.":
+    "{0} Master [item|items] updated with the Profile text. Existing variants do not change.",
   "O Perfil tem novidades para o Currículo Mestre": "The Profile has news for the Master Resume",
   "Você escolhe o que entra. O Perfil continua sendo a origem; editar o Mestre ou uma variante não altera o Perfil.":
     "You choose what goes in. The Profile remains the source; editing the Master or a variant does not change the Profile.",
-  "{0} fato(s) novo(s)": "{0} new fact(s)",
+  "{0} [fato|fatos] [novo|novos]": "{0} new [fact|facts]",
   "Adicionar {0} ao Currículo Mestre": "Add {0} to the Master Resume",
-  "{0} fato(s) com texto diferente do Perfil": "{0} fact(s) whose text differs from the Profile",
+  "{0} [fato|fatos] com texto diferente do Perfil":
+    "{0} [fact|facts] whose text differs from the Profile",
   "Mudou no Perfil depois de entrar no Mestre, ou foi editado no Mestre. Marque o que deve seguir o Perfil; o resto fica como está.":
     "Changed in the Profile after entering the Master, or edited in the Master. Check what should follow the Profile; the rest stays as it is.",
   Mestre: "Master",
@@ -493,7 +509,7 @@ export const en: Readonly<Record<string, string>> = {
   Tailor: "Tailoring",
   "Sua versão": "Your version",
   "Desfazer decisão": "Undo decision",
-  "{0} evidência(s)": "{0} evidence item(s)",
+  "{0} [evidência|evidências]": "{0} evidence [item|items]",
   Aceita: "Accepted",
   Editada: "Edited",
   "Aguardando sua aprovação": "Waiting for your approval",
@@ -512,7 +528,6 @@ export const en: Readonly<Record<string, string>> = {
   "Executadas, rejeitadas e desfeitas ficam aqui.":
     "Executed, rejected and undone items stay here.",
   "Depois de executar": "After running",
-  "evidência(s)": "evidence item(s)",
   "Como desfazer": "How to undo",
   "Não reversível": "Not reversible",
   "Executar localmente": "Run locally",
@@ -579,8 +594,11 @@ export const en: Readonly<Record<string, string>> = {
   "Seu estado profissional agora": "Your career state now",
   "Lendo seu estado profissional…": "Reading your career state…",
   "aguardando sua aprovação": "waiting for your approval",
+  "candidatura ativa": "active application",
   "candidaturas ativas": "active applications",
+  "entrevista nos próximos 7 dias": "interview in the next 7 days",
   "entrevistas nos próximos 7 dias": "interviews in the next 7 days",
+  "lacuna para revisar": "gap to review",
   "lacunas para revisar": "gaps to review",
   "Próximos passos": "Next steps",
   "Ordenados por urgência. Nada é executado sem você.":
@@ -636,7 +654,7 @@ export const en: Readonly<Record<string, string>> = {
   "Sem evidência": "Without evidence",
   "Funil de candidaturas": "Application funnel",
   "Fontes com mais vagas": "Sources with most jobs",
-  "{0} vagas": "{0} jobs",
+  "{0} [vaga|vagas]": "{0} [job|jobs]",
   "Entrevistas — SotuHire": "Interviews — SotuHire",
   "Registre o encontro antes de preparar perguntas e respostas.":
     "Record the meeting before preparing questions and answers.",
@@ -648,7 +666,7 @@ export const en: Readonly<Record<string, string>> = {
     "Use results and numbers only when the evidence can be verified.",
   "Referência da evidência": "Evidence reference",
   "Salvar rascunho STAR": "Save STAR draft",
-  "{0} evidência(s) · {1}": "{0} evidence item(s) · {1}",
+  "{0} [evidência|evidências] · {1}": "{0} evidence [item|items] · {1}",
   "O SotuHire cria e salva rascunhos; você revisa, copia e envia manualmente.":
     "SotuHire creates and saves drafts; you review, copy and send them yourself.",
   Assunto: "Subject",
@@ -661,7 +679,7 @@ export const en: Readonly<Record<string, string>> = {
     "Paste the job description to extract requirements, ATS keywords and context.",
   "Usar exemplo": "Use a sample",
   "Cole a descrição da vaga…": "Paste the job description…",
-  "{0} caracteres": "{0} characters",
+  "{0} [caractere|caracteres]": "{0} [character|characters]",
   "Extraindo…": "Extracting…",
   "Extrair vaga": "Extract job",
   "Vaga estruturada": "Structured job",
@@ -826,7 +844,8 @@ export const en: Readonly<Record<string, string>> = {
     "Each fact (an experience, a course, a certificate) records where it came from and whether you confirmed it. Resumes, Radar and analyses use only what is here.",
   "Adicionar o primeiro fato": "Add the first fact",
   "Importar de um texto": "Import from a text",
-  "{0} fato(s) aguardam sua confirmação.": "{0} fact(s) await your confirmation.",
+  "{0} [fato aguarda|fatos aguardam] sua confirmação.":
+    "{0} [fact awaits|facts await] your confirmation.",
   "Fatos não confirmados não entram no Currículo Mestre.":
     "Unconfirmed facts do not enter the Master Resume.",
   "Ver todos": "See all",
@@ -881,8 +900,8 @@ export const en: Readonly<Record<string, string>> = {
   Nome: "Name",
   Headline: "Headline",
   "Uma linha: quem você é profissionalmente.": "One line: who you are professionally.",
-  "{0} caracteres. Três a cinco frases costumam bastar.":
-    "{0} characters. Three to five sentences are usually enough.",
+  "{0} [caractere|caracteres]. Três a cinco frases costumam bastar.":
+    "{0} [character|characters]. Three to five sentences are usually enough.",
   "O que você busca": "What you are looking for",
   "Radar, Match e Ajuste usam estas preferências. Separe vários valores por vírgula.":
     "Radar, Match and Tailoring use these preferences. Separate several values with commas.",
@@ -927,7 +946,7 @@ export const en: Readonly<Record<string, string>> = {
   "Adicionar ao perfil": "Add to the profile",
   "Ver os fatos do Perfil": "See the Profile facts",
   "Candidatos do Lattes": "Lattes candidates",
-  "{0} candidato(s), confiança {1}.": "{0} candidate(s), confidence {1}.",
+  "{0} [candidato|candidatos], confiança {1}.": "{0} [candidate|candidates], confidence {1}.",
   "Filtrar candidatos do Lattes por tipo": "Filter Lattes candidates by type",
   "Adicionar {0} ao Perfil": "Add {0} to the Profile",
   "Nenhum candidato neste filtro": "No candidate under this filter",
@@ -1145,7 +1164,7 @@ export const en: Readonly<Record<string, string>> = {
   Iniciar: "Start",
   Parar: "Stop",
   "Status:": "Status:",
-  "· {0} ativo(s) · próxima execução {1}": "· {0} active · next run {1}",
+  "· {0} [ativo|ativos] · próxima execução {1}": "· {0} active · next run {1}",
   Frequência: "Frequency",
   "A cada hora": "Every hour",
   Diário: "Daily",
@@ -1160,7 +1179,8 @@ export const en: Readonly<Record<string, string>> = {
   "Criar agendamento": "Create schedule",
   "Nenhum agendamento. Crie uma wishlist e uma fonte para receber alertas locais.":
     "No schedule. Create a wishlist and a source to get local alerts.",
-  "Última execução agendada: {0} · {1} resultado(s)": "Last scheduled run: {0} · {1} result(s)",
+  "Última execução agendada: {0} · {1} [resultado|resultados]":
+    "Last scheduled run: {0} · {1} [result|results]",
   "sem histórico": "no history",
   "Notificações locais": "Local notifications",
   "Avisos in-app ficam só no armazenamento local.": "In-app notices stay in local storage only.",
@@ -1193,9 +1213,9 @@ export const en: Readonly<Record<string, string>> = {
   Rodadas: "Runs",
   "Histórico local das execuções manuais.": "Local history of manual runs.",
   "Rodada {0}": "Run {0}",
-  "{0} fontes": "{0} sources",
-  "{0} alertas": "{0} alerts",
-  "{0} erros": "{0} errors",
+  "{0} [fonte|fontes]": "{0} [source|sources]",
+  "{0} [alerta|alertas]": "{0} [alert|alerts]",
+  "{0} [erro|erros]": "{0} [error|errors]",
   "Nenhuma rodada registrada.": "No run recorded.",
   "Limites padrão: até 10 fontes por rodada, 50 resultados por fonte, timeout curto e revisão manual antes de salvar.":
     "Default limits: up to 10 sources per run, 50 results per source, a short timeout and human review before saving.",
@@ -1220,7 +1240,6 @@ export const en: Readonly<Record<string, string>> = {
   "{0} · próxima {1}": "{0} · next {1}",
   Ativo: "Active",
   Pausado: "Paused",
-  "{0} fonte(s)": "{0} source(s)",
   "Cooldown {0} min": "Cooldown {0} min",
   "Silêncio: {0} até {1}": "Quiet: {0} to {1}",
   "Run now": "Run now",
@@ -1280,6 +1299,7 @@ export const en: Readonly<Record<string, string>> = {
     "Autosave stopped so that neither version is erased. Your changes stay here and in the browser until you choose.",
   "Carregar a versão salva": "Load the saved version",
   "Manter a minha": "Keep mine",
+  "vínculo com o Perfil": "link to the Profile",
   "vínculos com o Perfil": "links to the Profile",
   "pág. {0} (aprox.)": "page {0} (approx.)",
   "ponto a revisar": "point to review",
@@ -1300,15 +1320,15 @@ export const en: Readonly<Record<string, string>> = {
   "Entrada sem título": "Untitled entry",
   "revisão pendente": "review pending",
   "Conteúdo de {0}": "Content of {0}",
-  "Vem de {0} fato(s) do Perfil": "Comes from {0} Profile fact(s)",
+  "Vem de {0} [fato|fatos] do Perfil": "Comes from {0} Profile [fact|facts]",
   "Sem vínculo com o Perfil": "Not linked to the Profile",
-  " · {0} fonte(s)": " · {0} source(s)",
+  " · {0} [fonte|fontes]": " · {0} [source|sources]",
   "A página como ela sai": "The page as it comes out",
-  "~{0} pág. · {1}": "~{0} page(s) · {1}",
+  "~{0} pág. · {1}": "~{0} [page|pages] · {1}",
   "Nenhuma mudança registrada": "No recorded change",
   "O editor continuará rastreando as mudanças salvas nesta variante.":
     "The editor will keep tracking the changes saved in this variant.",
-  "{0} · {1} evidência(s)": "{0} · {1} evidence item(s)",
+  "{0} · {1} [evidência|evidências]": "{0} · {1} evidence [item|items]",
   "Carregando…": "Loading…",
   "A variante precisa de um título.": "The variant needs a title.",
   "Defina o cargo-alvo.": "Set the target role.",
@@ -1317,8 +1337,8 @@ export const en: Readonly<Record<string, string>> = {
     "Some entries are not confirmed yet; review them before exporting.",
   "Currículo — SotuHire": "Resume — SotuHire",
   "Currículo extraído": "Resume extracted",
-  "Cole ou edite o texto do seu currículo. A extração roda local — nada sai da sua máquina.":
-    "Paste or edit your resume text. Extraction runs locally — nothing leaves your machine.",
+  "Cole ou edite o texto do seu currículo e veja o que o SotuHire entende dele.":
+    "Paste or edit the text of your resume and see what SotuHire understands from it.",
   "Cole seu currículo aqui…": "Paste your resume here…",
   "Extrair perfil": "Extract profile",
   "Perfil extraído": "Extracted profile",
@@ -1373,14 +1393,15 @@ export const en: Readonly<Record<string, string>> = {
   "Nenhuma consulta ocorre antes deste botão.": "Nothing is queried before you press this button.",
   "Não foi possível validar o endpoint informado.": "Could not validate this endpoint.",
   "· {0} ms": "· {0} ms",
-  "· {0} modelo(s)": "· {0} model(s)",
+  "· {0} [modelo|modelos]": "· {0} [model|models]",
   "Modo Demo ativo": "Demo mode on",
   "Verificando…": "Checking…",
   Online: "Online",
   Offline: "Offline",
   "Erro de CORS/API": "CORS or API error",
   "Re-verificar": "Check again",
-  "{0} capacidades técnicas da API (diagnóstico)": "{0} technical API capabilities (diagnosis)",
+  "{0} [capacidade técnica|capacidades técnicas] da API (diagnóstico)":
+    "{0} technical API capabilities (diagnosis)",
   "Dica: rode": "Tip: run",
   "ou use o modo Demo enquanto a API local não estiver disponível.":
     "or use demo mode while the local API is not available.",
@@ -1523,12 +1544,13 @@ export const en: Readonly<Record<string, string>> = {
     "Merge confirmed in the Inbox; history kept.",
   "Duplicata mesclada.": "Duplicate merged.",
   "Não foi possível mesclar duplicata.": "Could not merge the duplicate.",
-  "Exportação concluída: {0} item(ns).": "Export finished: {0} item(s).",
+  "Exportação concluída: {0} [item|itens].": "Export finished: {0} [item|items].",
   "Não foi possível exportar.": "Could not export.",
   "Item enviado para Vaga.": "Item sent to Job.",
   "Não foi possível enviar para Vaga.": "Could not send to Job.",
   "Item salvo em Candidaturas.": "Item saved to Applications.",
-  "{0} possíveis duplicatas encontradas.": "{0} possible duplicates found.",
+  "{0} [possível duplicata encontrada|possíveis duplicatas encontradas].":
+    "{0} possible [duplicate|duplicates] found.",
   "Não foi possível deduplicar.": "Could not look for duplicates.",
   "Formato inválido. Selecione um arquivo .csv ou .json.":
     "Invalid format. Choose a .csv or .json file.",
@@ -1685,7 +1707,8 @@ export const en: Readonly<Record<string, string>> = {
   "Falha ao abrir navegador.": "Could not open the browser.",
   "Não foi possível abrir o navegador local.": "Could not open the local browser.",
   "Confirme o uso autorizado antes de coletar.": "Confirm authorized use before collecting.",
-  "Coleta concluída: {0} novas, {1} atualizadas.": "Collection finished: {0} new, {1} updated.",
+  "Coleta concluída: {0} [nova|novas], {1} [atualizada|atualizadas].":
+    "Collection finished: {0} new, {1} updated.",
   "Coleta finalizada": "Collection finished",
   "Falha na coleta autorizada.": "The authorized collection failed.",
   "Não foi possível coletar a fonte.": "Could not collect from the source.",
@@ -1778,11 +1801,11 @@ export const en: Readonly<Record<string, string>> = {
     "Start by adding a job or running a match analysis.",
   "Adicionar candidatura": "Add application",
   Funil: "Funnel",
-  "{0} follow-up(s) com data vencida": "{0} overdue follow-up(s)",
+  "{0} [follow-up|follow-ups] com data vencida": "{0} overdue [follow-up|follow-ups]",
   "Contexto profissional:": "Professional context:",
   "Filtrar por cargo, empresa ou fonte": "Filter by role, company or source",
   "Filtrar candidaturas": "Filter applications",
-  "de {0} candidaturas": "of {0} applications",
+  "de {0} [candidatura|candidaturas]": "of {0} [application|applications]",
   "Coluna {0}": "Column {0}",
   "Sem candidaturas": "No applications",
   "Status da candidatura": "Application status",
@@ -2110,7 +2133,7 @@ export const en: Readonly<Record<string, string>> = {
   "Item de perfil": "Profile item",
   "Restauração de demonstração concluída.": "Sample restoration finished.",
   "Backup validado. Nenhum dado foi alterado.": "Backup validated. No data was changed.",
-  "Local seguro": "Safe place",
+  "Local seguro": "Local only",
   "Provider configurado com sucesso.": "Provider configured.",
   "Não foi possível testar o provider. Verifique a chave e o modelo.":
     "Could not test the provider. Check the key and the model.",
@@ -2133,7 +2156,7 @@ export const en: Readonly<Record<string, string>> = {
   "Fallback local utilizado.": "Local fallback used.",
   "Exemplo fictício: bullet ajustado antes do uso.":
     "Fictional example: bullet adjusted before use.",
-  "{0} de {1} candidaturas. Isso não mostra a causa.":
+  "{0} de {1} [candidatura|candidaturas]. Isso não mostra a causa.":
     "{0} of {1} applications. This does not show the cause.",
   Comparada: "Compared",
   "No Tracker": "In the Tracker",
@@ -2575,7 +2598,7 @@ export const en: Readonly<Record<string, string>> = {
   "Cole um anúncio em Vagas ou salve um resultado do Radar.":
     "Paste a posting in Jobs or save a Radar result.",
   "Escolha de 2 a {0} vagas": "Choose 2 to {0} jobs",
-  "· {0} escolhida(s)": "· {0} chosen",
+  "· {0} [escolhida|escolhidas]": "· {0} chosen",
   "Comparando vagas…": "Comparing jobs…",
   Presencial: "On-site",
   "Requisitos obrigatórios": "Required items",
@@ -2615,9 +2638,10 @@ export const en: Readonly<Record<string, string>> = {
   Urgência: "Urgency:",
   "Seu Perfil ainda não tem fatos. Comece por uma experiência, um curso ou um projeto.":
     "Your Profile has no facts yet. Start with an experience, a course or a project.",
-  "{0} fatos com prova. {1} esperam você confirmar.":
-    "{0} proven facts. {1} waiting for you to confirm.",
-  "{0} fatos com prova. Nada para confirmar.": "{0} proven facts. Nothing to confirm.",
+  "{0} [fato|fatos] com prova. {1} [espera|esperam] você confirmar.":
+    "{0} proven [fact|facts]. {1} waiting for you to confirm.",
+  "{0} [fato|fatos] com prova. Nada para confirmar.":
+    "{0} proven [fact|facts]. Nothing to confirm.",
   "Compare o que uma vaga pede com o que você pode provar. Currículo, candidaturas e entrevistas no seu computador, sem login.":
     "Compare what a job asks for with what you can prove. Resume, applications and interviews on your computer, no login.",
   "Experiência com Python em produção": "Experience with Python in production",
@@ -2666,9 +2690,10 @@ export const en: Readonly<Record<string, string>> = {
   "Ver onde cada dado fica": "See where each piece of data is kept",
   "API local em": "local API at",
   Rodapé: "Footer",
-  "{0} de {1} fatos confirmados por você, de {2} fonte(s).":
-    "{0} of {1} facts confirmed by you, from {2} source(s).",
-  "{0} evidência(s) aguardam confirmação.": "{0} evidence item(s) await confirmation.",
+  "{0} de {1} [fato confirmado|fatos confirmados] por você, de {2} [fonte|fontes].":
+    "{0} of {1} [fact|facts] confirmed by you, from {2} [source|sources].",
+  "{0} [evidência aguarda|evidências aguardam] confirmação.":
+    "{0} evidence [item awaits|items await] confirmation.",
   "Painel de dados públicos de transporte, com atualização diária.":
     "Public transport data dashboard, updated daily.",
   "Usada no Projeto Aurora e no estágio.": "Used in the Aurora project and in the internship.",
@@ -2760,7 +2785,7 @@ export const en: Readonly<Record<string, string>> = {
   Ferramenta: "Tool",
   "Documento importado": "Imported document",
   "Prioridade {0}, {1}": "{0} priority, {1}",
-  "{0}. {1} meta(s), {2} projeto(s)": "{0}. {1} goal(s), {2} project(s)",
+  "{0}. {1} [meta|metas], {2} [projeto|projetos]": "{0}. {1} [goal|goals], {2} [project|projects]",
   "Nada para confirmar. O que for lido de um arquivo novo aparece aqui.":
     "Nothing to confirm. What is read from a new file shows up here.",
   Confirmadas: "Confirmed",
@@ -2819,7 +2844,8 @@ export const en: Readonly<Record<string, string>> = {
     "Browser pairing and the captures received.",
   "Tarefas e lembretes": "Tasks and reminders",
   "Avisos locais, sempre revisáveis.": "Local alerts, always reviewable.",
-  "{0} fatos confirmados e {1} para revisar.": "{0} confirmed facts and {1} to review.",
+  "{0} [fato confirmado|fatos confirmados] e {1} para revisar.":
+    "{0} confirmed [fact|facts] and {1} to review.",
   "Carregando contexto mínimo…": "Loading minimal context…",
   "O que as vagas mais pedem": "What vacancies ask for most",
   "Quantas vagas pedem cada requisito, e se você já tem prova.":
@@ -2836,7 +2862,7 @@ export const en: Readonly<Record<string, string>> = {
   "Lacunas que se repetem": "Gaps that keep coming up",
   "Requisitos pedidos com frequência e sem prova no seu Perfil.":
     "Requirements asked for often and without proof in your Profile.",
-  "{0} vagas. Importância {1}.": "{0} vacancies. Importance: {1}.",
+  "{0} [vaga|vagas]. Importância {1}.": "{0} [vacancy|vacancies]. Importance: {1}.",
   "Nenhuma lacuna se repete ainda.": "No gap has come up more than once yet.",
   "Situação: {0}": "Status: {0}",
   "Provider atual: {0}. Modelo: {1}. IA {2}. Chave {3}.":
@@ -2892,12 +2918,12 @@ export const en: Readonly<Record<string, string>> = {
     "Each change goes into the resume for this vacancy only if you accept it.",
   "O que a vaga pede e você ainda não mostra": "What the vacancy asks for and you do not show yet",
   "Criar o currículo desta vaga": "Create the resume for this vacancy",
-  "{0} mudança(s) em relação ao Currículo Mestre, que continua igual.":
-    "{0} change(s) from the Master Resume, which stays the same.",
+  "{0} [mudança|mudanças] em relação ao Currículo Mestre, que continua igual.":
+    "{0} [change|changes] from the Master Resume, which stays the same.",
   "Igual ao Currículo Mestre: nenhuma mudança foi aceita.":
     "Same as the Master Resume: no change was accepted.",
-  "Uma cópia do Currículo Mestre com {0} mudança(s) aceita(s). O mestre não muda.":
-    "A copy of the Master Resume with {0} accepted change(s). The master does not change.",
+  "Uma cópia do Currículo Mestre com {0} [mudança|mudanças] [aceita|aceitas]. O mestre não muda.":
+    "A copy of the Master Resume with {0} accepted [change|changes]. The master does not change.",
   "Uma cópia do Currículo Mestre, sem mudanças. O mestre não muda.":
     "A copy of the Master Resume, without changes. The master does not change.",
   "Criar currículo": "Create resume",
@@ -2915,10 +2941,10 @@ export const en: Readonly<Record<string, string>> = {
   "Currículo para a vaga": "Resume for the vacancy",
   Textos: "Texts",
   "Por fazer": "To do",
-  "{0} de {1} obrigatórios": "{0} of {1} required",
+  "{0} de {1} [obrigatório|obrigatórios]": "{0} of {1} required",
   Criado: "Created",
   "{0} para decidir": "{0} to decide",
-  "{0} de {1} aprovados": "{0} of {1} approved",
+  "{0} de {1} [aprovado|aprovados]": "{0} of {1} approved",
   Guardada: "Saved",
   "fato do Perfil": "fact from your Profile",
   "Título profissional": "Professional headline",
@@ -2984,7 +3010,7 @@ export const en: Readonly<Record<string, string>> = {
   "Anúncio da vaga": "Vacancy ad",
   "Como estava quando você salvou": "As it was when you saved it",
   "O Currículo Mestre, sem mudanças": "The Master Resume, without changes",
-  "{0} aprovado(s)": "{0} approved",
+  "{0} [aprovado|aprovados]": "{0} approved",
   "Nenhum criado": "None created",
   "Fica só neste computador. Nenhuma candidatura é enviada por você.":
     "It stays on this computer. No application is sent for you.",
@@ -3033,8 +3059,8 @@ export const en: Readonly<Record<string, string>> = {
   "Parece atender": "Looks like a match",
   "requisitos obrigatórios visíveis no currículo. Mais {0} para você confirmar.":
     "required items visible in the resume. {0} more for you to confirm.",
-  "{0} releu {1} requisito(s) e só apontou linhas do seu currículo. Quem decide se é a mesma coisa é você.":
-    "{0} reread {1} requirement(s) and only pointed at lines of your resume. You decide whether they mean the same thing.",
+  "{0} releu {1} [requisito|requisitos] e só apontou linhas do seu currículo. Quem decide se é a mesma coisa é você.":
+    "{0} reread {1} [requirement|requirements] and only pointed at lines of your resume. You decide whether they mean the same thing.",
   "É a mesma coisa: guardar {0} no Perfil": "Same thing: save {0} to my Profile",
   "É a mesma coisa: guardar no Perfil": "Same thing: save to my Profile",
   "As linhas do currículo, sem as de contato, e os requisitos em aberto vão para {0}, neste computador.":
@@ -3056,8 +3082,8 @@ export const en: Readonly<Record<string, string>> = {
   "Modelo neste computador: não usa chave e nada sai da máquina.":
     "Model on this computer: no key, and nothing leaves the machine.",
   "Fora desta cópia ({0})": "Not in this copy ({0})",
-  "{0} de {1} fatos confirmados do seu Perfil usados, começando pelos mais próximos da vaga.":
-    "{0} of {1} confirmed facts from your Profile used, starting with the closest to the job.",
+  "{0} de {1} [fato confirmado|fatos confirmados] do seu Perfil usados, começando pelos mais próximos da vaga.":
+    "{0} of {1} confirmed [fact|facts] from your Profile used, starting with the closest to the job.",
   "Lembrete dispensado: {0}": "Reminder dismissed: {0}",
   "Dispensar o lembrete {0}": "Dismiss the reminder {0}",
   Dispensar: "Dismiss",
@@ -3068,4 +3094,45 @@ export const en: Readonly<Record<string, string>> = {
   "Instalar o SotuHire": "Install SotuHire",
   "Aqui só há dados de exemplo.": "There is only sample data here.",
   "Para usar os seus, instale no seu computador.": "To use your own, install it on your computer.",
+  "Informação a revisar": "Information to review",
+  "Trabalho autônomo": "Freelance work",
+  "Residência ou internato": "Residency or clerkship",
+  "Competência comportamental": "Soft skill",
+  "Norma ou NR": "Safety standard",
+  "Prática docente": "Teaching practice",
+  "Logística e Transporte": "Logistics and Transport",
+  "Turismo e Serviços": "Tourism and Services",
+  "Administração e Operações": "Administration and Operations",
+  "Tecnologia e Dados": "Technology and Data",
+  Trainee: "Trainee",
+  Júnior: "Junior",
+  Pleno: "Mid-level",
+  Sênior: "Senior",
+  Liderança: "Lead",
+  Especialista: "Specialist",
+  "https://… (opcional)": "https://… (optional)",
+  "{0} de {1} obrigatórios": "{0} of {1} required",
+  Diploma: "Degree",
+  Idade: "Age",
+  Nacionalidade: "Nationality",
+  "Situação militar": "Military status",
+  "Situação eleitoral": "Voter status",
+  CNH: "Driver's license",
+  Localização: "Location",
+  Disponibilidade: "Availability",
+  "Exame médico": "Medical exam",
+  "Teste físico": "Physical test",
+  "Prova de títulos": "Credential score",
+  Equipamento: "Equipment",
+  Método: "Method",
+  "Norma ou lei": "Rule or law",
+  Responsabilidade: "Responsibility",
+  "Conhecimento da área": "Field knowledge",
+  "Competência obrigatória": "Required skill",
+  "Competência desejável": "Preferred skill",
+  Outra: "Other",
+  Retorno: "Follow-up",
+  Contatos: "Networking",
+  "Nesta demonstração, nem o arquivo nem os textos são lidos: a resposta já vem pronta.":
+    "In this demo, neither the file nor the texts are read: the answer is ready-made.",
 };

@@ -40,14 +40,16 @@ mostra o que falta. A decisão e o envio continuam com você.
 ## Veja funcionando
 
 [Abra a demonstração](https://soturine.github.io/SotuHire/demo/dashboard/) e mexa à vontade: as telas são as do aplicativo, com pessoas e vagas
-fictícias. Nada sai do seu navegador. Ou veja o passeio:
+fictícias. Nada sai do seu navegador. Ou assista ao tour narrado:
 
-<video class="sotu-film" controls muted playsinline preload="none" poster="assets/screenshots/app/cockpit.png" aria-label="Passeio pelo SotuHire com dados de exemplo, sem som">
-<source src="assets/demo/sotuhire-demo.webm" type="video/webm">
-<a href="assets/demo/sotuhire-demo.gif">Ver o passeio em GIF</a>
+<video class="sotu-film sotu-film--tour" controls playsinline preload="none" poster="assets/tour/tour.pt-BR.jpg" aria-label="Tour do SotuHire em português, com narração e legendas">
+<source src="assets/tour/sotuhire-tour-pt-BR.mp4" type="video/mp4">
+<track kind="captions" src="assets/tour/tour.pt-BR.vtt" srclang="pt-BR" label="Português" default>
+<track kind="chapters" src="assets/tour/tour.pt-BR.chapters.vtt" srclang="pt-BR" label="Capítulos">
 </video>
 
-Gravado no aplicativo real, com uma pessoa fictícia e sem som.
+Gravado no aplicativo real, com uma pessoa fictícia. [Capítulos, transcrição e versão de 2 minutos](tour.md) ·
+[In English](en/tour.md)
 { .sotu-caption }
 
 <div class="sotu-steps" markdown>
@@ -120,5 +122,5 @@ alguns minutos.
 - [Evidence Graph](02-architecture/evidence-graph.md): como um fato guarda origem e revisão.
 - [Aprovação humana](02-architecture/human-approved-copilot.md): prévia, execução, registro e desfazer.
 - [Case study](09-portfolio/portfolio-case-study.md): problemas, decisões e limites.
-- [Última auditoria](00-audit/2026-12-v2.3.0-ledger.md): defeitos achados, correções e medições.
+- [Última auditoria](00-audit/2026-12-v2.4.0-ledger.md): defeitos achados, correções e medições.
 - [Código no GitHub](https://github.com/Soturine/SotuHire), sob licença Apache 2.0.

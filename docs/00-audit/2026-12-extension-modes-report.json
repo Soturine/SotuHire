@@ -1,5 +1,6 @@
 {
   "extension_id": "joodapjganjanoaaogapmjhcellljnfg",
+  "channel": "chromium",
   "modes": {
     "A": {
       "port 8765 closed": {
@@ -84,6 +85,10 @@
         "ok": true,
         "queued": 1
       },
+      "a capture survives the popup closing before SotuHire answers": {
+        "ok": true,
+        "queued": 1
+      },
       "opening the popup with SotuHire closed never uses up a capture's attempts": {
         "ok": true
       },
@@ -92,7 +97,7 @@
       },
       "SotuHire's own button never enters what is captured (#61)": {
         "ok": true,
-        "captured": "{\"body\": {\"captured_at\": \"2026-12-31T02:11:11.480Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
+        "captured": "{\"body\": {\"captured_at\": \"2026-12-31T09:39:57.631Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
       },
       "default provider (IA configurada no SotuHire) with nothing running: local report, fallback stated": {
         "ok": true,
@@ -201,7 +206,7 @@
       },
       "pairing and version handshake": {
         "ok": true,
-        "handshake": "Extensão 0.12.0, SotuHire 2.2.3, API v1: compatível."
+        "handshake": "Extensão 0.12.1, SotuHire 2.4.0, API v1: compatível."
       },
       "the offline queue is delivered after pairing": {
         "ok": true,
@@ -216,6 +221,11 @@
         "ok": true,
         "first": "Vaga no Tracker.\nFechar\nVer no Tracker",
         "second": "Vaga no Tracker.\nFechar\nVer no Tracker"
+      },
+      "closing and reopening the popup during a send neither loses nor repeats it": {
+        "ok": true,
+        "left": 0,
+        "sent": 1
       },
       "public exam (edital) captured as a snapshot": {
         "ok": true,
@@ -296,7 +306,7 @@
     }
   },
   "zip": "extension.zip",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "ok": true,
   "failed": []
 }

@@ -13,6 +13,7 @@ from modules.academic.lattes_parser import parse_lattes_text
 from modules.ai.prompt_registry import PromptRegistry
 from modules.ai.providers import AIProvider
 from modules.core.entity_identity import profile_item_identity
+from modules.core.text_utils import counted
 from modules.evidence import EvidenceReviewStatus
 from modules.profile.models import ProfileItem, utc_now
 from modules.profile.service import UniversalCareerProfileService
@@ -126,7 +127,9 @@ class LattesService:
         return LattesConfirmResult(
             saved=saved,
             skipped_duplicates=skipped,
-            message=f"{len(saved)} item(ns) acadêmico(s) adicionados ao Perfil Profissional Universal.",
+            message=counted(
+                f"{len(saved)} [item acadêmico adicionado|itens acadêmicos adicionados] ao Perfil Profissional Universal."
+            ),
         )
 
 

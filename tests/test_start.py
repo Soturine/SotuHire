@@ -184,3 +184,19 @@ def test_a_service_that_dies_points_to_its_log() -> None:
     with pytest.raises(start.CannotStart, match=r"api\.log"):
         dead = start.subprocess.Popen([sys.executable, "-c", "raise SystemExit(3)"])
         start._wait("API", 1, dead, seconds=20)
+
+
+@pytest.mark.parametrize("value", ["0", "1"])
+def test_a_pip_setting_of_the_computer_does_not_stop_the_installation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    """With this one, whatever its value, pip expects tools that the new .venv does not have."""
+    monkeypatch.setattr(start, "LOGS", tmp_path)
+    monkeypatch.setenv("PIP_NO_BUILD_ISOLATION", value)
+    monkeypatch.setenv("PIP_INDEX_URL", "https://pip.example/simple")
+    show = "import os; print([os.getenv(f'PIP_{n}') for n in ('NO_BUILD_ISOLATION', 'INDEX_URL')])"
+
+    start._run([sys.executable, "-c", show], tmp_path, "mostrar")
+
+    said = start._log("instalação").read_text(encoding="utf-8")
+    assert said.strip() == "[None, 'https://pip.example/simple']"

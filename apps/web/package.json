@@ -1,6 +1,6 @@
 {
   "name": "sotuhire-web",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -56,7 +56,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",

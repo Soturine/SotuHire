@@ -72,12 +72,17 @@ ANALYSIS_PROGRESS = [
 ]
 
 
+def _place(job: JobSnapshot) -> str:
+    """Until 2.3.0 a saved vacancy kept the work model where the city goes."""
+    return "" if job.location in {"remote", "hybrid", "onsite", "unknown"} else job.location
+
+
 def _job_summary(job: JobSnapshot) -> ApplicationLabJob:
     return ApplicationLabJob(
         job_snapshot_id=job.snapshot_id,
         title=job.title or "Vaga sem título",
         organization=job.organization,
-        location=job.location,
+        location=_place(job),
         source_domain=source_domain(job.source_url),
         captured_at=job.captured_at,
     )
@@ -90,7 +95,7 @@ def _compared_job(job: JobSnapshot, resume_text: str) -> ComparedJob:
         job_snapshot_id=job.snapshot_id,
         title=job.title or "Vaga sem título",
         organization=job.organization,
-        location=job.location or stated.location,
+        location=_place(job) or stated.location,
         source_domain=source_domain(job.source_url),
         source_url=job.source_url,
         captured_at=job.captured_at,

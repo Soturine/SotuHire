@@ -6,7 +6,6 @@ import importlib.util
 import json
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -16,6 +15,7 @@ from typing import Any, Literal, cast
 from fastapi import HTTPException
 from modules.ai import model_catalog
 from modules.ai import setup as ai_setup
+from modules.ai.deadline import ai_deadline
 from modules.ai.local_interop import (
     LocalAiProviderId,
     OpenAICompatibleLocalProvider,
@@ -517,30 +517,20 @@ class AiSettingsStore:
         )
 
     def _test_gemini(self, *, api_key: str, model: str):
-        executor = ThreadPoolExecutor(max_workers=1)
-        future = executor.submit(ai_setup.test_gemini_simple, api_key, model)
-        try:
-            return future.result(timeout=AI_TEST_TIMEOUT_SECONDS)
-        except TimeoutError:
-            future.cancel()
-            return _DiagnosticFailure()
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
+        with ai_deadline(AI_TEST_TIMEOUT_SECONDS):
+            return ai_setup.test_gemini_simple(api_key, model)
 
     def _test_openai(self, *, api_key: str, model: str):
         return self._test_ping(OpenAIProvider(api_key=api_key, model=model))
 
     def _test_ping(self, provider: OpenAIProvider | AnthropicProvider):
-        executor = ThreadPoolExecutor(max_workers=1)
-        future = executor.submit(provider.ping)
+        # The budget is the provider's own: nothing goes on, or is paid, after the person is told.
         try:
-            future.result(timeout=AI_TEST_TIMEOUT_SECONDS)
+            with ai_deadline(AI_TEST_TIMEOUT_SECONDS):
+                provider.ping()
             return _DiagnosticSuccess()
         except Exception:
-            future.cancel()
             return _DiagnosticFailure()
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
 
     def _read_metadata(self) -> dict[str, Any]:
         raw = self._read_json(self.paths.settings)

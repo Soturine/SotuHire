@@ -167,7 +167,7 @@ function InterviewsPage() {
             {stories.data?.map((story) => (
               <article key={story.story_id} className="rounded-lg bg-muted/60 p-3 text-sm">
                 <strong>{story.title}</strong>
-                <p className="mt-1 text-xs text-muted-foreground">{tx`${story.evidence_refs.length} evidência(s) · ${story.review_status}`}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx`${story.evidence_refs.length} [evidência|evidências] · ${story.review_status}`}</p>
               </article>
             ))}
           </div>

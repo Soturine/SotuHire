@@ -20,6 +20,11 @@ from modules.core.text_utils import normalize_text, tokenize
 # or may not include the person.
 Standing = Literal["affirmed", "unfinished", "unsure", "theirs", "other", "denied"]
 
+
+def _words(text: str) -> frozenset[str]:
+    return frozenset(text.split())
+
+
 LEVELS = {
     "basico": 1,
     "basic": 1,
@@ -169,7 +174,25 @@ _CODE = re.compile(
 )
 _STRICT = re.compile(r"(?:nr|iso|isoiec|iec|nbr|ohsas|cpa|rdc|astm|asme|sae|din)\d+|cnh[a-e]")
 _IS = re.compile(r"(?<!\w)[ÉéÈè](?!\w)")
-_SHORT_DEGREE = re.compile(r"\b([BM])\. ?(S|A|Sc|Ed|Eng)\.(?= )")  # "B.S. in Computer Science"
+_SHORT_DEGREE = re.compile(
+    r"(?<![\w.])([BM])\. ?(S|A|Sc|Ed|Eng)\.(?=[ ,]|$)"
+)  # "B.S. in Computer Science"
+_DEGREE_AREA = {"Ed": " Education", "Eng": " Engineering"}
+# "CNH E c/ EAR", "curso p/ operador"
+_SHORT_WORDS = [
+    (re.compile(rf"(?<![\w/]){short}/ ?(?=\w)", re.I), long)
+    for short, long in (("c", "com "), ("p", "para "), ("s", "sem "))
+]
+# In Brazil a "Tecnologia em ..." taken at a college is the degree of a "tecnólogo".
+_TECHNOLOGIST = re.compile(
+    r"(?:^|(?<=[-*•] ))(?:curso superior (?:de|em) tecnologia em |tecnologia em "
+    r"(?=.{3,60}\b(?:faculdade|universidade|centro universit[áa]rio|fatec|instituto federal|"
+    r"uni[a-z]{2,}|puc)\b))",
+    re.I,
+)
+_ALL_BUT = re.compile(
+    r"\b((?:every|all|any)(?:thing|one|where)?(?: \w+){0,3}) but(?! (?:also|not|only|i|we)\b)", re.I
+)
 _LICENCE = re.compile(
     r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
     r"\bhabilita[çc][ãa]o(?=[\s:]+(?:(?:categorias?|cat\.?)[\s:]+)?(?-i:[A-E]{1,2})\b)|"
@@ -180,8 +203,8 @@ _LICENCE = re.compile(
 )
 _CNH = re.compile(
     r"\b[Cc][Nn][Hh]\b(?:\s+(?i:definitiva|v[áa]lida|ativa|profissional))?[\s:(–\"“-]*"
-    r"(?:,?\s*(?i:(?:na |de |da )?(?:categorias?|cat\.?|tipo))[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
-    r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|e\s+[A-E]\b)))"
+    r"(?:(?:,\s*)?(?i:(?:na |de |da )?(?:categorias?|cat\.?|tipo))[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
+    r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|com\b|e\s+[A-E]\b)))"
     r"(?P<more>(?:\s*(?:,|/|\bou\b|\be\b)\s*[A-E]\b)*)"
 )
 _DRIVES_TOO = {"c": "bc", "d": "bcd", "e": "bcde"}
@@ -273,8 +296,12 @@ _DENIAL = re.compile(
     r"no (?=[^.;]*\byet\b)|(?:(?:do|did|does|have|has|had|can|could)(?: not|nt)|cannot) (?!only\b)\w+|lack(?:s|ing)?|not familiar|"
     r"(?:quero|gostaria de|pretendo|desejo|busco|espero) (?:aprender|estudar|conhecer|fazer|obter|"
     r"trabalhar|atuar|me especializar|tirar|cursar|iniciar|comecar|conseguir|realizar|concluir|"
-    r"ingressar|migrar|me formar)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
-    r"planejo|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
+    r"ingressar|migrar|me formar)|"
+    # What the person still has to learn is not something the person has.
+    r"(?:preciso|precisaria|necessito|devo|tenho (?:que|de)|falta(?:-me)?|(?:i )?(?:need|have|needs|ought) to) "
+    r"(?:aprender|estudar|conhecer|desenvolver|adquirir|dominar|tirar|obter|cursar|"
+    r"learn|study|develop|acquire|get|take)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
+    r"planejo (?=\w+[aei]r\b)|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
     r"(?:i )?will (?:take|start|begin|be|get|learn)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
     r"(?:want|would like|hope|plan|hoping|planning|wish|dream(?:ing)?) (?:to|of)|(?:meu|o meu) sonho e?h?\b|"
     r"my dream is|(?:dei|pedi|demos) baixa|(?:interested|interest) in|"
@@ -350,8 +377,17 @@ _A_CATCH = re.compile(
     r"(?:left|handled|done|managed|run|performed|carried out) (?:\w+ )?(?:to|by)|"
     r"(?:feit|realizad|conduzid|executad)[oa]s? pel[oa]s?|fica(?:m|va|vam)? com|a cargo d[eoa]s?|"
     r"por conta d[eoa]s?|responsabilidade d[eoa]s?|"
+    # What an employer asks for is not what the person has.
+    r"exig(?:e|em|ia|id[oa]s?)|requerid[oa]s?|obrigatori[oa]s?|requisito|pede|pedem|pedid[oa]s? "
+    r"(?:na|no|pel[oa])|required|requires?|mandatory|must have|nice to have|"
     r"alguem|quem|outr[oa]s? (?:pessoa|colega|setor|equipe|time|empresa|area|profissiona)\w*|"
     r"terceir\w+|contratad[oa]s?|familia|dele|dela|deles|delas|"
+    # What one knew and let go, and care that one received.
+    r"enferrujad[oa]|rusty|out of practice|perdi a pratica|ja (?:falei|soube|dominei)|"
+    r"used to (?:speak|know)|(?:meu|minha|my) (?:acidente|cirurgia|lesao|accident|surgery|injury)|"
+    r"(?:um acidente|uma queda) de (?:moto|carro|bicicleta|trabalho)|"
+    r"(?:hoje|agora|ja|fully|now) (?:\S+ )?(?:recuperad[oa]|recovered)|"
+    r"(?:como|as an?) (?:paciente|patient)|"
     r"someone|somebody|everyone|others|else|contracted|outsourced|family|his|her|their|"
     rf"(?:minhas?|meus?|noss[oa]s?|my|our) (?:\w+ )?(?:{_KIN}|{_AROUND}|soci[oa]s?|parceir[oa]s?|amig[oa]s?|"
     r"orientador\w*|supervisor\w*|professor\w*|partners?|friends?|roommates?|mentors?))\b"
@@ -360,7 +396,7 @@ _NOT_QUITE = re.compile(
     r"\b(?:ainda|quase|talvez|so|apenas|somente|pouc[oa]s?|raramente|as vezes|"
     r"(?:uma|duas|algumas|poucas) vez(?:es)?|quando (?:eu )?\w+(?:ar|er|ir)|se (?:eu|for|houver|precisar|tiver|der)|"
     r"(?:ano|mes|semana|semestre) que vem|proxim[oa]s?|em breve|futur\w+|um dia|vou|vai|irei|"
-    r"farei|terei|serei|quero|queria|gostaria|pretend\w+|esper[oa]|planejo|penso|sonho|"
+    r"farei|terei|serei|quero|queria|gostaria|pretend\w+|esper[oa]|planejo (?=\w+[aei]r\b)|penso|sonho|"
     r"almost|nearly|barely|hardly|rarely|occasionally|sometimes|only|just|maybe|once|twice|"
     r"(?:couple|few) (?:of )?times|yet|so far|until|if|someday|soon|next (?:year|month|term|"
     r"semester|spring|summer|fall|winter)|upcoming|will|would|want\w*|wish\w*|hop(?:e|ing)|"
@@ -378,10 +414,30 @@ _SENTENCE = re.compile(
 )
 
 
+def written_out(text: str) -> str:
+    """Degrees and small words written short, in full: "B.Ed." is a bachelor's degree.
+
+    "Every ward but pediatrics" leaves one out, and is not two sentences about both.
+    """
+    text = _TECHNOLOGIST.sub("Tecnólogo em ", text)
+    text = _ALL_BUT.sub(r"\1 except", text)
+    for short, long in _SHORT_WORDS:
+        text = short.sub(long, text)
+    return _SHORT_DEGREE.sub(
+        lambda m: ("Bachelor" if m[1] == "B" else "Master") + _DEGREE_AREA.get(m[2], ""), text
+    )
+
+
 def denies_any(line: str, mentions: Callable[[str], bool]) -> bool:
     """Tell whether the line denies something, praise like "nunca tive quebra de caixa" aside."""
     denied = _NO_CATCH.sub(" ", read_claims(line).denied)
     return bool(denied.strip()) and mentions(denied)
+
+
+def what_is_denied(denied: str) -> str:
+    """What is left of a denial without its verb and the words that point back."""
+    left = _DENIAL.sub(" ", _NO_CATCH.sub(" ", denied))
+    return " ".join(w for w in tokenize(left) if w not in _VERB_ONLY and w not in _POINTS_BACK)
 
 
 def still_under_way(line: str) -> bool:
@@ -397,7 +453,7 @@ def without_a_catch(line: str, *, about: str = "", a_little_is_enough: bool = Fa
     """
     asked = plain(about)
     kept = []
-    for sentence in _SENTENCE.split(_IS.sub("eh", _SHORT_DEGREE.sub(r"\1\2", line))):
+    for sentence in _SENTENCE.split(_IS.sub("eh", written_out(line))):
         words = _NO_CATCH.sub(" ", plain(sentence))
         words = words.replace(asked, " ") if asked else words
         if _A_CATCH.search(words) or (not a_little_is_enough and _NOT_QUITE.search(words)):
@@ -449,6 +505,17 @@ _VERB_ONLY = frozenset(
         "bachelor",
         "degree",
     ]
+)
+
+
+# "Nunca utilizei a linguagem", "I have never used the tool": the name was said before.
+_POINTS_BACK = _words(
+    "trabalhei mexi operei pratiquei apliquei exerci atuo utilizo faco fazer usar utilizar "
+    "linguagem ferramenta sistema programa software tecnologia plataforma maquina equipamento "
+    "idioma lingua assunto area atividade funcao tarefa pratica profissionalmente nela nele "
+    "nisso disso essa esse esta este na no it this that language tool system program "
+    "technology platform machine area task practice professionally the any use using practiced "
+    "tried touched contato experiencia trabalho emprego ainda ate hoje contact experience work job"
 )
 
 
@@ -534,7 +601,7 @@ class Claim:
 def plain(text: str) -> str:
     """Accent-free text where a code is one word: "NR 10 e 35" also reads "nr10 nr35"."""
     named = _IS.sub(
-        "eh", _SHORT_DEGREE.sub(r"\1\2", text)
+        "eh", written_out(text)
     )  # without its accent, "é" would read as "e", which starts a clause
     named = _LICENCE.sub("CNH", named)
     named = _CNH.sub(_spell_licence, named)
@@ -550,7 +617,8 @@ def is_strict_code(word: str) -> bool:
 
 def education_asked(statement: str) -> int:
     """The level of education a requirement asks for; technical courses are compared by name."""
-    level = _degree(plain(statement))
+    # "PHP 8 ou superior" asks for a version, not for a degree.
+    level = _degree(re.sub(r"(\d) ou superior\b", r"\1", plain(statement)))
     return 0 if level in {1, 3} else level
 
 
@@ -682,6 +750,14 @@ def _read(piece: str) -> list[Segment]:
     return [Segment(piece)]
 
 
+def points_back(line: str) -> bool:
+    """ "Nunca utilizei a linguagem" denies, but only the line before says what."""
+    segments = read_claims(line).segments
+    return bool(segments) and all(
+        item.standing == "denied" and _says_nothing_alone(item) for item in segments
+    )
+
+
 def _says_nothing_alone(segment: Segment) -> bool:
     """A segment with only a level or a qualifier belongs to what was said before it."""
     text = _ENDS_LATER.sub(" ", _NOT_FINISHED.sub(" ", _DENIAL.sub(" ", segment.text)))
@@ -690,6 +766,8 @@ def _says_nothing_alone(segment: Segment) -> bool:
         return False
     if segment.standing == "affirmed":
         return bool(words) and all(word in LEVELS or word in {"nivel", "level"} for word in words)
+    if segment.standing == "denied":
+        return all(word in _VERB_ONLY or word in _POINTS_BACK for word in words)
     return all(word in _VERB_ONLY for word in words)
 
 
@@ -746,7 +824,10 @@ __all__ = [
     "is_strict_code",
     "names_a_course",
     "plain",
+    "points_back",
     "read_claims",
     "still_under_way",
+    "what_is_denied",
     "without_a_catch",
+    "written_out",
 ]

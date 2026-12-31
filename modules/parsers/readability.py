@@ -13,6 +13,7 @@ FindingCode = Literal[
     "no_text",
     "page_is_image",
     "page_read_by_ocr",
+    "page_read_in_part",
     "page_not_read",
     "columns_read_separately",
     "columns_unconfirmed",

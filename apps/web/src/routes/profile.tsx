@@ -63,7 +63,7 @@ import {
   type IdentityDraft,
   type IdentityKey,
 } from "@/lib/profile-edit";
-import { profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
+import { profileAreaLabel, profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
 
@@ -230,7 +230,7 @@ function ProfileHero({
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={tx("Áreas")}>
             {domains.map((domain) => (
               <li key={domain} className="rounded-md bg-surface-accent px-2 py-0.5 text-sm">
-                {domain}
+                {profileAreaLabel(domain)}
               </li>
             ))}
           </ul>
@@ -252,7 +252,7 @@ function ProfileHero({
           pending={summary.pending}
         />
         <p className="mt-3 text-sm">
-          {tx`${summary.confirmed} de ${summary.items} fatos confirmados por você, de ${summary.sources} fonte(s).`}
+          {tx`${summary.confirmed} de ${summary.items} [fato confirmado|fatos confirmados] por você, de ${summary.sources} [fonte|fontes].`}
         </p>
         <ProofLegend className="mt-1.5" />
       </div>
@@ -341,7 +341,7 @@ function FactsPanel({
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-highlight/50 px-4 py-3 text-sm">
           <CircleDot aria-hidden className="h-4 w-4 shrink-0 text-warning-strong" />
           <p className="min-w-0 flex-1">
-            <strong className="font-semibold">{tx`${pending} fato(s) aguardam sua confirmação.`}</strong>{" "}
+            <strong className="font-semibold">{tx`${pending} [fato aguarda|fatos aguardam] sua confirmação.`}</strong>{" "}
             <span className="text-muted-foreground">
               {tx("Fatos não confirmados não entram no Currículo Mestre.")}
             </span>
@@ -477,7 +477,9 @@ function FactCard({
             </Chip>
             <Chip>{tx`Origem: ${sourceLabel(item.source)}`}</Chip>
             <Chip>{confidenceLabel(item.confidence)}</Chip>
-            {(item.domain || item.area) && <Chip>{item.domain || item.area}</Chip>}
+            {(item.domain || item.area) && (
+              <Chip>{profileAreaLabel(item.domain || item.area)}</Chip>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -857,7 +859,7 @@ function IdentityPanel({
           <Field
             label={tx("Resumo")}
             optional
-            hint={tx`${form.summary.length} caracteres. Três a cinco frases costumam bastar.`}
+            hint={tx`${form.summary.length} [caractere|caracteres]. Três a cinco frases costumam bastar.`}
             className="md:col-span-2"
           >
             {(control) => (
@@ -1255,7 +1257,7 @@ function ImportPanel({
       {lattesDraft && (
         <PanelCard
           title={tx("Candidatos do Lattes")}
-          description={tx`${lattesDraft.items.length} candidato(s), confiança ${confidenceLabel(lattesDraft.confidence).toLowerCase()}.`}
+          description={tx`${lattesDraft.items.length} [candidato|candidatos], confiança ${confidenceLabel(lattesDraft.confidence).toLowerCase()}.`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -1335,6 +1337,8 @@ function DraftRow({
   leading?: ReactNode;
   children?: ReactNode;
 }) {
+  const period = [item.start_date, item.end_date].filter(Boolean).join(" – ");
+  const where = [item.organization || item.institution, period].filter(Boolean).join(", ");
   return (
     <div className="flex gap-3 rounded-lg border border-l-4 border-l-warning bg-surface p-3.5">
       {leading}
@@ -1345,10 +1349,11 @@ function DraftRow({
           <Chip>{confidenceLabel(item.confidence)}</Chip>
           <Chip tone="warning">{tx("Revisar")}</Chip>
         </div>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        {where && <p className="mt-1 text-sm">{where}</p>}
+        <p className="mt-1.5 whitespace-pre-line text-sm text-muted-foreground">
           {item.description || item.evidence || tx("Sem descrição.")}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{tx`${item.domain || item.area || tx("Área não informada")} · Origem: ${sourceLabel(item.source)}`}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{tx`${profileAreaLabel(item.domain || item.area) || tx("Área não informada")} · Origem: ${sourceLabel(item.source)}`}</p>
       </div>
       {children ? <div className="shrink-0 self-center">{children}</div> : null}
     </div>

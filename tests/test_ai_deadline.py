@@ -27,7 +27,7 @@ from modules.ai.deadline import (
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.provider_errors import ProviderCallError, ProviderErrorCategory
 from modules.ai.providers.openai_provider import OpenAIProvider
-from tests.ai_stubs import PROVIDERS, enable_ai, record_requests
+from tests.ai_stubs import PROVIDERS, enable_ai, record_requests, send_everything_to
 from tests.api_test_helpers import TEST_API_TOKEN, authenticated_test_client
 
 JOB = "Vaga: Cozinheiro\nRequisitos:\n- cozinha industrial"
@@ -52,15 +52,7 @@ def silent_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[socket.socke
                 return
 
     threading.Thread(target=accept, daemon=True).start()
-    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", url)
-    monkeypatch.setenv("ANTHROPIC_BASE_URL", url)
-    real = urllib.request.urlopen
-
-    def redirected(request: Any, **options: Any) -> Any:
-        request.full_url = f"{url}/v1/responses"
-        return real(request, **options)
-
-    monkeypatch.setattr("modules.ai.providers.openai_provider.urllib.request.urlopen", redirected)
+    send_everything_to(url, monkeypatch)
     yield connections
     for connection in connections:
         connection.close()

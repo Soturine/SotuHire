@@ -826,7 +826,7 @@ class ApplicationLabService:
             id=card.id if card else f"application-{operation.digest[:28]}",
             job_title=job.title,
             company=job.organization,
-            modality=job.location,
+            modality=_work_model(job),
             status=(JobStatus.GOOD_FIT if analysis.should_apply() else JobStatus.ANALYZED),
             analysis=analysis,
             privacy_acknowledged=True,
@@ -1011,7 +1011,7 @@ class ApplicationLabService:
                 suggestions.append(
                     self._advice(
                         session,
-                        f"A vaga pede {item.requirement}. A IA leu “{item.evidence}” como a mesma "
+                        f"A vaga pede {item.requirement}. “{item.evidence}” parece ser a mesma "
                         "coisa. Se for, confirme na lista de requisitos.",
                     )
                 )
@@ -1107,6 +1107,12 @@ def _replace_in_sections(sections: list[Any], before: str, after: str) -> bool:
                 entry.updated_at = utc_now()
                 return True
     return False
+
+
+def _work_model(job: JobSnapshot) -> str:
+    """Remote, hybrid or on site; until 2.3.0 it was kept in the place of the city."""
+    kept = str(job.structured_data.get("modality") or "") or job.location
+    return kept if kept in {"remote", "hybrid", "onsite"} else ""
 
 
 def _kit_snapshot_id(snapshot_ids: list[str], snapshots: SnapshotStore) -> str:

@@ -1439,8 +1439,8 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           profile_summary: tx("Resumo seguro demo do Perfil Universal."),
           enabled_flows: ["job", "public_exam", "github", "profile_evidence"],
           ai_provider_status: "local",
-          extension_version: "0.12.0",
-          companion_version: "2.3.0",
+          extension_version: "0.12.1",
+          companion_version: "2.4.0",
           api_version: "v1",
           compatible: true,
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
@@ -1448,7 +1448,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeExtensionStatus,
       ),
 
-    extensionHandshake: (extension_version = "0.12.0") =>
+    extensionHandshake: (extension_version = "0.12.1") =>
       call<ExtensionHandshake>(
         mode,
         baseUrl,
@@ -1456,14 +1456,14 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify({ extension_version }) },
         {
           extension_version,
-          companion_version: "2.3.0",
+          companion_version: "2.4.0",
           api_version: "v1",
-          app_version: "2.3.0",
+          app_version: "2.4.0",
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
           compatible: true,
           warnings: [],
           min_supported_extension_version: "0.9.1",
-          max_tested_extension_version: "0.12.0",
+          max_tested_extension_version: "0.12.1",
           min_supported_companion_version: "1.9.5",
         },
         normalizeExtensionHandshake,
@@ -3871,7 +3871,7 @@ function normalizeHealth(value: unknown): Health {
   return {
     status: asString(raw.status) || "ok",
     service: asString(raw.service),
-    version: asString(raw.version) || "2.3.0",
+    version: asString(raw.version) || "2.4.0",
     local_first: asBoolean(raw.local_first, true),
     environment: asString(raw.environment),
     capabilities: stringList(raw.capabilities),
@@ -4387,6 +4387,7 @@ function normalizeJobPosting(value: unknown): JobPosting {
     title: asString(raw.title) || tx("Vaga sem título"),
     company: asString(raw.company),
     source: asString(raw.source) || asString(raw.source_url),
+    location: asString(raw.location),
     modality: asString(raw.modality),
     seniority: asString(raw.seniority),
     domain: asString(raw.domain),
@@ -5415,11 +5416,18 @@ function normalizeCaptureStatus(value: unknown): SourceImportsResult["items"][nu
     : "new";
 }
 
+function requiredCount(context: Record<string, unknown>): TrackerJob["required"] {
+  const { required_met: met, required_total: total } = context;
+  return typeof met === "number" && typeof total === "number" ? { met, total } : undefined;
+}
+
 function normalizeTrackerJobs(value: unknown): TrackerJobsResult {
   const raw = asRecord(value);
   const contexts = asRecord(raw.job_contexts);
   return {
-    jobs: arrayFrom(raw.jobs).map(normalizeTrackerJob),
+    jobs: arrayFrom(raw.jobs)
+      .map(normalizeTrackerJob)
+      .map((job) => ({ ...job, required: requiredCount(asRecord(contexts[job.id])) })),
     context_summary: asString(raw.context_summary),
     job_contexts: Object.fromEntries(
       Object.entries(contexts).map(([id, value]) => {
@@ -5443,7 +5451,8 @@ function normalizeTrackerJobs(value: unknown): TrackerJobsResult {
 }
 
 function normalizeTrackerJobEnvelope(value: unknown): { job: TrackerJob } {
-  return { job: normalizeTrackerJob(asRecord(value).job) };
+  const raw = asRecord(value);
+  return { job: { ...normalizeTrackerJob(raw.job), required: requiredCount(raw) } };
 }
 
 function normalizeTrackerJob(value: unknown): TrackerJob {

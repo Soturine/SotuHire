@@ -14,6 +14,7 @@ from modules.context import (
     context_brief,
     format_context_for_prompt,
 )
+from modules.core.text_utils import counted
 from modules.radar import (
     JobRadarService,
     JobWishlist,
@@ -27,7 +28,6 @@ from modules.radar import (
 )
 from modules.radar.wishlist_draft import build_local_wishlist_draft
 from modules.security.credentials import contains_secret_field, redact_provider_secrets
-from pydantic import ValidationError
 
 from apps.api.schemas.radar import (
     RadarAlertPatchRequest,
@@ -170,7 +170,7 @@ def radar_draft_wishlist(
             warnings=ai_draft.warnings,
         )
         return RadarWishlistDraftResponse.model_validate(ai_draft.model_dump()), warnings
-    except (RuntimeError, ValidationError, ValueError, TypeError) as exc:
+    except Exception as exc:  # any provider failure keeps the draft of the rules
         fallback = build_local_wishlist_draft(
             request.free_text,
             profile_context=context if request.use_profile_context else None,
@@ -290,8 +290,10 @@ def radar_run(request: RadarRunRequest) -> tuple[RadarRunResponse, list[str]]:
             results=results,
             alerts=alerts,
             message=(
-                f"Radar concluído: {run.total_found} vaga(s), "
-                f"{run.total_alerted} alerta(s), {run.total_errors} erro(s)."
+                counted(
+                    f"Radar concluído: {run.total_found} [vaga|vagas], "
+                    f"{run.total_alerted} [alerta|alertas], {run.total_errors} [erro|erros]."
+                )
             ),
         ),
         [*warnings, *career_context.warnings],

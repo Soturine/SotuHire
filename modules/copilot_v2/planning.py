@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from modules.copilot_v2.models import CareerState, EvidenceNode
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import counted, normalize_text
 from modules.matching.statement_evidence import meaningful_words, mentions_all
 
 MAX_STEPS = 6
@@ -369,7 +369,7 @@ def _about_topic(topic: str, confirmed: list[EvidenceNode]) -> list[PlannedStep]
             PlannedStep(
                 code="topic_known",
                 title=f"Partir do que você já comprova sobre {topic}",
-                why=f"{len(proof)} fato(s) confirmado(s): "
+                why=counted(f"{len(proof)} [fato confirmado|fatos confirmados]: ")
                 + ", ".join(node.title for node in proof[:3])
                 + ".",
                 route="/evidence",

@@ -137,7 +137,7 @@ export const mockBenchmarks: AiBenchmarkSummary[] = [
   {
     benchmark_run_id: "demo-benchmark-local-001",
     git_sha: "fictitious",
-    app_version: "2.3.0",
+    app_version: "2.4.0",
     suite: "golden",
     providers: ["local"],
     models: ["local"],
@@ -173,7 +173,7 @@ const demoRate = (numerator: number, denominator: number) => ({
   denominator,
   sample_size: denominator,
   confidence: "indicative" as const,
-  note: tx`${numerator} de ${denominator} candidaturas. Isso não mostra a causa.`,
+  note: tx`${numerator} de ${denominator} [candidatura|candidaturas]. Isso não mostra a causa.`,
 });
 
 export const mockOutcomeSummary: OutcomeSummary = {

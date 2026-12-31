@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sotuhire"
-version = "2.3.0"
+version = "2.4.0"
 description = "Local-first, human-approved career copilot with typed evidence and portfolio intelligence."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -114,3 +114,7 @@ include = ["apps*", "modules*"]
 
 [tool.setuptools.package-data]
 "modules.application_lab" = ["fonts/*"]
+
+# The tour's scripts run in an environment of their own (tools/media/voice/requirements.txt).
+[tool.pyright]
+exclude = ["**/node_modules", "**/__pycache__", "**/.*", "tools/media"]

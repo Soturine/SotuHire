@@ -7,13 +7,16 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from modules.parsers import pdf_text
 from modules.parsers.document_ingestion import IngestedDocument, LocalDocumentIngestionPipeline
 from pypdf import PdfReader, PdfWriter
 from pypdf.annotations import FreeText
-from pypdf.generic import RectangleObject
+from pypdf.generic import DictionaryObject, RectangleObject
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
@@ -64,6 +67,62 @@ def test_a_scan_with_a_typed_page_number_is_still_a_scan() -> None:
         ("page_is_image", [2])
     ]
     assert not result.readability.complete
+
+
+def test_a_scan_saved_in_strips_with_a_typed_footer_is_still_a_scan(monkeypatch) -> None:
+    """Scanners cut the page into strips, and phone apps write their name under it."""
+
+    def draw(page: Canvas) -> None:
+        for strip in range(8):
+            bitmap = ImageReader(io.BytesIO(BITMAP))
+            page.drawImage(bitmap, 0, HEIGHT / 8 * strip, WIDTH, HEIGHT / 8)
+        page.drawString(200, 12, "Digitalizado com Aplicativo Fictício")
+
+    monkeypatch.setattr(pdf_text, "can_read_images", lambda: False)
+    result = _read(_pdf(draw))
+    # Before: "accepted", with the footer as the whole resume and nothing said.
+    assert [(one.code, one.pages) for one in result.readability.findings] == [
+        ("page_is_image", [1])
+    ]
+    assert not result.readability.complete
+
+
+def _without_letters(writer: PdfWriter) -> None:
+    """Drop the table that says which letter each drawing of the font is."""
+    for number in range(1, len(writer._objects) + 1):
+        value = writer.get_object(number)
+        if isinstance(value, DictionaryObject) and "/ToUnicode" in value:
+            del value["/ToUnicode"]
+
+
+def test_letters_the_font_does_not_name_are_declared() -> None:
+    pdfmetrics.registerFont(TTFont("Vera", "Vera.ttf"))
+
+    def draw(page: Canvas) -> None:
+        page.setFont("Vera", 11)
+        page.drawString(50, HEIGHT - 60, "Atuação em operação e gestão no Hospital Fictício")
+
+    content = _pdf(draw)
+    assert _read(content).readability.findings == []
+    result = _read(_changed(content, _without_letters))
+    assert "Atuação" not in result.pages[0].text
+    # Before: "accepted", with "Atua\x04o em opera\x04o" and nothing said.
+    assert [(one.code, one.pages) for one in result.readability.findings] == [
+        ("replaced_characters", [1])
+    ]
+
+
+def test_a_bullet_the_font_does_not_name_is_not_a_missing_letter() -> None:
+    pdfmetrics.registerFont(TTFont("Vera", "Vera.ttf"))
+
+    def draw(page: Canvas) -> None:
+        for line in range(3):
+            page.setFont("Vera", 11)
+            page.drawString(50, HEIGHT - 60 - 18 * line, "•")
+            page.setFont("Helvetica", 11)
+            page.drawString(65, HEIGHT - 60 - 18 * line, f"Atendimento no setor {line}")
+
+    assert _read(_changed(_pdf(draw), _without_letters)).readability.findings == []
 
 
 def test_a_page_with_a_picture_and_its_own_text_is_read() -> None:

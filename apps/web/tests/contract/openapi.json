@@ -136,6 +136,9 @@
    },
    "AdherenceItem": {
     "properties": {
+     "denied": {
+      "type": "boolean"
+     },
      "evidence": {
       "type": "string"
      },
@@ -10843,6 +10846,12 @@
       },
       "type": "array"
      },
+     "responsibilities": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
      "risk_flags": {
       "items": {
        "type": "string"
@@ -17735,6 +17744,7 @@
        "no_text",
        "page_is_image",
        "page_read_by_ocr",
+       "page_read_in_part",
        "page_not_read",
        "columns_read_separately",
        "columns_unconfirmed",
@@ -17962,7 +17972,8 @@
       "enum": [
        "words",
        "meaning",
-       "doubt"
+       "doubt",
+       "denied"
       ],
       "type": "string"
      },
@@ -20577,6 +20588,26 @@
        "type": "string"
       },
       "type": "array"
+     },
+     "required_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "required_total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object"
@@ -20729,6 +20760,26 @@
        "type": "string"
       },
       "type": "array"
+     },
+     "required_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "required_total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [

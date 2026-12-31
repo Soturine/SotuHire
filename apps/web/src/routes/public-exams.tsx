@@ -19,7 +19,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "@/lib/notify";
 import { AppShell } from "@/components/app-shell";
-import { ProviderBadge } from "@/components/provider-badge";
+import { AnalysisStateNote, ProviderBadge } from "@/components/provider-badge";
 import { SectionCard } from "@/components/section-card";
 import { EmptyState } from "@/components/states";
 import { useApi } from "@/lib/api/hooks";
@@ -35,6 +35,7 @@ import type {
 } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
+import { profileTypeLabel } from "@/lib/profile-labels";
 
 export const Route = createFileRoute("/public-exams")({
   head: () => ({
@@ -352,7 +353,8 @@ function PublicExamsPage() {
                 </button>
               }
             >
-              <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+              {mode === "demo" && <AnalysisStateNote />}
+              <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_1fr]">
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-lg font-semibold">{notice.title}</h2>
@@ -564,7 +566,7 @@ function RequirementList({ requirements }: { requirements: ExamRequirement[] }) 
             <Badge tone={requirementTone(item.match_status)}>
               {statusLabel(item.match_status)}
             </Badge>
-            <Badge>{item.kind}</Badge>
+            <Badge>{profileTypeLabel(item.kind)}</Badge>
             {item.mandatory && <Badge tone="warning">{tx("Obrigatório")}</Badge>}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>

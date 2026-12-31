@@ -1,0 +1,127 @@
+WEBVTT
+
+00:00:00.767 --> 00:00:02.887
+O SotuHire reúne tudo isso.
+
+00:00:02.927 --> 00:00:04.367
+Ele não promete emprego.
+
+00:00:04.407 --> 00:00:07.877
+Ele mostra o que você consegue
+provar, e o que ainda falta.
+
+00:00:08.700 --> 00:00:10.540
+Este é o coração do programa.
+
+00:00:10.580 --> 00:00:14.060
+Para cada requisito, ele mostra
+a linha do currículo que prova.
+
+00:00:14.100 --> 00:00:15.360
+Planejamento de rotas:
+
+00:00:15.400 --> 00:00:16.600
+está no currículo.
+
+00:00:16.640 --> 00:00:17.640
+Excel avançado:
+
+00:00:17.680 --> 00:00:18.880
+também.
+
+00:00:19.167 --> 00:00:20.787
+SQL é diferente:
+
+00:00:20.827 --> 00:00:24.447
+o curso ainda está em andamento,
+então ele não conta como pronto.
+
+00:00:24.487 --> 00:00:26.087
+O mesmo vale para o inglês:
+
+00:00:26.127 --> 00:00:29.477
+a vaga pede avançado,
+e o currículo diz intermediário.
+
+00:00:30.233 --> 00:00:32.133
+E SAP não foi encontrado.
+
+00:00:32.173 --> 00:00:34.409
+Isso fala do currículo, não da pessoa.
+
+00:00:34.453 --> 00:00:36.933
+Se a Marina tem essa
+experiência, ela escreve.
+
+00:00:36.973 --> 00:00:39.223
+Se não tem, o SotuHire não inventa.
+
+00:00:40.400 --> 00:00:43.190
+Para mudar algum dado,
+ele faz uma proposta.
+
+00:00:43.280 --> 00:00:47.250
+Você vê o que muda, aprova ou rejeita,
+e pode desfazer depois.
+
+00:00:47.380 --> 00:00:49.498
+Não existe um botão de aprovar tudo.
+
+00:00:50.767 --> 00:00:52.877
+Agora, para quem avalia o código.
+
+00:00:52.987 --> 00:00:55.337
+As telas são em React e TypeScript.
+
+00:00:55.507 --> 00:00:58.707
+Elas falam com uma API em Python,
+feita com FastAPI,
+
+00:00:58.747 --> 00:01:00.805
+que só atende o próprio computador.
+
+00:01:00.867 --> 00:01:03.037
+Os dados ficam em SQLite.
+
+00:01:03.867 --> 00:01:05.817
+As regras vêm antes da IA.
+
+00:01:05.867 --> 00:01:08.807
+A IA sugere, a regra confere,
+e a pessoa aprova.
+
+00:01:08.847 --> 00:01:10.817
+Nenhum modelo grava nada sozinho.
+
+00:01:11.600 --> 00:01:15.541
+Para medir o acerto, usamos casos
+que o programa nunca tinha visto.
+
+00:01:15.640 --> 00:01:20.630
+De 144 requisitos que a pessoa
+não atendia, as regras erraram 6.
+
+00:01:20.760 --> 00:01:22.990
+A meta era errar no máximo 5.
+
+00:01:23.080 --> 00:01:27.198
+Publicamos o número assim mesmo,
+e corrigimos o que deu para corrigir.
+
+00:01:27.900 --> 00:01:32.060
+São mais de 2.500 testes em
+Python, jornadas completas
+
+00:01:32.100 --> 00:01:36.050
+em navegador de verdade,
+e uma versão só sai quando tudo passa.
+
+00:01:37.300 --> 00:01:41.030
+Experimente no navegador,
+baixe de graça ou leia o código.
+
+00:01:41.320 --> 00:01:41.970
+SotuHire:
+
+00:01:42.010 --> 00:01:44.370
+candidate-se com o que você pode provar.

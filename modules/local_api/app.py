@@ -14,6 +14,7 @@ from typing import Any, Protocol, cast
 
 from pydantic import BaseModel, ValidationError
 
+from modules.ai.deadline import ai_deadline
 from modules.ai.structured_analysis import analyze_structured, get_provider
 from modules.context import (
     CareerContextEngine,
@@ -26,6 +27,7 @@ from modules.core.opportunity_identity import (
     same_opportunity,
     source_domain,
 )
+from modules.core.text_utils import counted
 from modules.github_analyzer import analyze_github_repository, project_report_from_github_analysis
 from modules.github_analyzer.exceptions import GitHubAnalyzerError
 from modules.local_api.compatibility import (
@@ -78,6 +80,7 @@ from modules.storage import (
     ResumeSnapshot,
     SnapshotStore,
 )
+from modules.storage.backup import recover_interrupted_restore
 from modules.storage.json_recovery import (
     JsonStoreError,
     atomic_write_json,
@@ -268,7 +271,9 @@ class LocalCompanionService:
             warnings=(
                 [
                     *career_context.warnings,
-                    f"{public_exam_count} captura(s) de edital/concurso aguardam revisão.",
+                    counted(
+                        f"{public_exam_count} [captura de edital/concurso aguarda|capturas de edital/concurso aguardam] revisão."
+                    ),
                 ]
                 if public_exam_count
                 else career_context.warnings
@@ -768,6 +773,11 @@ AUTHENTICATED_ROUTES: dict[str, _Route] = {
 }
 
 
+# The extension stops waiting at 90 s (COMPANION_TIMEOUT_MS). Without a limit here, a slow read of
+# GitHub led to a paid request whose answer nobody would see, and then to another one.
+AI_SECONDS_PER_REQUEST = 75.0
+
+
 class LocalCompanionApp:
     """Minimal request router shared by HTTP and unit tests."""
 
@@ -822,15 +832,17 @@ class LocalCompanionApp:
                 return 404, {"ok": False, "message": "Endpoint não encontrado."}
             if method != route.method:
                 return 405, {"ok": False, "message": f"Use {route.method} em {path}."}
+            recover_interrupted_restore()
             if route.request_model is None:  # reads: no body, no idempotency
                 return 200, getattr(self.service, route.handler)().model_dump(mode="json")
             payload = self._parse_object(body)
             replay = self._idempotency_replay(path, body, idempotency_key)
             if replay is not None:
                 return replay
-            response = getattr(self.service, route.handler)(
-                route.request_model.model_validate(payload)
-            )
+            with ai_deadline(AI_SECONDS_PER_REQUEST):
+                response = getattr(self.service, route.handler)(
+                    route.request_model.model_validate(payload)
+                )
             result = cast(dict[str, object], response.model_dump(mode="json"))
             self._remember_idempotent_response(path, body, idempotency_key, result)
             return 200, result

@@ -97,9 +97,15 @@ def parse_job_postings(
 
 
 def clean_html_text(value: str) -> str:
+    """The visible text of HTML that came escaped once more, as some APIs send it."""
+    return visible_text(html.unescape(value[:MAX_HTML_CHARS]))
+
+
+def visible_text(value: str) -> str:
     """Remove markup, executable elements, control characters, and excessive whitespace."""
     parser = _TextParser()
-    parser.feed(html.unescape(value[:MAX_HTML_CHARS]))
+    parser.feed(value[:MAX_HTML_CHARS])
+    parser.close()
     cleaned = "".join(
         character for character in "".join(parser.parts) if character >= " " or character in "\n\t"
     )
@@ -217,4 +223,4 @@ def _datetime(value: object) -> datetime | None:
         return None
 
 
-__all__ = ["clean_html_text", "parse_job_postings"]
+__all__ = ["clean_html_text", "parse_job_postings", "visible_text"]

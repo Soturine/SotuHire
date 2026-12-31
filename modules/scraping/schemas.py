@@ -100,6 +100,7 @@ class CollectionResult(BaseModel):
     new_count: int = 0
     duplicate_count: int = 0
     updated_count: int = 0
+    left_out: int = 0  # found in the source, but over the limit of items to read
     failures: list[str] = Field(default_factory=list)
     scraping_performed: bool = False
     user_assisted_capture: bool = False

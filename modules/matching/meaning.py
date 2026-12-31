@@ -15,12 +15,14 @@ from typing import Protocol
 
 from modules.ai.schemas.requirement_review import RequirementReading
 from modules.core.text_utils import tokenize
+from modules.matching.areas import names_an_area, work_of_the_area
 from modules.matching.claims import (
     LEVELS,
     accepts_limited,
     accepts_unfinished,
     education_asked,
     is_strict_code,
+    names_a_course,
     plain,
     read_claims,
     still_under_way,
@@ -32,6 +34,10 @@ from modules.matching.statement_evidence import asks_practice, assess_statement,
 
 SAME_BY_MEANING = (
     "A IA entendeu esta linha como a mesma coisa com outras palavras. Só você sabe: confirme."
+)
+SAME_BY_AREA = (
+    "Esta linha descreve trabalho dessa área com outras palavras. Só você sabe se é o mesmo: "
+    "confirme."
 )
 COURSE_BY_MEANING = (
     "A IA entendeu esta linha como um curso sobre isso; a vaga pede experiência. Confirme."
@@ -98,6 +104,59 @@ def add_meaning(
     return read
 
 
+_SAID_PLAINLY = {
+    "requirement": 1,
+    "line": 1,
+    "link": "equivalent",
+    "who": "candidate",
+    "when": "done_or_current",
+    "depth": "practice",
+}
+
+
+def add_areas(
+    matches: list[RequirementMatch],
+    lines: dict[EvidenceSource, list[str]],
+    reader: MeaningReader | None = None,
+) -> list[RequirementMatch]:
+    """Show, to be confirmed, a line that names work of the area asked for.
+
+    It needs no model. When one read that very line and did not accept it, the refusal stands.
+    """
+    where: dict[str, EvidenceSource] = {
+        text: source
+        for source, texts in reversed(lines.items())
+        for text in reversed(texts)
+        if text.strip()
+    }
+    reading = RequirementReading.model_validate(_SAID_PLAINLY)
+    asked_for = [
+        match.requirement.requirement_text
+        for match in matches
+        if is_open(match) and names_an_area(match.requirement.requirement_text)
+    ]
+    refused = reader.read(asked_for, list(where)) if reader and asked_for and where else {}
+    read = []
+    for match in matches:
+        asked = match.requirement.requirement_text
+        if asked in asked_for and is_open(match):
+            line = next(
+                (
+                    text
+                    for text in reversed(where)
+                    if work_of_the_area(asked, text)
+                    and (asked not in refused or refused[asked][1] != text)
+                    and not names_a_course(text)
+                    and supports(asked, text, reading)
+                ),
+                "",
+            )
+            if line:
+                match = _with_reading(match, (reading, line), where, note=SAME_BY_AREA)
+        read.append(match)
+    return read
+
+
 def _may_doubt(match: RequirementMatch) -> bool:
     return match.match_status == "met" and bool(match.candidate_evidence)
 
@@ -145,6 +204,8 @@ def _with_reading(
     match: RequirementMatch,
     found: tuple[RequirementReading, str] | None,
     where: dict[str, EvidenceSource],
+    *,
+    note: str = SAME_BY_MEANING,
 ) -> RequirementMatch:
     if found is None or found[1] not in where:
         return match
@@ -172,7 +233,7 @@ def _with_reading(
             "confidence": 0.45,
             "gap_severity": "medium" if match.requirement.importance == "required" else "low",
             "safe_action": "Confirmar se é a mesma coisa antes de afirmar no currículo.",
-            "note": COURSE_BY_MEANING if only_a_course else SAME_BY_MEANING,
+            "note": COURSE_BY_MEANING if only_a_course else note,
         }
     )
 
@@ -217,7 +278,9 @@ def supports(requirement: str, line: str, reading: RequirementReading) -> bool:
 __all__ = [
     "COURSE_BY_MEANING",
     "SAME_BY_MEANING",
+    "SAME_BY_AREA",
     "MeaningReader",
+    "add_areas",
     "add_meaning",
     "is_open",
     "supports",

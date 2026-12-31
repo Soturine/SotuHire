@@ -8,6 +8,8 @@ Those copies are pinned here instead.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import get_args
 
 from apps.api.routes import career_intelligence
@@ -18,6 +20,7 @@ from modules.local_api.compatibility import ENABLED_EXTENSION_FLOWS
 from modules.matching import domain_weights
 from modules.matching import models as matching_models
 from modules.portfolio import schemas as portfolio_schemas
+from modules.public_exams.models import ExamRequirementKind
 from modules.schemas.job_analysis import Recommendation
 
 
@@ -81,3 +84,11 @@ def test_data_health_checks_every_store_the_legacy_migration_imports():
 
     assert health.LEGACY_PATHS is LEGACY_PATHS
     assert "for relative in LEGACY_PATHS" in inspect.getsource(health._check_legacy_files)
+
+
+def test_every_kind_of_requirement_has_a_name_for_the_person():
+    """A code such as "professional_registry" must never reach the screen."""
+    labels = Path(__file__).resolve().parents[1] / "apps/web/src/lib/profile-labels.ts"
+    named = set(re.findall(r"^  (\w+): tx\(", labels.read_text("utf-8"), re.MULTILINE))
+    kinds = {*get_args(ExamRequirementKind), *get_args(matching_models.RequirementCategory)}
+    assert not kinds - named

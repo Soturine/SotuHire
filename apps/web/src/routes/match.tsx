@@ -23,6 +23,7 @@ import type { MatchAnalysis, MatchAnalyzeResult, MatchRequirement } from "@/lib/
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/mocks/samples";
 import { toast } from "@/lib/notify";
 import { tx } from "@/lib/i18n/tx";
+import { profileTypeLabel } from "@/lib/profile-labels";
 
 export const Route = createFileRoute("/match")({
   head: () => ({ meta: [{ title: tx("Análise de Compatibilidade — SotuHire") }] }),
@@ -379,7 +380,7 @@ function RequirementsList({
                 <span className="font-medium">{r.name}</span>
                 {r.category && (
                   <span className="text-xs text-muted-foreground">
-                    {r.category.replace("_", " ")}
+                    {profileTypeLabel(r.category)}
                   </span>
                 )}
               </div>

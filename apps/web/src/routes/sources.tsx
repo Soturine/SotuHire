@@ -424,7 +424,7 @@ function OpportunityInboxPanel() {
         data.content,
         data.format === "json" ? "application/json" : "text/csv",
       );
-      toast.success(tx`Exportação concluída: ${data.item_count} item(ns).`);
+      toast.success(tx`Exportação concluída: ${data.item_count} [item|itens].`);
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : tx("Não foi possível exportar.")),
@@ -457,7 +457,9 @@ function OpportunityInboxPanel() {
   const dedupe = useMutation({
     mutationFn: () => api.sourceDedupe(),
     onSuccess: (data) => {
-      toast.success(tx`${data.duplicates.length} possíveis duplicatas encontradas.`);
+      toast.success(
+        tx`${data.duplicates.length} [possível duplicata encontrada|possíveis duplicatas encontradas].`,
+      );
       refresh();
     },
     onError: (error) =>
@@ -693,7 +695,7 @@ function OpportunityInboxPanel() {
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-medium">{tx("Upload com preview")}</span>
-              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 hover:bg-muted">
+              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
                 {tx("Selecionar arquivo CSV")}
                 <input
                   type="file"
@@ -703,7 +705,7 @@ function OpportunityInboxPanel() {
                   onChange={(event) => handleSelectedFile(event, "csv")}
                 />
               </label>
-              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 hover:bg-muted">
+              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
                 {tx("Selecionar arquivo JSON")}
                 <input
                   type="file"
@@ -1333,7 +1335,7 @@ function LocalExtensionPanel() {
   });
   const handshakeQ = useQuery({
     queryKey: ["extension-handshake", mode, baseUrl],
-    queryFn: () => api.extensionHandshake("0.12.0"),
+    queryFn: () => api.extensionHandshake("0.12.1"),
     retry: false,
   });
   const capturesQ = useQuery({
@@ -1979,7 +1981,7 @@ function AuthenticatedBrowserPanel() {
       setLastActionAt(formatTime());
       setStatusMessage(
         result.failures[0] ||
-          tx`Coleta concluída: ${result.new_count} novas, ${result.updated_count} atualizadas.`,
+          tx`Coleta concluída: ${result.new_count} [nova|novas], ${result.updated_count} [atualizada|atualizadas].`,
       );
       toast.success(tx("Coleta finalizada"));
     } catch (error) {
