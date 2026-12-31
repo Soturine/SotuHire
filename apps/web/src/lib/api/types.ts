@@ -692,6 +692,8 @@ export type TrackerStatus =
   | "archived";
 
 export interface TrackerJob {
+  /** What the preparation counted, when there was one: the same "5 of 7" the other screens show. */
+  required?: { met: number; total: number };
   id: string;
   title: string;
   company: string;

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import HTTPException
 from modules.context import CareerContext, CareerContextEngine, CareerContextPurpose, context_brief
 from modules.copilot_v2.profile_facts import load_profile
@@ -10,6 +12,7 @@ from modules.matching.proven import proven_requirements
 from modules.matching.statement_evidence import assess_statement
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.storage.models import StoredAnalysis
+from modules.storage.snapshots import SnapshotStore
 from modules.tracker.career_analytics import (
     CareerAnalyticsReport,
     applications_per_week,
@@ -61,7 +64,10 @@ class TrackerService:
         return TrackerJobsResponse(
             jobs=records,
             context_summary=context_brief(context),
-            job_contexts={record.id: _job_context(record, context) for record in records},
+            job_contexts={
+                record.id: _job_context(record, context, self.tracker.database_path)
+                for record in records
+            },
         )
 
     def create_job(self, request: TrackerJobCreateRequest) -> TrackerJobResponse:
@@ -99,7 +105,9 @@ class TrackerService:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         context = _tracker_context([saved])
-        return TrackerJobResponse(job=saved, **_job_context(saved, context).model_dump())
+        return TrackerJobResponse(
+            job=saved, **_job_context(saved, context, self.tracker.database_path).model_dump()
+        )
 
     def update_job(
         self,
@@ -118,7 +126,9 @@ class TrackerService:
         if notes is not None and notes != record.notes:
             record = self.tracker.update_notes(record.id, notes)
         context = _tracker_context([record])
-        return TrackerJobResponse(job=record, **_job_context(record, context).model_dump())
+        return TrackerJobResponse(
+            job=record, **_job_context(record, context, self.tracker.database_path).model_dump()
+        )
 
     def metrics(self) -> TrackerMetricsResponse:
         """Return dashboard and frontend KPI aggregates."""
@@ -305,7 +315,24 @@ def _tracker_context(records: list[StoredAnalysis]) -> CareerContext:
     return CareerContextEngine().build(CareerContextPurpose.TRACKER, query=query, max_evidence=10)
 
 
-def _job_context(record: StoredAnalysis, context: CareerContext) -> TrackerJobContext:
+def _required_count(record: StoredAnalysis, database_path: Path) -> tuple[int | None, int | None]:
+    """ "5 of 7", as the preparation said it, for cards that were prepared."""
+    if not record.match_analysis_snapshot_id:
+        return None, None
+    snapshot = SnapshotStore(database_path).get_analysis(record.match_analysis_snapshot_id)
+    matches = snapshot.result.get("requirement_matches") if snapshot else None
+    said = [
+        match["match_status"]
+        for match in matches or []
+        if match.get("requirement", {}).get("importance") == "required"
+        and match.get("match_status") in {"met", "partial", "missing"}
+    ]
+    return (said.count("met"), len(said)) if said else (None, None)
+
+
+def _job_context(
+    record: StoredAnalysis, context: CareerContext, database_path: Path
+) -> TrackerJobContext:
     corpus = normalize_text(
         " ".join(
             [
@@ -339,7 +366,10 @@ def _job_context(record: StoredAnalysis, context: CareerContext) -> TrackerJobCo
         if matched
         else "Sem evidência local forte; revisar Match antes de aplicar."
     )
+    required_met, required_total = _required_count(record, database_path)
     return TrackerJobContext(
+        required_met=required_met,
+        required_total=required_total,
         context_summary=context_brief(context),
         fit_reason=fit_reason,
         next_action_hint=_next_action_hint(record, aligned, gaps),
