@@ -99,13 +99,16 @@ export interface AnalysisMeta {
   warnings?: string[];
 }
 
-export type AiProvider = "local" | "gemini" | "openai" | "anthropic" | "openai_future";
+export type AiProvider =
+  "local" | "gemini" | "openai" | "anthropic" | "openai_future" | LocalAiProviderId;
 export type AiSettingsStatus = "ready" | "configured" | "not_configured" | "planned" | "error";
 export type AiSettingsPreset = "local_safe" | "basic" | "complete" | "custom";
 
 export interface AiSettings {
   provider: AiProvider;
   model: string;
+  /** Address of a model server on this computer; empty for every other provider. */
+  endpoint?: string;
   configured: boolean;
   status: AiSettingsStatus;
   preset: AiSettingsPreset;
@@ -131,6 +134,7 @@ export interface AiSettings {
 export interface AiSettingsPayload {
   provider: AiProvider;
   model: string;
+  endpoint?: string;
   api_key?: string;
   preset?: AiSettingsPreset;
   use_ai: boolean;
@@ -153,6 +157,7 @@ export interface AiSettingsPayload {
 export interface AiSettingsTestPayload {
   provider?: AiProvider;
   model?: string;
+  endpoint?: string;
   api_key?: string;
 }
 
@@ -597,7 +602,7 @@ export interface StructureReport {
 export interface AdherenceItem {
   requirement: string;
   importance: "required" | "preferred";
-  status: "met" | "in_profile" | "partial" | "missing" | "unknown" | "not_applicable";
+  status: "met" | "in_profile" | "similar" | "partial" | "missing" | "unknown" | "not_applicable";
   evidence: string;
   note: string;
 }
@@ -605,6 +610,8 @@ export interface AdherenceItem {
 export interface AdherenceCount {
   met: number;
   partial: number;
+  /** Of the partial ones, how many a model matched by meaning and wait for the person. */
+  similar?: number;
   missing: number;
   /** met + partial + missing: the denominator shown to the person. */
   assessed: number;
@@ -616,6 +623,16 @@ export interface AdherenceReport {
   items: AdherenceItem[];
   required: AdherenceCount;
   preferred: AdherenceCount;
+  meaning?: MeaningUse | null;
+}
+
+/** What an optional model read; it only points at lines, the rules and the person decide. */
+export interface MeaningUse {
+  provider: string;
+  model: string;
+  asked: number;
+  answered: number;
+  note: string;
 }
 
 export interface AtsReport {

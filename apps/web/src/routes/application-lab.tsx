@@ -20,7 +20,9 @@ import {
   type Stage,
   type StageState,
 } from "@/features/application-lab/stages";
+import { useAiReader, whatIsSent } from "@/features/ats/ai-reader";
 import { AdherenceSection, AtsAnswers } from "@/features/ats/ats-report";
+import { providerName } from "@/lib/api/provider-name";
 import { keepSaved } from "@/lib/api/keep";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
@@ -326,7 +328,7 @@ function Preparation({
     void navigate({ to: ".", search: true, hash: to, hashScrollIntoView: false });
 
   const analyze = useMutation({
-    mutationFn: () => api.applicationLabAnalyze(id),
+    mutationFn: (useAi: boolean) => api.applicationLabAnalyze(id, useAi),
     onSuccess: (result) => onDetail(() => result),
     onError: showError,
   });
@@ -410,7 +412,7 @@ function Preparation({
         "A comparação roda neste computador, em segundos, e usa só os fatos que você confirmou.",
       )}
       action={
-        <Button onClick={() => analyze.mutate()} disabled={busy}>
+        <Button onClick={() => analyze.mutate(false)} disabled={busy}>
           {tx("Comparar com o meu currículo")}
         </Button>
       }
@@ -435,7 +437,7 @@ function Preparation({
           Boolean(master) && Date.parse(master!.updated_at) > Date.parse(analysis.report.created_at)
         }
         pending={busy}
-        onAgain={() => analyze.mutate()}
+        onAgain={(useAi) => analyze.mutate(useAi)}
       />
     ) : (
       needsAnalysis
@@ -590,8 +592,9 @@ function Analysis({
 }: NonNullable<ReturnType<typeof currentAnalysis>> & {
   resumeChanged: boolean;
   pending: boolean;
-  onAgain: () => void;
+  onAgain: (useAi: boolean) => void;
 }) {
+  const reader = useAiReader();
   const ats = bundle.ats_result.report;
   const match = bundle.match_result.score_breakdown;
   return (
@@ -599,7 +602,7 @@ function Analysis({
       {resumeChanged && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-highlight/50 px-4 py-3 text-sm">
           <p className="min-w-0 flex-1">{tx("Seu currículo mudou depois desta comparação.")}</p>
-          <Button size="sm" variant="outline" onClick={onAgain} disabled={pending}>
+          <Button size="sm" variant="outline" onClick={() => onAgain(false)} disabled={pending}>
             {tx("Comparar de novo")}
           </Button>
         </div>
@@ -612,15 +615,31 @@ function Analysis({
             unreadNote={tx("Confira a leitura no PDF ou DOCX depois de baixar o currículo.")}
           />
           {ats.adherence && <AdherenceSection adherence={ats.adherence} />}
+          {reader && ats.adherence && !ats.adherence.meaning && (
+            // Each reading is asked for here: nothing is sent just because AI is on.
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm">
+              <p className="min-w-0 flex-1 basis-72">
+                {tx(
+                  "As regras comparam palavras. Um modelo pode achar a mesma coisa dita de outro jeito.",
+                )}{" "}
+                {whatIsSent(reader)}
+              </p>
+              <Button variant="outline" onClick={() => onAgain(true)} disabled={pending}>
+                {tx`Reler com ${reader.name}`}
+              </Button>
+            </div>
+          )}
         </>
       )}
       <details className="border-t pt-4 text-sm" data-testid="readiness-report">
         <summary className="cursor-pointer font-semibold">{tx("Como chegamos aqui")}</summary>
         <div className="mt-4 max-w-prose space-y-4">
           <p>
-            {tx(
-              "Regras fixas, sem IA, leram o anúncio e procuraram cada requisito nos fatos que você confirmou. Nenhum número aqui é chance de entrevista.",
-            )}
+            {ats?.adherence?.meaning?.answered
+              ? tx`Regras fixas compararam cada requisito com os fatos que você confirmou. ${providerName(ats.adherence.meaning.provider)} só apontou frases parecidas, que não contam como prova. Nenhum número aqui é chance de entrevista.`
+              : tx(
+                  "Regras fixas, sem IA, leram o anúncio e procuraram cada requisito nos fatos que você confirmou. Nenhum número aqui é chance de entrevista.",
+                )}
           </p>
           <dl className="divide-y border-y">
             <Reading
@@ -646,7 +665,7 @@ function Analysis({
                 </li>
               ))}
           </ul>
-          <Button size="sm" variant="outline" onClick={onAgain} disabled={pending}>
+          <Button size="sm" variant="outline" onClick={() => onAgain(false)} disabled={pending}>
             <RotateCcw aria-hidden /> {tx("Comparar de novo")}
           </Button>
         </div>

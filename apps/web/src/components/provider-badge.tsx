@@ -1,5 +1,6 @@
 import { Cpu, KeyRound, Loader2, Sparkles, TriangleAlert, WifiOff } from "lucide-react";
 import type { AiUiState, AnalysisMeta, AnalysisMode } from "@/lib/api/types";
+import { providerName } from "@/lib/api/provider-name";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
 
@@ -219,6 +220,5 @@ export function AnalysisStateNote({
 
 function providerLabel(provider?: string, model?: string): string {
   if (!provider || provider === "local") return tx("Provider local");
-  if (provider === "gemini") return model ? `Gemini - ${model}` : "Gemini";
-  return provider;
+  return model ? `${providerName(provider)} - ${model}` : providerName(provider);
 }

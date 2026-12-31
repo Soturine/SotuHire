@@ -4,11 +4,13 @@ import {
   CircleDashed,
   CircleHelp,
   CircleSlash2,
+  Equal,
   IdCard,
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/section-card";
+import { Button } from "@/components/ui/button";
 import { readingSummary } from "@/features/document-ingestion/readability-report";
 import type {
   AdherenceItem,
@@ -17,6 +19,7 @@ import type {
   DocumentReadability,
   StructureReport,
 } from "@/lib/api/types";
+import { providerName } from "@/lib/api/provider-name";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
 
@@ -30,6 +33,7 @@ const TONE_TEXT = {
 const STATUS: Record<AdherenceItem["status"], { label: string; icon: LucideIcon; cls: string }> = {
   met: { label: tx("No currículo"), icon: CheckCircle2, cls: "text-success-strong" },
   in_profile: { label: tx("Só no Perfil"), icon: IdCard, cls: "text-accent-strong" },
+  similar: { label: tx("Parece atender"), icon: Equal, cls: "text-accent-strong" },
   partial: { label: tx("Em parte"), icon: CircleDashed, cls: "text-warning-strong" },
   missing: { label: tx("Não encontrado"), icon: XCircle, cls: "text-destructive-strong" },
   unknown: { label: tx("Confirme você"), icon: CircleHelp, cls: "text-muted-foreground" },
@@ -82,7 +86,9 @@ export function AtsAnswers({
         }
         detail={
           required?.assessed
-            ? tx("requisitos obrigatórios visíveis no currículo")
+            ? required.similar
+              ? tx`requisitos obrigatórios visíveis no currículo. Mais ${required.similar} para você confirmar.`
+              : tx("requisitos obrigatórios visíveis no currículo")
             : tx("O anúncio não traz requisito obrigatório que dê para comparar.")
         }
       />
@@ -110,7 +116,17 @@ function Answer({
   );
 }
 
-export function AdherenceSection({ adherence }: { adherence: AdherenceReport }) {
+export function AdherenceSection({
+  adherence,
+  onSame,
+  pending = false,
+}: {
+  adherence: AdherenceReport;
+  /** The person says that the line does answer the requirement. */
+  onSame?: (item: AdherenceItem) => void;
+  pending?: boolean;
+}) {
+  const { meaning } = adherence;
   const groups = [
     { key: "required", title: tx("Obrigatórios"), count: adherence.required },
     { key: "preferred", title: tx("Desejáveis"), count: adherence.preferred },
@@ -127,6 +143,16 @@ export function AdherenceSection({ adherence }: { adherence: AdherenceReport }) 
       }
     >
       <div className="space-y-7">
+        {meaning && (
+          <div className="max-w-prose space-y-1 text-sm" data-testid="meaning-use">
+            {meaning.answered > 0 && (
+              <p>
+                {tx`${providerName(meaning.provider)} releu ${meaning.answered} requisito(s) e só apontou linhas do seu currículo. Quem decide se é a mesma coisa é você.`}
+              </p>
+            )}
+            {meaning.note && <p className="text-warning-strong">{meaning.note}</p>}
+          </div>
+        )}
         {groups.map(({ key, title, count }) => {
           const items = adherence.items
             .filter((item) => item.importance === key)
@@ -143,7 +169,12 @@ export function AdherenceSection({ adherence }: { adherence: AdherenceReport }) 
               </h3>
               <ul className="mt-2 divide-y">
                 {items.map((item) => (
-                  <AdherenceRow key={item.requirement} item={item} />
+                  <AdherenceRow
+                    key={item.requirement}
+                    item={item}
+                    onSame={onSame}
+                    pending={pending}
+                  />
                 ))}
               </ul>
             </section>
@@ -154,7 +185,15 @@ export function AdherenceSection({ adherence }: { adherence: AdherenceReport }) 
   );
 }
 
-function AdherenceRow({ item }: { item: AdherenceItem }) {
+function AdherenceRow({
+  item,
+  onSame,
+  pending,
+}: {
+  item: AdherenceItem;
+  onSame: ((item: AdherenceItem) => void) | undefined;
+  pending: boolean;
+}) {
   const status = STATUS[item.status];
   const Icon = status.icon;
   return (
@@ -169,6 +208,17 @@ function AdherenceRow({ item }: { item: AdherenceItem }) {
           <p className="border-l-2 border-accent/40 pl-3 text-muted-foreground">{item.evidence}</p>
         )}
         {item.note && <p className="text-muted-foreground">{item.note}</p>}
+        {item.status === "similar" && onSame && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => onSame(item)}
+            aria-label={tx`É a mesma coisa: guardar ${item.requirement} no Perfil`}
+          >
+            {tx("É a mesma coisa: guardar no Perfil")}
+          </Button>
+        )}
       </div>
     </li>
   );

@@ -131,6 +131,7 @@ import type {
   TrackerRequirements,
   TrackerSources,
 } from "./types";
+import { isLocalServer } from "./provider-name";
 import {
   mockAiSettings,
   mockAts,
@@ -898,12 +899,12 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: "{}" },
         { ...mockLabDetail, session: { ...mockLabSession, status: "cancelled" } },
       ),
-    applicationLabAnalyze: (sessionId: string) =>
+    applicationLabAnalyze: (sessionId: string, useAi = false) =>
       call<ApplicationLabAnalyzeResult>(
         mode,
         baseUrl,
         `/application-lab/sessions/${encodeURIComponent(sessionId)}/analyze`,
-        { method: "POST", body: "{}" },
+        { method: "POST", body: JSON.stringify({ use_ai: useAi }) },
         mockLabAnalyze,
       ),
     applicationLabReviewSuggestion: (
@@ -3969,6 +3970,7 @@ function normalizeAiSettings(value: unknown): AiSettings {
   return {
     provider,
     model: asString(raw.model) || defaultAiModel(provider),
+    endpoint: asString(raw.endpoint),
     configured: asBoolean(raw.configured, provider === "local"),
     status,
     preset: normalizeAiPreset(raw.preset),
@@ -4008,6 +4010,7 @@ function normalizeAiSettingsTest(value: unknown): AiSettingsTestResult {
 function mockSavedAiSettings(payload: AiSettingsPayload): AiSettings {
   const configured =
     payload.provider === "local" ||
+    isLocalServer(payload.provider) ||
     ((payload.provider === "gemini" ||
       payload.provider === "openai" ||
       payload.provider === "anthropic") &&
@@ -4016,6 +4019,7 @@ function mockSavedAiSettings(payload: AiSettingsPayload): AiSettings {
     ...mockAiSettings,
     provider: payload.provider === "openai_future" ? "openai" : payload.provider,
     model: payload.provider === "local" ? "local" : payload.model,
+    endpoint: payload.endpoint ?? "",
     configured,
     status: configured ? (payload.provider === "local" ? "ready" : "configured") : "not_configured",
     preset: payload.preset || "custom",
@@ -4178,8 +4182,11 @@ function mockAiSettingsTest(payload: AiSettingsTestPayload): AiSettingsTestResul
 
 function normalizeAiProvider(value: unknown): AiProvider {
   if (value === "openai_future") return "openai";
-  return value === "gemini" || value === "openai" || value === "anthropic" || value === "local"
-    ? value
+  return value === "gemini" ||
+    value === "openai" ||
+    value === "anthropic" ||
+    isLocalServer(String(value))
+    ? (value as AiProvider)
     : "local";
 }
 
@@ -4193,6 +4200,7 @@ function defaultAiModel(provider: AiProvider): string {
   if (provider === "local") return "local";
   if (provider === "openai" || provider === "openai_future") return "gpt-5-mini";
   if (provider === "anthropic") return "claude-haiku-5-5";
+  if (isLocalServer(provider)) return "";
   return "gemini-2.5-flash";
 }
 

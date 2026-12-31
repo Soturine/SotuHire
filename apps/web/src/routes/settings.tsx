@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
 import { PageTabs } from "@/components/page-tabs";
 import { SectionCard } from "@/components/section-card";
+import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/states";
 import { useApiStatus } from "@/components/api-mode-badge";
 import { keepSaved } from "@/lib/api/keep";
@@ -42,6 +43,7 @@ import {
   setActiveDemoPersona,
 } from "@/mocks/personas";
 import { stateLabel } from "@/lib/codes";
+import { isLocalServer, providerName } from "@/lib/api/provider-name";
 import { tx } from "@/lib/i18n/tx";
 
 export const Route = createFileRoute("/settings")({
@@ -344,6 +346,48 @@ function LocalAiInteropCard() {
   const [endpoint, setEndpoint] = useState(LOCAL_AI_DEFAULTS.ollama);
   const [advancedRemoteOptIn, setAdvancedRemoteOptIn] = useState(false);
   const [health, setHealth] = useState<LocalAiHealth | null>(null);
+  const [chosen, setChosen] = useState("");
+  const { mode, baseUrl } = useApiMode();
+  const queryClient = useQueryClient();
+  const model = health?.models.some((item) => item.id === chosen)
+    ? chosen
+    : (health?.models[0]?.id ?? "");
+  const use = useMutation({
+    mutationFn: async () => {
+      const {
+        warnings: _w,
+        updated_at: _u,
+        configured: _c,
+        status: _s,
+        ...saved
+      } = await api.aiSettings();
+      const basic = basicAiToggles();
+      return api.aiSettingsSave({
+        ...saved,
+        // what was allowed for another provider stays; from "only rules", the basic flows
+        ...(saved.use_ai
+          ? {}
+          : {
+              allow_profile: basic.profile,
+              allow_lattes: basic.lattes,
+              allow_public_exams: basic.publicExams,
+              allow_match: basic.match,
+              allow_ats: basic.ats,
+              allow_tailor: basic.tailor,
+            }),
+        preset: "custom",
+        use_ai: true,
+        provider,
+        model,
+        endpoint,
+      });
+    },
+    onSuccess: (data) => {
+      void keepSaved(queryClient, ["ai-settings", mode, baseUrl], data);
+      toast.success(tx`As análises agora usam ${data.model}, neste computador.`);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
   const check = useMutation({
     mutationFn: () =>
       api.localAiHealth({
@@ -453,6 +497,25 @@ function LocalAiInteropCard() {
             <p className="mt-2 break-words font-mono text-muted-foreground">
               {health.models.map((model) => model.id).join(", ")}
             </p>
+          )}
+          {health.status === "ready" && model && !advancedRemoteOptIn && (
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label className="font-medium">
+                {tx("Modelo")}
+                <select
+                  value={model}
+                  onChange={(event) => setChosen(event.target.value)}
+                  className="mt-1 block max-w-72 rounded-md border border-input bg-card px-3 py-2 font-mono"
+                >
+                  {health.models.map((item) => (
+                    <option key={item.id}>{item.id}</option>
+                  ))}
+                </select>
+              </label>
+              <Button size="sm" onClick={() => use.mutate()} disabled={use.isPending}>
+                {tx("Usar este modelo nas análises")}
+              </Button>
+            </div>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {health.capabilities.map((capability) => (
@@ -578,6 +641,15 @@ const AI_PRESETS: Array<{
   },
 ];
 
+/** A local server is chosen in its own card; once saved it shows here like the others. */
+const providerChoices = (saved: AiProvider | undefined): AiProvider[] => [
+  "local",
+  "gemini",
+  "openai",
+  "anthropic",
+  ...(saved && isLocalServer(saved) ? [saved] : []),
+];
+
 type AiToggleState = {
   enabled: boolean;
   profile: boolean;
@@ -671,6 +743,7 @@ function AiProvidersCard() {
       api.aiSettingsSave({
         provider,
         model: selectedModel,
+        endpoint: isLocalServer(provider) ? settingsQ.data?.endpoint : undefined,
         api_key: providerAllowsKey && apiKey.trim() ? apiKey.trim() : undefined,
         preset,
         use_ai: toggles.enabled,
@@ -708,6 +781,7 @@ function AiProvidersCard() {
       api.aiSettingsTest({
         provider,
         model: selectedModel,
+        endpoint: isLocalServer(provider) ? settingsQ.data?.endpoint : undefined,
         api_key: providerAllowsKey && apiKey.trim() ? apiKey.trim() : undefined,
       }),
     onMutate: () => setStatus("testing"),
@@ -841,13 +915,15 @@ function AiProvidersCard() {
               {tx("Provider")}
             </label>
             <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {(["local", "gemini", "openai", "anthropic"] as AiProvider[]).map((item) => (
+              {providerChoices(settingsQ.data?.provider).map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => {
                     setProvider(item);
-                    setModel(defaultModel(item));
+                    setModel(
+                      item === settingsQ.data?.provider ? settingsQ.data.model : defaultModel(item),
+                    );
                     setCustomModel("");
                     if (item === "local") {
                       setPreset("local_safe");
@@ -865,7 +941,7 @@ function AiProvidersCard() {
                       : "border-input bg-card hover:bg-muted"
                   }`}
                 >
-                  {providerLabel(item)}
+                  {providerName(item)}
                 </button>
               ))}
             </div>
@@ -874,14 +950,16 @@ function AiProvidersCard() {
               role="status"
               data-testid="ai-data-destination"
               className={`mt-2 rounded-md px-3 py-2 text-xs ${
-                provider === "local"
+                provider === "local" || isLocalServer(provider)
                   ? "bg-success/10 text-success-strong"
                   : "bg-highlight/60 text-highlight-foreground"
               }`}
             >
               {provider === "local"
                 ? tx("Nada sai da sua máquina: as análises usam só regras e modelos locais.")
-                : tx`Com a IA ligada, os fluxos permitidos ao lado enviam o texto necessário para ${providerLabel(provider)} pelo backend local. A chave fica só no backend; custo e retenção seguem a conta ${providerLabel(provider)}.`}
+                : isLocalServer(provider)
+                  ? tx`Com a IA ligada, os fluxos permitidos ao lado usam ${providerName(provider)} neste computador. Nada é enviado para fora.`
+                  : tx`Com a IA ligada, os fluxos permitidos ao lado enviam o texto necessário para ${providerName(provider)} pelo backend local. A chave fica só no backend; custo e retenção seguem a conta ${providerName(provider)}.`}
             </p>
           </div>
 
@@ -898,7 +976,7 @@ function AiProvidersCard() {
                   data-testid="ai-api-key-input"
                   placeholder={
                     providerAllowsKey
-                      ? tx`Cole a chave ${providerLabel(provider)} para salvar no backend`
+                      ? tx`Cole a chave ${providerName(provider)} para salvar no backend`
                       : tx("Não necessário")
                   }
                   disabled={!providerAllowsKey}
@@ -942,14 +1020,13 @@ function AiProvidersCard() {
                 data-testid="ai-model-select"
                 className="min-w-0 flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-xs outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
               >
-                {(modelOptions.length
-                  ? modelOptions
-                  : [{ id: defaultModel(provider), label: defaultModel(provider) }]
-                ).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label || item.id}
-                  </option>
-                ))}
+                {(modelOptions.length ? modelOptions : [{ id: model, label: model }]).map(
+                  (item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label || item.id}
+                    </option>
+                  ),
+                )}
               </select>
               <button
                 type="button"
@@ -1010,7 +1087,7 @@ function AiProvidersCard() {
             <StatusPill status={status} />
           </div>
           <p className="rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
-            {tx`Provider atual: ${providerLabel(provider)}. Modelo: ${selectedModel}. IA ${toggles.enabled ? tx("ligada") : tx("desligada")}. Chave ${settingsQ.data?.configured ? tx("salva no backend local") : tx("não configurada")}.`}
+            {tx`Provider atual: ${providerName(provider)}. Modelo: ${selectedModel}. IA ${toggles.enabled ? tx("ligada") : tx("desligada")}. Chave ${settingsQ.data?.configured ? tx("salva no backend local") : tx("não configurada")}.`}
             {selectedProviderInfo?.status
               ? tx` Situação: ${stateLabel(selectedProviderInfo.status).toLowerCase()}.`
               : ""}
@@ -1050,12 +1127,6 @@ function AiProvidersCard() {
             <div className="mt-3 space-y-3">
               <ToggleGroup title={tx("Documentos e Perfil")}>
                 <Toggle
-                  label={tx("Currículo")}
-                  checked={toggles.resume}
-                  onChange={(value) => setToggles({ ...toggles, resume: value })}
-                  disabled={!toggles.enabled}
-                />
-                <Toggle
                   label="Lattes"
                   checked={toggles.lattes}
                   onChange={(value) => setToggles({ ...toggles, lattes: value })}
@@ -1069,12 +1140,6 @@ function AiProvidersCard() {
                 />
               </ToggleGroup>
               <ToggleGroup title={tx("Oportunidades")}>
-                <Toggle
-                  label={tx("Vagas")}
-                  checked={toggles.job}
-                  onChange={(value) => setToggles({ ...toggles, job: value })}
-                  disabled={!toggles.enabled}
-                />
                 <Toggle
                   label={tx("Editais / Concursos")}
                   checked={toggles.publicExams}
@@ -1121,12 +1186,6 @@ function AiProvidersCard() {
                   label={tx("Radar / Wishlist")}
                   checked={toggles.radar}
                   onChange={(value) => setToggles({ ...toggles, radar: value })}
-                  disabled={!toggles.enabled}
-                />
-                <Toggle
-                  label={tx("Notificações")}
-                  checked={toggles.notifications}
-                  onChange={(value) => setToggles({ ...toggles, notifications: value })}
                   disabled={!toggles.enabled}
                 />
                 <Toggle
@@ -1249,7 +1308,7 @@ function ProviderKeyLink({ provider }: { provider: keyof typeof PROVIDER_KEY_URL
       className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
     >
       <ExternalLink className="h-3 w-3" />
-      {tx`Obter chave ${providerLabel(provider)}`}
+      {tx`Obter chave ${providerName(provider)}`}
     </a>
   );
 }
@@ -1304,10 +1363,8 @@ function completeAiToggles(): AiToggleState {
 function enabledFlowSummary(toggles: AiToggleState): string {
   if (!toggles.enabled) return tx("IA desligada. Todos os fluxos usam fallback local.");
   const flows = [
-    toggles.resume && tx("Currículo"),
     toggles.lattes && "Lattes",
     toggles.profile && tx("Perfil Universal"),
-    toggles.job && tx("Vagas"),
     toggles.publicExams && "Editais/Concursos",
     toggles.match && tx("Match"),
     toggles.ats && "ATS",
@@ -1316,7 +1373,6 @@ function enabledFlowSummary(toggles: AiToggleState): string {
     toggles.sourceImport && tx("Fontes"),
     toggles.extension && tx("Extensão"),
     toggles.radar && "Radar/Wishlist",
-    toggles.notifications && tx("Notificações"),
   ].filter(Boolean);
   return flows.length
     ? flows.join(", ")
@@ -1362,17 +1418,11 @@ function ModeCard({
   );
 }
 
-function providerLabel(provider: AiProvider): string {
-  if (provider === "openai" || provider === "openai_future") return "OpenAI";
-  if (provider === "gemini") return "Gemini";
-  if (provider === "anthropic") return "Claude";
-  return "Local";
-}
-
 function defaultModel(provider: AiProvider): string {
   if (provider === "local") return "local";
   if (provider === "gemini") return "gemini-2.5-flash";
   if (provider === "anthropic") return "claude-haiku-5-5";
+  if (isLocalServer(provider)) return "";
   return "gpt-5-mini";
 }
 
@@ -1393,6 +1443,8 @@ function statusFromTest(status: AiSettingsStatus, success: boolean): AiUiStatus 
 function aiStatusMessage(status: AiUiStatus, provider: AiProvider): string {
   if (status === "testing") return tx("Analisando com IA: teste em andamento com timeout curto.");
   if (provider === "local") return tx("Provider local: regras internas, sem chave externa.");
+  if (isLocalServer(provider) && status !== "error")
+    return tx("Modelo neste computador: não usa chave e nada sai da máquina.");
   if (status === "configured")
     return tx("Provider configurado: a chave fica somente no backend local.");
   if (status === "planned")
