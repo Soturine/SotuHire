@@ -12,6 +12,7 @@ def test_extension_provider_runtime_uses_selected_models_and_session_secrets():
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     payload = json.loads(result.stdout)
 
