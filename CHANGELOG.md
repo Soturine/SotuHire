@@ -8,11 +8,12 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 - [Demonstração no site](https://soturine.github.io/SotuHire/demo/dashboard/): as telas do aplicativo com
   pessoas e vagas fictícias, sem instalar nada. A página recusa toda conexão, então nada é enviado.
-
 - "O currículo diz que não": quando a própria pessoa escreveu que não sabe ou não tem, a tela mostra a
   linha. "Não encontrado" passa a explicar que fala do currículo, e não da pessoa.
 - "Parece atender" sem IA: um mapa de cerca de 50 áreas reconhece o trabalho de cada uma ("camareira em
   hotel" para hotelaria). Continua sendo só uma sugestão a confirmar.
+- [Tour guiado](https://soturine.github.io/SotuHire/tour/), em português e em inglês, com narração, legendas,
+  capítulos e transcrição.
 
 ### Alterado
 
@@ -39,6 +40,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
   resultado é um exemplo pronto.
 - Editais na demonstração do site: colar o próprio edital mostrava o exemplo sem dizer que o texto não foi
   lido. Requisitos apareciam com códigos internos ("professional_registry").
+- Análise ATS: ao confirmar uma sugestão da IA, o relatório sumia durante a nova análise e a página pulava
+  para outro lugar. Agora ele fica na tela até a resposta nova chegar.
 - Candidaturas: mudar a etapa pelo cartão trocava "5 de 7 obrigatórios" pelas duas notas antigas.
 - Currículo com telefone de outro país ("(512) 555-0100", "+44 20 7946 0958") era avisado como sem telefone.
 - Aprovações: o tipo da tarefa e o modo de desfazer apareciam em inglês, e "entidade(s) afetada(s)" virou

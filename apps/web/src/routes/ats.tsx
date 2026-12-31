@@ -15,7 +15,7 @@ import {
 import { fileToBase64 } from "@/features/document-ingestion/resume-import";
 import { useApi } from "@/lib/api/hooks";
 import { useApiMode } from "@/lib/api/mode";
-import type { AdherenceItem, ResumeFileReading } from "@/lib/api/types";
+import type { AdherenceItem, AtsReview, ResumeFileReading } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/mocks/samples";
 import { tx } from "@/lib/i18n/tx";
@@ -42,11 +42,14 @@ function AtsPage() {
   const [reading, setReading] = useState<ResumeFileReading | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const aiReader = useAiReader();
+  // The answer on screen while it is made again: without it the page would jump under the person.
+  const [before, setBefore] = useState<AtsReview>();
 
   const analysis = useMutation({
     mutationFn: (texts: Texts) =>
       api.atsAnalyze({ resume_text: texts.resume, job_text: texts.job }),
     onError: (error: Error) => toast.error(error.message),
+    onSettled: () => setBefore(undefined),
   });
   const reader = useMutation({
     mutationFn: async (chosen: File) => api.resumeReadFile(chosen.name, await fileToBase64(chosen)),
@@ -71,6 +74,7 @@ function AtsPage() {
       }),
     onSuccess: (_saved, item) => {
       toast.success(tx`${item.requirement} está no seu Perfil.`);
+      setBefore(analysis.data);
       if (analysis.variables) analysis.mutate(analysis.variables);
     },
     onError: (error: Error) => toast.error(error.message),
@@ -96,7 +100,8 @@ function AtsPage() {
     analysis.mutate({ resume: SAMPLE_RESUME, job: SAMPLE_JOB });
   };
 
-  const result = analysis.data;
+  const result = analysis.data ?? before;
+  const starting = analysis.isPending && !before;
   const changed =
     result && (analysis.variables?.resume !== resume || analysis.variables?.job !== job);
 
@@ -208,7 +213,7 @@ function AtsPage() {
       </div>
 
       <div className="mt-8 space-y-6" aria-live="polite">
-        {analysis.isPending ? (
+        {starting ? (
           <LoadingState label={tx("Comparando currículo e vaga…")} />
         ) : analysis.isError ? (
           <ErrorState
@@ -238,7 +243,7 @@ function AtsPage() {
               <AdherenceSection
                 adherence={result.report.adherence}
                 onSame={(item) => confirm.mutate(item)}
-                pending={confirm.isPending}
+                pending={confirm.isPending || analysis.isPending}
               />
             )}
             {result.report.structure && <StructureSection structure={result.report.structure} />}
@@ -259,7 +264,7 @@ function AtsPage() {
           </SectionCard>
         )}
 
-        {result && !analysis.isPending && (
+        {result && !starting && (
           <SectionCard
             title={tx("Próximo passo")}
             actions={
