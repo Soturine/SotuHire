@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import re
+import urllib.request
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 from modules.core.version import APP_VERSION
+from scripts import fetch_mermaid
 
 ROOT = Path(__file__).resolve().parents[1]
+MERMAID = json.loads(fetch_mermaid.MANIFEST.read_text("utf-8"))
 
 
 def _guide() -> str:
@@ -42,6 +48,39 @@ def test_reading_the_docs_loads_nothing_from_elsewhere() -> None:
     assert "font: false" in config  # the theme's default asks Google for its fonts
     assert 'data-md-component="source"' not in theme  # and GitHub for the stars
     assert "http" not in style
+
+
+def test_diagrams_come_from_the_site_itself() -> None:
+    """The theme asks unpkg.com for Mermaid unless one is there before the theme's own script."""
+    template = (ROOT / "overrides/main.html").read_text(encoding="utf-8")
+    scripts = template.partition("{% block scripts %}")[2].partition("{% endblock %}")[0]
+    loader = (ROOT / "docs/javascripts/diagrams.js").read_text(encoding="utf-8")
+    publishing = (ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8")
+
+    assert "'class=\"mermaid\"' in page.content" in scripts
+    assert 0 < scripts.index("javascripts/diagrams.js") < scripts.index("{{ super() }}")
+    assert "window.mermaid = {" in loader and "http" not in loader
+    assert f'"../assets/mermaid/{MERMAID["name"]}"' in loader
+    assert "python scripts/fetch_mermaid.py site/assets/mermaid" in publishing
+    assert (ROOT / "docs/assets/mermaid/LICENSE.txt").read_text("utf-8").startswith("The MIT")
+
+
+def test_a_diagram_library_that_is_not_the_chosen_one_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: BytesIO(b"library"))
+    right = hashlib.sha256(b"library").hexdigest()
+
+    good = fetch_mermaid.fetch({**MERMAID, "sha256": right}, tmp_path)
+    assert good.read_bytes() == b"library"
+    with pytest.raises(ValueError, match="manifesto"):
+        fetch_mermaid.fetch(MERMAID, tmp_path)
+    for address in (
+        "https://example.com/mermaid.min.js",
+        "https://unpkg.com/mermaid@11/dist/mermaid.min.js",
+    ):
+        with pytest.raises(ValueError, match="versão fixada"):
+            fetch_mermaid.fetch({**MERMAID, "url": address, "sha256": right}, tmp_path)
 
 
 HOMES = ("docs/index.md", "docs/en/index.md")
