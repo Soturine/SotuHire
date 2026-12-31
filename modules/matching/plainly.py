@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from datetime import date
 
 from modules.core.text_utils import normalize_text, tokenize
-from modules.matching.claims import EDUCATION_WORDS, LEVELS, is_strict_code, plain
+from modules.matching.claims import EDUCATION_WORDS, LEVELS, is_strict_code, plain, points_back
 from modules.parsers.resume_parser import SECTION_ALIASES
 
 _BREAK = re.compile(r"[,;:()|•·/]|\s[–—-]\s|\s(?:e|and|&)\s")
@@ -216,6 +216,7 @@ _TROUBLED = re.compile(
     r"position applied|cargo pretendido)\b"
 )
 _LABELLED = re.compile(rf"^(?:{_TROUBLED.pattern}|(?:\w+ ){{1,3}}{_TROUBLED.pattern})[^:]*:")
+_ASKED_FOR = re.compile(r"^(?:requisitos?|requirements?|exigencias?)\b[^:]{0,24}:")
 _SEEKS = re.compile(
     r"\b(?:em busca d\w+|a procura d\w+|(?:primeira|nova) oportunidade|primeiro emprego|seeking|"
     r"looking for|objetivo profissional|candidat\w+ (?:a|ao|for|to)|candidate for|"
@@ -277,7 +278,7 @@ def in_context(lines: Sequence[str]) -> list[str]:
             continue
         text = normalize_text(line)
         bulleted = bool(_BULLET.match(raw))
-        if read and not blank and _says_of_the_line_above(text):
+        if read and not blank and (_says_of_the_line_above(text) or points_back(line)):
             alone = bulleted or entry >= len(read) or _ANSWER.match(text)
             first = len(read) - 1 if alone else max(entry, len(read) - 2)
             read[first:] = [f"{above}, {line}" for above in read[first:]]
@@ -328,6 +329,7 @@ def raises_a_doubt(text: str) -> bool:
         or _ANSWERS_NO.search(said)
         or _STARTS_LATER.search(said)
         or _LABELLED.search(said)
+        or _ASKED_FOR.search(said)
         or _SEEKS.search(said)
         or no_longer_valid(said)
     )
@@ -414,6 +416,8 @@ def _leads(
     ):
         return False
     after = tokens[at[-1] + 1 :]
+    if after and after[0] in _BEING and not _said_of_me(after[1:]):
+        return False
     if not after or _PORTUGUESE.search(piece):
         return True
     if _does(tokens[at[0]]):
@@ -422,7 +426,32 @@ def _leads(
     return ok or not _ENGLISH.search(piece) and not _DOES_EN.fullmatch(tokens[0])
 
 
+# "Docker é essencial na área" is about Docker. "Docker é o que mais uso" is about the person.
+_BEING = _words(
+    "eh sao foi foram era eram sera serao seria seriam is are was were be been being became "
+    "continua permanece parece virou"
+)
+_MINE = _words("meu minha meus minhas my mine")
+_WHAT_I_USE = _words(
+    "principal principais forte fortes especialidade main primary strongest strong specialty "
+    "ferramenta linguagem area rotina profissao trabalho tool language job daily diaria diario"
+)
+_LATER = _words("proximo proxima next meta objetivo sonho goal dream desafio challenge")
+
+
+def _said_of_me(said: list[str]) -> bool:
+    """What follows "is": a level, what I do with it, or that it is my main tool."""
+    if any(token in _LATER for token in said):
+        return False
+    if said and all(token in LEVELS or token in {"nivel", "level", "de", "o"} for token in said):
+        return True
+    mine = any(token in _MINE for token in said) and any(token in _WHAT_I_USE for token in said)
+    return mine or any(_does(token) and token not in {"do", "does", "did"} for token in said)
+
+
 def _may_precede(before: list[str]) -> bool:
+    if before in (["meu"], ["minha"]):
+        return True  # "Meu inglês é avançado"
     if _opens(before) or before and _TEACHES.fullmatch(before[0]):
         return True
     if (

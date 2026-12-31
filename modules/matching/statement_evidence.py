@@ -33,6 +33,7 @@ from modules.matching.claims import (
     plain,
     read_claims,
     still_under_way,
+    what_is_denied,
     without_a_catch,
 )
 from modules.matching.models import MatchStatus
@@ -349,7 +350,8 @@ _LIMITED = "O currículo indica conhecimento limitado. Confira se basta para a v
 _ONLY_A_COURSE = "O currículo mostra um curso; a vaga pede experiência."
 _THEIRS = "A linha fala de pessoas com quem você trabalhou. Confira se vale para você."
 A_CATCH = (
-    "A linha também fala em falta, plano, limite ou outra pessoa. Confira se vale para este item."
+    "A linha também fala em falta, plano, limite, exigência da vaga ou outra pessoa. "
+    "Confira se vale para este item."
 )
 _ANOTHER_SUBJECT = (
     "As palavras aparecem, mas a frase não diz claramente que é experiência sua. Confira a linha."
@@ -392,8 +394,32 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
         about = [said for said in plainly if _says(said, need)]
         proven = _assess_lines(statement, about, [need])
         if proven.status == "met":
+            against = _denied_elsewhere(need, lines)
+            if against:
+                reason = (
+                    f"O currículo diz duas coisas. A outra linha: “{against}”. Confira qual vale."
+                )
+                evidence = plainly.get(proven.evidence, proven.evidence)
+                return StatementAssessment("partial", evidence=evidence, reason=reason)
             return replace(proven, evidence=plainly.get(proven.evidence, proven.evidence))
     return StatementAssessment("partial", evidence=found.evidence, reason=_ANOTHER_SUBJECT)
+
+
+def _denied_elsewhere(need: _Need, lines: list[str]) -> str:
+    """The line that denies exactly what is asked: "Nunca usei Excel para macros" says less."""
+    if not need.words:
+        return ""
+    asked = {_root(word) for word in need.words}
+    for line in lines:
+        for item in read_claims(line).segments:
+            if item.standing != "denied":
+                continue
+            denied = what_is_denied(item.text)
+            if not all(_mentions(denied, word) for word in need.words):
+                continue
+            if {_root(word) for word in meaningful_words(denied)} <= asked:
+                return line
+    return ""
 
 
 _KINDS = {
@@ -742,6 +768,11 @@ def _mentions(text: str, word: str) -> bool:
     return _root(word) in _roots(text) or _did(text, word) or contains_term(text, word)
 
 
+def without_roles_of_others(text: str) -> str:
+    """ "Assistente do advogado" loses the lawyer: that role belongs to somebody else."""
+    return _SOMEONE_ELSES_ROLE.sub(" ", text)
+
+
 def _did(text: str, work: str) -> bool:
     """ "Conferia cargas" says "conferência de cargas": the verb of a Portuguese noun of action."""
     noun = _ACTION_NOUN.fullmatch(work)
@@ -805,4 +836,5 @@ __all__ = [
     "offers_alternatives",
     "only_not_affirmed",
     "only_with_a_catch",
+    "without_roles_of_others",
 ]

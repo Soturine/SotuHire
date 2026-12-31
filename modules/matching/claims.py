@@ -273,7 +273,11 @@ _DENIAL = re.compile(
     r"no (?=[^.;]*\byet\b)|(?:(?:do|did|does|have|has|had|can|could)(?: not|nt)|cannot) (?!only\b)\w+|lack(?:s|ing)?|not familiar|"
     r"(?:quero|gostaria de|pretendo|desejo|busco|espero) (?:aprender|estudar|conhecer|fazer|obter|"
     r"trabalhar|atuar|me especializar|tirar|cursar|iniciar|comecar|conseguir|realizar|concluir|"
-    r"ingressar|migrar|me formar)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
+    r"ingressar|migrar|me formar)|"
+    # What the person still has to learn is not something the person has.
+    r"(?:preciso|precisaria|necessito|devo|tenho (?:que|de)|falta(?:-me)?|(?:i )?(?:need|have|needs|ought) to) "
+    r"(?:aprender|estudar|conhecer|desenvolver|adquirir|dominar|tirar|obter|cursar|"
+    r"learn|study|develop|acquire|get|take)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
     r"planejo|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
     r"(?:i )?will (?:take|start|begin|be|get|learn)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
     r"(?:want|would like|hope|plan|hoping|planning|wish|dream(?:ing)?) (?:to|of)|(?:meu|o meu) sonho e?h?\b|"
@@ -350,6 +354,9 @@ _A_CATCH = re.compile(
     r"(?:left|handled|done|managed|run|performed|carried out) (?:\w+ )?(?:to|by)|"
     r"(?:feit|realizad|conduzid|executad)[oa]s? pel[oa]s?|fica(?:m|va|vam)? com|a cargo d[eoa]s?|"
     r"por conta d[eoa]s?|responsabilidade d[eoa]s?|"
+    # What an employer asks for is not what the person has.
+    r"exig(?:e|em|ia|id[oa]s?)|requerid[oa]s?|obrigatori[oa]s?|requisito|pede|pedem|pedid[oa]s? "
+    r"(?:na|no|pel[oa])|required|requires?|mandatory|must have|nice to have|"
     r"alguem|quem|outr[oa]s? (?:pessoa|colega|setor|equipe|time|empresa|area|profissiona)\w*|"
     r"terceir\w+|contratad[oa]s?|familia|dele|dela|deles|delas|"
     r"someone|somebody|everyone|others|else|contracted|outsourced|family|his|her|their|"
@@ -382,6 +389,12 @@ def denies_any(line: str, mentions: Callable[[str], bool]) -> bool:
     """Tell whether the line denies something, praise like "nunca tive quebra de caixa" aside."""
     denied = _NO_CATCH.sub(" ", read_claims(line).denied)
     return bool(denied.strip()) and mentions(denied)
+
+
+def what_is_denied(denied: str) -> str:
+    """What is left of a denial without its verb and the words that point back."""
+    left = _DENIAL.sub(" ", _NO_CATCH.sub(" ", denied))
+    return " ".join(w for w in tokenize(left) if w not in _VERB_ONLY and w not in _POINTS_BACK)
 
 
 def still_under_way(line: str) -> bool:
@@ -449,6 +462,19 @@ _VERB_ONLY = frozenset(
         "bachelor",
         "degree",
     ]
+)
+
+
+# "Nunca utilizei a linguagem", "I have never used the tool": the name was said before.
+_POINTS_BACK = frozenset(
+    (
+        "trabalhei mexi operei pratiquei apliquei exerci atuo utilizo faco fazer usar utilizar "
+        "linguagem ferramenta sistema programa software tecnologia plataforma maquina equipamento "
+        "idioma lingua assunto area atividade funcao tarefa pratica profissionalmente nela nele "
+        "nisso disso essa esse esta este na no it this that language tool system program "
+        "technology platform machine area task practice professionally the any use using practiced "
+        "tried touched contato experiencia trabalho emprego ainda ate hoje contact experience work job"
+    ).split()
 )
 
 
@@ -682,6 +708,14 @@ def _read(piece: str) -> list[Segment]:
     return [Segment(piece)]
 
 
+def points_back(line: str) -> bool:
+    """ "Nunca utilizei a linguagem" denies, but only the line before says what."""
+    segments = read_claims(line).segments
+    return bool(segments) and all(
+        item.standing == "denied" and _says_nothing_alone(item) for item in segments
+    )
+
+
 def _says_nothing_alone(segment: Segment) -> bool:
     """A segment with only a level or a qualifier belongs to what was said before it."""
     text = _ENDS_LATER.sub(" ", _NOT_FINISHED.sub(" ", _DENIAL.sub(" ", segment.text)))
@@ -690,6 +724,8 @@ def _says_nothing_alone(segment: Segment) -> bool:
         return False
     if segment.standing == "affirmed":
         return bool(words) and all(word in LEVELS or word in {"nivel", "level"} for word in words)
+    if segment.standing == "denied":
+        return all(word in _VERB_ONLY or word in _POINTS_BACK for word in words)
     return all(word in _VERB_ONLY for word in words)
 
 
@@ -746,7 +782,9 @@ __all__ = [
     "is_strict_code",
     "names_a_course",
     "plain",
+    "points_back",
     "read_claims",
     "still_under_way",
+    "what_is_denied",
     "without_a_catch",
 ]

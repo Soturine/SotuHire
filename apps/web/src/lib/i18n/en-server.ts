@@ -596,8 +596,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "The words are in the resume, but the AI read that this has not happened or finished yet. Check the line.",
   "As palavras estão no currículo, mas a IA entendeu que isso não vale mais. Confira a linha.":
     "The words are in the resume, but the AI read that this is no longer valid. Check the line.",
-  "A vaga pede {0}. A IA leu “{1}” como a mesma coisa. Se for, confirme na lista de requisitos.":
-    "The job asks for {0}. The AI read “{1}” as the same thing. If it is, confirm it in the requirements list.",
+  "A vaga pede {0}. “{1}” parece ser a mesma coisa. Se for, confirme na lista de requisitos.":
+    "The job asks for {0}. “{1}” looks like the same thing. If it is, confirm it in the requirements list.",
   "Escolha um modelo do servidor local de IA.": "Choose a model from the local AI server.",
   "O endereço do servidor de IA precisa ser deste computador, como http://127.0.0.1:11434/v1.":
     "The AI server address must be on this computer, such as http://127.0.0.1:11434/v1.",
@@ -614,8 +614,12 @@ export const enServer: Readonly<Record<string, string>> = {
     "The words are there, but the sentence does not clearly say it is your experience. Check the line.",
   "O currículo fala da atividade com outra palavra. Confira se é o mesmo trabalho.":
     "The resume names the activity with another word. Check whether it is the same work.",
-  "A linha também fala em falta, plano, limite ou outra pessoa. Confira se vale para este item.":
-    "The line also mentions a lack, a plan, a limit or someone else. Check whether that applies to this item.",
+  "A linha também fala em falta, plano, limite, exigência da vaga ou outra pessoa. Confira se vale para este item.":
+    "The line also mentions a lack, a plan, a limit, something the job asks for or someone else. Check whether that applies to this item.",
+  "Esta linha descreve trabalho dessa área com outras palavras. Só você sabe se é o mesmo: confirme.":
+    "This line describes work in that area in other words. Only you know if it is the same: confirm it.",
+  "O currículo diz duas coisas. A outra linha: “{0}”. Confira qual vale.":
+    "The resume says two things. The other line: “{0}”. Check which one holds.",
   "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas.":
     "The topic appears, but the line does not say for how long. Check the dates.",
   "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira.":
