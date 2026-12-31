@@ -36,7 +36,7 @@ O SotuHire deve gerar buscas inteligentes para:
 ## Arquitetura
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Perfil alvo do usuário] --> B[Query Generator]
     B --> C[Source Registry]
     C --> D[Source Ranker]

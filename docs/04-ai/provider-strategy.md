@@ -51,7 +51,7 @@ class AIProvider:
 O RAG monta contexto. O provider apenas gera saída.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Retriever] --> B[Context Builder]
     B --> C[AIProvider]
     C --> D[JSON Schema Validation]
@@ -116,7 +116,7 @@ A camada atual usa `modules/ai/providers/`:
 O provider não pode ignorar schemas Pydantic, inventar fatos ou contornar regras determinísticas. O SDK Gemini fica no extra `ai` do `pyproject.toml`, fora das dependências obrigatórias.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[UI] --> B[Structured Analysis]
     B --> C{Provider}
     C --> D[Análise local]
