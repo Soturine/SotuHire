@@ -13,6 +13,7 @@ import io
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 from apps.api.services.extension import (
     _profile_candidates_from_project,
@@ -202,7 +203,7 @@ def test_a_note_to_the_reviewer_never_reaches_the_resume() -> None:
     captured = _project_candidates_from_capture(
         SimpleNamespace(id="c1", capture=capture), source="github_capture"
     )
-    analyzed = _profile_candidates_from_project(SimpleNamespace(report=report), "p1")
+    analyzed = _profile_candidates_from_project(cast(Any, SimpleNamespace(report=report)), "p1")
     confirmed = [
         item.model_copy(update={"confirmed_by_user": True}) for item in [*captured, *analyzed]
     ]
@@ -219,7 +220,7 @@ def test_a_note_to_the_reviewer_never_reaches_the_resume() -> None:
 
 
 def test_the_evidence_stands_in_only_for_a_description_nobody_wrote() -> None:
-    def content(**fields: str) -> str:
+    def content(**fields: Any) -> str:
         item = ProfileItem(type="project", title="Triagem", confirmed_by_user=True, **fields)
         return fact_text(item)
 

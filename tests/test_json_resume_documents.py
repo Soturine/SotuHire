@@ -178,7 +178,7 @@ def test_every_confirmed_word_is_exported_or_named(kind: str) -> None:
         payload.pop("evidence")
         assert warnings == []
         missing = _words(resume_plain_text(resume)) - _words(payload)
-        assert not missing, (kind, entry.heading, content, missing)
+        assert not missing, (kind, entry, missing)
 
 
 def test_what_json_resume_has_no_place_for_is_named() -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 from modules.parsers.document_ingestion import IngestedDocument, LocalDocumentIngestionPipeline
@@ -83,7 +84,7 @@ def test_what_was_typed_in_a_form_follows_its_label() -> None:
                 name=f"field{index}",
                 value=value,
                 x=150,
-                y=HEIGHT - 65 - 18 * index,
+                y=int(HEIGHT) - 65 - 18 * index,
                 width=200,
                 height=16,
                 fieldFlags="password" if value == "segredo" else "",
@@ -134,8 +135,8 @@ FACT = (
 )
 
 
-def _paragraph(page: Canvas, text: str, top: float, width: float, **style: object) -> None:
-    kind = ParagraphStyle("body", fontName="Helvetica", fontSize=11, leading=14, **style)
+def _paragraph(page: Canvas, text: str, top: float, width: float, **style: Any) -> None:
+    kind = ParagraphStyle("body", None, fontName="Helvetica", fontSize=11, leading=14, **style)
     block = Paragraph(text, kind, bulletText="•" if style else None)
     _, height = block.wrap(width, HEIGHT)
     block.drawOn(page, 50, top - height)

@@ -92,11 +92,9 @@ def json_resume(document: CanonicalProfessionalDocument) -> tuple[JSONResume, li
     if summary_text := "\n\n".join(dict.fromkeys(text for text in summaries if text)):
         basics["summary"] = summary_text
     registrations = buckets.pop("professional_registrations")
-    resume = JSONResume(
-        basics=basics,
-        sotuhire=SotuHireJSONResumeExtension(professional_registrations=registrations),
-        evidence=evidence,
-        **buckets,
+    extension = SotuHireJSONResumeExtension(professional_registrations=registrations)
+    resume = JSONResume.model_validate(
+        {"basics": basics, "sotuhire": extension, "evidence": evidence, **buckets}
     )
     warnings = []
     if unconfirmed:
@@ -179,7 +177,7 @@ def _items(
         return [{_FIELDS[bucket][2] if bucket != "education" else "summary": text}]
     dated = entry is not None and bool(entry.subtitle or entry.start_date or entry.end_date)
     if bucket in {"skills", "languages", "interests"} and not dated:
-        items = [{_FIELDS[bucket][0]: line} for line in lines]
+        items: list[dict[str, Any]] = [{_FIELDS[bucket][0]: line} for line in lines]
         if bucket == "skills":
             for item in items:
                 parts = [part.strip(" .") for part in re.split(r"[,;]", item["name"])]

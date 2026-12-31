@@ -93,7 +93,9 @@ class ResumeIngestionService:
                 ],
             )
             for position, (section_type, title, entries) in enumerate(
-                part for section in document.sections for part in _parts(section, list(refs))
+                part
+                for section in document.sections
+                for part in _parts(section, [page.number for page in document.pages])
             )
         ]
         source_type = cast(
