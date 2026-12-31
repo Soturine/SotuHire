@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { server } from "@/test/server";
 
@@ -47,14 +47,22 @@ describe("data reliability client", () => {
 
   it("downloads a copy with the session of this window", async () => {
     server.use(
-      http.get(`${baseUrl}/data/backups/:name`, ({ request, params }) =>
-        request.credentials === "include" && params.name === "copia 1.zip"
+      http.get(`${baseUrl}/data/backups/:name`, ({ params }) =>
+        params.name === "copia 1.zip"
           ? new HttpResponse("zip", { headers: { "content-type": "application/zip" } })
           : new HttpResponse(null, { status: 403 }),
       ),
     );
 
+    // msw 3 tells its handlers "same-origin" whatever was asked, so the session is read here.
+    const asked = vi.spyOn(globalThis, "fetch");
+
     expect((await makeApi("real", baseUrl).dataArchive("copia 1.zip")).size).toBe(3);
+    expect(asked).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ credentials: "include" }),
+    );
+    asked.mockRestore();
   });
 
   it("preserves restore warnings provided by the envelope", async () => {
