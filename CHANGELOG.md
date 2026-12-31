@@ -32,6 +32,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Estúdio: a página ao lado do texto não mostrava as datas nem a empresa do jeito que o arquivo sai.
 - Comparar vagas: "Local" mostrava "hybrid" no lugar da cidade, e o que a pessoa fez num emprego do Perfil
   não contava quando o cargo vinha antes da frase.
+- Candidaturas: o cartão diz "5 de 7 obrigatórios", como as outras telas, no lugar de duas notas sem
+  explicação ("Comp. 33", "ATS 100"). Colar uma vaga não gera mais aviso de atenção em Privacidade.
 - Análise ATS: saiu a lista de palavras soltas ("avancado", "power") do fim da página.
 - A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
   resultado é um exemplo pronto.

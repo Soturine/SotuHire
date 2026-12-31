@@ -5416,11 +5416,18 @@ function normalizeCaptureStatus(value: unknown): SourceImportsResult["items"][nu
     : "new";
 }
 
+function requiredCount(context: Record<string, unknown>): TrackerJob["required"] {
+  const { required_met: met, required_total: total } = context;
+  return typeof met === "number" && typeof total === "number" ? { met, total } : undefined;
+}
+
 function normalizeTrackerJobs(value: unknown): TrackerJobsResult {
   const raw = asRecord(value);
   const contexts = asRecord(raw.job_contexts);
   return {
-    jobs: arrayFrom(raw.jobs).map(normalizeTrackerJob),
+    jobs: arrayFrom(raw.jobs)
+      .map(normalizeTrackerJob)
+      .map((job) => ({ ...job, required: requiredCount(asRecord(contexts[job.id])) })),
     context_summary: asString(raw.context_summary),
     job_contexts: Object.fromEntries(
       Object.entries(contexts).map(([id, value]) => {

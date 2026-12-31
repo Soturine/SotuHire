@@ -91,4 +91,5 @@ test("a real Profile is compared, tailored, written and saved as one Tracker car
   await expect(stages).toContainText("Guardada");
   await page.goto("/tracker");
   await expect(page.getByText("Analista de Dados Fictícia").first()).toBeVisible();
+  await expect(page.getByTestId("kanban-card").first()).toContainText("2 de 3 obrigatórios");
 });
