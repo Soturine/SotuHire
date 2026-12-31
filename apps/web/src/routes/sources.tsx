@@ -46,6 +46,7 @@ import { isGitHubWebUrl } from "@/lib/security/url";
 import { TextField } from "@/components/field";
 import { levelLabel, stateLabel } from "@/lib/codes";
 import { pageLocale, tx } from "@/lib/i18n/tx";
+import { appPath } from "@/lib/online-demo";
 import { saveFile } from "@/lib/save-file";
 
 export const Route = createFileRoute("/sources")({
@@ -1598,7 +1599,7 @@ function LocalExtensionPanel() {
                 onImportGithub={() => importGithub.mutate(capture.id)}
                 onImportPublicExam={() => {
                   window.location.assign(
-                    `/public-exams?capture_id=${encodeURIComponent(capture.id)}`,
+                    appPath(`/public-exams?capture_id=${encodeURIComponent(capture.id)}`),
                   );
                 }}
                 onPrepareApplication={() => {
@@ -1607,7 +1608,7 @@ function LocalExtensionPanel() {
                     capture_id: capture.id,
                   });
                   if (capture.snapshot_id) query.set("job_snapshot_id", capture.snapshot_id);
-                  window.location.assign(`/application-lab?${query.toString()}`);
+                  window.location.assign(appPath(`/application-lab?${query.toString()}`));
                 }}
                 onProfileCandidates={() =>
                   profileCandidates.mutate({
@@ -2128,7 +2129,7 @@ function AuthenticatedBrowserPanel() {
         </div>
 
         <a
-          href="/SotuHire/data-sources/authenticated-browser-crawling/"
+          href="https://soturine.github.io/SotuHire/05-data-sources/authenticated-browser-crawling/"
           className="inline-flex w-full items-center justify-center rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
         >
           {tx("Abrir doc do fluxo autenticado")}

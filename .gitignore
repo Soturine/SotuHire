@@ -248,3 +248,4 @@ outputs/*.json
 
 # left beside a database while its schema is updated
 *.migrate.lock
+apps/web/dist-online/

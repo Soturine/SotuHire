@@ -15,8 +15,8 @@ template: home.html
 O SotuHire guarda sua carreira no seu computador, compara cada vaga com fatos que você confirmou e
 mostra o que falta. A decisão e o envio continuam com você.
 
-[Instalar](05-user-guide/getting-started.md){ .sotu-button .sotu-button--main }
-[Ver funcionando](#veja-funcionando){ .sotu-button }
+[Experimentar agora](https://soturine.github.io/SotuHire/demo/dashboard/){ .sotu-button .sotu-button--main }
+[Instalar](05-user-guide/getting-started.md){ .sotu-button }
 { .sotu-actions }
 
 </div>
@@ -38,6 +38,9 @@ mostra o que falta. A decisão e o envio continuam com você.
 </div>
 
 ## Veja funcionando
+
+[Abra a demonstração](https://soturine.github.io/SotuHire/demo/dashboard/) e mexa à vontade: as telas são as do aplicativo, com pessoas e vagas
+fictícias. Nada sai do seu navegador. Ou veja o passeio:
 
 <video class="sotu-film" controls muted playsinline preload="none" poster="assets/screenshots/app/cockpit.png" aria-label="Passeio pelo SotuHire com dados de exemplo, sem som">
 <source src="assets/demo/sotuhire-demo.webm" type="video/webm">

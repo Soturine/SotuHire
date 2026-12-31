@@ -6,7 +6,9 @@ import { CommandPalette, openSearch } from "@/features/career-copilot/command-pa
 import { CopilotDrawer } from "@/features/career-copilot/copilot-drawer";
 import { APP_VERSION, API_LOCAL_HOST } from "@/lib/labels";
 import { useApiMode } from "@/lib/api/mode";
+import { INSTALL_GUIDE, ONLINE_DEMO } from "@/lib/online-demo";
 import { JOURNEYS, MOBILE_TABS, journeyFor, type Journey } from "@/lib/navigation";
+import { tx } from "@/lib/i18n/tx";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { ApiModeBadge, useApiStatus } from "./api-mode-badge";
@@ -197,6 +199,26 @@ function NavigationBody({ pathname, onNavigate }: { pathname: string; onNavigate
   );
 }
 
+/** Only on the public site: what this is, that it is safe to play with, and where the real one is. */
+function OnlineDemoNotice() {
+  if (!ONLINE_DEMO) return null;
+  return (
+    <div
+      role="note"
+      data-testid="online-demo"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-surface-raised px-4 py-2.5 text-sm md:px-8 lg:px-10"
+    >
+      <p className="min-w-0 flex-1 basis-60">
+        <strong className="font-semibold">{tx("Demonstração.")}</strong>{" "}
+        {tx("As pessoas e as vagas são fictícias. Mexa à vontade: nada sai do seu navegador.")}
+      </p>
+      <a href={INSTALL_GUIDE} className="font-semibold underline underline-offset-4">
+        {tx("Instalar o SotuHire")}
+      </a>
+    </div>
+  );
+}
+
 function OfflineNotice() {
   const { status } = useApiStatus();
   const { setMode } = useApiMode();
@@ -367,6 +389,7 @@ export function AppShell({
           ) : null}
         </header>
         <OfflineNotice />
+        <OnlineDemoNotice />
 
         <main
           id="content"

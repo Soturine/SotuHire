@@ -16,8 +16,8 @@ template: home.html
 SotuHire keeps your career on your own computer, compares each job with facts you confirmed and
 shows what is missing. Deciding and applying stay with you.
 
-[Install](getting-started.md){ .sotu-button .sotu-button--main }
-[See it working](#see-it-working){ .sotu-button }
+[Try it now](https://soturine.github.io/SotuHire/demo/dashboard/){ .sotu-button .sotu-button--main }
+[Install](getting-started.md){ .sotu-button }
 { .sotu-actions }
 
 </div>
@@ -39,6 +39,9 @@ shows what is missing. Deciding and applying stay with you.
 </div>
 
 ## See it working
+
+[Open the demonstration](https://soturine.github.io/SotuHire/demo/dashboard/) and try anything: these are the screens of the app, with fictional people
+and jobs. Nothing leaves your browser. Or watch the tour:
 
 <video class="sotu-film" controls muted playsinline preload="none" poster="../assets/screenshots/app/cockpit.png" aria-label="Tour of SotuHire with sample data, no sound">
 <source src="../assets/demo/sotuhire-demo.webm" type="video/webm">

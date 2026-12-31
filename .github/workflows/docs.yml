@@ -9,6 +9,7 @@ on:
       - "README.md"
       - "overrides/**"
       - "browser-extension/README.md"
+      - "apps/web/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -36,6 +37,21 @@ jobs:
 
       - name: Build documentation
         run: mkdocs build --strict
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      # The app itself with sample data only: no API, and the page refuses every connection.
+      - name: Build the online demonstration
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build:online
+          mv dist-online ../../site/demo
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

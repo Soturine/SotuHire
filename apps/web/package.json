@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "build:online": "vite build --mode online",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -15,6 +16,7 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:e2e": "playwright test --project=chromium",
+    "test:online": "playwright test --config playwright.online.config.ts",
     "test:e2e:cross-browser": "playwright test",
     "format": "prettier --write ."
   },

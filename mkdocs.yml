@@ -75,6 +75,7 @@ extra_javascript:
 
 nav:
   - Início: index.md
+  - Demonstração: https://soturine.github.io/SotuHire/demo/dashboard/
   - Usar:
       - Primeiros passos: 05-user-guide/getting-started.md
       - Extensão do navegador: 05-user-guide/extension.md

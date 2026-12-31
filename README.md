@@ -9,7 +9,8 @@ O SotuHire compara uma vaga com a sua experiência e mostra três coisas: o que 
 falta confirmar e o que você ainda não tem. Depois ajuda a preparar o currículo. É grátis, roda no
 seu computador e não cria conta.
 
-**[Instalar](#instalar)** · **[Site e guias](https://soturine.github.io/SotuHire/)** ·
+**[Experimentar no navegador](https://soturine.github.io/SotuHire/demo/dashboard/)** · **[Instalar](#instalar)** ·
+**[Site e guias](https://soturine.github.io/SotuHire/)** ·
 **[Para recrutadores](#para-recrutadores)** · **[English](https://soturine.github.io/SotuHire/en/)**
 
 ![Passeio pelo SotuHire: início, Cockpit, Perfil, Estúdio de Currículo, Análise ATS, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)

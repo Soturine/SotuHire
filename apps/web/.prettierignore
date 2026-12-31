@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-online
 .output
 .vinxi
 pnpm-lock.yaml

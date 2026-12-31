@@ -3061,4 +3061,11 @@ export const en: Readonly<Record<string, string>> = {
   "Lembrete dispensado: {0}": "Reminder dismissed: {0}",
   "Dispensar o lembrete {0}": "Dismiss the reminder {0}",
   Dispensar: "Dismiss",
+  "Demonstração.": "Demonstration.",
+  "Nada aqui é seu, e nada é enviado.": "None of this is yours, and nothing is sent.",
+  "As pessoas e as vagas são fictícias. Mexa à vontade: nada sai do seu navegador.":
+    "The people and the jobs are made up. Try anything: nothing leaves your browser.",
+  "Instalar o SotuHire": "Install SotuHire",
+  "Aqui só há dados de exemplo.": "There is only sample data here.",
+  "Para usar os seus, instale no seu computador.": "To use your own, install it on your computer.",
 };
