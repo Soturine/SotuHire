@@ -21,6 +21,7 @@ from modules.ai.deadline import remaining_ai_seconds
 from modules.ai.provider_errors import ProviderCallError, ProviderErrorCategory
 from modules.ai.providers.base import AIProvider
 from modules.ai.schemas.requirement_review import RequirementReading, RequirementReviewOutput
+from modules.core.text_utils import counted
 
 PROVIDER_NAMES = {
     "gemini": "Gemini",
@@ -110,7 +111,9 @@ class ProviderMeaningReader:
                 "Analise de novo para ela ler o resto."
             )
         if self.lines_left_out:
-            return f"{self.lines_left_out} linha(s) passaram do limite e não foram enviadas à IA."
+            return counted(
+                f"{self.lines_left_out} [linha passou|linhas passaram] do limite e não [foi enviada|foram enviadas] à IA."
+            )
         return ""
 
     @property

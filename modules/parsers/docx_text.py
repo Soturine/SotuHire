@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 from typing import Any
 
+from modules.core.text_utils import counted
 from modules.parsers.readability import OmittedText, ReadabilityFinding
 from modules.parsers.resume_parser import detected_sections, without_marker
 
@@ -115,7 +116,7 @@ def read_docx(content: bytes) -> DocxText:
             ReadabilityFinding(
                 code="images",
                 severity="info",
-                message=f"{pictures} imagem(ns). Texto dentro de imagem não é lido.",
+                message=counted(f"{pictures} [imagem|imagens]. Texto dentro de imagem não é lido."),
             )
         )
     return result

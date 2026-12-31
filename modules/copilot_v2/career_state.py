@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
+from modules.core.text_utils import counted
 from modules.storage.database import connect_database, default_database_path
 from modules.storage.migrations import ensure_database
 
@@ -65,7 +66,7 @@ class NextBestActionEngine:
                     "PROFILE_REVIEW_REQUIRED",
                     82,
                     "high",
-                    f"{len(pending)} evidência(s) aguardam confirmação.",
+                    counted(f"{len(pending)} [evidência aguarda|evidências aguardam] confirmação."),
                     [node.node_id for node in pending[:20]],
                     "Aumenta a cobertura sem transformar inferência em fato.",
                     "10–20 min",
@@ -92,7 +93,9 @@ class NextBestActionEngine:
                     "MISSING_CRITICAL_EVIDENCE",
                     78,
                     "high",
-                    f"{len(unproven)} competência(s) sem experiência ou projeto que as mostre.",
+                    counted(
+                        f"{len(unproven)} [competência|competências] sem experiência ou projeto que [a|as] mostre."
+                    ),
                     [node.node_id for node in unproven[:20]],
                     "Explicita quais experiências ou projetos realmente comprovam cada skill.",
                     "15–30 min",

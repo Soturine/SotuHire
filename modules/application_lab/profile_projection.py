@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection
-from modules.core.text_utils import text_language
+from modules.core.text_utils import counted, text_language
 from modules.profile.json_resume import is_professional_registration, section_for_item
 from modules.profile.models import ProfileItem, UniversalCareerProfile
 
@@ -99,8 +99,10 @@ def master_resume_from_profile(profile: UniversalCareerProfile) -> MasterResume:
     skipped = [item for item in profile.items if not item.confirmed_by_user and not item.sensitive]
     warnings = (
         [
-            f"{len(skipped)} item(ns) do Perfil ainda não confirmado(s) ficaram de fora; "
-            "confirme no Perfil para trazê-los."
+            counted(
+                f"{len(skipped)} [item do Perfil ainda não confirmado ficou|itens do Perfil ainda não confirmados ficaram] de fora; "
+                "confirme no Perfil para trazê-los."
+            )
         ]
         if skipped
         else []

@@ -203,8 +203,8 @@ function NavigationBody({ pathname, onNavigate }: { pathname: string; onNavigate
 function OnlineDemoNotice() {
   if (!ONLINE_DEMO) return null;
   return (
-    <div
-      role="note"
+    <section
+      aria-label={tx("Sobre esta demonstração")}
       data-testid="online-demo"
       className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-surface-raised px-4 py-2.5 text-sm md:px-8 lg:px-10"
     >
@@ -215,7 +215,7 @@ function OnlineDemoNotice() {
       <a href={INSTALL_GUIDE} className="font-semibold underline underline-offset-4">
         {tx("Instalar o SotuHire")}
       </a>
-    </div>
+    </section>
   );
 }
 

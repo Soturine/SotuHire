@@ -9,7 +9,7 @@ from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.schemas.analysis_insights import SourceImportEnrichmentOutput
 from modules.ai.tracing import record_ai_run, runtime_model, runtime_trace_kwargs
 from modules.context import CareerContext, CareerContextEngine, CareerContextPurpose, context_brief
-from modules.core.text_utils import normalize_text
+from modules.core.text_utils import counted, normalize_text
 from modules.profile import ProfileContextOrchestrator
 from modules.scraping.browser_inputs import validate_browser_start_url, validate_local_cdp_url
 from modules.scraping.browser_session import inspect_browser_session, launch_authenticated_browser
@@ -184,7 +184,9 @@ def source_import_text(request: SourceImportTextRequest) -> tuple[SourceImportRe
         SourceImportResponse(
             batch=batch,
             items=items,
-            message=f"Importação concluída: {batch.imported} item(ns), {batch.duplicates} duplicado(s).",
+            message=counted(
+                f"Importação concluída: {batch.imported} [item|itens], {batch.duplicates} [duplicado|duplicados]."
+            ),
         ),
         warnings,
     )

@@ -18,6 +18,8 @@ def _catalog() -> dict[str, str]:
 
 
 def _template(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "counted":
+        return _template(node.args[0])
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value.strip()
     if isinstance(node, ast.JoinedStr):

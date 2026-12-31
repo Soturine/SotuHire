@@ -9,8 +9,26 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - [Demonstração no site](https://soturine.github.io/SotuHire/demo/dashboard/): as telas do aplicativo com
   pessoas e vagas fictícias, sem instalar nada. A página recusa toda conexão, então nada é enviado.
 
+- "O currículo diz que não": quando a própria pessoa escreveu que não sabe ou não tem, a tela mostra a
+  linha. "Não encontrado" passa a explicar que fala do currículo, e não da pessoa.
+- "Parece atender" sem IA: um mapa de cerca de 50 áreas reconhece o trabalho de cada uma ("camareira em
+  hotel" para hotelaria). Continua sendo só uma sugestão a confirmar.
+
+### Alterado
+
+- Uma linha só prova quando fala da pessoa e sem ressalva. Não contam mais: "preciso aprender", "exigido na
+  vaga", nota zero, versão antiga, registro em análise, trabalho de outra pessoa, "todas menos esta" e o
+  cargo auxiliar no lugar do cargo pedido. Duas linhas que se contradizem viram "Confira".
+- Contam agora, e antes não: "Analista com experiência em...", "Planejo as rotas", curso superior de
+  tecnologia e "Treinei seis pessoas". "Planejo as rotas" chegava a aparecer como negação.
+
 ### Corrigido
 
+- A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
+  resultado é um exemplo pronto.
+- "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.
+- Teclado e leitor de tela: foco visível nos filtros do Radar e nos botões de escolher arquivo, títulos na
+  ordem certa e regiões com nome.
 - Em Fontes, o link para o guia do fluxo autenticado levava a uma página que não existe.
 - Leitura de currículos: digitalização em tiras com rodapé digitado, fonte de PDF sem o nome das letras,
   gráfico do Word e digitalização ruim perdiam texto sem aviso.

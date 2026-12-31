@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import HTTPException
+from modules.core.text_utils import counted
 from modules.radar import LocalNotificationService
 
 from apps.api.schemas.notifications import (
@@ -51,10 +52,14 @@ def notification_patch(
 def notifications_mark_all_read() -> NotificationBulkResponse:
     """Mark every visible notification as read."""
     count = LocalNotificationService().mark_all_read()
-    return NotificationBulkResponse(count=count, message=f"{count} notificacao(oes) lida(s).")
+    return NotificationBulkResponse(
+        count=count, message=counted(f"{count} [notificação lida|notificações lidas].")
+    )
 
 
 def notifications_delete_read() -> NotificationBulkResponse:
     """Delete read notifications."""
     count = LocalNotificationService().delete_read()
-    return NotificationBulkResponse(count=count, message=f"{count} notificacao(oes) removida(s).")
+    return NotificationBulkResponse(
+        count=count, message=counted(f"{count} [notificação removida|notificações removidas].")
+    )

@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from modules.ats.ats_score import FORMAT_RISK_MARKERS
-from modules.core.text_utils import normalize_text, tokenize
+from modules.core.text_utils import counted, normalize_text, tokenize
 from modules.matching.models import MatchResultV2, RequirementMatch
 from modules.parsers.job_requirements import stated_requirements
 from modules.parsers.resume_parser import (
@@ -202,7 +202,7 @@ def _sections(text: str) -> StructureCheck:
     return StructureCheck(
         code="sections",
         status="attention" if found else "problem",
-        message=f"{len(found)} seção(ões) com título reconhecível.",
+        message=counted(f"{len(found)} [seção|seções] com título reconhecível."),
         action="Use títulos comuns em linha própria: Experiência, Formação, Habilidades, Idiomas.",
     )
 
@@ -288,7 +288,7 @@ def _paragraphs(lines: list[str]) -> StructureCheck:
     return StructureCheck(
         code="long_paragraphs",
         status="attention",
-        message=f"{long} parágrafo(s) com mais de 80 palavras.",
+        message=counted(f"{long} [parágrafo|parágrafos] com mais de 80 palavras."),
         action="Divida em frases curtas, uma realização por linha.",
     )
 
@@ -319,7 +319,9 @@ def _characters(text: str) -> StructureCheck:
     return StructureCheck(
         code="unusual_characters",
         status="attention",
-        message=f"{len(strange)} símbolo(s) que outros leitores podem não entender.",
+        message=counted(
+            f"{len(strange)} [símbolo|símbolos] que outros leitores podem não entender."
+        ),
         action="Troque ícones e bordas por texto simples, como “E-mail:” e “Telefone:”.",
     )
 
