@@ -24,8 +24,8 @@ pareamento feito no popup. A extensão não acessa a API do site. A integração
 snapshots locais revisáveis.
 O site não precisa estar aberto para isso.
 
-Com o SotuHire fechado, a captura fica guardada no navegador até ser enviada ou descartada pela
-pessoa. A cópia baixada não leva campos nomeados como credencial nem valores com formato de chave
+A captura fica guardada no navegador até o SotuHire responder. Com ele fechado, até ser enviada ou
+descartada pela pessoa. A cópia baixada não leva campos nomeados como credencial nem valores com formato de chave
 Gemini/OpenAI. O backup geral
 do SotuHire não inclui storage nem IndexedDB do navegador.
 

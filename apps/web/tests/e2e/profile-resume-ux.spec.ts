@@ -79,5 +79,5 @@ test("a fact changed in the Profile reaches the Master only after it is chosen",
   await changed.getByRole("checkbox").first().check();
   await expect(refresh).toBeEnabled();
   await refresh.click();
-  await expect(page.getByText(/atualizado\(s\) com o texto do Perfil/)).toBeVisible();
+  await expect(page.getByText(/1 item do Mestre atualizado com o texto do Perfil/)).toBeVisible();
 });

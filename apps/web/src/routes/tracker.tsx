@@ -228,7 +228,7 @@ function TrackerPage() {
               {followUpsDue > 0 ? (
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-seal/10 px-2.5 py-1 text-xs font-medium text-seal-strong">
                   <BellRing aria-hidden className="h-3.5 w-3.5" />
-                  {tx`${followUpsDue} follow-up(s) com data vencida`}
+                  {tx`${followUpsDue} [follow-up|follow-ups] com data vencida`}
                 </p>
               ) : null}
             </div>
@@ -303,7 +303,7 @@ function TrackerPage() {
               <span className="rounded-full bg-muted px-2 py-0.5 tabular-nums">
                 {filteredJobs.length}
               </span>
-              <span>{tx`de ${totalCount} candidaturas`}</span>
+              <span>{tx`de ${totalCount} [candidatura|candidaturas]`}</span>
             </div>
           </div>
 

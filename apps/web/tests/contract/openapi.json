@@ -136,6 +136,9 @@
    },
    "AdherenceItem": {
     "properties": {
+     "denied": {
+      "type": "boolean"
+     },
      "evidence": {
       "type": "string"
      },
@@ -17962,7 +17965,8 @@
       "enum": [
        "words",
        "meaning",
-       "doubt"
+       "doubt",
+       "denied"
       ],
       "type": "string"
      },

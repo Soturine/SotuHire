@@ -19,6 +19,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - IA do próprio computador: um modelo lento fazia a tela perder até o resultado local, e uma resposta vazia
   aparecia como análise feita por IA.
 - Radar: com o servidor local de IA fechado, criar o rascunho da lista de desejos dava erro.
+- Extensão: a captura se perdia sem aviso se o painel fechasse antes de o SotuHire responder, por exemplo com
+  um clique fora dele. Agora ela é guardada antes de ser enviada, e reabrir o painel não a envia em dobro.
 - Se o programa fosse encerrado no meio de uma restauração, parte dos dados ficava nova e parte antiga, sem
   aviso. Agora tudo volta a ser como estava na próxima abertura, e Privacidade diz o que aconteceu.
 

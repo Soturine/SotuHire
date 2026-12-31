@@ -712,7 +712,7 @@ function SaveToTracker({
         />
         <Kept
           label={tx("Textos")}
-          value={kit ? tx`${approved} aprovado(s)` : tx("Nenhum criado")}
+          value={kit ? tx`${approved} [aprovado|aprovados]` : tx("Nenhum criado")}
         />
       </ul>
       <p className="mt-4 text-sm text-muted-foreground">

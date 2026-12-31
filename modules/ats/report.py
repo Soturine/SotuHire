@@ -65,6 +65,9 @@ class AdherenceItem(_Model):
     status: AdherenceStatus
     evidence: str = ""
     note: str = ""
+    denied: bool = Field(
+        default=False, description="The resume speaks of it and says the person does not have it."
+    )
 
 
 class AdherenceCount(_Model):
@@ -74,7 +77,7 @@ class AdherenceCount(_Model):
     assessed: int = Field(ge=0, description="met + partial + missing: the denominator.")
     not_assessed: int = Field(ge=0)
     similar: int = Field(
-        default=0, ge=0, description="Inside partial: a model says it is the same; not confirmed."
+        default=0, ge=0, description="Inside partial: looks like the same thing; not confirmed."
     )
 
 
@@ -157,6 +160,7 @@ def _item(match: RequirementMatch, with_profile: RequirementMatch) -> AdherenceI
         status=status,
         evidence=next((item.evidence_text for item in shown.candidate_evidence), "")[:400],
         note=note,
+        denied=status == "missing" and match.basis == "denied",
     )
 
 

@@ -90,6 +90,13 @@ O script carrega o ZIP num Chromium, abre o popup com `chrome.action.openPopup()
 modos: fechado (A), chaves próprias com respostas simuladas (AI), Companion sem o site (B) e tudo
 junto (C). Rode um modo por vez: todos usam a porta 8765. `--modes A,B` escolhe quais.
 
+Com `--channel msedge` ele usa o Edge instalado, com um perfil temporário; `--headed` mostra a janela. Ao
+abrir com uma extensão sem compactação, o Edge mostra depois de uns 5 segundos o aviso "Desabilitar
+extensões no modo do desenvolvedor", e o navegador fecha o popup que estiver aberto quando outra janela é
+ativada. Acontece com qualquer extensão, até uma sem código. Por isso, no Edge, o script espera o aviso
+fechar um popup que é só uma imagem antes da primeira conferência, e anota isso no relatório
+(`edge_developer_mode_notice`). Um popup que feche depois disso é falha.
+
 Ele também confere acessibilidade (axe, regras WCAG A e AA) no popup em claro e escuro e no painel
 do GitHub, e se sobra português na tela em inglês. Um leitor de tela real não foi usado.
 

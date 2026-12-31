@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from datetime import date
 
 from modules.core.text_utils import normalize_text, tokenize
-from modules.matching.claims import EDUCATION_WORDS, LEVELS, is_strict_code, plain
+from modules.matching.claims import EDUCATION_WORDS, LEVELS, is_strict_code, plain, points_back
 from modules.parsers.resume_parser import SECTION_ALIASES
 
 _BREAK = re.compile(r"[,;:()|•·/]|\s[–—-]\s|\s(?:e|and|&)\s")
@@ -154,9 +154,9 @@ _DOES_EN = re.compile(
     r"(?:manag|operat|us|driv|writ|produc|prepar|organiz|coordinat|supervis|handl|creat|analyz|"
     r"migrat|integrat|deploy|provid|serv|clos|mak|tak|tun|automat|execut|configur|schedul|calculat|leas|calibrat)(?:e|es|ed|ing)"
     r"|(?:process|perform|develop|maintain|administer|cook|clean|repair|install|test|teach|train|"
-    r"deliver|implement|conduct|build|design|run|lead|do|keep|load|assembl|inspect|review|answer|"
+    r"deliver|implement|conduct|build|design|run|lead|plan|do|keep|load|assembl|inspect|review|answer|"
     r"document|support|ship|deploy)(?:s|es|ed|ing)?"
-    r"|built|ran|led|drove|driven|wrote|made|taught|kept|did|planned|running|speak|spoke|shipped|know"
+    r"|built|ran|led|drove|driven|wrote|made|taught|kept|did|planned|planning|running|speak|spoke|shipped|know"
 )
 _WITH_IT = _words("no na nos nas em com usando utilizando in with using on via through to")
 # Who teaches it, or guides who studies it, knows it.
@@ -216,9 +216,11 @@ _TROUBLED = re.compile(
     r"position applied|cargo pretendido)\b"
 )
 _LABELLED = re.compile(rf"^(?:{_TROUBLED.pattern}|(?:\w+ ){{1,3}}{_TROUBLED.pattern})[^:]*:")
+_ASKED_FOR = re.compile(r"^(?:requisitos?|requirements?|exigencias?)\b[^:]{0,24}:")
 _SEEKS = re.compile(
     r"\b(?:em busca d\w+|a procura d\w+|(?:primeira|nova) oportunidade|primeiro emprego|seeking|"
     r"looking for|objetivo profissional|candidat\w+ (?:a|ao|for|to)|candidate for|"
+    r"pedido de (?:registro|inscricao|licenca)|protocolad[oa]|(?:em|sob) analise(?! d)|under review|"
     r"aguard\w+|awaiting|waiting for|solicit(?:ei|ado|ada)|applied for|em tramite|tramitando|"
     r"matricula (?:cancel|tranc|suspen)\w+|pendentes?|pending|provisori[oa]s?|temporary|baixad[oa]|cassad[oa]|revoked|inscrit[oa] n[oa] "
     r"(?:prova|exame)|\d+[ao] fase|antes d[eo] inici\w+|contato rapido)\b"
@@ -227,7 +229,8 @@ _SEEKS = re.compile(
 _UNMARKED = re.compile(r"[☐✘✗✕❌×□]|\[\s*\]|\(\s{1,3}\)|\[[^\]]*[^\W\d_]+[ :][^\]]*\]")
 # The answer of a table or of a form: "Tableau, 0", "Ponte rolante: Não".
 _ANSWERS_NO = re.compile(
-    r"(?:[,:|;–—-]\s*|\s{2,})(?:0|zero|nao|no|none|nenhum\w*|nada|n/a|never|nunca)\s*(?:[.;!)]|$)"
+    # "Excel 4 | Power BI 0" is a grade the person gave to herself.
+    r"[^\W\d] 0\s*(?:[|;,)]|$)|(?:[,:|;–—-]\s*|\s{2,})(?:0|zero|nao|no|none|nenhum\w*|nada|n/a|never|nunca)\s*(?:[.;!)]|$)"
 )
 _NEXT_YEARS = "|".join(str(date.today().year + years) for years in range(1, 12))
 _STARTS_LATER = re.compile(
@@ -277,7 +280,7 @@ def in_context(lines: Sequence[str]) -> list[str]:
             continue
         text = normalize_text(line)
         bulleted = bool(_BULLET.match(raw))
-        if read and not blank and _says_of_the_line_above(text):
+        if read and not blank and (_says_of_the_line_above(text) or points_back(line)):
             alone = bulleted or entry >= len(read) or _ANSWER.match(text)
             first = len(read) - 1 if alone else max(entry, len(read) - 2)
             read[first:] = [f"{above}, {line}" for above in read[first:]]
@@ -328,6 +331,7 @@ def raises_a_doubt(text: str) -> bool:
         or _ANSWERS_NO.search(said)
         or _STARTS_LATER.search(said)
         or _LABELLED.search(said)
+        or _ASKED_FOR.search(said)
         or _SEEKS.search(said)
         or no_longer_valid(said)
     )
@@ -414,6 +418,8 @@ def _leads(
     ):
         return False
     after = tokens[at[-1] + 1 :]
+    if after and (after[0] in _BEING or _IT_DID.fullmatch(after[0])) and not _said_of_me(after[1:]):
+        return False
     if not after or _PORTUGUESE.search(piece):
         return True
     if _does(tokens[at[0]]):
@@ -422,7 +428,54 @@ def _leads(
     return ok or not _ENGLISH.search(piece) and not _DOES_EN.fullmatch(tokens[0])
 
 
+# "Docker é essencial na área" is about Docker. "Docker é o que mais uso" is about the person.
+_BEING = _words(
+    "eh sao foi foram era eram sera serao seria seriam is are was were be been being became "
+    "continua permanece parece virou esta estao estava estavam fica ficam"
+)
+_IT_DID = re.compile(r"\w{3,}(?:ou|eu|iu)")  # "O SAP entrou na usina em 2021"
+_MINE = _words("meu minha meus minhas my mine")
+_WHAT_I_USE = _words(
+    "principal principais forte fortes especialidade main primary strongest strong specialty "
+    "ferramenta ferramentas linguagem linguagens area rotina profissao trabalho tool language job daily diaria diario"
+)
+_NOT_MINE = _words(
+    "proximo proxima next meta objetivo sonho goal dream desafio challenge fora longe outside "
+    "beyond least"
+)
+
+
+def _said_of_me(said: list[str]) -> bool:
+    """What follows "is": a level, what I do with it, or that it is my main tool."""
+    if any(token in _NOT_MINE for token in said):
+        return False
+    if said and all(token in LEVELS or token in {"nivel", "level", "de", "o"} for token in said):
+        return True
+    mine = any(token in _MINE for token in said) and any(token in _WHAT_I_USE for token in said)
+    return mine or any(_does(token) and token not in {"do", "does", "did"} for token in said)
+
+
+_NOT_ONE_PERSON = _words(
+    "empresa equipe time loja grupo agencia escritorio consultoria pessoas profissionais fornecedor "
+    "parceiros company team firm agency group store shop office people staff vendor partners busca"
+)
+# "Logistics analyst with experience in": a job, and the experience of who has it.
+_A_JOB_WITH = re.compile(
+    r"(?P<job>\w+)(?: \w+){0,4} (?:com|with) (?:\w+ ){0,4}(?:experiencia|vivencia|atuacao|dominio|"
+    r"conhecimentos?|experience|background|expertise)(?: \w+)? (?:em|no|na|nos|nas|com|de|in|with|of|on)"
+)
+
+
 def _may_precede(before: list[str]) -> bool:
+    named = _A_JOB_WITH.fullmatch(" ".join(before))
+    if named and not _does(named["job"]) and not re.search(r"(?:ed|ei|ou|ava|amos)$", named["job"]):
+        words = before[: before.index("com" if "com" in before else "with")]
+        if any(word in _ROLES or _A_JOB.fullmatch(word) for word in words):
+            return True
+        if len(words) == 1 and words[0] not in _NOT_ONE_PERSON:
+            return True
+    if before in (["meu"], ["minha"]):
+        return True  # "Meu inglês é avançado"
     if _opens(before) or before and _TEACHES.fullmatch(before[0]):
         return True
     if (

@@ -390,8 +390,23 @@ const changeQueue = (change) =>
     paintQueue();
   });
 
-const queuePendingAction = (path, body, label) =>
-  changeQueue((items) => queueRuntime.upsert(items, { path, body, label }));
+// Being sent by this panel right now: stored already, but not "waiting".
+const sending = new Set();
+
+const queuePendingAction = async (path, body, label) => {
+  let identity;
+  let previous;
+  await changeQueue((items) => {
+    const kept = queueRuntime.upsert(items, { path, body, label });
+    identity = kept.at(-1).identity;
+    previous = items.filter((item) => item.identity === identity);
+    sending.add(identity);
+    return kept;
+  });
+  // What goes is what was stored: storage reorders the fields, and the idempotency key sees order.
+  const stored = (await storedQueue()).filter((item) => item.identity === identity);
+  return { identity, previous, stored };
+};
 
 const WAITS = {
   offline: "O SotuHire está fechado. Assim que você abrir e parear, ela é enviada.",
@@ -400,19 +415,30 @@ const WAITS = {
   busy: "O SotuHire está ocupado agora.",
 };
 
+/* Stored before it is sent: the browser closes this panel on any click outside it, and then nobody
+   is left here to store what could not be delivered. */
 const sendOrQueue = async (path, body, label) => {
+  const { identity, previous, stored } = await queuePendingAction(path, body, label);
+  const settle = (left) => changeQueue((items) => queueRuntime.settle(items, stored, left));
   try {
-    return await request(path, body);
+    const saved = await request(path, stored[0]?.body ?? body);
+    await settle([]);
+    return saved;
   } catch (error) {
     // Refused for what it contains: sending the same again would be refused again.
-    if (!(error.code in WAITS)) throw error;
-    await queuePendingAction(path, body, label);
+    if (!(error.code in WAITS)) {
+      await settle(previous);
+      throw error;
+    }
     throw Object.assign(new Error(WAITS[error.code]), { kept: true });
+  } finally {
+    sending.delete(identity);
+    paintQueue();
   }
 };
 
 const retryPending = async (restart = false) => {
-  const pending = await storedQueue();
+  const pending = (await storedQueue()).filter((item) => !sending.has(item.identity));
   if (!pending.length) return "";
   const { remaining, sent, unreachable } = await queueRuntime.retry(pending, request, {
     force: restart,
@@ -428,16 +454,17 @@ const retryPending = async (restart = false) => {
 };
 
 function paintQueue() {
-  byId("waiting-bar").hidden = !pendingItems.length;
+  const waiting = pendingItems.filter((item) => !sending.has(item.identity));
+  byId("waiting-bar").hidden = !waiting.length;
   byId("waiting-count").textContent = count(
-    pendingItems.length,
+    waiting.length,
     "{0} captura esperando envio",
     "{0} capturas esperando envio",
   );
-  byId("queue-empty").hidden = pendingItems.length > 0;
-  document.querySelector("[data-action='export-queue']").disabled = !pendingItems.length;
+  byId("queue-empty").hidden = waiting.length > 0;
+  document.querySelector("[data-action='export-queue']").disabled = !waiting.length;
   byId("queue-items").replaceChildren(
-    ...pendingItems.map((item) => {
+    ...waiting.map((item) => {
       const capture = item.body?.capture || item.body || {};
       const remove = element("button", { className: "link", textContent: t("Descartar") });
       remove.setAttribute("aria-label", t("Descartar {0}", capture.job_title || t(item.label)));

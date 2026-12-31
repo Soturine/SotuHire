@@ -641,12 +641,12 @@ function RadarPage() {
                           >
                             <div className="flex items-center justify-between gap-3">
                               <span className="font-medium">{tx`Rodada ${run.id.slice(0, 8)}`}</span>
-                              <span className="text-xs text-muted-foreground">{tx`${run.total_found} vagas`}</span>
+                              <span className="text-xs text-muted-foreground">{tx`${run.total_found} [vaga|vagas]`}</span>
                             </div>
                             <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                              <span>{tx`${run.total_sources} fontes`}</span>
-                              <span>{tx`${run.total_alerted} alertas`}</span>
-                              <span>{tx`${run.total_errors} erros`}</span>
+                              <span>{tx`${run.total_sources} [fonte|fontes]`}</span>
+                              <span>{tx`${run.total_alerted} [alerta|alertas]`}</span>
+                              <span>{tx`${run.total_errors} [erro|erros]`}</span>
                             </div>
                           </div>
                         ))}
@@ -1052,7 +1052,7 @@ function RadarPage() {
                         <strong className="text-foreground">
                           {schedulerStatusQ.data?.running ? "rodando" : "parado"}
                         </strong>{" "}
-                        {tx`· ${schedulerStatusQ.data?.enabled_schedules ?? 0} ativo(s) · próxima execução ${formatDate(schedulerStatusQ.data?.next_run_at)}`}
+                        {tx`· ${schedulerStatusQ.data?.enabled_schedules ?? 0} [ativo|ativos] · próxima execução ${formatDate(schedulerStatusQ.data?.next_run_at)}`}
                       </div>
                       <div className="grid gap-3 lg:grid-cols-2">
                         <TextField
@@ -1158,7 +1158,7 @@ function RadarPage() {
                         )}
                       </div>
                       {!!(scheduledRunsQ.data?.scheduled_runs.length ?? 0) && (
-                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">{tx`Última execução agendada: ${scheduledRunsQ.data?.scheduled_runs[0] ? stateLabel(scheduledRunsQ.data.scheduled_runs[0].status).toLowerCase() : tx("sem histórico")} · ${scheduledRunsQ.data?.scheduled_runs[0]?.total_results ?? 0} resultado(s)`}</div>
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">{tx`Última execução agendada: ${scheduledRunsQ.data?.scheduled_runs[0] ? stateLabel(scheduledRunsQ.data.scheduled_runs[0].status).toLowerCase() : tx("sem histórico")} · ${scheduledRunsQ.data?.scheduled_runs[0]?.total_results ?? 0} [resultado|resultados]`}</div>
                       )}
                     </div>
                   </SectionCard>
@@ -1303,7 +1303,7 @@ function ScheduleCard({
       <div className="mt-3 flex flex-wrap gap-1.5">
         {schedule.use_profile_context && <Badge>{tx("Perfil")}</Badge>}
         {schedule.use_ai && <Badge tone="success">{tx("IA")}</Badge>}
-        <Badge>{tx`${schedule.source_ids.length || 0} fonte(s)`}</Badge>
+        <Badge>{tx`${schedule.source_ids.length || 0} [fonte|fontes]`}</Badge>
         <Badge>{tx`Cooldown ${schedule.cooldown_minutes} min`}</Badge>
       </div>
       <div className="mt-3 text-xs text-muted-foreground">{tx`Silêncio: ${schedule.quiet_hours_start || "-"} até ${schedule.quiet_hours_end || "-"}`}</div>

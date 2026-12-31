@@ -424,7 +424,7 @@ function OpportunityInboxPanel() {
         data.content,
         data.format === "json" ? "application/json" : "text/csv",
       );
-      toast.success(tx`Exportação concluída: ${data.item_count} item(ns).`);
+      toast.success(tx`Exportação concluída: ${data.item_count} [item|itens].`);
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : tx("Não foi possível exportar.")),
@@ -457,7 +457,9 @@ function OpportunityInboxPanel() {
   const dedupe = useMutation({
     mutationFn: () => api.sourceDedupe(),
     onSuccess: (data) => {
-      toast.success(tx`${data.duplicates.length} possíveis duplicatas encontradas.`);
+      toast.success(
+        tx`${data.duplicates.length} [possível duplicata encontrada|possíveis duplicatas encontradas].`,
+      );
       refresh();
     },
     onError: (error) =>
@@ -1979,7 +1981,7 @@ function AuthenticatedBrowserPanel() {
       setLastActionAt(formatTime());
       setStatusMessage(
         result.failures[0] ||
-          tx`Coleta concluída: ${result.new_count} novas, ${result.updated_count} atualizadas.`,
+          tx`Coleta concluída: ${result.new_count} [nova|novas], ${result.updated_count} [atualizada|atualizadas].`,
       );
       toast.success(tx("Coleta finalizada"));
     } catch (error) {
