@@ -444,7 +444,7 @@ def _failure_message(exc: Exception, *, safety: str, rolled_back: bool) -> str:
 def _keep_previous(destination: Path, copy: Path) -> None:
     marker = destination.with_name(degraded_marker_name(destination.name))
     if marker.exists():  # a store that was blocked goes back to being blocked
-        copy.with_suffix(".marker").write_bytes(retry_io(marker.read_bytes))
+        retry_io(lambda: shutil.copyfile(marker, copy.with_suffix(".marker")))
     if not destination.exists():
         return
     if destination.suffix.casefold() in _DATABASE_SUFFIXES:
@@ -453,7 +453,7 @@ def _keep_previous(destination: Path, copy: Path) -> None:
         except sqlite3.DatabaseError:  # damaged: keep its bytes as they are
             shutil.copy2(destination, copy)
         return
-    copy.write_bytes(retry_io(destination.read_bytes))
+    retry_io(lambda: shutil.copyfile(destination, copy))
 
 
 def _put_in_place(source: Path, destination: Path) -> None:
