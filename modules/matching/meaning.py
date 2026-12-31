@@ -18,13 +18,16 @@ from modules.core.text_utils import tokenize
 from modules.matching.claims import (
     LEVELS,
     accepts_limited,
+    accepts_unfinished,
     education_asked,
     is_strict_code,
     plain,
     read_claims,
+    still_under_way,
 )
 from modules.matching.models import CandidateEvidence, EvidenceSource, RequirementMatch
 from modules.matching.periods import length_said, months_asked
+from modules.matching.plainly import raises_a_doubt
 from modules.matching.statement_evidence import asks_practice, assess_statement, meaningful_words
 
 SAME_BY_MEANING = (
@@ -180,6 +183,15 @@ def supports(requirement: str, line: str, reading: RequirementReading) -> bool:
         return False
     if reading.when != "done_or_current" or reading.depth == "limited":
         return False
+    if raises_a_doubt(line) or (still_under_way(line) and not accepts_unfinished(requirement)):
+        return False  # its heading, its validity or its state says otherwise
+    if any(
+        mark in word
+        for word in tokenize(requirement)
+        for mark in "+#"
+        if word not in tokenize(line)
+    ):
+        return False  # "C" is not "C#"
     claim = read_claims(line)
     if not claim.segments or any(item.standing != "affirmed" for item in claim.segments):
         return False  # part of the line is denied, planned or about someone else

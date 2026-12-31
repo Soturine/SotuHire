@@ -409,7 +409,9 @@ def _degree_kinds(text: str) -> set[str]:
 
 def _says(said: str, need: _Need) -> bool:
     parts = said.split(". ")
-    if need.education > 2 and not need.unfinished_is_enough:
+    unfinished_counts = need.unfinished_is_enough or need.education in {1, 2}
+    # A code has its own number: "NR-35 vencida, NR-12 concluída" is read item by item.
+    if not unfinished_counts and not any(map(is_strict_code, need.words)):
         # "Bacharelado em Enfermagem - UNIP, Conclusão: 12/2028"
         parts = [part for part in parts if not still_under_way(part)]
     if not need.words:
@@ -746,6 +748,8 @@ def _did(text: str, work: str) -> bool:
     if noun is None or work in _NOT_THE_VERB:
         return False
     stem = noun["long"] or noun["short"]
+    if work.endswith("aria") and re.search(rf"\b{work[:-4]}eir[oa]s?\b", text):
+        return True  # who does "confeitaria" is a "confeiteira"
     return any(
         verb is not None and verb["stem"] == stem
         for verb in map(_ACTION_VERB.fullmatch, tokenize(text))

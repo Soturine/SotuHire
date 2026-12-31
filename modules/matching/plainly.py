@@ -57,75 +57,21 @@ _AROUND = _words(
     "automacoes report reports spreadsheet spreadsheets query queries project projects"
 )
 # A job named by its area: "Auxiliar de logística", "Python developer".
-_ROLES = frozenset(
-    [
-        "auxiliar",
-        "assistente",
-        "ajudante",
-        "analista",
-        "tecnico",
-        "tecnica",
-        "operador",
-        "operadora",
-        "gerente",
-        "coordenador",
-        "coordenadora",
-        "supervisor",
-        "supervisora",
-        "lider",
-        "encarregada",
-        "especialista",
-        "consultor",
-        "consultora",
-        "desenvolvedor",
-        "desenvolvedora",
-        "programador",
-        "programadora",
-        "engenheiro",
-        "engenheira",
-        "agente",
-        "chefe",
-        "estagiario",
-        "estagiaria",
-        "aprendiz",
-        "instrutor",
-        "instrutora",
-        "oficial",
-        "mestre",
-        "meio",
-        "junior",
-        "pleno",
-        "senior",
-        "developer",
-        "engineer",
-        "analyst",
-        "assistant",
-        "manager",
-        "technician",
-        "specialist",
-        "operator",
-        "coordinator",
-        "lead",
-        "consultant",
-        "programmer",
-        "administrator",
-        "designer",
-        "instructor",
-        "officer",
-        "helper",
-        "clerk",
-        "trainee",
-        "worker",
-        "nurse",
-        "head",
-        "chief",
-        "representative",
-        "aide",
-        "attendant",
-        "executive",
-        "teacher",
-        "tutor",
-    ]
+_AROUND |= _words(
+    "dois duas tres quatro cinco seis sete oito nove dez one two three four five six seven eight nine "
+    "ten several varios varias muitos muitas many"
+)
+_ROLES = _words(
+    "atendente cuidador cuidadora professor professora motorista mecanico mecanica eletricista "
+    "educador educadora monitor monitora recreador recreadora "
+    "auxiliar assistente ajudante analista tecnico tecnica operador operadora gerente "
+    "coordenador coordenadora supervisor supervisora lider encarregada especialista consultor "
+    "consultora desenvolvedor desenvolvedora programador programadora engenheiro engenheira "
+    "agente chefe estagiario estagiaria aprendiz instrutor instrutora oficial mestre meio "
+    "junior pleno senior developer engineer analyst assistant manager technician specialist "
+    "operator coordinator lead consultant programmer administrator designer instructor officer "
+    "helper clerk trainee worker nurse head chief representative aide attendant executive "
+    "teacher tutor"
 )
 _DO_AR = [
     "oper",
@@ -212,25 +158,7 @@ _DOES_EN = re.compile(
     r"document|support|ship|deploy)(?:s|es|ed|ing)?"
     r"|built|ran|led|drove|driven|wrote|made|taught|kept|did|planned|running|speak|spoke|shipped|know"
 )
-_WITH_IT = frozenset(
-    [
-        "no",
-        "na",
-        "nos",
-        "nas",
-        "em",
-        "com",
-        "usando",
-        "utilizando",
-        "in",
-        "with",
-        "using",
-        "on",
-        "via",
-        "through",
-        "to",
-    ]
-)
+_WITH_IT = _words("no na nos nas em com usando utilizando in with using on via through to")
 # Who teaches it, or guides who studies it, knows it.
 _TEACHES = re.compile(
     r"dei|dou|ministr\w+|lecion\w+|ensin\w+|orient(?:ei|o|ava|ando)|instrutor\w*|professor\w*|"
@@ -240,267 +168,34 @@ _TEACHES = re.compile(
 _A_JOB = re.compile(
     r"\w+(?:eir[oa]|ista|eut[ao]|log[oa]|or|ora|ic[oa]|nte|ari[oa]|iatra|ado|ada|er|ian)"
 )
-_RUNS_ON = frozenset(  # what may follow the thing in English without making it part of another name
-    [
-        "in",
-        "on",
-        "at",
-        "of",
-        "for",
-        "from",
-        "with",
-        "to",
-        "by",
-        "as",
-        "and",
-        "or",
-        "using",
-        "since",
-        "during",
-        "through",
-        "via",
-        "over",
-        "across",
-        "per",
-        "is",
-        "was",
-        "the",
-        "a",
-        "an",
-        "certified",
-        "certification",
-        "certificate",
-        "license",
-        "licence",
-        "experience",
-        "skills",
-        "proficiency",
-        "level",
-        "app",
-        "apps",
-        "application",
-        "applications",
-        "project",
-        "projects",
-        "code",
-        "codebase",
-        "system",
-        "systems",
-        "service",
-        "services",
-        "api",
-        "apis",
-        "pipeline",
-        "pipelines",
-        "website",
-        "websites",
-        "query",
-        "queries",
-        "report",
-        "reports",
-        "dashboard",
-        "dashboards",
-        "model",
-        "models",
-        "script",
-        "scripts",
-        "component",
-        "components",
-        "database",
-        "databases",
-        "integration",
-        "integrations",
-        "platform",
-        "platforms",
-        "tool",
-        "tools",
-        "environment",
-        "environments",
-        "development",
-        "programming",
-        "modeling",
-        "fluent",
-        "advanced",
-        "intermediate",
-        "basic",
-        "active",
-        "valid",
-        "current",
-        "yes",
-        "sim",
-    ]
+_RUNS_ON = _words(  # what may follow the thing in English without making it part of another name
+    "online desktop server cloud studio enterprise in on at of for from with to by as and or "
+    "using since during through via over across per is was the a an certified certification "
+    "certificate license licence experience skills proficiency level app apps application "
+    "applications project projects code codebase system systems service services api apis "
+    "pipeline pipelines website websites query queries report reports dashboard dashboards "
+    "model models script scripts component components database databases integration "
+    "integrations platform platforms tool tools environment environments development "
+    "programming modeling fluent advanced intermediate basic active valid current yes sim"
 )
 _PORTUGUESE = re.compile(
     r"\b(?:de|da|do|das|dos|em|no|na|nos|nas|com|para|por|pela|pelo|uma?|ao|ate|ha|os?|as|todos?|todas?)\b"
 )
 _ENGLISH = re.compile(r"\b(?:the|of|for|with|and|to|in|at|from|by|on|an|my|as)\b")
 # A licence or a certificate is held or it is not: nothing else may be said around it.
-_STATUS = frozenset(
-    [
-        "ativo",
-        "ativa",
-        "ativos",
-        "ativas",
-        "validos",
-        "validas",
-        "regular",
-        "regularizado",
-        "definitivo",
-        "definitiva",
-        "valido",
-        "valida",
-        "vigente",
-        "em",
-        "dia",
-        "no",
-        "na",
-        "de",
-        "da",
-        "do",
-        "ate",
-        "desde",
-        "numero",
-        "nr",
-        "n",
-        "no",
-        "categoria",
-        "categorias",
-        "cat",
-        "tipo",
-        "classe",
-        "ear",
-        "remunerada",
-        "atividade",
-        "atualizado",
-        "atualizada",
-        "renovado",
-        "renovada",
-        "reciclagem",
-        "completo",
-        "completa",
-        "concluido",
-        "concluida",
-        "emitido",
-        "emitida",
-        "obtido",
-        "obtida",
-        "com",
-        "carga",
-        "horaria",
-        "horas",
-        "hora",
-        "h",
-        "anuidade",
-        "secao",
-        "regiao",
-        "pleno",
-        "plena",
-        "sim",
-        "estado",
-        "active",
-        "valid",
-        "current",
-        "until",
-        "through",
-        "license",
-        "licence",
-        "licensed",
-        "registered",
-        "number",
-        "certified",
-        "certification",
-        "certificate",
-        "card",
-        "completed",
-        "obtained",
-        "passed",
-        "yes",
-        "state",
-        "class",
-        "level",
-        "nivel",
-        "new",
-        "sp",
-        "rj",
-        "mg",
-        "rs",
-        "pr",
-        "sc",
-        "ba",
-        "pe",
-        "ce",
-        "go",
-        "df",
-        "es",
-        "mt",
-        "ms",
-        "pa",
-        "am",
-        "pb",
-        "rn",
-        "al",
-        "se",
-        "pi",
-        "ma",
-        "to",
-        "ro",
-        "ac",
-        "ap",
-        "rr",
-        "janeiro",
-        "fevereiro",
-        "marco",
-        "abril",
-        "maio",
-        "junho",
-        "julho",
-        "agosto",
-        "setembro",
-        "outubro",
-        "novembro",
-        "dezembro",
-        "january",
-        "february",
-        "march",
-        "april",
-        "may",
-        "june",
-        "july",
-        "august",
-        "september",
-        "october",
-        "november",
-        "december",
-        "jan",
-        "fev",
-        "mar",
-        "abr",
-        "mai",
-        "jun",
-        "jul",
-        "ago",
-        "set",
-        "out",
-        "nov",
-        "dez",
-        "feb",
-        "apr",
-        "aug",
-        "sep",
-        "oct",
-        "dec",
-        "for",
-        "two",
-        "three",
-        "years",
-        "year",
-        "anos",
-        "dois",
-        "tres",
-        "cinco",
-        "trabalho",
-        "altura",
-    ]
+_STATUS = _words(
+    "ativo ativa ativos ativas validos validas regular regularizado definitivo definitiva "
+    "valido valida vigente em dia no na de da do ate desde numero nr n no categoria categorias "
+    "cat tipo classe ear remunerada atividade atualizado atualizada renovado renovada "
+    "reciclagem completo completa concluido concluida emitido emitida obtido obtida com carga "
+    "horaria horas hora h anuidade secao regiao pleno plena sim estado active valid current "
+    "until through license licence licensed registered number certified certification "
+    "certificate card completed obtained passed yes state class level nivel new sp rj mg rs pr "
+    "sc ba pe ce go df es mt ms pa am pb rn al se pi ma to ro ac ap rr janeiro fevereiro marco "
+    "abril maio junho julho agosto setembro outubro novembro dezembro january february march "
+    "april may june july august september october november december jan fev mar abr mai jun jul "
+    "ago set out nov dez feb apr aug sep oct dec for two three years year anos dois tres cinco "
+    "trabalho altura"
 )
 _CREDENTIAL = re.compile(
     r"\b(?:oab|crea|crm|crmv|coren|crefito|crf|cro|crp|crc|cra|cress|crn|cref|cau|creci|crbm|crq|crtr|"
@@ -514,19 +209,31 @@ _TROUBLED = re.compile(
     r"interess\w+|interests?|referencias?|references?|vencid\w+|expirad\w+|expired|lapsed|andamento|"
     r"cursando|progress|learn\w*|aprend(?:er|endo)|estudando|studying|planej\w+|planned|planning|"
     r"desej\w+|wish\w*|pendentes?|pending|nao|not|never|nunca|sem|without|faltam?|falta|missing|"
-    r"incomplet\w+|trancad\w+|a (?:fazer|aprender|melhorar|desenvolver)|to (?:learn|improve)|"
+    r"incomplet\w+|trancad\w+|(?:have|has|with) no|a (?:fazer|aprender|melhorar|desenvolver)|to (?:learn|improve)|"
     r"improve|melhorar|gaps?|ainda|yet|cancelad\w+|antig[oa]s? (?:registros?|licencas?)|busca|"
-    r"procuro|busco|seeking|looking)\b"
+    r"procuro|busco|seeking|looking|quem|pessoas|people|contatos?|contacts?|clientes?|clients?|"
+    r"customers?|produtos?|products?|fornecedores|suppliers|vagas?|application|applying|candidatura|"
+    r"position applied|cargo pretendido)\b"
 )
 _LABELLED = re.compile(rf"^(?:{_TROUBLED.pattern}|(?:\w+ ){{1,3}}{_TROUBLED.pattern})[^:]*:")
 _SEEKS = re.compile(
     r"\b(?:em busca d\w+|a procura d\w+|(?:primeira|nova) oportunidade|primeiro emprego|seeking|"
     r"looking for|objetivo profissional|candidat\w+ (?:a|ao|for|to)|candidate for|"
     r"aguard\w+|awaiting|waiting for|solicit(?:ei|ado|ada)|applied for|em tramite|tramitando|"
-    r"pendentes?|pending|provisori[oa]s?|temporary|baixad[oa]|cassad[oa]|revoked|inscrit[oa] n[oa] "
+    r"matricula (?:cancel|tranc|suspen)\w+|pendentes?|pending|provisori[oa]s?|temporary|baixad[oa]|cassad[oa]|revoked|inscrit[oa] n[oa] "
     r"(?:prova|exame)|\d+[ao] fase|antes d[eo] inici\w+|contato rapido)\b"
 )
-_UNMARKED = re.compile(r"[☐✘✗✕❌×□]|\[\s*\]|\(\s{1,3}\)")
+# A box left empty, or a template nobody filled in: "[Nome da empresa]".
+_UNMARKED = re.compile(r"[☐✘✗✕❌×□]|\[\s*\]|\(\s{1,3}\)|\[[^\]]*[^\W\d_]+[ :][^\]]*\]")
+# The answer of a table or of a form: "Tableau, 0", "Ponte rolante: Não".
+_ANSWERS_NO = re.compile(
+    r"(?:[,:|;–—-]\s*|\s{2,})(?:0|zero|nao|no|none|nenhum\w*|nada|n/a|never|nunca)\s*(?:[.;!)]|$)"
+)
+_NEXT_YEARS = "|".join(str(date.today().year + years) for years in range(1, 12))
+_STARTS_LATER = re.compile(
+    rf"\b(?:inicio|inicia\w*|comeca\w*|comeco|starts?|starting|begins?|beginning|a partir de|from|"
+    rf"turma|previst\w+|marcad\w+|agendad\w+)\b[^.;]{{0,24}}\b(?:{_NEXT_YEARS})\b"
+)
 _VALID_UNTIL = re.compile(
     r"\b(?:val\w+|venc\w+|venceu|expir\w+|ativ[oa]s?|active|good|certified)\b[ :,.(-]*"
     r"(?:(?:ate|em|until|through|till|thru|on|in|to|de|desde|for|a)\b[ :]*)*"
@@ -537,9 +244,20 @@ _MONTH = re.compile(r"\b(0?[1-9]|1[0-2])[/.-](?:19|20)\d\d\b")
 _STATUS_LINE = re.compile(
     r"^(?:conclus\w+|conclui\w*|previs\w+|termino|situacao|status|formatura|validade|vencimento|"
     r"valid[oa]? (?:ate|until|through)|vence\w*|expir\w+|expected|anticipated|graduation|graduating|"
-    r"nivel|level|cursando|em andamento|in progress|trancad[oa]|incomplet[oa]|interrompid[oa])\b"
+    r"nivel|level|cursando|em andamento|in progress|trancad[oa]|incomplet[oa]|interrompid[oa]|"
+    r"withdrew|dropped|left (?:before|after|without)|quit|renewal|renovacao|resultado|result|exame|"
+    r"exam|inicio|start(?:s|ed)?|carga horaria|abandon\w+|desisti\w*|tranquei|suspens\w+|suspended|"
+    r"cancel\w+|revoked|cassad[oa]|matricula|enrol\w+|issued|emitid[oa]|"
+    r"(?:licen[cs]e|course|curso|registro|inscricao) status)\b"
 )
-_ONLY_DATES = re.compile(r"^[\W\d]*(?:19|20)\d\d\s*(?:-|–|—|a|ate|to)\s*[\w ./]{0,12}\W*$")
+_ANSWER = re.compile(r"^(?:sim|nao|yes|no|nenhuma?|none|0|n/a)\W*$")
+_DATE = (
+    r"(?:(?:\d{1,2}[/.])?\d{1,2}[/.]|(?:[a-z]{3,9}\.?(?: de|,)? )|(?:early|late|fall|spring|summer|"
+    r"winter) )?(?:19|20)\d\d"
+)
+_ONLY_DATES = re.compile(
+    rf"^\W*(?:de |from )?{_DATE}(?:\s*(?:-|–|—|a|ate|to|until)\s*(?:{_DATE}|[a-z ]{{3,12}}))?\W*$"
+)
 _BULLET = re.compile(r"^\s*(?:[*•·●▪◦➢✓–—-]\s*|\d{1,2}[.)]\s+)\S")
 _TITLES = frozenset(normalize_text(name) for names in SECTION_ALIASES.values() for name in names)
 
@@ -560,16 +278,18 @@ def in_context(lines: Sequence[str]) -> list[str]:
         text = normalize_text(line)
         bulleted = bool(_BULLET.match(raw))
         if read and not blank and _says_of_the_line_above(text):
-            first = len(read) - 1 if bulleted or entry >= len(read) else max(entry, len(read) - 2)
+            alone = bulleted or entry >= len(read) or _ANSWER.match(text)
+            first = len(read) - 1 if alone else max(entry, len(read) - 2)
             read[first:] = [f"{above}, {line}" for above in read[first:]]
-            entry = len(read)
             continue
         title = not bulleted and _is_title(text, starts=blank and (not heading or under > 0))
         if title:
             troubled = _TROUBLED.search(text) and normalize_text(line).rstrip(": ") not in _PLAIN
             heading, under = (line.rstrip(" :") if troubled else ""), 0
             read.append(line)
-            entry = len(read)
+            # "Técnico em Enfermagem" alone may be a title or what the next lines speak about.
+            named = text.rstrip(": ") in _TITLES or text.endswith(":")
+            entry = len(read) if named else len(read) - 1
         else:
             read.append(f"{heading}: {line}" if heading else line)
             under += 1
@@ -593,7 +313,11 @@ def _says_of_the_line_above(text: str) -> bool:
     if _STATUS_LINE.search(text) and len(text.split()) <= 8:
         return True
     words = tokenize(text)
-    return bool(_ONLY_DATES.match(text)) or bool(words) and all(word in LEVELS for word in words)
+    return bool(
+        _ONLY_DATES.match(text)
+        or _ANSWER.match(text)
+        or (words and all(word in LEVELS for word in words))
+    )
 
 
 def raises_a_doubt(text: str) -> bool:
@@ -601,6 +325,8 @@ def raises_a_doubt(text: str) -> bool:
     said = normalize_text(text)
     return bool(
         _UNMARKED.search(text)
+        or _ANSWERS_NO.search(said)
+        or _STARTS_LATER.search(said)
         or _LABELLED.search(said)
         or _SEEKS.search(said)
         or no_longer_valid(said)
@@ -759,7 +485,7 @@ def _held(piece: str, words: Sequence[str], mentions: Callable[[str, str], bool]
         or any(char.isdigit() for char in token)
         or token in LEVELS
         or is_strict_code(token)
-        or len(token) == 1
+        or len(token) <= 3  # a state, or the class of a registration: "COREN-SP 123-TE"
         for token in after
     )
 

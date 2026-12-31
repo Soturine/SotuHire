@@ -11,9 +11,11 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from modules.ai.schemas.requirement_review import RequirementReading
 from modules.ai.structured_job_extractor import extract_structured_job_local
 from modules.ai.structured_resume_extractor import extract_structured_resume_local
 from modules.matching.engine import analyze_match_v2
+from modules.matching.meaning import supports
 from modules.matching.plainly import in_context, no_longer_valid
 
 PAIRS = json.loads(
@@ -90,3 +92,26 @@ def test_the_state_of_a_course_joins_the_course_above_it() -> None:
 )
 def test_a_validity_is_compared_with_today(text: str, over: bool) -> None:
     assert no_longer_valid(text, today=date(2026, 12, 31)) is over
+
+
+@pytest.mark.parametrize(
+    ("requirement", "line"),
+    [
+        ("Vigilante com CNV válida", "CNV nº 00000, Validade: 05/2023"),
+        ("Experience with pediatric patients", "Units I have no exposure to: Pediatrics"),
+        ("CPA license", "REFERENCES: Dana Holt, CPA"),
+        ("Valid passport", "( ) Passport"),
+        ("Experience with C#", "Languages: C, assembly"),
+    ],
+)
+def test_a_model_cannot_suggest_what_the_context_undoes(requirement: str, line: str) -> None:
+    said = RequirementReading(
+        requirement=1,
+        line=1,
+        link="same",
+        who="candidate",
+        when="done_or_current",
+        depth="practice",
+    )
+    # Before: a small local model said "same" to each of these, and the screen offered it.
+    assert not supports(requirement, line, said)
