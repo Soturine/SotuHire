@@ -65,8 +65,12 @@ def silent_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[socket.socke
     server.close()
 
 
-# Shorter than the real limit of 30 s, with 2 s left after the AI: a busy Windows runner takes over 1.
-LIMIT = 12
+LIMIT = 12  # shorter than the real 30 s: 10 for the AI, 2 to finish without it
+
+
+def _first_use(client: TestClient) -> None:
+    """Create the database before the clock counts: on a busy Windows disk that alone took over 2 s."""
+    assert client.post("/api/v1/resume/tailor", json=TAILOR).status_code == 200
 
 
 def _client(limit: float) -> TestClient:
@@ -85,8 +89,9 @@ def test_a_provider_that_never_answers_leaves_the_local_result(
     if provider != "openai":
         pytest.importorskip({"gemini": "google.genai", "anthropic": "anthropic"}[provider])
     monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
-    enable_ai(provider)
     client = _client(LIMIT)
+    _first_use(client)
+    enable_ai(provider)
 
     answer = client.post("/api/v1/ats/analyze", json=RESUME)
 
@@ -102,6 +107,8 @@ def test_the_route_limit_is_not_what_ends_the_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    client = _client(LIMIT)
+    _first_use(client)
     enable_ai("openai")
     calls: list[float] = []
 
@@ -112,7 +119,7 @@ def test_the_route_limit_is_not_what_ends_the_request(
 
     monkeypatch.setattr(OpenAIProvider, "_execute_request", slow)
 
-    answer = _client(LIMIT).post("/api/v1/resume/tailor", json=TAILOR)
+    answer = client.post("/api/v1/resume/tailor", json=TAILOR)
 
     assert answer.status_code == 200, answer.text
     assert answer.json()["data"]["provider_used"] == "local"
