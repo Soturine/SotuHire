@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const SCREENS = readdirSync("src/routes")
@@ -29,6 +30,36 @@ for (const screen of SCREENS) {
     expect(problems).toEqual([]);
   });
 }
+
+for (const [locale, theme] of [
+  ["en-US", "light"],
+  ["pt-BR", "dark"],
+]) {
+  for (const screen of SCREENS) {
+    test(`/${screen} has no accessibility finding in ${locale}, ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.addInitScript(
+        (choice) => localStorage.setItem("sotuhire.ui-preferences.v1", JSON.stringify(choice)),
+        { locale, theme },
+      );
+      await page.goto(`${screen}/`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const found = await new AxeBuilder({ page }).analyze();
+      expect(found.violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
+    });
+  }
+}
+
+test("the resume check says that its answer is an example, and that no AI wrote it", async ({
+  page,
+}) => {
+  await page.goto("ats/");
+  await page.getByRole("button", { name: "Rodar demo" }).click();
+  await expect(page.getByTestId("ats-sample")).toContainText("Resultado de exemplo.");
+  await expect(page.getByText("Análise com IA")).toHaveCount(0);
+  await expect(page.getByText("provider configurado")).toHaveCount(0);
+});
 
 test("every screen has its own page, so no address answers 404 without a server", async ({
   request,

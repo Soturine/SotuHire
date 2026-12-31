@@ -1,10 +1,19 @@
-import { Cpu, KeyRound, Loader2, Sparkles, TriangleAlert, WifiOff } from "lucide-react";
+import {
+  Cpu,
+  FlaskConical,
+  KeyRound,
+  Loader2,
+  Sparkles,
+  TriangleAlert,
+  WifiOff,
+} from "lucide-react";
 import type { AiUiState, AnalysisMeta, AnalysisMode } from "@/lib/api/types";
+import { useApiMode } from "@/lib/api/mode";
 import { providerName } from "@/lib/api/provider-name";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
 
-type EffectiveMode = AnalysisMode | AiUiState;
+type EffectiveMode = AnalysisMode | AiUiState | "sample";
 
 export function ProviderBadge({
   provider,
@@ -19,9 +28,17 @@ export function ProviderBadge({
   model?: string;
   state?: AiUiState;
 }) {
-  const effectiveMode: EffectiveMode =
-    state ?? (fallback ? "fallback" : (mode ?? (provider === "local" ? "local" : "ai")));
+  // Sample answers come ready: saying that an AI wrote them would be false.
+  const sample = useApiMode().mode === "demo";
+  const effectiveMode: EffectiveMode = sample
+    ? "sample"
+    : (state ?? (fallback ? "fallback" : (mode ?? (provider === "local" ? "local" : "ai"))));
   const cfg = {
+    sample: {
+      icon: FlaskConical,
+      label: tx("Exemplo pronto"),
+      cls: "border-warning/30 bg-warning/10 text-warning-strong",
+    },
     local: {
       icon: Cpu,
       label: tx("Análise local"),
@@ -131,8 +148,10 @@ export function AnalysisStateNote({
               ? "disabled"
               : undefined;
   const effectiveMode = fallback ? "fallback" : (mode ?? (provider === "local" ? "local" : "ai"));
-  const text =
-    state === "provider_timeout"
+  const sample = useApiMode().mode === "demo";
+  const text = sample
+    ? tx("Resultado de exemplo, igual para todos: nenhuma IA foi usada e o seu texto não foi lido.")
+    : state === "provider_timeout"
       ? tx("A IA demorou para responder. O SotuHire usou a análise local.")
       : state === "provider_error"
         ? tx("O provider retornou limite ou erro. O fluxo continua com fallback local.")

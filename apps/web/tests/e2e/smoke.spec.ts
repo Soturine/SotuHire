@@ -150,9 +150,7 @@ test("analysis demo buttons show results", async ({ page }) => {
       .first()
       .click();
     await expect(page.locator("body")).toContainText(demo.result);
-    await expect(
-      page.getByText(/Análise local|Análise com IA|Fallback local/i).first(),
-    ).toBeVisible();
+    await expect(page.getByText(/Exemplo pronto/i).first()).toBeVisible();
   }
 });
 

@@ -184,6 +184,13 @@ export const en: Readonly<Record<string, string>> = {
     "Confirm that this resume replaces the current Master Resume.",
   "Selecione ao menos um bloco para o Currículo Mestre.":
     "Select at least one block for the Master Resume.",
+  "Exemplo pronto": "Ready-made example",
+  "Resultado de exemplo, igual para todos: nenhuma IA foi usada e o seu texto não foi lido.":
+    "Sample result, the same for everyone: no AI was used and your text was not read.",
+  "Resultado de exemplo.": "Sample result.",
+  "Ele é sempre este, mude ou não os textos acima. Para analisar o seu currículo, use o SotuHire instalado.":
+    "It is always this one, whether or not you change the texts above. To review your own resume, use the installed SotuHire.",
+  "Sobre esta demonstração": "About this demonstration",
   "DEMO: alteração apenas simulada; nenhum currículo real foi salvo.":
     "DEMO: change only simulated; no real resume was saved.",
   "Rascunho adotado como Currículo Mestre.": "Draft adopted as the Master Resume.",

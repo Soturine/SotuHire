@@ -213,7 +213,18 @@ function AtsPage() {
           />
         ) : result ? (
           <>
-            {changed && (
+            {mode === "demo" && (
+              <p
+                data-testid="ats-sample"
+                className="rounded-md bg-highlight px-3 py-2 text-sm text-highlight-foreground"
+              >
+                <strong className="font-semibold">{tx("Resultado de exemplo.")}</strong>{" "}
+                {tx(
+                  "Ele é sempre este, mude ou não os textos acima. Para analisar o seu currículo, use o SotuHire instalado.",
+                )}
+              </p>
+            )}
+            {changed && mode !== "demo" && (
               <p className="rounded-md bg-highlight px-3 py-2 text-sm text-highlight-foreground">
                 {tx("Você mudou o texto depois desta análise. Analise de novo para atualizar.")}
               </p>

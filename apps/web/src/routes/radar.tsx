@@ -541,7 +541,7 @@ function RadarPage() {
                         onChange={(event) => setSourceFilter(event.target.value)}
                         aria-label={tx("Filtrar oportunidades por fonte")}
                         data-testid="radar-source-filter"
-                        className="h-8 rounded-md border border-input bg-card px-2 text-xs outline-none"
+                        className="h-8 rounded-md border border-input bg-card px-2 text-xs"
                       >
                         <option value="all">{tx("Todas as fontes")}</option>
                         <option value="public_feed">{tx("RSS")}</option>
@@ -1068,7 +1068,7 @@ function RadarPage() {
                               setScheduleFrequency(event.target.value as RadarSchedule["frequency"])
                             }
                             data-testid="radar-schedule-frequency"
-                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
+                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
                           >
                             <option value="hourly">{tx("A cada hora")}</option>
                             <option value="daily">{tx("Diário")}</option>
@@ -1083,7 +1083,7 @@ function RadarPage() {
                             min={60}
                             value={scheduleInterval}
                             onChange={(event) => setScheduleInterval(Number(event.target.value))}
-                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
+                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
                           />
                         </label>
                         <label className="text-xs font-medium">
@@ -1093,7 +1093,7 @@ function RadarPage() {
                             min={0}
                             value={scheduleCooldown}
                             onChange={(event) => setScheduleCooldown(Number(event.target.value))}
-                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none"
+                            className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
                           />
                         </label>
                         <TextField

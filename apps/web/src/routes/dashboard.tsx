@@ -249,10 +249,10 @@ function Cockpit({
           <p className="mt-3 text-xs text-muted-foreground">{t.noProvider}</p>
         </section>
 
-        <aside className="space-y-8">
+        <div className="space-y-8">
           <FactList title={t.strengths} items={data.confirmed_strengths} none={t.none} proven />
           <FactList title={t.gaps} items={data.evidence_gaps} none={t.none} />
-        </aside>
+        </div>
       </div>
     </div>
   );

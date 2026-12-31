@@ -325,7 +325,7 @@ function DataReliabilityPanel() {
                     <Archive className="h-5 w-5" />
                   </div>
                   <div>
-                    <h4 className="font-semibold">{tx("Backup e export portátil")}</h4>
+                    <h3 className="font-semibold">{tx("Backup e export portátil")}</h3>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {tx(
                         "Inclui banco, stores legados e metadados não secretos. Chaves, tokens, cookies e dados da extensão são excluídos.",
@@ -357,7 +357,7 @@ function DataReliabilityPanel() {
               <div className="rounded-xl border border-border bg-muted/20 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h4 className="font-semibold">{tx("Arquivos locais")}</h4>
+                    <h3 className="font-semibold">{tx("Arquivos locais")}</h3>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {tx("O caminho completo nunca é exposto ao navegador.")}
                     </p>

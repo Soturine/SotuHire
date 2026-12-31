@@ -695,7 +695,7 @@ function OpportunityInboxPanel() {
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-medium">{tx("Upload com preview")}</span>
-              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 hover:bg-muted">
+              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
                 {tx("Selecionar arquivo CSV")}
                 <input
                   type="file"
@@ -705,7 +705,7 @@ function OpportunityInboxPanel() {
                   onChange={(event) => handleSelectedFile(event, "csv")}
                 />
               </label>
-              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 hover:bg-muted">
+              <label className="cursor-pointer rounded-md border border-input bg-card px-2.5 py-1 focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
                 {tx("Selecionar arquivo JSON")}
                 <input
                   type="file"
