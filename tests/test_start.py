@@ -6,6 +6,7 @@ import ast
 import os
 import socket
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -65,20 +66,75 @@ def test_a_missing_node_says_what_to_install(monkeypatch: pytest.MonkeyPatch) ->
         start._check_tools(web=True)
 
 
-def test_pages_are_prepared_again_only_when_something_changed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(start, "WEB", tmp_path)
-    source, page = tmp_path / "src" / "app.tsx", tmp_path / "dist" / "index.html"
-    for path in (source, page, tmp_path / "index.html", tmp_path / "package-lock.json"):
+@pytest.fixture
+def pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Path, list[str]]]:
+    """A small web folder and the npm steps that ran on it."""
+    for name in ("src/app.tsx", "index.html", "package-lock.json", "public/logo.svg"):
+        path = tmp_path / name
         path.parent.mkdir(exist_ok=True)
-        path.write_text("", encoding="utf-8")
-        os.utime(path, (100, 100))
-    os.utime(page, (200, 200))
+        path.write_text(name, encoding="utf-8")
+    steps: list[str] = []
 
-    assert not start._older_than_sources(page)
-    os.utime(source, (300, 300))
-    assert start._older_than_sources(page)
+    def run(command: list[str], folder: Path, _purpose: str) -> None:
+        steps.append(command[1])
+        target = folder / ("node_modules" if command[1] == "ci" else "dist")
+        target.mkdir(exist_ok=True)
+
+    monkeypatch.setattr(start, "WEB", tmp_path)
+    monkeypatch.setattr(start, "_run", run)
+    yield tmp_path, steps
+
+
+def _prepare(steps: list[str]) -> list[str]:
+    steps.clear()
+    start._prepare_web(install=True, build=True)
+    return list(steps)
+
+
+def test_pages_are_prepared_again_only_when_something_changed(
+    pages: tuple[Path, list[str]],
+) -> None:
+    web, steps = pages
+    assert _prepare(steps) == ["ci", "run"]
+    assert _prepare(steps) == []
+
+    (web / "src" / "app.tsx").write_text("changed", encoding="utf-8")
+    assert _prepare(steps) == ["run"]
+    (web / "public" / "logo.svg").unlink()
+    assert _prepare(steps) == ["run"]
+    (web / "package-lock.json").write_text("other versions", encoding="utf-8")
+    assert _prepare(steps) == ["ci", "run"]
+
+
+def test_a_new_release_from_a_zip_is_shown_even_with_older_dates(
+    pages: tuple[Path, list[str]],
+) -> None:
+    # The bug: files of a ZIP carry the date of the release, before the pages were built here, so
+    # the comparison by date kept serving the previous version.
+    web, steps = pages
+    _prepare(steps)
+    for name in ("src/app.tsx", "package-lock.json"):
+        (web / name).write_text("version 2", encoding="utf-8")
+        os.utime(web / name, (100, 100))
+    assert _prepare(steps) == ["ci", "run"]
+
+
+def test_a_step_that_failed_runs_again(
+    pages: tuple[Path, list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, steps = pages
+    _prepare(steps)
+    works = start._run
+
+    def fail(*_: object) -> None:
+        raise start.CannotStart("interrompido")
+
+    (start.WEB / "src" / "app.tsx").write_text("changed", encoding="utf-8")
+    monkeypatch.setattr(start, "_run", fail)
+    with pytest.raises(start.CannotStart):
+        _prepare(steps)
+    monkeypatch.setattr(start, "_run", works)
+    assert _prepare(steps) == ["run"]
 
 
 def test_a_service_that_dies_points_to_its_log() -> None:
