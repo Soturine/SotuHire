@@ -1,0 +1,568 @@
+1
+00:00:00,767 --> 00:00:04,657
+Você encontra uma vaga boa,
+abre o currículo e fica na dúvida:
+
+2
+00:00:04,807 --> 00:00:06,537
+ele mostra o que a vaga pede?
+
+3
+00:00:06,767 --> 00:00:08,647
+Agora multiplique por dez vagas,
+
+4
+00:00:08,687 --> 00:00:11,863
+três versões do currículo e
+várias datas para lembrar.
+
+5
+00:00:12,500 --> 00:00:14,620
+O SotuHire reúne tudo isso.
+
+6
+00:00:14,660 --> 00:00:16,100
+Ele não promete emprego.
+
+7
+00:00:16,140 --> 00:00:19,611
+Ele mostra o que você consegue
+provar, e o que ainda falta.
+
+8
+00:00:20,433 --> 00:00:22,373
+É um assistente de carreira gratuito,
+
+9
+00:00:22,413 --> 00:00:25,123
+de código aberto,
+que roda no seu computador.
+
+10
+00:00:25,333 --> 00:00:26,804
+Serve para qualquer área:
+
+11
+00:00:26,893 --> 00:00:31,603
+saúde, logística, educação, tecnologia,
+concurso ou primeiro emprego.
+
+12
+00:00:32,333 --> 00:00:33,793
+Não tem cadastro.
+
+13
+00:00:33,833 --> 00:00:35,813
+A inteligência artificial é opcional.
+
+14
+00:00:35,853 --> 00:00:38,763
+E ele nunca envia uma
+candidatura por você.
+
+15
+00:00:40,000 --> 00:00:44,050
+Para conhecer sem instalar nada,
+abra a demonstração no site.
+
+16
+00:00:44,280 --> 00:00:48,220
+As pessoas e as vagas são fictícias,
+os resultados já vêm prontos,
+
+17
+00:00:48,260 --> 00:00:50,990
+e nada do que você
+digita sai do navegador.
+
+18
+00:00:51,767 --> 00:00:53,597
+Para usar com os seus dados,
+
+19
+00:00:53,707 --> 00:00:56,797
+instale dois programas gratuitos,
+o Python e o Node.
+
+20
+00:00:57,087 --> 00:01:00,397
+Baixe o SotuHire em ZIP,
+extraia e rode um comando.
+
+21
+00:01:00,487 --> 00:01:02,537
+O navegador abre já conectado.
+
+22
+00:01:03,267 --> 00:01:06,107
+Na primeira vez,
+você escolhe o idioma e o tema,
+
+23
+00:01:06,147 --> 00:01:08,797
+e lê em poucas linhas como ele funciona.
+
+24
+00:01:10,067 --> 00:01:12,657
+Esta é a página inicial, o Cockpit.
+
+25
+00:01:12,767 --> 00:01:16,947
+Vamos acompanhar a Marina, uma pessoa
+fictícia que trabalha com logística.
+
+26
+00:01:16,987 --> 00:01:20,104
+Ela acabou de instalar,
+então ainda não há nada aqui.
+
+27
+00:01:20,667 --> 00:01:22,837
+O menu segue a ordem da busca:
+
+28
+00:01:22,887 --> 00:01:26,337
+quem eu sou, currículos,
+oportunidades e candidaturas.
+
+29
+00:01:26,467 --> 00:01:29,643
+E o atalho Control K encontra
+qualquer tela pelo nome.
+
+30
+00:01:30,833 --> 00:01:32,973
+Tudo começa pelo Perfil.
+
+31
+00:01:33,013 --> 00:01:37,203
+A Marina cola o currículo dela,
+e o SotuHire separa o texto em fatos:
+
+32
+00:01:37,253 --> 00:01:39,371
+experiências, cursos e competências.
+
+33
+00:01:39,433 --> 00:01:41,403
+Por enquanto, são só candidatos.
+
+34
+00:01:42,200 --> 00:01:44,940
+Ela lê cada um e confirma o que é verdade.
+
+35
+00:01:44,980 --> 00:01:46,450
+O resto fica de fora.
+
+36
+00:01:46,660 --> 00:01:48,740
+Essa regra vale para o programa inteiro:
+
+37
+00:01:48,780 --> 00:01:50,650
+só conta o que você confirmou.
+
+38
+00:01:51,833 --> 00:01:53,173
+Agora, a vaga.
+
+39
+00:01:53,213 --> 00:01:55,953
+A Marina cola o anúncio,
+e o SotuHire separa
+
+40
+00:01:55,993 --> 00:01:58,464
+o que é obrigatório do que é só desejável.
+
+41
+00:01:59,067 --> 00:02:01,807
+Com duas vagas salvas,
+dá para ver lado a lado
+
+42
+00:02:01,847 --> 00:02:04,477
+o que cada uma pede e
+o que ela já comprova.
+
+43
+00:02:04,567 --> 00:02:06,377
+Ele não inventa um vencedor.
+
+44
+00:02:07,133 --> 00:02:10,373
+O Radar procura vagas em fontes
+públicas que você escolhe,
+
+45
+00:02:10,413 --> 00:02:12,763
+sem login e sem burlar site nenhum.
+
+46
+00:02:13,033 --> 00:02:15,223
+Nesta cena, os dados são de exemplo.
+
+47
+00:02:16,500 --> 00:02:20,950
+ATS é o sistema que muitas empresas
+usam para receber currículos.
+
+48
+00:02:21,100 --> 00:02:23,680
+O SotuHire não imita o de nenhuma delas.
+
+49
+00:02:23,720 --> 00:02:27,330
+Ele lê o arquivo, no seu computador,
+e faz três perguntas.
+
+50
+00:02:28,000 --> 00:02:29,760
+O arquivo pode ser lido?
+
+51
+00:02:29,800 --> 00:02:30,640
+Está bem montado?
+
+52
+00:02:30,680 --> 00:02:32,210
+E atende a esta vaga?
+
+53
+00:02:33,000 --> 00:02:34,840
+Este é o coração do programa.
+
+54
+00:02:34,880 --> 00:02:38,360
+Para cada requisito, ele mostra
+a linha do currículo que prova.
+
+55
+00:02:38,400 --> 00:02:39,660
+Planejamento de rotas:
+
+56
+00:02:39,700 --> 00:02:40,900
+está no currículo.
+
+57
+00:02:40,940 --> 00:02:41,940
+Excel avançado:
+
+58
+00:02:41,980 --> 00:02:43,180
+também.
+
+59
+00:02:43,467 --> 00:02:45,087
+SQL é diferente:
+
+60
+00:02:45,127 --> 00:02:48,747
+o curso ainda está em andamento,
+então ele não conta como pronto.
+
+61
+00:02:48,787 --> 00:02:50,387
+O mesmo vale para o inglês:
+
+62
+00:02:50,427 --> 00:02:53,777
+a vaga pede avançado,
+e o currículo diz intermediário.
+
+63
+00:02:54,533 --> 00:02:56,433
+E SAP não foi encontrado.
+
+64
+00:02:56,473 --> 00:02:58,709
+Isso fala do currículo, não da pessoa.
+
+65
+00:02:58,753 --> 00:03:01,233
+Se a Marina tem essa
+experiência, ela escreve.
+
+66
+00:03:01,273 --> 00:03:03,523
+Se não tem, o SotuHire não inventa.
+
+67
+00:03:04,233 --> 00:03:07,403
+Sem IA, ele só reconhece
+palavras parecidas.
+
+68
+00:03:07,453 --> 00:03:11,453
+Com um modelo de IA ligado,
+ele também acha o que foi dito de outro jeito.
+
+69
+00:03:11,493 --> 00:03:14,333
+Este é um modelo de verdade,
+rodando neste computador:
+
+70
+00:03:14,373 --> 00:03:18,173
+a vaga pede dashboards,
+e ele aponta os painéis que a Marina montou.
+
+71
+00:03:18,213 --> 00:03:20,193
+A sugestão não conta sozinha.
+
+72
+00:03:20,233 --> 00:03:21,523
+Quem confirma é ela.
+
+73
+00:03:22,833 --> 00:03:25,103
+Hora de preparar a candidatura.
+
+74
+00:03:25,353 --> 00:03:27,493
+O SotuHire parte do que está confirmado
+
+75
+00:03:27,533 --> 00:03:30,163
+e sugere mudanças no
+currículo, uma por uma.
+
+76
+00:03:30,933 --> 00:03:33,243
+A Marina aceita o que faz sentido.
+
+77
+00:03:33,333 --> 00:03:35,333
+O que não tem prova vira só um lembrete:
+
+78
+00:03:35,373 --> 00:03:37,413
+se você tem, adicione ao Perfil.
+
+79
+00:03:37,453 --> 00:03:38,923
+Se não tem, não escreva.
+
+80
+00:03:39,633 --> 00:03:43,243
+No Estúdio, ela escreve de um
+lado e vê a página do outro,
+
+81
+00:03:43,373 --> 00:03:45,138
+igual ao arquivo que vai sair.
+
+82
+00:03:45,900 --> 00:03:48,610
+Depois, baixa em PDF ou em Word.
+
+83
+00:03:48,700 --> 00:03:53,053
+Este é o arquivo de verdade,
+com texto que outros programas conseguem ler.
+
+84
+00:03:54,133 --> 00:03:57,063
+Quem envia é sempre ela,
+no site da empresa.
+
+85
+00:03:57,373 --> 00:04:01,373
+Aqui, a Marina move o cartão e sabe
+em que pé está cada candidatura.
+
+86
+00:04:02,573 --> 00:04:05,803
+Entrevistas, tarefas e
+lembretes ficam no mesmo lugar,
+
+87
+00:04:05,993 --> 00:04:08,523
+junto com as histórias
+que ela quer contar.
+
+88
+00:04:09,500 --> 00:04:13,150
+Para não copiar e colar,
+há uma extensão para Chrome e Edge.
+
+89
+00:04:13,420 --> 00:04:16,670
+Ela lê a vaga aberta na tela,
+e só quando você clica.
+
+90
+00:04:17,433 --> 00:04:19,773
+Se o SotuHire estiver fechado,
+
+91
+00:04:19,813 --> 00:04:23,460
+a captura fica guardada no
+navegador e segue quando ele abrir.
+
+92
+00:04:24,700 --> 00:04:27,670
+O Copilot ajuda a decidir o próximo passo.
+
+93
+00:04:27,800 --> 00:04:31,859
+Você conta um objetivo, ele monta
+um plano e mostra em que se baseou.
+
+94
+00:04:31,900 --> 00:04:34,130
+Funciona com regras, mesmo sem IA.
+
+95
+00:04:34,900 --> 00:04:37,690
+Para mudar algum dado,
+ele faz uma proposta.
+
+96
+00:04:37,780 --> 00:04:41,750
+Você vê o que muda, aprova ou rejeita,
+e pode desfazer depois.
+
+97
+00:04:41,880 --> 00:04:43,998
+Não existe um botão de aprovar tudo.
+
+98
+00:04:45,267 --> 00:04:48,637
+Os seus dados ficam em uma
+pasta do seu computador.
+
+99
+00:04:48,747 --> 00:04:52,277
+Em Privacidade, você cria uma
+cópia de tudo com um clique.
+
+100
+00:04:53,067 --> 00:04:56,037
+Se quiser usar uma IA externa,
+a chave é sua.
+
+101
+00:04:56,167 --> 00:05:00,227
+Ao comparar com a vaga, as linhas de
+contato do currículo ficam de fora.
+
+102
+00:05:00,267 --> 00:05:02,137
+E você desliga quando quiser.
+
+103
+00:05:02,967 --> 00:05:07,057
+Português ou inglês, claro ou escuro,
+em tela grande ou pequena.
+
+104
+00:05:07,127 --> 00:05:09,037
+E a Ajuda explica cada página.
+
+105
+00:05:10,267 --> 00:05:12,377
+Agora, para quem avalia o código.
+
+106
+00:05:12,487 --> 00:05:14,837
+As telas são em React e TypeScript.
+
+107
+00:05:15,007 --> 00:05:18,207
+Elas falam com uma API em Python,
+feita com FastAPI,
+
+108
+00:05:18,247 --> 00:05:20,305
+que só atende o próprio computador.
+
+109
+00:05:20,367 --> 00:05:22,537
+Os dados ficam em SQLite.
+
+110
+00:05:23,367 --> 00:05:25,317
+As regras vêm antes da IA.
+
+111
+00:05:25,367 --> 00:05:28,307
+A IA sugere, a regra confere,
+e a pessoa aprova.
+
+112
+00:05:28,347 --> 00:05:30,317
+Nenhum modelo grava nada sozinho.
+
+113
+00:05:31,100 --> 00:05:35,041
+Para medir o acerto, usamos casos
+que o programa nunca tinha visto.
+
+114
+00:05:35,140 --> 00:05:40,130
+De 144 requisitos que a pessoa
+não atendia, as regras erraram 6.
+
+115
+00:05:40,260 --> 00:05:42,490
+A meta era errar no máximo 5.
+
+116
+00:05:42,580 --> 00:05:46,698
+Publicamos o número assim mesmo,
+e corrigimos o que deu para corrigir.
+
+117
+00:05:47,400 --> 00:05:51,560
+São mais de 2.500 testes em
+Python, jornadas completas
+
+118
+00:05:51,600 --> 00:05:55,550
+em navegador de verdade,
+e uma versão só sai quando tudo passa.
+
+119
+00:05:56,333 --> 00:05:57,553
+E há limites.
+
+120
+00:05:57,593 --> 00:06:01,923
+Sem IA, muita experiência escrita com
+outras palavras passa despercebida.
+
+121
+00:06:02,073 --> 00:06:05,143
+As vagas e os currículos
+dos testes são fictícios.
+
+122
+00:06:05,293 --> 00:06:08,705
+E ainda falta avaliar com
+pessoas que usam leitor de tela.
+
+123
+00:06:09,867 --> 00:06:13,307
+De volta ao Cockpit,
+a Marina já sabe o que comprova,
+
+124
+00:06:13,347 --> 00:06:15,170
+o que falta e o que fazer hoje.
+
+125
+00:06:15,967 --> 00:06:19,697
+Experimente no navegador,
+baixe de graça ou leia o código.
+
+126
+00:06:19,987 --> 00:06:20,637
+SotuHire:
+
+127
+00:06:20,677 --> 00:06:23,037
+candidate-se com o que você pode provar.

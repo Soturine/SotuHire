@@ -250,7 +250,7 @@ const Rules: Card = ({ beat }) => {
 
 const Measure: Card = ({ beat }) => {
   const { L, after } = useCard(beat);
-  const [all, wrong, goal] = [after("144", 0.9), after("6"), after(L("A meta", "The goal"))];
+  const [all, wrong, goal] = [after(L("casos", "cases"), 2.4), after("6"), after(L("A meta", "The goal"))];
   // Which dots are red carries no meaning; they are spread out so that all six can be counted.
   const reds = new Set([19, 30, 61, 74, 117, 130]);
   return (

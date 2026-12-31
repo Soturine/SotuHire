@@ -307,7 +307,7 @@ export const scenes = [
     async (r, t) => {
       const answers = role(t.page, "region", t.T("Resultado da análise"));
       const said = (text) => answers.getByText(t.T(text), { exact: true }).locator("xpath=..");
-      await r.scroll(answers, { top: 150, ms: 600 });
+      await r.scroll(answers, { top: 150, ms: 380 });
       await r.zoom(["O arquivo foi lido?", "Atende a esta vaga?"].map(said), { most: 1.35 });
       await r.at(t.L("O arquivo", "Can the"));
       await r.mark(said("O arquivo foi lido?"), 1500);
@@ -337,7 +337,7 @@ export const scenes = [
     "ats_doubt",
     async (r, t) => {
       const [sql, language] = [requirement(t, 5), requirement(t, 6)];
-      await r.scroll(sql, { top: 260, ms: 700 });
+      await r.scroll(sql, { top: 260, ms: 400 });
       await r.zoom([sql, language], { most: 1.4 });
       await r.at("SQL", 0);
       await r.mark(sql, 4200);
@@ -389,9 +389,9 @@ export const scenes = [
       await r.at(t.L("Quem", "She is"), 900);
       await r.zoom(null);
       await r.click(seen.getByRole("button").first());
-      await r.settle();
+      // The analysis is made again, now with what she confirmed.
+      await r.wait(t.page.getByText(t.T("Só no Perfil"), { exact: true }).first(), 500);
       await r.rest();
-      await t.page.waitForTimeout(6000);
     },
   ],
   [null, (_, t) => go(t, "/application-lab?novo=1")],
@@ -544,11 +544,11 @@ export const scenes = [
       await quiet(t);
       await r.at(t.L("vê", "see"));
       const card = t.page.getByRole("article").first();
-      await r.scroll(card, { top: 120, ms: 600 });
+      await r.scroll(card, { top: 120, ms: 400 });
       await r.at(t.L("aprova", "approve"), 600);
       await r.click(card.getByRole("button", { name: t.L("Aprovar", "Approve"), exact: true }));
-      await r.click(role(t.page, "button", starts(t.L("Aprovadas", "Approved"))), { ms: 380 });
-      await r.click(role(t.page, "button", t.T("Executar localmente")).first(), { ms: 380 });
+      await r.click(role(t.page, "button", starts(t.L("Aprovadas", "Approved"))), { ms: 300 });
+      await r.click(role(t.page, "button", t.T("Executar localmente")).first(), { ms: 300 });
       await r.at(t.L("desfazer", "undo"), 700);
       await r.click(role(t.page, "button", starts(t.L("Encerradas", "Closed"))), { ms: 380 });
       await r.move(role(t.page, "button", t.L("Desfazer", "Undo")).first());

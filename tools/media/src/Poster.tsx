@@ -5,15 +5,17 @@ import type { Timeline } from "./timeline";
 /** The cover of each film: a real picture of it, its name and how long it takes. */
 export function Poster({ tour }: { tour: Timeline }) {
   const pt = tour.lang === "pt";
-  const film = tour.beats.find((beat) => beat.shot === "ats_answers")?.film;
-  const picture = film?.frames.at(-1)?.[1];
+  const answers = tour.beats.find((beat) => beat.shot === "ats_answers");
+  // Only the full tour has that scene; the short film shows the proofs instead.
+  const shown = answers ?? tour.beats.find((beat) => beat.shot === "ats_proof");
+  const picture = shown?.film?.frames.at(-1)?.[1];
   const seconds = Math.round(tour.frames / tour.fps);
   const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   return (
     <AbsoluteFill style={{ background: color.canvas, color: color.ink, fontFamily: sans }}>
       {picture && (
         <Img
-          src={staticFile(`shots/ats_answers/${picture}`)}
+          src={staticFile(`shots/${shown?.shot}/${picture}`)}
           style={{
             position: "absolute",
             left: 860,
@@ -45,7 +47,7 @@ export function Poster({ tour }: { tour: Timeline }) {
             </svg>
           </div>
           <div style={{ fontSize: 38, lineHeight: 1.3 }}>
-            <b>{pt ? "Tour em português" : "Tour in English"}</b>
+            <b>{answers ? (pt ? "Tour em português" : "Tour in English") : pt ? "Versão curta" : "Short version"}</b>
             <br />
             <span style={{ color: color.quiet }}>
               {length} {pt ? "com voz e legendas" : "with voice and captions"}
