@@ -185,7 +185,7 @@ _SHORT_WORDS = [
 ]
 # In Brazil a "Tecnologia em ..." taken at a college is the degree of a "tecnólogo".
 _TECHNOLOGIST = re.compile(
-    r"^\s*[-*•]?\s*(?:curso superior (?:de|em) tecnologia em |tecnologia em "
+    r"(?:^|(?<=[-*•] ))(?:curso superior (?:de|em) tecnologia em |tecnologia em "
     r"(?=.{3,60}\b(?:faculdade|universidade|centro universit[áa]rio|fatec|instituto federal|"
     r"uni[a-z]{2,}|puc)\b))",
     re.I,
