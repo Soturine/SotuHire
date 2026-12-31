@@ -251,13 +251,17 @@ def install_fixtures(context: BrowserContext, recorder: Recorder, github_down: d
     context.route("https://api.openai.com/**", openai)
 
 
+# What main() was asked to drive: Playwright's Chromium, or an installed browser (msedge).
+CHANNEL = {"name": "chromium", "headless": True}
+
+
 def launch(
     playwright, profile: Path, unpacked: Path, port: int, *, scale: int = 1
 ) -> BrowserContext:
     return playwright.chromium.launch_persistent_context(
         str(profile),
-        channel="chromium",
-        headless=True,
+        channel=str(CHANNEL["name"]),
+        headless=bool(CHANNEL["headless"]),
         viewport={"width": 1280, "height": 900},
         locale="pt-BR",
         # On Linux the browser ignores --lang and reads this; the extension follows the browser.
@@ -279,6 +283,41 @@ def worker_of(context: BrowserContext):
         if EXTENSION_ID in sw.url:
             return sw
     return context.wait_for_event("serviceworker", timeout=20_000)
+
+
+NOTICE_POPUP = "assets/icon48.png"
+EDGE_NOTICE: list[dict] = []
+
+
+def wait_for_edge_notice(playwright, context: BrowserContext, port: int) -> None:
+    """Let Edge show its "turn off extensions in developer mode" window before any check.
+
+    Edge opens it a few seconds after every start with an unpacked extension, and the browser
+    closes an open popup when another window is activated, whatever the popup is doing. To know
+    that it came and went without hiding a fault of ours, the popup it closes here is a plain
+    image, with no code of the extension. A popup that closes later is a failure like any other."""
+    worker = worker_of(context)
+    popups = "chrome.runtime.getContexts({contextTypes: ['POPUP']}).then((found) => found.length)"
+    start = time.time()
+    worker.evaluate(
+        f"chrome.action.setPopup({{popup: '{NOTICE_POPUP}'}}).then(() => chrome.action.openPopup())"
+    )
+    try:
+        while worker.evaluate(popups):
+            if time.time() - start > 30:  # an Edge that no longer shows it
+                EDGE_NOTICE.append({"closed_a_static_popup": False})
+                cdp = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
+                for page in [pg for c in cdp.contexts for pg in c.pages]:
+                    if page.url.endswith(NOTICE_POPUP):
+                        page.close()
+                cdp.close()
+                return
+            time.sleep(0.1)
+        EDGE_NOTICE.append(
+            {"closed_a_static_popup": True, "after_seconds": round(time.time() - start, 1)}
+        )
+    finally:
+        worker.evaluate("chrome.action.setPopup({popup: 'popup.html'})")
 
 
 AXE = WEB / "node_modules" / "axe-core" / "axe.min.js"
@@ -309,6 +348,8 @@ class Popup:
         self.shots = shots
         self.errors: list[str] = []
         self._page: Page | None = None
+        if CHANNEL["name"] == "msedge":
+            wait_for_edge_notice(playwright, context, port)
 
     @property
     def page(self) -> Page:
@@ -1025,8 +1066,11 @@ def mode_c(playwright, unpacked: Path, work: Path, shots: Path | None) -> dict:
             popup.act("pair-companion")
             popup.open(job)
             prepared = popup.act("prepare-application", timeout=30)
-            time.sleep(1.5)
-            lab = next((p for p in context.pages if "/application-lab" in p.url), None)
+            lab = None
+            deadline = time.time() + 15
+            while lab is None and time.time() < deadline:
+                job.wait_for_timeout(100)  # time.sleep() would keep the new tab from being seen
+                lab = next((p for p in context.pages if "/application-lab" in p.url), None)
             lab_url = lab.url if lab else ""
             check(
                 steps,
@@ -1151,11 +1195,14 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--screenshots", type=Path)
     parser.add_argument("--modes", default="A,AI,B,C")
+    parser.add_argument("--channel", default="chromium", choices=["chromium", "msedge"])
+    parser.add_argument("--headed", action="store_true")
     args = parser.parse_args()
+    CHANNEL.update(name=args.channel, headless=not args.headed)
     modes = set(args.modes.split(","))
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
-    report: dict = {"extension_id": EXTENSION_ID, "modes": {}}
+    report: dict = {"extension_id": EXTENSION_ID, "channel": args.channel, "modes": {}}
     with tempfile.TemporaryDirectory(
         prefix="sotuhire-ext-modes-", ignore_cleanup_errors=True
     ) as tmp:
@@ -1194,6 +1241,8 @@ def main() -> int:
                 except Exception as exc:  # noqa: BLE001 - reported, then exit 1
                     message = f"{type(exc).__name__}: {exc}"[:800]
                     report["modes"][name] = {"crashed": {"ok": False, "error": message}}
+    if EDGE_NOTICE:
+        report["edge_developer_mode_notice"] = EDGE_NOTICE
     failed = [
         f"{mode}: {step}"
         for mode, steps in report["modes"].items()
