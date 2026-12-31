@@ -56,6 +56,7 @@ A interface Streamlit antiga é opcional: `pip install -e ".[legacy-ui]"` e `str
 | --- | --- |
 | `verify_extension_modes.py` | Extensão empacotada num Chromium real, nos quatro modos |
 | `run_real_api_e2e.py` | Jornadas no navegador contra uma API real, sobre dados temporários |
+| `release.py 2.3.0` | Confere commit, CI, versões, notas e arquivos; só publica com `--publish` e tudo aprovado |
 | `dast_local_api.py` | Ataques de teste contra a API local rodando |
 | `capture_readme_media.py` | Imagens e vídeo do aplicativo |
 | `capture_extension_screenshots.py` | Imagens e vídeo da extensão |
