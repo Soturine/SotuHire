@@ -533,7 +533,7 @@ function ListView({
             <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">{tx("Empresa")}</th>
             <th className="hidden px-4 py-2.5 font-semibold md:table-cell">{tx("Fonte")}</th>
             <th className="px-4 py-2.5 font-semibold">{tx("Estágio")}</th>
-            <th className="px-4 py-2.5 text-right font-semibold">{tx("Scores")}</th>
+            <th className="px-4 py-2.5 text-right font-semibold">{tx("Requisitos")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border max-sm:block">
@@ -575,7 +575,7 @@ function ListView({
               <td className="px-4 py-2.5">
                 <div className="flex justify-end gap-1.5 text-xs">
                   {j.required && (
-                    <span className="rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
+                    <span className="whitespace-nowrap rounded bg-chart-1/15 px-1.5 py-0.5 font-semibold text-foreground tabular-nums">
                       {tx`${j.required.met} de ${j.required.total} obrigatórios`}
                     </span>
                   )}

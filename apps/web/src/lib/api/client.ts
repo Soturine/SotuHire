@@ -3043,8 +3043,10 @@ function mockPersonaJobs(): TrackerJob[] {
       company: persona.opportunity.organization,
       source: persona.opportunity.source,
       status: "good_fit",
-      match_score: 78,
-      ats_score: 72,
+      required: {
+        met: persona.opportunity.met,
+        total: persona.opportunity.requirements.length,
+      },
       created_at: "2026-07-01",
       updated_at: "2026-07-10",
       requirements: persona.opportunity.requirements,

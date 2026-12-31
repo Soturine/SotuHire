@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
+## [Não lançado]
+
+### Corrigido
+
+- Candidaturas na demonstração do site: os cartões mostravam as duas notas antigas ("Comp. 63", "ATS 60").
+  Agora dizem "2 de 3 obrigatórios", como no aplicativo. Na lista, a coluna "Scores" virou "Requisitos".
+
 ## [2.4.0] - 2026-12-31
 
 Currículo e vaga colados são entendidos por inteiro sem IA, frases que só parecem provar contam menos, e há
