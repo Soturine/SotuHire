@@ -10,6 +10,7 @@ import { useApiMode } from "@/lib/api/mode";
 import type { AdherenceReport, ComparedJob } from "@/lib/api/types";
 import { formatDate, formatNumber } from "@/lib/i18n";
 import { pageLocale, tx } from "@/lib/i18n/tx";
+import { modalityLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 const MOST = 4;
@@ -125,12 +126,6 @@ function ComparePage() {
   );
 }
 
-const MODALITY: Record<string, string> = {
-  remote: tx("Remoto"),
-  hybrid: tx("Híbrido"),
-  onsite: tx("Presencial"),
-};
-
 const money = (value: number) =>
   formatNumber(value, pageLocale, { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
@@ -155,7 +150,7 @@ function Comparison({ jobs, resume }: { jobs: ComparedJob[]; resume: string }) {
       cell: (job) => <Coverage adherence={job.adherence} importance="preferred" />,
     },
     { label: tx("Local"), cell: (job) => <Stated value={job.location} /> },
-    { label: tx("Modalidade"), cell: (job) => <Stated value={MODALITY[job.modality] ?? ""} /> },
+    { label: tx("Modalidade"), cell: (job) => <Stated value={modalityLabel(job.modality)} /> },
     { label: tx("Contrato"), cell: (job) => <Stated value={job.contract} /> },
     { label: tx("Salário"), cell: (job) => <Stated value={salary(job)} /> },
     {

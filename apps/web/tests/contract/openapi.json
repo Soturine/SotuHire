@@ -10846,6 +10846,12 @@
       },
       "type": "array"
      },
+     "responsibilities": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
      "risk_flags": {
       "items": {
        "type": "string"

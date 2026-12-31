@@ -128,6 +128,30 @@ def stated_requirements(job_text: str) -> list[StatedRequirement]:
     return list(found.values())[:MAX_REQUIREMENTS]
 
 
+_DUTIES = re.compile(
+    rf"{_LEAD}(?:(?:principais )?(?:responsabilidades|atividades|atribuicoes)|o que voce (?:vai|ira) "
+    r"fazer|(?:key )?responsibilities|duties|what you[\w'’]* ?(?:ll|will)? ?do)\b[^:.]{0,30}:?(?P<rest>.*)$"
+)
+
+
+def stated_duties(job_text: str, *, limit: int = 20) -> list[str]:
+    """What the person would do, from the section of the ad that lists it."""
+    duties: list[str] = []
+    inside = False
+    for raw in filter(None, (" ".join(line.split()) for line in job_text.splitlines())):
+        bullet = bool(_BULLET.match(raw))
+        opened = None if bullet else _DUTIES.match(normalize_text(raw))
+        if opened:
+            inside = True
+            raw = raw.partition(":")[2].strip()
+        elif not bullet and _heading(raw) is not None:
+            inside = False
+        text = raw.lstrip("*•·●▪◦➢✓–—- ").rstrip(" .;")
+        if inside and text:
+            duties.append(text[:240])
+    return duties[:limit]
+
+
 def job_terms(job_text: str, *, limit: int = MAX_JOB_TERMS) -> list[str]:
     """Return the words a vacancy asks for, read from its requirements when it has that section.
 

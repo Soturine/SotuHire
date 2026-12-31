@@ -9,6 +9,7 @@ from functools import lru_cache
 from modules.core.text_utils import counted, normalize_text, unique_texts
 from modules.parsers.resume_parser import without_marker
 from modules.profile.models import ProfileImportDraft, ProfileItem
+from modules.profile.resume_items import Fact, read_resume
 
 _NO_DOMAIN = "Geral"
 _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -21,6 +22,24 @@ _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Educacao", ("educacao", "professor", "licenciatura", "pedagogia", "escola", "aula")),
     ("Artes e Design", ("arte", "artes", "design", "portfolio", "ilustracao", "behance")),
     ("Pesquisa e Laboratorio", ("pesquisa", "lattes", "orcid", "laboratorio", "crq", "congresso")),
+    (
+        "Logistica e Transporte",
+        (
+            "logistica",
+            "logistics",
+            "estoque",
+            "inventory",
+            "armazem",
+            "warehouse",
+            "frete",
+            "freight",
+            "expedicao",
+            "transportadora",
+            "motorista",
+            "entregas",
+            "deliveries",
+        ),
+    ),
     ("Turismo e Servicos", ("turismo", "guia", "hotelaria", "idiomas", "recepcao")),
     ("Administracao e Operacoes", ("administracao", "financeiro", "compras", "atendimento")),
     ("Tecnologia e Dados", ("python", "sql", "software", "dados", "github", "api")),
@@ -113,11 +132,18 @@ def extract_profile_items_local(
     normalized = normalize_text(text)
     domains = _detect_domains(normalized)
     career_moments = _detect_career_moments(normalized)
-    items, unread = _items_from_text(text, source_type=source_type, domains=domains)
     notes = [
         *warnings,
         "Extração local conservadora: revise antes de adicionar ao perfil.",
     ]
+    if resume := read_resume(text):
+        domains = sorted(domains, key=lambda domain: -_times_said(normalized, domain))
+        items = [_item_of(fact, source_type=source_type, domains=domains) for fact in resume.facts]
+        unread = [line for line in map(without_marker, resume.loose) if any(map(str.isalnum, line))]
+        if resume.has_contact:
+            notes.append("Seu nome e contato não viram fato: eles ficam em Identidade e objetivos.")
+    else:
+        items, unread = _items_from_text(text, source_type=source_type, domains=domains)
     if unread:
         notes.append(unread_warning(unread))
     if len(items) > MAX_ITEMS:
@@ -211,6 +237,43 @@ def _items_from_text(
         )
         unread = [shown[_MAX_TEXT:]] if len(shown) > _MAX_TEXT else []
     return _dedupe_items(items), unread
+
+
+def _item_of(fact: Fact, *, source_type: str, domains: list[str]) -> ProfileItem:
+    """A fact of a resume as an item to review, with a registration or a norm named as such."""
+    said = normalize_text(f"{fact.title} {fact.evidence}")
+    kind, title = fact.type, fact.title
+    if kind in {"certification", "course", "skill"}:
+        name = re.sub(r"\bnr-(?=\d)", "nr ", normalize_text(title))
+        for named in ("professional_registry", "standard_or_norm"):
+            if any(one == named for one, _ in _types_of(name, listed=True)):
+                kind, title = named, _title_for_item(named, name, title)
+    own = _detect_domains(said)[0]
+    domain = domains[0] if own == _NO_DOMAIN else own
+    studied = kind in {"education", "technical_education", "postgraduate_education"}
+    return ProfileItem(
+        type=kind,
+        title=_title_from(title),
+        description=fact.description[:_MAX_TEXT] or (None if title == fact.title else fact.title),
+        # The area of a degree goes to the exported resume: only the person can say it.
+        area=None if studied else domain,
+        domain=domain,
+        organization=fact.organization[:240] if fact.organization else None,
+        institution=fact.institution[:240] if fact.institution else None,
+        start_date=fact.start,
+        end_date=fact.end,
+        tags=_tags_for_text(said),
+        skills=_skills_for_text(said),
+        evidence=fact.evidence[:_MAX_TEXT],
+        source=source_type,
+        confidence="medium",
+        confirmed_by_user=False,
+    )
+
+
+def _times_said(normalized: str, domain: str) -> int:
+    words = dict(_DOMAIN_RULES).get(domain, ())
+    return sum(len(_word(word).findall(normalized)) for word in words)
 
 
 def _types_of(normalized: str, *, listed: bool) -> list[tuple[str, str]]:

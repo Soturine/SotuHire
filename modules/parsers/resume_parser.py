@@ -9,16 +9,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from modules.core.text_utils import extract_keywords, normalize_text, unique_texts
-from modules.parsers.job_description_parser import SKILL_CATALOG
+from modules.parsers.job_description_parser import CITY_PATTERN, SKILL_CATALOG
 from modules.schemas.resume_profile import ResumeProfileSchema
 
 # "2019-2021" has the digits of a phone, but it is when a job happened.
 PHONE_PATTERN = re.compile(
     r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?"
     r"(?!(?:19|20)\d{2}[-\s]?(?:19|20)\d{2}(?!\d))\d{4,5}[-\s]?\d{4}(?!\d)"
-)
-CITY_PATTERN = re.compile(
-    r"\b([A-ZÀ-Ý][A-Za-zÀ-ÿ' -]{2,30})\s*[,/-]\s*([A-Z]{2})\b",
 )
 PERIOD_PATTERN = re.compile(
     r"\b(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*/?\s*\d{2,4}"

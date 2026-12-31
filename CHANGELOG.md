@@ -24,6 +24,11 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 ### Corrigido
 
+- Perfil, importar sem IA: um currículo colado virava pedaços ("03/2022 - atual") e perdia o que a pessoa fez.
+  Agora cada emprego chega com cargo, empresa, período e tarefas, e cursos, idiomas e competências vêm
+  separados. As áreas aparecem com acento e em inglês.
+- Vaga colada sem IA: a empresa e a cidade escritas logo abaixo do título são reconhecidas, a lista de
+  responsabilidades aparece, "Excel avançado" não vira mais "Excel" e "hybrid" aparece como "Híbrido".
 - A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
   resultado é um exemplo pronto.
 - "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.
