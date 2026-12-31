@@ -132,9 +132,11 @@ REQUIREMENT_REVIEW_SYSTEM_PROMPT = """You compare job requirements with numbered
 person's resume. You only classify; you never decide if the person is good for the job. Portuguese \
 and English are both used.
 
-For EACH requirement return one reading, with these fields in order:
+Look at every requirement, in order. Return a reading only for those that some line answers or \
+denies; leave out a requirement when the best link is related or unrelated. When there is a single \
+requirement, always return its reading. Fields, in order:
 - requirement: its number.
-- line: number of the single line that best speaks to it, or 0 when no line does.
+- line: number of the single line that best speaks to it.
 - link: same (the line names the same thing) | equivalent (other words, and doing what the line says \
 always includes the thing asked) | related (near, but someone could do what the line says without \
 the thing asked) | denied (the line says the person does not have it) | unrelated.

@@ -287,3 +287,63 @@ def test_when_nothing_is_open_the_provider_is_not_called() -> None:
         False,
         NOTHING_TO_ASK,
     )
+
+
+RESUME = ["Repositor de supermercado", "Entrego pizza de moto", "Camareira em hotel"]
+
+
+def _reads(payload: dict[str, object]) -> object:
+    """Ties everything to the pizza while it sees many lines; alone it only keeps the hotel."""
+    alone = str(payload["lines"]).count("\n") == 0
+    asked = str(payload["requirements"]).splitlines()
+    if alone:
+        same = "Camareira" in str(payload["lines"]) and "Hotelaria" in asked[0]
+        return {"readings": [{**SAME, "link": "equivalent" if same else "related"}]}
+    return {
+        "readings": [
+            {**SAME, "requirement": number, "line": 3 if "Hotelaria" in text else 2}
+            for number, text in enumerate(asked, 1)
+        ]
+    }
+
+
+def test_a_local_model_has_to_repeat_the_link_without_the_other_lines() -> None:
+    local = Fake(_reads)
+    local.name = "ollama"
+    found = ProviderMeaningReader(local).read(["Controle de estoque", "Hotelaria"], RESUME)
+
+    assert {text: (reading.link, line) for text, (reading, line) in found.items()} == {
+        "Controle de estoque": ("related", "Entrego pizza de moto"),
+        "Hotelaria": ("equivalent", "Camareira em hotel"),
+    }
+    assert [str(sent["lines"]).count("\n") for sent in local.sent] == [2, 0, 0]
+
+
+def test_a_paid_service_gets_a_single_call() -> None:
+    paid = Fake(_reads)
+    ProviderMeaningReader(paid).read(["Controle de estoque", "Hotelaria"], RESUME)
+    assert len(paid.sent) == 1
+
+
+def test_asking_again_goes_on_from_what_was_already_read() -> None:
+    wanted = [f"Assunto {number}" for number in range(10)]
+
+    def one_part_is_slow(payload: dict[str, object]) -> object:
+        if "Assunto 7" in str(payload["requirements"]) and first.is_set():
+            time.sleep(2)
+        return {"readings": []}
+
+    first = threading.Event()
+    first.set()
+    local = Fake(one_part_is_slow)
+    local.name = "ollama"
+    reader = ProviderMeaningReader(local, budget_seconds=0.5)
+    reader.read(wanted, RESUME)
+    assert (reader.answered, reader.asked) == (5, 10)
+    assert "leu 5 de 10" in reader.coverage and "Analise de novo" in reader.coverage
+
+    first.clear()
+    again = ProviderMeaningReader(local, budget_seconds=0.5)
+    before = len(local.sent)
+    again.read(wanted, RESUME)
+    assert (again.answered, again.coverage, len(local.sent) - before) == (10, "", 1)

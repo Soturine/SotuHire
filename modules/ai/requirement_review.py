@@ -61,6 +61,7 @@ _CONTACT = re.compile(
 # Two to six capitalised words and nothing else, as a name is written at the top of a resume.
 _NAME_WORD = r"(?:[^\W\d_a-z][^\W\d_]*\.?|d[aeo]s?|e)"
 _NAME = re.compile(rf"{_NAME_WORD}(?: {_NAME_WORD}){{1,5}}")
+_Found = dict[str, tuple[RequirementReading, str]]
 _CACHE: OrderedDict[str, list[RequirementReading]] = OrderedDict()
 _CACHE_SIZE = 64
 _CACHE_LOCK = Lock()
@@ -113,7 +114,10 @@ class ProviderMeaningReader:
     def coverage(self) -> str:
         """What was not read by the model, in the words the person sees."""
         if self.answered < self.asked and self.error is None:
-            return f"A IA leu {self.answered} de {self.asked} requisitos em aberto a tempo."
+            return (
+                f"A IA leu {self.answered} de {self.asked} requisitos em aberto a tempo. "
+                "Analise de novo para ela ler o resto."
+            )
         if self.lines_left_out:
             return f"{self.lines_left_out} linha(s) passaram do limite e não foram enviadas à IA."
         return ""
@@ -135,25 +139,37 @@ class ProviderMeaningReader:
         started = time.monotonic()
         # Each worker needs its own copy of the context: the time left for AI in this request.
         futures = {
-            pool.submit(copy_context().run, self._call, batch, lines, started): batch
+            pool.submit(copy_context().run, self._read_batch, batch, lines, started): batch
             for batch in batches
         }
         done, late = wait(futures, timeout=min(self.budget_seconds, remaining_ai_seconds()))
         pool.shutdown(wait=False, cancel_futures=True)
         self.timed_out = self.timed_out or bool(late)
         for future in done:
-            batch = futures[future]
             try:
-                readings = future.result()
+                found = future.result()
             except Exception as error:  # any provider failure keeps the answer of the rules
                 self.error = error
                 continue
-            self.answered += len(batch)
-            for reading in readings:
-                if 1 <= reading.requirement <= len(batch) and 1 <= reading.line <= len(lines):
-                    self._known.setdefault(
-                        batch[reading.requirement - 1], (reading, lines[reading.line - 1])
-                    )
+            self.answered += len(futures[future])
+            for requirement, answer in found.items():
+                self._known.setdefault(requirement, answer)
+
+    def _read_batch(self, batch: list[str], lines: list[str], started: float) -> _Found:
+        """Find a line for each requirement; a local model then reads each link again by itself.
+
+        With forty lines in sight a small model tied "inventory" to "I deliver pizza"; shown only
+        those two, it took that back. A local call is free. A paid service gets one call: forty more
+        per analysis would spend the quota of the person's account.
+        """
+        found = _answers(batch, lines, self._call(batch, lines, started))
+        if self.provider.name not in _BATCH or len(lines) == 1:
+            return found
+        for requirement, (reading, line) in list(found.items()):
+            if reading.link in {"same", "equivalent"}:
+                del found[requirement]
+                found |= _answers([requirement], [line], self._call([requirement], [line], started))
+        return found
 
     def _call(self, batch: list[str], lines: list[str], started: float) -> list[RequirementReading]:
         from modules.ai.prompt_loader import default_prompt_registry
@@ -180,6 +196,16 @@ class ProviderMeaningReader:
             while len(_CACHE) > _CACHE_SIZE:
                 _CACHE.popitem(last=False)
         return readings
+
+
+def _answers(
+    batch: Sequence[str], lines: Sequence[str], readings: Sequence[RequirementReading]
+) -> _Found:
+    found: _Found = {}
+    for reading in readings:
+        if 1 <= reading.requirement <= len(batch) and 1 <= reading.line <= len(lines):
+            found.setdefault(batch[reading.requirement - 1], (reading, lines[reading.line - 1]))
+    return found
 
 
 def failure_text(provider: str, error: Exception) -> str:

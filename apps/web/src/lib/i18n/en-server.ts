@@ -547,8 +547,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "Critério pessoal: não entra na avaliação.": "Personal criterion: not part of the assessment.",
   "As regras responderam todos os requisitos; a IA não foi chamada.":
     "The rules answered every requirement; the AI was not called.",
-  "A IA leu {0} de {1} requisitos em aberto a tempo.":
-    "The AI read {0} of {1} open requirements in time.",
+  "A IA leu {0} de {1} requisitos em aberto a tempo. Analise de novo para ela ler o resto.":
+    "The AI read {0} of {1} open requirements in time. Analyze again for it to read the rest.",
   "{0} linha(s) passaram do limite e não foram enviadas à IA.":
     "{0} line(s) went over the limit and were not sent to the AI.",
   "{0} recusou a chave salva. O resultado é só das regras locais.":

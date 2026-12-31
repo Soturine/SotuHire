@@ -46,7 +46,9 @@ Uma leitura por requisito:
 
 ## O que o código faz com a resposta
 
-1. Lê a linha apontada no próprio currículo. Número fora da lista é descartado.
+1. Lê a linha apontada no próprio currículo. Número fora da lista é descartado. Com um modelo deste
+   computador, cada ligação é relida sozinha, sem as outras linhas, e só fica se ele a repetir. Um
+   serviço pago recebe uma chamada só, para não gastar a cota da pessoa.
 2. Recusa a leitura quando a linha nega, planeja, fala de outra pessoa ou limita o conhecimento, e
    quando nível, tempo, diploma ou código pedidos não aparecem nela.
 3. O que sobra vira **"Parece atender"**: a linha aparece e a pessoa decide. Nunca conta como
@@ -58,7 +60,8 @@ Só a confirmação da pessoa transforma a leitura em fato, e quem grava é ela.
 
 ## Quando falha
 
-Prazo total de 24 segundos. Se o serviço não responde, recusa a chave ou devolve algo fora do
+Prazo total de 24 segundos. O que não coube é dito na tela ("leu 10 de 18") e o que já foi lido fica
+guardado enquanto o aplicativo está aberto: analisar de novo continua de onde parou. Se o serviço não responde, recusa a chave ou devolve algo fora do
 contrato, o resultado é o das regras, com uma frase que diz quem falhou e por quê.
 
 ## Limites conhecidos
