@@ -23,7 +23,7 @@ aprovação humana. IA externa é opcional e nunca substitui o caminho determin�
 - tarefas, lembretes, Career Plan e export ICS explícito;
 - instalação e abertura com `python start.py` no Windows, no Linux e no macOS;
 - português e inglês em todas as telas, temas claro e escuro, ajuda contextual e onboarding;
-- extensão MV3 0.11.0, em português e inglês, com captura que espera o SotuHire abrir;
+- extensão MV3 0.12.0, em português e inglês, com captura que espera o SotuHire abrir;
 - Gemini, OpenAI e Claude opt-in, fallback local explícito, schema estruturado e erros tipados.
 - Ollama, LM Studio e OpenAI-compatible com loopback default e health explícito;
 - matching determinístico por domínio, analytics descritivo e taxonomy updater reversível;

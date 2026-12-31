@@ -250,6 +250,23 @@ globalThis.SotuHireI18n = (() => {
       "Project saved. It is in Sources & Capture for you to review.",
     "Nota {0}/100": "Score {0}/100",
     "{0} recebeu nota {1}/100.": "{0} scored {1}/100.",
+    "{0} recebeu nota {1}/100. Tecnologias encontradas: {2}. Arquivos centrais: {3}.":
+      "{0} scored {1}/100. Technologies found: {2}. Main files: {3}.",
+    "Projeto {0} usa {1}.": "Project {0} uses {1}.",
+    "Documentação útil para entendimento e uso.": "The documentation helps people understand and use it.",
+    "Estrutura do projeto transmite organização.": "The project structure looks organized.",
+    "Há sinais visíveis de testes.": "There are visible signs of tests.",
+    "Mensagens de commit comunicam mudanças com clareza.": "Commit messages describe changes clearly.",
+    "Stack técnica detectável e rastreável.": "The tech stack can be detected and traced.",
+    "README/documentação precisa explicar melhor instalação, uso e decisões.":
+      "The README or docs should explain installation, use and decisions better.",
+    "Estrutura do projeto oferece poucos sinais arquiteturais.":
+      "The project structure gives few signs of architecture.",
+    "Não foram encontrados sinais suficientes de testes.": "Not enough signs of tests were found.",
+    "Mensagens de commit podem ser mais específicas e consistentes.":
+      "Commit messages could be more specific and consistent.",
+    "Stack técnica pouco evidente na página analisada.":
+      "The tech stack is hard to see on the analyzed page.",
     "O relatório completo abre no botão SotuHire Insight, na própria página.":
       "The full report opens from the SotuHire Insight button on the page itself.",
     "Feita por regras no navegador, sem IA.": "Made by rules in the browser, without AI.",

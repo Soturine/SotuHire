@@ -99,7 +99,7 @@ def analyze_project(payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
         ats_job_evidence_score=evidence,
         summary=(
             f"{title} recebeu nota {overall}/100. "
-            f"Foram detectadas {len(stack)} tecnologias e {len(sampled)} arquivos centrais."
+            f"Tecnologias encontradas: {len(stack)}. Arquivos centrais: {len(sampled)}."
         ),
         stack=stack,
         strengths=strengths,
@@ -109,11 +109,8 @@ def analyze_project(payload: ProjectAnalysisPayload) -> ProjectAnalysisReport:
         improvement_projects=[title] if overall < 60 else [],
         priority_recommendations=recommendations,
         technical_keywords=stack,
-        resume_highlights=[
-            f"Projeto {title}: {', '.join(stack[:6])} com documentação e arquitetura verificáveis."
-        ]
-        if stack
-        else [],
+        # Only what was seen: before, every project was "com documentação e arquitetura verificáveis".
+        resume_highlights=[f"Projeto {title} usa {', '.join(stack[:6])}."] if stack else [],
         files_sampled=sampled,
         commit_analysis=commits,
     )
