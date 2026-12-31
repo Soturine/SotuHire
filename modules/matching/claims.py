@@ -183,6 +183,13 @@ _SHORT_WORDS = [
     (re.compile(rf"(?<![\w/]){short}/ ?(?=\w)", re.I), long)
     for short, long in (("c", "com "), ("p", "para "), ("s", "sem "))
 ]
+# In Brazil a "Tecnologia em ..." taken at a college is the degree of a "tecnólogo".
+_TECHNOLOGIST = re.compile(
+    r"^\s*[-*•]?\s*(?:curso superior (?:de|em) tecnologia em |tecnologia em "
+    r"(?=.{3,60}\b(?:faculdade|universidade|centro universit[áa]rio|fatec|instituto federal|"
+    r"uni[a-z]{2,}|puc)\b))",
+    re.I,
+)
 _ALL_BUT = re.compile(
     r"\b((?:every|all|any)(?:thing|one|where)?(?: \w+){0,3}) but(?! (?:also|not|only|i|we)\b)", re.I
 )
@@ -294,7 +301,7 @@ _DENIAL = re.compile(
     r"(?:preciso|precisaria|necessito|devo|tenho (?:que|de)|falta(?:-me)?|(?:i )?(?:need|have|needs|ought) to) "
     r"(?:aprender|estudar|conhecer|desenvolver|adquirir|dominar|tirar|obter|cursar|"
     r"learn|study|develop|acquire|get|take)|(?:penso|pensando|sonho|sonhando) em|(?:tenho )?vontade de|"
-    r"planejo|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
+    r"planejo (?=\w+[aei]r\b)|aspirante a|aspiring|looking to|would love to|(?:going|about) to|"
     r"(?:i )?will (?:take|start|begin|be|get|learn)|vou (?:fazer|tirar|cursar|iniciar|comecar)|(?:tenho )?interesse em|"
     r"(?:want|would like|hope|plan|hoping|planning|wish|dream(?:ing)?) (?:to|of)|(?:meu|o meu) sonho e?h?\b|"
     r"my dream is|(?:dei|pedi|demos) baixa|(?:interested|interest) in|"
@@ -389,7 +396,7 @@ _NOT_QUITE = re.compile(
     r"\b(?:ainda|quase|talvez|so|apenas|somente|pouc[oa]s?|raramente|as vezes|"
     r"(?:uma|duas|algumas|poucas) vez(?:es)?|quando (?:eu )?\w+(?:ar|er|ir)|se (?:eu|for|houver|precisar|tiver|der)|"
     r"(?:ano|mes|semana|semestre) que vem|proxim[oa]s?|em breve|futur\w+|um dia|vou|vai|irei|"
-    r"farei|terei|serei|quero|queria|gostaria|pretend\w+|esper[oa]|planejo|penso|sonho|"
+    r"farei|terei|serei|quero|queria|gostaria|pretend\w+|esper[oa]|planejo (?=\w+[aei]r\b)|penso|sonho|"
     r"almost|nearly|barely|hardly|rarely|occasionally|sometimes|only|just|maybe|once|twice|"
     r"(?:couple|few) (?:of )?times|yet|so far|until|if|someday|soon|next (?:year|month|term|"
     r"semester|spring|summer|fall|winter)|upcoming|will|would|want\w*|wish\w*|hop(?:e|ing)|"
@@ -412,6 +419,7 @@ def written_out(text: str) -> str:
 
     "Every ward but pediatrics" leaves one out, and is not two sentences about both.
     """
+    text = _TECHNOLOGIST.sub("Tecnólogo em ", text)
     text = _ALL_BUT.sub(r"\1 except", text)
     for short, long in _SHORT_WORDS:
         text = short.sub(long, text)

@@ -308,6 +308,13 @@ _LEADS = re.compile(
     r"dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|two|three|four|five|six|seven|eight|"
     r"nine|ten|twelve|up to|ate|mais|over) )*(?P<whom>\w+)"
 )
+# Six people one trains are a team.
+_TRAINS = re.compile(
+    r"\b(?:trein(?:ei|o|ava|ando|amos)|capacit(?:ei|o|ava|ando|amos)|trained|coached|mentored|training) "
+    r"(?:\w+ )?(?:\d{1,3}|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|two|three|four|five|six|"
+    r"seven|eight|nine|ten|twelve) (?:nov[oa]s |new )?(?:pessoas|funcionari[oa]s|colaborador(?:es|as)|"
+    r"colegas|people|employees|colleagues|staff|coworkers)\b"
+)
 # Nouns made from regular verbs. The bare endings ("compra") need a longer stem: "parto" is not
 # "partia". Only forms the person writes about what they did count as the verb.
 _ACTION_NOUN = re.compile(
@@ -883,12 +890,19 @@ def without_roles_of_others(text: str) -> str:
     return _SOMEONE_ELSES_ROLE.sub(" ", text)
 
 
+# "Planejo as rotas": what I do today. "Contrato de trabalho" is a thing.
+_I_DO = re.compile(r"(?:eu )?(?P<stem>[a-z]{4,})o (?!d[eoa]s?\b)\w")
+
+
 def _did(text: str, work: str) -> bool:
     """ "Conferia cargas" says "conferência de cargas": the verb of a Portuguese noun of action."""
     verbs = _verb_stems(text)
     if any(stem in verbs for stem in _STEMS.get(work, ())):
         return True
     noun = _ACTION_NOUN.fullmatch(work)
+    now = _I_DO.match(text)
+    if noun and now and now["stem"] == noun["long"]:
+        return True
     if noun is None or work in _NOT_THE_VERB:
         return False
     stem = noun["long"] or noun["short"]
@@ -935,6 +949,8 @@ def _roots(text: str, *, actions: bool = True) -> frozenset[str]:
     words = tokenize(text)
     if actions and any(is_people(found["whom"]) for found in _LEADS.finditer(text)):
         words = [*words, *_LEADING_PEOPLE]
+    if _TRAINS.search(text):
+        words = [*words, "equipe", "team"]
     # "Assistente do advogado" is not the lawyer.
     done = [
         _DOES[word]
@@ -951,7 +967,9 @@ def _root(word: str) -> str:
     if len(word) <= 3 or not word.isalpha():
         return word
     if len(word) > 5 and word.endswith(("ing", "ed")):
-        return word.removesuffix("ing").removesuffix("ed")
+        stem = word.removesuffix("ing").removesuffix("ed")
+        # "Planned" and "planning" are "plan"; "billing" and "processed" keep their double letter.
+        return stem[:-1] if re.search(r"([bdgmnprt])\1$", stem) else stem
     for plural, singular in (("coes", "cao"), ("soes", "sao"), ("ais", "al"), ("ns", "m")):
         if word.endswith(plural):
             word = word[: -len(plural)] + singular

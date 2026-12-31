@@ -154,9 +154,9 @@ _DOES_EN = re.compile(
     r"(?:manag|operat|us|driv|writ|produc|prepar|organiz|coordinat|supervis|handl|creat|analyz|"
     r"migrat|integrat|deploy|provid|serv|clos|mak|tak|tun|automat|execut|configur|schedul|calculat|leas|calibrat)(?:e|es|ed|ing)"
     r"|(?:process|perform|develop|maintain|administer|cook|clean|repair|install|test|teach|train|"
-    r"deliver|implement|conduct|build|design|run|lead|do|keep|load|assembl|inspect|review|answer|"
+    r"deliver|implement|conduct|build|design|run|lead|plan|do|keep|load|assembl|inspect|review|answer|"
     r"document|support|ship|deploy)(?:s|es|ed|ing)?"
-    r"|built|ran|led|drove|driven|wrote|made|taught|kept|did|planned|running|speak|spoke|shipped|know"
+    r"|built|ran|led|drove|driven|wrote|made|taught|kept|did|planned|planning|running|speak|spoke|shipped|know"
 )
 _WITH_IT = _words("no na nos nas em com usando utilizando in with using on via through to")
 # Who teaches it, or guides who studies it, knows it.
@@ -455,7 +455,25 @@ def _said_of_me(said: list[str]) -> bool:
     return mine or any(_does(token) and token not in {"do", "does", "did"} for token in said)
 
 
+_NOT_ONE_PERSON = _words(
+    "empresa equipe time loja grupo agencia escritorio consultoria pessoas profissionais fornecedor "
+    "parceiros company team firm agency group store shop office people staff vendor partners busca"
+)
+# "Logistics analyst with experience in": a job, and the experience of who has it.
+_A_JOB_WITH = re.compile(
+    r"(?P<job>\w+)(?: \w+){0,4} (?:com|with) (?:\w+ ){0,4}(?:experiencia|vivencia|atuacao|dominio|"
+    r"conhecimentos?|experience|background|expertise)(?: \w+)? (?:em|no|na|nos|nas|com|de|in|with|of|on)"
+)
+
+
 def _may_precede(before: list[str]) -> bool:
+    named = _A_JOB_WITH.fullmatch(" ".join(before))
+    if named and not _does(named["job"]) and not re.search(r"(?:ed|ei|ou|ava|amos)$", named["job"]):
+        words = before[: before.index("com" if "com" in before else "with")]
+        if any(word in _ROLES or _A_JOB.fullmatch(word) for word in words):
+            return True
+        if len(words) == 1 and words[0] not in _NOT_ONE_PERSON:
+            return True
     if before in (["meu"], ["minha"]):
         return True  # "Meu inglês é avançado"
     if _opens(before) or before and _TEACHES.fullmatch(before[0]):

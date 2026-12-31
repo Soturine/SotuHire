@@ -186,6 +186,48 @@ def test_the_same_words_with_no_catch_still_count(requirement: str, line: str) -
     assert _read(requirement, line)[0] == "met"
 
 
+@pytest.mark.parametrize(
+    ("requirement", "line"),
+    [
+        (
+            "Experiência com controle de estoque",
+            "Almoxarife com experiência em controle de estoque",
+        ),
+        ("Copywriting", "Marketing specialist with solid experience in copywriting and SEO"),
+        ("Experiência com planejamento de eventos", "Planejo os eventos da região"),
+        ("Experiência com monitoramento de redes", "Monitoro as redes de três filiais"),
+        ("Event planning", "Plan the events of the whole region"),
+        ("Event planning", "Planned events for 200 guests"),
+        ("Ensino superior em Gastronomia", "Tecnologia em Gastronomia, Universidade Exemplo, 2020"),
+        ("Ensino superior em Gastronomia", "Curso superior de Tecnologia em Gastronomia, 2020"),
+        ("Experiência em treinamento de equipe", "Treinei quatro funcionários no caixa"),
+        ("Experience training a team", "Trained five new employees on safety"),
+    ],
+)
+def test_ordinary_ways_of_saying_what_one_does_count(requirement: str, line: str) -> None:
+    assert _read(requirement, line)[0] == "met"
+
+
+@pytest.mark.parametrize(
+    ("requirement", "line"),
+    [
+        ("Experiência com controle de estoque", "Empresa com experiência em controle de estoque"),
+        ("Copywriting", "Hired a specialist with experience in copywriting"),
+        ("Inglês fluente", "Planejo fazer inglês fluente em 2027"),
+        ("Experiência em contratação", "Contrato de trabalho por tempo determinado"),
+        (
+            "Ensino superior em Gastronomia",
+            "Tecnologia em Gastronomia, Universidade Exemplo, trancado",
+        ),
+        ("Ensino superior em Gastronomia", "Tecnologia em Gastronomia, curso livre de 20 horas"),
+        ("Experiência em gestão de equipe", "Treinei quatro funcionários no caixa"),
+        ("Experience training a team", "Trained for five marathons with colleagues"),
+    ],
+)
+def test_and_what_only_looks_like_them_does_not(requirement: str, line: str) -> None:
+    assert _read(requirement, line)[0] != "met"
+
+
 def test_an_area_is_only_the_area() -> None:
     assert names_an_area("Experiência em hotelaria")
     assert not names_an_area("Excel avançado")
