@@ -83,21 +83,31 @@ def put_together(page: bytes, popup: bytes | None) -> Image.Image:
     box = (x, y, x + card.width, y + card.height)
     ImageDraw.Draw(shade).rounded_rectangle((x, y + 14, box[2], box[3] + 14), 24, fill=120)
     whole.paste((20, 33, 58), mask=shade.filter(ImageFilter.GaussianBlur(26)))
-    ImageDraw.Draw(whole).rounded_rectangle((x - 2, y - 2, box[2] + 1, box[3] + 1), 18, fill="#8fa3ab")
+    ImageDraw.Draw(whole).rounded_rectangle(
+        (x - 2, y - 2, box[2] + 1, box[3] + 1), 18, fill="#8fa3ab"
+    )
     corners = Image.new("L", card.size, 0)
     ImageDraw.Draw(corners).rounded_rectangle((0, 0, card.width - 1, card.height - 1), 16, fill=255)
     whole.paste(card, (x, y), corners)
     return whole
 
 
-def save(shot: str, beat: str, pictures: list[tuple[int, Image.Image]], pointer: list, clicks: list) -> None:
+def save(
+    shot: str, beat: str, pictures: list[tuple[int, Image.Image]], pointer: list, clicks: list
+) -> None:
     folder = OUT / shot
     folder.mkdir(parents=True, exist_ok=True)
     frames = []
     for i, (at, picture) in enumerate(pictures):
         picture.save(folder / f"{i:04}.jpg", quality=93)
         frames.append([at, f"{i:04}.jpg"])
-    log = {"frames": frames, "pointer": pointer, "clicks": clicks, "zoom": [], "seconds": SECONDS[beat]}
+    log = {
+        "frames": frames,
+        "pointer": pointer,
+        "clicks": clicks,
+        "zoom": [],
+        "seconds": SECONDS[beat],
+    }
     (folder / "shot.json").write_text(json.dumps(log), "utf-8")
     print(shot, f"{len(frames)} pictures")
 
@@ -130,17 +140,25 @@ def main() -> None:
                 return put_together(page, popup.page.screenshot())
 
             popup.open(job)
-            popup.page.wait_for_selector("#page-sheet:not([data-state='reading'])", state="attached")
+            popup.page.wait_for_selector(
+                "#page-sheet:not([data-state='reading'])", state="attached"
+            )
             read = picture()
-            save_button = popup.page.locator("button[data-action='capture']:not([hidden])").first.bounding_box()
+            save_button = popup.page.locator(
+                "button[data-action='capture']:not([hidden])"
+            ).first.bounding_box()
             popup.act("capture")
             kept = picture()
             env = real.service_env(work / "data")
-            with real.service(real.COMPANION, env, ROOT, real.COMPANION_HEALTH, work / "companion.log"):
+            with real.service(
+                real.COMPANION, env, ROOT, real.COMPANION_HEALTH, work / "companion.log"
+            ):
                 popup.open(job)
                 popup.page.wait_for_selector("#pair-now", state="visible")
                 offer = picture()
-                pair = popup.page.locator("button[data-action='pair-companion']:not([hidden])").first.bounding_box()
+                pair = popup.page.locator(
+                    "button[data-action='pair-companion']:not([hidden])"
+                ).first.bounding_box()
                 popup.act("pair-companion")
                 sent = picture()
                 waiting = popup.storage().get("offlineQueue") or popup.storage().get("queue")
@@ -167,7 +185,10 @@ def main() -> None:
         "ext_queue",
         "j2",
         [(0, read), (click, kept), (max(click + 900, later - 700), offer), (later + 500, sent)],
-        [[max(0, click - 700), click - 80, *on(save_button)], [later - 100, later + 400, *on(pair)]],
+        [
+            [max(0, click - 700), click - 80, *on(save_button)],
+            [later - 100, later + 400, *on(pair)],
+        ],
         [click - 60, later + 440],
     )
 

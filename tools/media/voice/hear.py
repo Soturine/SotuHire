@@ -77,7 +77,9 @@ def main() -> None:
         seconds[beat["id"]] = round(info.duration, 3)
         words[beat["id"]] = timed(script, heard, info.duration)
         a, b = [bare(w) for w in script], [bare(w[0]) for w in heard]
-        for kind, a0, a1, b0, b1 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        for kind, a0, a1, b0, b1 in difflib.SequenceMatcher(
+            None, a, b, autojunk=False
+        ).get_opcodes():
             if kind == "equal":
                 same += a1 - a0
             else:

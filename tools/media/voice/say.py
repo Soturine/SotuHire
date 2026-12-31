@@ -32,7 +32,9 @@ def main() -> None:
         text = beat[lang]
         for written, spoken in say.items():
             text = re.sub(rf"(?<!\w){written}(?!\w)", spoken, text)
-        sound = np.concatenate([part.audio.numpy() for part in read(text, voice=voice, speed=speed)])
+        sound = np.concatenate(
+            [part.audio.numpy() for part in read(text, voice=voice, speed=speed)]
+        )
         sf.write(folder / f"{beat['id']}.wav", sound, RATE)
 
 
