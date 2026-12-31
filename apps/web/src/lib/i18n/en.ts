@@ -3033,4 +3033,6 @@ export const en: Readonly<Record<string, string>> = {
   "As evidências ligadas a ele continuam no seu Perfil.":
     "The evidence tied to it stays in your Profile.",
   "Fora desta cópia ({0})": "Not in this copy ({0})",
+  "{0} de {1} fatos confirmados do seu Perfil usados, começando pelos mais próximos da vaga.":
+    "{0} of {1} confirmed facts from your Profile used, starting with the closest to the job.",
 };

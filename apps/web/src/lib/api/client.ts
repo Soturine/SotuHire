@@ -681,6 +681,8 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           analysis_mode: "local",
           fallback_used: false,
           ai_suggestions: [],
+          confirmed_facts_used: 0,
+          confirmed_facts_total: 0,
         },
         normalizeTailorEnvelope,
       ),
@@ -4442,6 +4444,8 @@ function normalizeTailorEnvelope(value: unknown): ResumeTailorResult {
     safe_to_export: asBoolean(raw.safe_to_export, false),
     tailor: normalizeTailor(raw.tailor),
     ai_suggestions: stringList(raw.ai_suggestions),
+    confirmed_facts_used: asNumber(raw.confirmed_facts_used, 0),
+    confirmed_facts_total: asNumber(raw.confirmed_facts_total, 0),
   };
 }
 

@@ -639,6 +639,8 @@ export interface ResumeTailorResult extends AnalysisMeta {
   safe_to_export: boolean;
   tailor: ResumeTailor;
   ai_suggestions?: string[];
+  confirmed_facts_used: number;
+  confirmed_facts_total: number;
 }
 
 export interface GithubReport {

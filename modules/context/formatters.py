@@ -70,15 +70,7 @@ def format_context_for_prompt(
     visible = _visible_evidence(scoped, include_sensitive=include_sensitive)
     if confirmed_only:
         visible = [item for item in visible if item.review_status == EvidenceReviewStatus.CONFIRMED]
-    for item in visible[:max_evidence]:
-        status = item.review_status.value
-        content = f" - {item.content}" if item.content else ""
-        source_ref = f"; ref={item.source_ref}" if item.source_ref else ""
-        evidence_lines.append(
-            f"- {item.title}{content} "
-            f"[{item.evidence_id}; {item.kind}; {item.source}{source_ref}; "
-            f"{item.confidence}; {status}]"
-        )
+    evidence_lines.extend(_evidence_line(item) for item in visible[:max_evidence])
     if evidence_lines:
         lines.append("Evidencias:")
         lines.extend(evidence_lines)
@@ -89,11 +81,46 @@ def format_context_for_prompt(
     return "\n".join(lines)[:max_chars].strip()
 
 
+def facts_that_fit(
+    context: CareerContext, *, max_facts: int, max_chars: int
+) -> tuple[CareerContext, int]:
+    """Keep the first confirmed facts that fit, whole, and tell how many there were.
+
+    Sensitive ones are neither used nor counted, and neither are restrictions: they prove nothing.
+    """
+    scope = context.evidence_scope
+    facts = [
+        item
+        for item in (scope.select(context.evidence) if scope else context.evidence)
+        if item.review_status == EvidenceReviewStatus.CONFIRMED
+        and not item.sensitive
+        and "constraint" not in {item.kind, item.metadata.get("bucket")}
+    ]
+    chosen: list[CareerContextEvidence] = []
+    left = max_chars
+    for item in facts:
+        size = len(_evidence_line(item)) + 1
+        if len(chosen) < max_facts and size <= left:
+            chosen.append(item)
+            left -= size
+    return context.model_copy(update={"evidence": chosen}), len(facts)
+
+
+def _evidence_line(item: CareerContextEvidence) -> str:
+    content = f" - {item.content}" if item.content else ""
+    source_ref = f"; ref={item.source_ref}" if item.source_ref else ""
+    return (
+        f"- {item.title}{content} "
+        f"[{item.evidence_id}; {item.kind}; {item.source}{source_ref}; "
+        f"{item.confidence}; {item.review_status.value}]"
+    )
+
+
 def context_to_memory_evidence(
     context: CareerContext,
     *,
     include_sensitive: bool = False,
-    max_items: int = 12,
+    max_items: int | None = None,
 ) -> list[CareerEvidence]:
     """Convert what proves the person to the evidence format used by analysis flows.
 

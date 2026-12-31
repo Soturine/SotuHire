@@ -151,6 +151,11 @@ function TailorPage() {
                   </li>
                 ))}
               </ul>
+              {mut.data && mut.data.confirmed_facts_total > 0 && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {tx`${mut.data.confirmed_facts_used} de ${mut.data.confirmed_facts_total} fatos confirmados do seu Perfil usados, começando pelos mais próximos da vaga.`}
+                </p>
+              )}
               <AnalysisStateNote
                 provider={mut.data?.provider_used}
                 mode={mut.data?.analysis_mode}

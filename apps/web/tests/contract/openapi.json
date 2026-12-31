@@ -18645,6 +18645,14 @@
       ],
       "type": "string"
      },
+     "confirmed_facts_total": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "confirmed_facts_used": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
      "context_evidence_count": {
       "type": "integer"
      },

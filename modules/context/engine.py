@@ -409,9 +409,20 @@ def _metadata_values(context: ProfileContext, key: str) -> list[str]:
 
 
 def _dedupe_evidence(items: Iterable[CareerContextEvidence]) -> list[CareerContextEvidence]:
+    """Join copies of the same thing.
+
+    One document proves many facts, so those of the Profile are only joined when they say the same;
+    what was remembered from the same place is a copy of them.
+    """
+    everything = list(items)
+    facts = [item for item in everything if "bucket" in item.metadata]
+    known = {_dedupe_key(item) for item in facts}
     best_by_key: dict[str, CareerContextEvidence] = {}
-    for item in items:
-        key = _dedupe_key(item)
+    for item in everything:
+        if "bucket" in item.metadata:
+            key = normalize_text(" ".join(["fact", item.kind, item.title, item.content]))
+        elif (key := _dedupe_key(item)) in known:
+            continue
         current = best_by_key.get(key)
         if current is None or _evidence_sort_key(item) > _evidence_sort_key(current):
             best_by_key[key] = item
