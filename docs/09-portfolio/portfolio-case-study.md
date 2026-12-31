@@ -110,6 +110,19 @@ pesquisa, docência, certificação, extensão, projeto técnico e resultado pro
 modelo comum, mas mantêm semânticas próprias. Ausência de item público é lacuna de evidência, não
 prova de ausência de competência.
 
+### Um "atende" que não mente
+
+A pergunta mais cara do produto é se o currículo prova um requisito. As primeiras regras acertavam os
+casos que eu tinha escrito e pareciam prontas. Uma revisão independente mostrou o contrário: frases como
+"Vendedor de equipamentos de solda" passavam como prova de experiência com solda. Eu procurava o que invalida uma frase,
+e a língua sempre tem mais uma forma.
+
+A solução foi inverter a pergunta: só conta a frase que tem uma forma conhecida de dizer "eu fiz". Em 100
+casos novos, fechados até a medição, os falsos caíram de 20 para 3, e os acertos de 28 para 25 de 40. O que
+as regras não reconhecem vai para "em parte" ou, com um modelo ligado, para "Parece atender", que a pessoa
+confirma. Os números e as tentativas que falharam estão no
+[registro da 2.3.0](../00-audit/2026-12-v2.3.0-ledger.md).
+
 ## Decisões e trade-offs
 
 **SQLite em vez de Neo4j ou microservices.** O graph exige relações e consultas rastreáveis, mas o
@@ -189,6 +202,9 @@ técnica atual — não impacto causal sobre contratação.
 O primeiro aprendizado foi consolidar o source of truth cedo. Compatibilidade gradual é necessária,
 mas cada novo domínio deve declarar writer e ownership desde o início; caso contrário, consistência
 vira um problema transversal difícil de testar.
+
+O segundo foi não medir com o meu próprio gabarito. Meus testes davam zero erro; os casos de quem não
+conhecia o código, não. Hoje eu começaria pelo conjunto fechado.
 
 Também aprendi que documentação excessivamente fragmentada reduz a compreensão mesmo quando cada
 arquivo está correto. Conceitos coesos como Career State, NBA, Tool Registry e Approval Queue ficaram

@@ -2,6 +2,43 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
+## [2.3.0] - 2026-12-31
+
+O SotuHire só diz "atende" quando a frase do currículo prova, pode usar um modelo de IA do próprio
+computador e avisa o que não conseguiu ler ou copiar. Extensão 0.12.0. Schema SQLite continua 8
+([notas da release](docs/releases/v2.3.0.md), [medições e defeitos](docs/00-audit/2026-12-v2.3.0-ledger.md)).
+
+### Adicionado
+
+- "Parece atender": com a IA ligada, um modelo aponta a linha do currículo que diz o mesmo com outras
+  palavras. Nunca conta como atendido; a pessoa confirma.
+- IA que roda no computador da pessoa: Ollama, LM Studio ou outro servidor compatível.
+- Leitura opcional de currículo digitalizado (`python start.py --ocr`), sem internet.
+- Copilot: descartar um plano, dispensar um lembrete e perguntar à IA quando não reconhece o objetivo.
+- Extensão 0.12.0: relatório e mensagens também em inglês.
+- Aviso quando duas abas mudam o mesmo campo do Perfil.
+- `scripts/release.py`: a publicação só sai com todas as verificações aprovadas no commit exato.
+
+### Alterado
+
+- "Atende" exige uma frase de forma conhecida sobre a própria pessoa. O título acima, a situação na linha
+  de baixo, a validade vencida, a caixa vazia e a idade passam a contar. Em caso de dúvida, "em parte".
+- Antes de ir a uma IA, o currículo perde o cabeçalho inteiro, o contato e o nome.
+- google-genai 3, lucide 1 e jsdom 31.
+
+### Corrigido
+
+- Documentos: tabelas, colunas, listas, WordArt, SmartArt e caixas de formulário perdiam conteúdo sem
+  aviso.
+- Cópia e restauração: um arquivo podia ficar fora sem aviso, e uma restauração interrompida misturava
+  dados.
+- Gemini: falhas de rede e de prazo eram mostradas como desconhecidas, e uma resposta cortada era cobrada
+  duas vezes.
+- Copilot: desfazer podia apagar um lembrete feito pela pessoa.
+- Depois de atualizar por ZIP, as telas antigas continuavam no ar. Um ambiente Python feito pela metade
+  impedia toda abertura.
+- Radar e lista de desejos enviavam o Perfil à IA com a permissão desligada.
+
 ## [2.2.3] - 2026-12-30
 
 Manutenção sobre a 2.2.2: bibliotecas atualizadas, sem mudança nas telas nem nos dados. Extensão 0.11.0 e

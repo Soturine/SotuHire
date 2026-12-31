@@ -65,7 +65,7 @@ of the ad appears in your resume. Neither one predicts what a company will decid
 | "A porta 8787 já está em uso" | The port is taken. SotuHire may already be open at `http://127.0.0.1:5173`. |
 | The extension says standalone mode | SotuHire is closed. What you save waits in the browser. |
 | No score, only a request to fill in the Profile | There is no confirmed fact to compare with yet. |
-| An imported PDF comes in empty | Scanned PDFs have no text. Use DOCX or paste the text. |
+| An imported PDF comes in empty | Scanned PDFs are images. Close SotuHire and run `python start.py --ocr` once to read them on your computer (about 300 MB), or use DOCX. |
 
 Messages from the starting command are in Portuguese. Logs are in `.sotuhire/logs`.
 

@@ -63,7 +63,11 @@ def test_readme_serves_who_installs_and_who_evaluates() -> None:
         "## Licença",
     ]:
         assert section in readme
-    assert f"/archive/refs/tags/v{APP_VERSION}.zip" in readme
+    # Never a file that is not there yet: until a version is out, the button gives the one before it.
+    released = re.findall(r"^## \[([\d.]+)\]", Path("CHANGELOG.md").read_text("utf-8-sig"), re.M)
+    assert released[0] == APP_VERSION
+    ways = [f"/archive/refs/tags/v{version}.zip" for version in released[:2]]
+    assert any(way in readme for way in [*ways, "/releases/latest/download/SotuHire.zip"])
     assert "copie a pasta `data`" in readme
 
 

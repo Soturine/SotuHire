@@ -12,7 +12,7 @@ seu computador e não cria conta.
 **[Instalar](#instalar)** · **[Site e guias](https://soturine.github.io/SotuHire/)** ·
 **[Para recrutadores](#para-recrutadores)** · **[English](https://soturine.github.io/SotuHire/en/)**
 
-![Passeio pelo SotuHire: início, Perfil, Estúdio de Currículo, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
+![Passeio pelo SotuHire: início, Cockpit, Perfil, Estúdio de Currículo, Análise ATS, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
 
 <sub>Gravado do aplicativo real, com uma pessoa fictícia. [Em vídeo](docs/assets/demo/sotuhire-demo.webm).</sub>
 
@@ -36,6 +36,15 @@ Serve para qualquer área: saúde, direito, educação, indústria, serviços, t
 primeiro emprego ou transição.
 
 ## Veja por dentro
+
+**Comparar com a vaga.** Cada resposta mostra a linha do currículo que a sustenta.
+
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/screenshots/app/mobile-ats.png">
+  <img src="docs/assets/screenshots/app/ats.png" alt="Análise ATS: cinco requisitos obrigatórios no currículo, cada um com a linha que o mostra, e um que está só no Perfil">
+</picture>
+</p>
 
 **Preparar candidatura.** Uma frase sem prova no seu Perfil não pode ser aceita.
 
@@ -95,7 +104,8 @@ primeiro emprego ou transição.
 - **Procura oportunidades** em fontes públicas que você escolhe, inclusive editais.
 - **Salva vagas pelo navegador** com a [extensão](browser-extension/README.md).
 - **Sugere próximos passos**, que só valem depois da sua aprovação.
-- **Usa IA se você quiser.** Tudo funciona sem ela.
+- **Usa IA se você quiser**, inclusive uma que roda no seu computador (Ollama ou LM Studio). Ela aponta
+  linhas que parecem atender à vaga, e você confirma. Tudo funciona sem ela.
 
 Está em português e inglês, com tema claro e escuro, e a tela se ajusta ao celular.
 
@@ -151,8 +161,9 @@ O SotuHire **não**:
 - inventa experiência, formação ou resultado;
 - prevê a decisão de uma empresa.
 
-O que ainda falta: a extensão foi testada só no Chromium e não está na Chrome Web Store; PDF
-digitalizado (imagem) não é lido; o uso com leitor de tela ainda não foi avaliado.
+O que ainda falta: a comparação pode errar, por isso confira a linha ao lado de cada resposta; a extensão
+foi testada por inteiro só no Chromium e não está na Chrome Web Store; PDF digitalizado (imagem) pede um
+comando a mais, `python start.py --ocr`; o uso com leitor de tela ainda não foi avaliado.
 
 ## Para recrutadores
 
@@ -195,7 +206,7 @@ flowchart TB
 ```
 
 Mais fundo: [modelo de ameaças](docs/06-engineering/v2-security-threat-model.md) ·
-[auditoria, com defeitos e medições](docs/00-audit/2026-12-evolution-ledger.md) ·
+[auditoria, com defeitos e medições](docs/00-audit/2026-12-v2.3.0-ledger.md) ·
 [índice da documentação](docs/documentation-index.md)
 
 ## Contribuir
