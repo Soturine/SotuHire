@@ -71,7 +71,7 @@ class _Handler(BaseHTTPRequestHandler):
         for name, value in server.headers.items():
             self.send_header(name, value)
         self.send_header("content-type", "application/json")
-        self.send_header("content-length", str(len(raw) + (100 if server.trickle else 0)))
+        self.send_header("content-length", str(len(raw) + (1000 if server.trickle else 0)))
         self.end_headers()
         until = time.monotonic() + server.trickle
         while time.monotonic() < until:  # one byte now and then keeps a read timeout from ending it
@@ -207,8 +207,9 @@ def _local_server(url: str, limit: float) -> Any:
 
 
 def test_a_slow_model_on_this_computer_does_not_cost_the_local_answer(server: _Provider) -> None:
-    server.trickle = 20
-    client = _local_server(server.url, 9)
+    server.trickle = 40
+    # The limit the app has: a shorter one leaves less time after the AI than a person gets.
+    client = _local_server(server.url, ApiSettings().request_timeout_seconds)
 
     answer = client.post("/api/v1/resume/tailor", json=TAILOR)
 
