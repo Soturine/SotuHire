@@ -51,6 +51,7 @@ import type {
   UniversalCareerProfile,
 } from "@/lib/api/types";
 import { toast } from "@/lib/notify";
+import { profileItemDraft, profileItemPatch } from "@/lib/profile-edit";
 import { profileSourceLabel, profileTypeLabel } from "@/lib/profile-labels";
 import { cn } from "@/lib/utils";
 import { tx } from "@/lib/i18n/tx";
@@ -420,8 +421,8 @@ function FactCard({
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(() => editDraft(item));
-  useEffect(() => setDraft(editDraft(item)), [item]);
+  const [draft, setDraft] = useState(() => profileItemDraft(item));
+  useEffect(() => setDraft(profileItemDraft(item)), [item]);
   const place = item.organization || item.institution;
   const period = [item.start_date, item.end_date].filter(Boolean).join(" – ");
   const text = item.description || item.evidence;
@@ -519,14 +520,7 @@ function FactCard({
           className="mt-4 grid gap-4 rounded-lg border bg-surface p-4 md:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
-            onEdit({
-              title: draft.title,
-              organization: draft.organization,
-              domain: draft.domain,
-              area: draft.domain,
-              evidence: draft.evidence,
-              description: draft.evidence,
-            });
+            onEdit(profileItemPatch(item, draft));
             setEditing(false);
           }}
         >
@@ -564,7 +558,21 @@ function FactCard({
             )}
           </Field>
           <Field
-            label={tx("Evidência ou descrição")}
+            label={tx("Descrição")}
+            hint={tx("O que vai para o currículo.")}
+            className="md:col-span-2"
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                value={draft.description}
+                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                className={textareaClass}
+              />
+            )}
+          </Field>
+          <Field
+            label={tx("Evidência")}
             hint={tx("O que comprova este fato. Salvar uma edição o marca como confirmado.")}
             className="md:col-span-2"
           >
@@ -586,7 +594,7 @@ function FactCard({
               size="sm"
               variant="ghost"
               onClick={() => {
-                setDraft(editDraft(item));
+                setDraft(profileItemDraft(item));
                 setEditing(false);
               }}
             >
@@ -597,15 +605,6 @@ function FactCard({
       )}
     </article>
   );
-}
-
-function editDraft(item: ProfileItem) {
-  return {
-    title: item.title,
-    organization: item.organization || item.institution || "",
-    domain: item.domain || item.area || "",
-    evidence: item.evidence || item.description || "",
-  };
 }
 
 function AddFactDialog({

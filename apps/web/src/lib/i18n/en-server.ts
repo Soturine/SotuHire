@@ -129,8 +129,6 @@ export const enServer: Readonly<Record<string, string>> = {
   "A captura não parece ser um repositório GitHub.":
     "The capture does not look like a GitHub repository.",
   "Captura sem texto visível para edital.": "The capture has no visible text for an exam notice.",
-  "Projeto capturado pela extensão; revise autoria e escopo antes de confirmar.":
-    "Project captured by the extension; review authorship and scope before confirming.",
   "Localidade observada em captura de vaga; confirmar se é preferência.":
     "Place seen in a job capture; confirm whether it is a preference.",
   "Modelo de trabalho observado em captura de vaga; confirmar preferência.":
@@ -139,10 +137,6 @@ export const enServer: Readonly<Record<string, string>> = {
     "Contract type seen in a job capture; confirm the preference.",
   "Requisito da vaga capturada; usar como gap/interesse, não como habilidade confirmada.":
     "Requirement of the captured job; use it as a gap or interest, not as a confirmed skill.",
-  "Skill detectada no projeto capturado; confirmar antes de salvar.":
-    "Skill detected in the captured project; confirm before saving.",
-  "Skill detectada em análise local de projeto; confirmar antes de salvar.":
-    "Skill detected in the local project analysis; confirm before saving.",
   "Vaga capturada para revisão: {0}": "Job captured for review: {0}",
   "Notificação não encontrada.": "Notification not found.",
   "Asset profissional não encontrado.": "Professional text not found.",
@@ -707,8 +701,20 @@ export const enServer: Readonly<Record<string, string>> = {
     "The extracted text is over the local safety limit.",
   "Nenhum texto legível foi extraído; revise o arquivo original.":
     "No readable text was extracted; check the original file.",
+  "O arquivo não está em UTF-8 e as letras saíram trocadas. Salve-o de novo com a codificação UTF-8.":
+    "The file is not in UTF-8 and its letters came out wrong. Save it again with the UTF-8 encoding.",
+  "O fim do arquivo não foi lido: um trecho de script ou objeto do HTML não foi fechado. Abra a página no navegador e salve em PDF.":
+    "The end of the file was not read: a script or object in the HTML was never closed. Open the page in a browser and save it as a PDF.",
   "Relações externas do DOCX foram ignoradas; nenhuma rede foi acessada.":
     "External DOCX relationships were ignored; no network was accessed.",
+  "Campos do JSON sem lugar no currículo ficaram de fora: {0}. Se importarem, escreva-os no editor.":
+    "JSON fields with no place in the resume were left out: {0}. If they matter, write them in the editor.",
+  "Sem confirmação, ficaram fora do JSON Resume: {0}. Confirme no editor e exporte de novo.":
+    "Not confirmed, so left out of the JSON Resume: {0}. Confirm them in the editor and export again.",
+  "O JSON Resume não tem lugar para estas seções: {0}. Baixe também em PDF ou DOCX.":
+    "JSON Resume has no place for these sections: {0}. Download it in PDF or DOCX too.",
+  "O JSON Resume não tem lugar para este contato: {0}.":
+    "JSON Resume has no place for this contact: {0}.",
   "JSON não atende ao contrato JSON Resume aceito.":
     "The JSON does not follow the accepted JSON Resume contract.",
   "DOCX excede o limite descompactado de segurança.": "The DOCX is over the safe unpacked size.",
@@ -716,8 +722,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "DOCX inválido ou corrompido.": "Invalid or corrupted DOCX.",
   "O contato está só no cabeçalho ou rodapé. Aqui ele foi lido, mas alguns leitores ignoram essa área; repita-o no corpo.":
     "The contact details are only in the header or footer. They were read here, but some readers ignore that area; repeat them in the body.",
-  "Há tabela. Aqui ela foi lida linha a linha; outros leitores podem trocar a ordem das células.":
-    "There is a table. It was read line by line here; other readers may swap the order of the cells.",
+  "Há tabela. Aqui ela foi lida linha a linha, ou célula a célula quando serve de moldura; outros leitores podem trocar a ordem.":
+    "There is a table. It was read line by line here, or cell by cell when it only frames the text; other readers may swap the order.",
   "Há caixa de texto. Aqui ela foi lida; muitos leitores a ignoram.":
     "There is a text box. It was read here; many readers ignore it.",
   "{0} imagem(ns). Texto dentro de imagem não é lido.":
@@ -733,8 +739,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "PDF inválido ou corrompido.": "Invalid or corrupted PDF.",
   "A leitura do PDF passou do tempo limite e foi interrompida.":
     "Reading the PDF passed the time limit and was stopped.",
-  "{0} sem texto: é imagem, digitalização ou letra convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.":
-    "{0} without text: it is an image, a scan or letters turned into drawings. OCR is not run; export the file from a text editor.",
+  "{0} sem texto, ou quase: é imagem, digitalização ou letra convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.":
+    "{0} without text, or almost: it is an image, a scan or letters turned into drawings. OCR is not run; export the file from a text editor.",
   "{0} não foi lida: falha ou limite de tempo e tamanho.":
     "{0} not read: failure, or time or size limit.",
   "{0} com imagem grande. O que estiver escrito dentro dela não foi lido.":
@@ -761,6 +767,10 @@ export const enServer: Readonly<Record<string, string>> = {
     "A text with claims needs evidence before it is confirmed.",
   "Extração local conservadora: revise antes de adicionar ao perfil.":
     "Conservative local extraction: review before adding to the profile.",
+  "{0} trecho(s) não viraram item: {1}. Se algum importar, adicione à mão no Perfil.":
+    "{0} passage(s) did not become an item: {1}. If any matters, add it by hand in the Profile.",
+  "O texto tem itens demais para uma revisão só: {0} ficaram de fora, a partir do fim. Importe essa parte em outra vez.":
+    "The text has too many items for one review: {0} were left out, from the end. Import that part another time.",
   "Algum registro, curso ou certificação precisa de evidência adicional?":
     "Does any license, course or certification need more evidence?",
   "Informação de perfil a revisar": "Profile information to review",

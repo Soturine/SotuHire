@@ -23,18 +23,15 @@ from reportlab.platypus import Flowable, Paragraph, SimpleDocTemplate, Spacer
 
 from modules.application_lab.canonical_document import (
     CanonicalDocumentEntry,
-    CanonicalDocumentSection,
     CanonicalProfessionalDocument,
     ResumeDocument,
     canonical_document,
 )
+from modules.application_lab.json_resume_export import json_resume
 from modules.application_lab.models import ResumeExport
-from modules.schemas.json_resume import (
-    CareerEvidence,
-    JSONResume,
-    SotuHireJSONResumeExtension,
-)
+from modules.parsers.resume_parser import without_marker
 
+_NOT_IN_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 ExportFormat = Literal["json_resume", "pdf", "docx"]
 PageSize = Literal["A4", "Letter"]
 # what choosing a template changes in the file. The database lists two more ("technical",
@@ -42,8 +39,6 @@ PageSize = Literal["A4", "Letter"]
 _SCALE = {"classic": 1.0, "compact": 0.9}
 OFFERED_TEMPLATES = frozenset(_SCALE)
 _FONT, _FONT_BOLD = "AtkinsonHyperlegibleNext-Regular", "AtkinsonHyperlegibleNext-Bold"
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE = re.compile(r"\+?\(?\d[\d ().-]{7,}\d")
 
 
 def prepare_resume_export(
@@ -59,7 +54,8 @@ def prepare_resume_export(
     stem = _safe_stem(canonical.title or "curriculo")
     warnings: list[str] = []
     if export_format == "json_resume":
-        payload = _json_resume(canonical).model_dump(mode="json", exclude_none=True, by_alias=True)
+        exported, warnings = json_resume(canonical)
+        payload = exported.model_dump(mode="json", exclude_none=True, by_alias=True)
         encoded = json.dumps(
             payload,
             ensure_ascii=False,
@@ -117,83 +113,6 @@ def _binary_payload(
     }
 
 
-def _json_resume(document: CanonicalProfessionalDocument) -> JSONResume:
-    name, *reach = document.contact or [""]
-    email = next((found[0] for line in reach if (found := _EMAIL.search(line))), "")
-    phone = next(
-        (found[0].strip() for line in reach if (found := _PHONE.search(_EMAIL.sub("", line)))), ""
-    )
-    basics = {
-        key: value
-        for key, value in {
-            "name": name,
-            "email": email,
-            "phone": phone,
-            "label": document.target_role,
-            "summary": document.summary
-            or next((one.content for one in document.body if one.section_type == "summary"), ""),
-        }.items()
-        if value
-    }
-    buckets: dict[str, list[dict[str, Any]]] = {
-        "work": [],
-        "volunteer": [],
-        "education": [],
-        "awards": [],
-        "skills": [],
-        "projects": [],
-        "certificates": [],
-        "publications": [],
-        "languages": [],
-        "interests": [],
-        "references": [],
-        "professional_registrations": [],
-    }
-    evidence: list[CareerEvidence] = []
-    for section in document.body:
-        bucket = _section_bucket(section)
-        for entry in section.entries:
-            if not entry.confirmed_by_user:
-                continue
-            item = _entry_payload(entry, bucket)
-            if bucket:
-                buckets[bucket].append(item)
-            for source_ref in entry.source_refs[:5]:
-                evidence.append(
-                    CareerEvidence(
-                        fact=entry.title or entry.content[:120],
-                        source="sotuhire",
-                        source_ref=source_ref,
-                        profile_item_id=(
-                            entry.source_profile_item_ids[0]
-                            if entry.source_profile_item_ids
-                            else None
-                        ),
-                        evidence=entry.content or entry.title,
-                        confidence=1.0,
-                        can_use_in_resume=True,
-                    )
-                )
-    return JSONResume(
-        basics=basics,
-        work=buckets["work"],
-        volunteer=buckets["volunteer"],
-        education=buckets["education"],
-        awards=buckets["awards"],
-        skills=buckets["skills"],
-        projects=buckets["projects"],
-        certificates=buckets["certificates"],
-        publications=buckets["publications"],
-        languages=buckets["languages"],
-        interests=buckets["interests"],
-        references=buckets["references"],
-        sotuhire=SotuHireJSONResumeExtension(
-            professional_registrations=buckets["professional_registrations"]
-        ),
-        evidence=evidence,
-    )
-
-
 def _render_docx(
     document: CanonicalProfessionalDocument, *, page_size: PageSize, scale: float
 ) -> bytes:
@@ -207,30 +126,35 @@ def _render_docx(
     normal: Any = result.styles["Normal"]
     normal.font.size = Pt(11 * scale)
     normal.paragraph_format.space_after = Pt(6 * scale**3)
-    name, *contact = document.contact or [""]
+    name, *contact = map(_writable, document.contact or [""])
     if name:
         result.add_heading(name, level=0)
     if contact:
         result.add_paragraph(" | ".join(contact))
     if document.target_role:
-        result.add_paragraph(document.target_role)
+        result.add_paragraph(_writable(document.target_role))
     if document.summary:
-        result.add_paragraph(document.summary)
+        result.add_paragraph(_writable(document.summary))
     for canonical_section in document.body:
-        result.add_heading(canonical_section.title, level=1)
+        result.add_heading(_writable(canonical_section.title), level=1)
         if canonical_section.content:
-            result.add_paragraph(canonical_section.content)
+            result.add_paragraph(_writable(canonical_section.content))
         for entry in canonical_section.entries:
             heading = entry.heading
             if heading:
                 paragraph = result.add_paragraph()
-                paragraph.add_run(heading).bold = True
-            for line in _content_lines(entry):
-                result.add_paragraph(line, style="List Bullet")
-    result.core_properties.title = name or document.title
+                paragraph.add_run(_writable(heading)).bold = True
+            for line, item in _content_lines(entry):
+                result.add_paragraph(_writable(line), style="List Bullet" if item else None)
+    result.core_properties.title = name or _writable(document.title)
     result.core_properties.author = name
     result.save(output)
     return output.getvalue()
+
+
+def _writable(text: str) -> str:
+    """Without the invisible characters that text copied from a PDF may bring and XML refuses."""
+    return _NOT_IN_XML.sub("", text)
 
 
 def _render_pdf(
@@ -270,8 +194,8 @@ def _render_pdf(
     lost: dict[str, None] = {}
 
     def write(text: str, style: str, **options: Any) -> None:
-        if text.strip():
-            drawn = "".join(_drawable(char, lost) for char in text)
+        for line in filter(str.strip, text.splitlines()):  # a Paragraph would join them
+            drawn = "".join(_drawable(char, lost) for char in line)
             flow.append(Paragraph(escape(drawn), styles[style], **options))
 
     write(name, "name")
@@ -283,8 +207,11 @@ def _render_pdf(
         write(section.content, "body")
         for entry in section.entries:
             write(entry.heading, "entry")
-            for line in _content_lines(entry):
-                write(line, "bullet", bulletText="•")
+            for line, item in _content_lines(entry):
+                if item:
+                    write(line, "bullet", bulletText="•")
+                else:
+                    write(line, "body")
     SimpleDocTemplate(
         output,
         pagesize=A4 if page_size == "A4" else LETTER,
@@ -336,97 +263,17 @@ def _drawable(char: str, lost: dict[str, None]) -> str:
     return ""
 
 
-def _content_lines(entry: CanonicalDocumentEntry) -> list[str]:
-    """Each line the person wrote, without the marker they typed: the document adds its own."""
-    lines = (line.strip().lstrip("•*-–").strip() for line in entry.content.splitlines())
-    return [line for line in lines if line]
+def _content_lines(entry: CanonicalDocumentEntry) -> list[tuple[str, bool]]:
+    """Each line the person wrote, and whether it is an item of a list.
 
-
-def _section_bucket(section: CanonicalDocumentSection) -> str:
-    normalized = re.sub(r"[^a-z_]", "", section.section_type.casefold())
-    return {
-        "experience": "work",
-        "work_experience": "work",
-        "volunteer": "volunteer",
-        "volunteer_work": "volunteer",
-        "education": "education",
-        "awards": "awards",
-        "award": "awards",
-        "skills": "skills",
-        "projects": "projects",
-        "portfolio": "projects",
-        "certifications": "certificates",
-        "certificates": "certificates",
-        "publications": "publications",
-        "publication": "publications",
-        "professional_registry": "professional_registrations",
-        "professional_registration": "professional_registrations",
-        "professional_registrations": "professional_registrations",
-        "languages": "languages",
-        "interests": "interests",
-        "references": "references",
-    }.get(normalized, "")
-
-
-def _entry_payload(entry: CanonicalDocumentEntry, bucket: str) -> dict[str, Any]:
-    common = {
-        "startDate": entry.start_date,
-        "endDate": entry.end_date,
-    }
-    if bucket == "work":
-        values = {
-            "name": entry.subtitle,
-            "position": entry.title,
-            "summary": entry.content,
-            **common,
-        }
-    elif bucket == "volunteer":
-        values = {
-            "organization": entry.subtitle,
-            "position": entry.title,
-            "summary": entry.content,
-            **common,
-        }
-    elif bucket == "education":
-        values = {
-            "institution": entry.subtitle,
-            "studyType": entry.title,
-            "area": entry.content,
-            **common,
-        }
-    elif bucket == "awards":
-        values = {"title": entry.title, "awarder": entry.subtitle, "summary": entry.content}
-    elif bucket == "certificates":
-        values = {"name": entry.title, "issuer": entry.subtitle, "date": entry.end_date}
-    elif bucket == "publications":
-        values = {
-            "name": entry.title,
-            "publisher": entry.subtitle,
-            "summary": entry.content,
-        }
-    elif bucket == "skills":
-        values = {"name": entry.title, "keywords": [entry.title] if entry.title else []}
-    elif bucket == "languages":
-        values = {"language": entry.title, "fluency": entry.subtitle or entry.content}
-    elif bucket == "interests":
-        values = {"name": entry.title, "keywords": [entry.content] if entry.content else []}
-    elif bucket == "references":
-        values = {"name": entry.title, "reference": entry.content}
-    elif bucket == "professional_registrations":
-        values = {
-            "name": entry.title,
-            "authority": entry.subtitle,
-            "summary": entry.content,
-            "sourceRefs": entry.source_refs,
-        }
-    else:
-        values = {
-            "name": entry.title,
-            "description": entry.content,
-            "keywords": [entry.title] if entry.title else [],
-            **common,
-        }
-    return {key: value for key, value in values.items() if value not in (None, "", [])}
+    The marker they typed is left out: the document adds its own. When only some lines have one,
+    the others are not items: "Enfermeira — Alfa | 2021 - 2024" opens the list of what was done.
+    """
+    lines = [line.strip() for line in entry.content.splitlines() if line.strip()]
+    marked = [without_marker(line) != line for line in lines]
+    listed = marked if any(marked) else [True] * len(lines)
+    pairs = zip(map(without_marker, lines), listed, strict=True)
+    return [(line, item) for line, item in pairs if line]
 
 
 def _safe_stem(value: str) -> str:

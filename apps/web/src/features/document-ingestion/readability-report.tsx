@@ -10,6 +10,12 @@ const TONE = {
   info: { icon: Info, cls: "text-muted-foreground", label: tx("Para saber") },
 } satisfies Record<ReadabilityFinding["severity"], { icon: unknown; cls: string; label: string }>;
 
+const REASON = {
+  page_number: tx("número de página"),
+  repeated_header_or_footer: tx("cabeçalho ou rodapé repetido"),
+  hidden_text: tx("texto oculto no Word, que não aparece na página"),
+} satisfies Record<DocumentReadability["omitted"][number]["reason"], string>;
+
 /** One sentence: was everything read? "complete" only when no content is known to be missing. */
 export function readingSummary(readability: DocumentReadability): {
   tone: "ok" | "attention" | "problem";
@@ -62,11 +68,7 @@ export function ReadabilityReport({ readability }: { readability: DocumentReadab
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {omitted.map((item, index) => (
               <li key={index}>
-                {tx`Página ${item.page} · ${
-                  item.reason === "page_number"
-                    ? tx("número de página")
-                    : tx("cabeçalho ou rodapé repetido")
-                }:`}{" "}
+                {tx`Página ${item.page} · ${REASON[item.reason]}:`}{" "}
                 <span className="font-mono">{item.text}</span>
               </li>
             ))}

@@ -7,58 +7,14 @@ and says so in a warning, and stays empty when there is no fact to stand on.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 
 from modules.application_lab.models import ResumeEntry, ResumeSection
 from modules.ats.report import AdherenceItem, AdherenceReport
 from modules.core.terms import contains_term
+from modules.core.text_utils import text_language
 from modules.matching.statement_evidence import assess_statement
 
-_ENGLISH = frozenset(
-    [
-        "the",
-        "and",
-        "with",
-        "for",
-        "you",
-        "your",
-        "our",
-        "we",
-        "are",
-        "will",
-        "of",
-        "to",
-        "in",
-        "at",
-        "from",
-        "by",
-        "on",
-        "requirements",
-        "experience",
-        "skills",
-    ]
-)
-_PORTUGUESE = frozenset(
-    [
-        "de",
-        "e",
-        "com",
-        "para",
-        "você",
-        "sua",
-        "nossa",
-        "que",
-        "uma",
-        "um",
-        "em",
-        "requisitos",
-        "experiência",
-        "não",
-        "os",
-        "as",
-    ]
-)
 _WORDS = {
     "pt": {
         "shows": "Para esta vaga: {met}.",
@@ -106,13 +62,6 @@ class KitDraft:
     type: str
     content: str
     warnings: list[str] = field(default_factory=list)
-
-
-def text_language(text: str) -> str:
-    """``en`` when the text reads as English; Portuguese otherwise."""
-    words = re.findall(r"[a-zà-ú]+", text.casefold())
-    english = sum(word in _ENGLISH for word in words)
-    return "en" if english > sum(word in _PORTUGUESE for word in words) else "pt"
 
 
 def fact_line(entry: ResumeEntry) -> str:

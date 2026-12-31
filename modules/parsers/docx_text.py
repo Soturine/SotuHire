@@ -9,18 +9,22 @@ from __future__ import annotations
 import io
 from typing import Any
 
-from modules.parsers.readability import ReadabilityFinding
+from modules.parsers.readability import OmittedText, ReadabilityFinding
+from modules.parsers.resume_parser import detected_sections, without_marker
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 _PICTURE = "{http://schemas.openxmlformats.org/drawingml/2006/picture}pic"
 _REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+# Deleted text, and the place a tracked move took the text from.
+_GONE = frozenset({_MC_FALLBACK, f"{_W}del", f"{_W}moveFrom"})
 
 
 class DocxText:
     def __init__(self) -> None:
         self.text = ""
         self.links: list[str] = []
+        self.omitted: list[OmittedText] = []
         self.findings: list[ReadabilityFinding] = []
 
 
@@ -33,22 +37,27 @@ def read_docx(content: bytes) -> DocxText:
     except Exception as exc:  # python-docx raises whatever its XML parser did
         raise ValueError("DOCX inválido ou corrompido.") from exc
     result = DocxText()
-    body = _lines(document.element.body)
-    header = _edge_lines(document, "header")
-    footer = _edge_lines(document, "footer")
+    hidden: list[str] = []
+    body = _lines(document.element.body, hidden)
+    header, header_parts = _edge_lines(document, "header", hidden)
+    footer, footer_parts = _edge_lines(document, "footer", hidden)
     notes = [
-        line
+        relation.target_part
+        for kind in ("footnotes", "endnotes")
         for relation in document.part.rels.values()
-        if relation.reltype == f"{_REL}/footnotes" and not relation.is_external
-        for line in _part_lines(relation.target_part)
+        if relation.reltype == f"{_REL}/{kind}" and not relation.is_external
     ]
-    lines = [*header, *body, *footer, *notes]
-    result.text = "\n".join(lines)
-    result.links = [
-        relation.target_ref
-        for relation in document.part.rels.values()
-        if relation.reltype == f"{_REL}/hyperlink" and relation.is_external
-    ]
+    noted = [line for part in notes for line in _part_lines(part, hidden)]
+    result.text = "\n".join([*header, *body, *footer, *noted])
+    result.omitted = [OmittedText(page=1, text=line, reason="hidden_text") for line in hidden]
+    result.links = list(
+        dict.fromkeys(
+            relation.target_ref
+            for part in (document.part, *header_parts, *footer_parts, *notes)
+            for relation in part.rels.values()
+            if relation.reltype == f"{_REL}/hyperlink" and relation.is_external
+        )
+    )
     element = document.element.body
     if any("@" in line for line in [*header, *footer]) and not any("@" in line for line in body):
         result.findings.append(
@@ -64,8 +73,8 @@ def read_docx(content: bytes) -> DocxText:
             ReadabilityFinding(
                 code="table",
                 severity="attention",
-                message="Há tabela. Aqui ela foi lida linha a linha; outros leitores podem trocar "
-                "a ordem das células.",
+                message="Há tabela. Aqui ela foi lida linha a linha, ou célula a célula quando "
+                "serve de moldura; outros leitores podem trocar a ordem.",
             )
         )
     if element.find(f".//{_W}txbxContent") is not None:
@@ -88,45 +97,73 @@ def read_docx(content: bytes) -> DocxText:
     return result
 
 
-def _edge_lines(document: Any, kind: str) -> list[str]:
+def _edge_lines(document: Any, kind: str, hidden: list[str]) -> tuple[list[str], list[Any]]:
+    """The header or footer lines and the parts they came from.
+
+    Word keeps the first-page and even-page versions in the file after they are turned off.
+    """
     lines: list[str] = []
+    parts: list[Any] = []
     for section in document.sections:
-        for name in (kind, f"first_page_{kind}", f"even_page_{kind}"):
-            part = getattr(section, name)
-            if not part.is_linked_to_previous:
-                lines.extend(line for line in _lines(part._element) if line not in lines)
-    return lines
+        shown = {
+            kind: True,
+            f"first_page_{kind}": section.different_first_page_header_footer,
+            f"even_page_{kind}": document.settings.odd_and_even_pages_header_footer,
+        }
+        for name, visible in shown.items():
+            edge = getattr(section, name)
+            if edge.is_linked_to_previous:
+                continue
+            read = _lines(edge._element, hidden)
+            target = lines if visible else hidden
+            target.extend(line for line in read if line not in target)
+            if visible:
+                parts.append(edge.part)
+    return lines, parts
 
 
-def _part_lines(part: Any) -> list[str]:
+def _part_lines(part: Any, hidden: list[str]) -> list[str]:
     from docx.oxml.parser import parse_xml  # the hardened parser python-docx itself uses
 
-    return _lines(parse_xml(part.blob))
+    return _lines(parse_xml(part.blob), hidden)
 
 
-def _lines(element: Any) -> list[str]:
-    """Visible lines under ``element``, in document order; deleted text is not visible."""
+def _lines(element: Any, hidden: list[str]) -> list[str]:
+    """Visible lines under ``element``, in document order; what is not visible goes to ``hidden``."""
     lines: list[str] = []
     for child in element:
-        if not isinstance(child.tag, str) or child.tag in {_MC_FALLBACK, f"{_W}del"}:
+        if not isinstance(child.tag, str) or child.tag in _GONE:
             continue
         if child.tag == f"{_W}p":
             boxes: list[Any] = []
-            text = _run_text(child, boxes)
+            unseen: list[str] = []
+            text = _run_text(child, boxes, unseen)
+            if concealed := " ".join("".join(unseen).split()):
+                hidden.append(concealed)
             written = [line.strip() for line in text.split("\n") if line.strip()]
             if written and _is_list_item(child):
                 # Word draws the bullet; without it a duty reads like the title of the next job.
-                written[0] = f"• {written[0].lstrip('•*-– ')}"
+                written[0] = f"• {without_marker(written[0])}"
             lines.extend(written)
             for box in boxes:
-                lines.extend(_lines(box))
+                lines.extend(_lines(box, hidden))
         elif child.tag == f"{_W}tr":
-            cells = [" ".join(_lines(cell)) for cell in child.iter(f"{_W}tc") if _own(cell, child)]
-            if row := " | ".join(cell for cell in cells if cell):
-                lines.append(row)
+            cells = [_lines(cell, hidden) for cell in child.iter(f"{_W}tc") if _own(cell, child)]
+            lines.extend(_row_lines([cell for cell in cells if cell]))
         else:
-            lines.extend(_lines(child))
+            lines.extend(_lines(child, hidden))
     return lines
+
+
+def _row_lines(cells: list[list[str]]) -> list[str]:
+    """A row of data is one line; a table that only places the text on the page is not a row."""
+    written = [cell for cell in cells if len(cell) > 1]
+    if not cells or len(written) > 1:
+        return [line for cell in cells for line in cell]
+    if written and any(detected_sections(line) for cell in cells for line in cell):
+        return [line for cell in cells for line in cell]
+    # "2021 - 2024" beside "Enfermeira — Alfa" and what was done there: the job opens in one line.
+    return [" | ".join(cell[0] for cell in cells), *(line for cell in written for line in cell[1:])]
 
 
 def _is_list_item(paragraph: Any) -> bool:
@@ -149,14 +186,20 @@ def _own(cell: Any, row: Any) -> bool:
     return ancestor is row
 
 
-def _run_text(element: Any, boxes: list[Any]) -> str:
+def _is_hidden(run: Any) -> bool:
+    """Font > Hidden: the author does not see it on the page and may have forgotten it."""
+    mark = run.find(f"{_W}rPr/{_W}vanish")
+    return mark is not None and mark.get(f"{_W}val") not in {"0", "false", "off"}
+
+
+def _run_text(element: Any, boxes: list[Any], hidden: list[str]) -> str:
     text = ""
     for child in element:
-        if not isinstance(child.tag, str) or child.tag in {_MC_FALLBACK, f"{_W}del"}:
+        if not isinstance(child.tag, str) or child.tag in _GONE:
             continue
         if child.tag == f"{_W}t":
             text += child.text or ""
-        elif child.tag == f"{_W}tab":
+        elif child.tag in {f"{_W}tab", f"{_W}ptab"}:
             text += " "
         elif child.tag in {f"{_W}br", f"{_W}cr"}:
             text += "\n"
@@ -164,6 +207,8 @@ def _run_text(element: Any, boxes: list[Any]) -> str:
             text += "-"
         elif child.tag == f"{_W}txbxContent":
             boxes.append(child)
+        elif child.tag == f"{_W}r" and _is_hidden(child):
+            hidden.append(_run_text(child, [], hidden))
         elif child.tag != f"{_W}pPr":
-            text += _run_text(child, boxes)
+            text += _run_text(child, boxes, hidden)
     return text

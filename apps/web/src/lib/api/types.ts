@@ -1979,7 +1979,7 @@ export interface DocumentReadability {
   omitted: Array<{
     page: number;
     text: string;
-    reason: "repeated_header_or_footer" | "page_number";
+    reason: "repeated_header_or_footer" | "page_number" | "hidden_text";
   }>;
   findings: ReadabilityFinding[];
 }

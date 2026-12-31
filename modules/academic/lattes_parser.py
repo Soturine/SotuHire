@@ -6,6 +6,7 @@ import re
 
 from modules.academic.lattes_models import LattesImportInput, LattesImportResult
 from modules.core.text_utils import normalize_text, unique_texts
+from modules.profile.extraction import MAX_ITEMS, too_many_warning
 from modules.profile.models import ProfileConfidence, ProfileItem
 
 _DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+\b", re.IGNORECASE)
@@ -218,7 +219,8 @@ def parse_lattes_text(payload: LattesImportInput) -> LattesImportResult:
             )
         )
 
-    deduped = _dedupe_items(items)
+    found = _dedupe_items(items)
+    deduped = found[:MAX_ITEMS]
     detected_sections = [name for name in sections if name != "Texto acadêmico"] or [
         "Texto acadêmico"
     ]
@@ -231,6 +233,9 @@ def parse_lattes_text(payload: LattesImportInput) -> LattesImportResult:
         assumptions.append("Estrutura de seções não foi detectada; usei heurísticas locais.")
     if any(item.confidence == "low" for item in deduped):
         warnings.append("Itens de baixa confiança precisam de confirmação explícita.")
+
+    if len(found) > MAX_ITEMS:
+        warnings.append(too_many_warning(len(found) - MAX_ITEMS))
 
     return LattesImportResult(
         items=deduped,
@@ -253,19 +258,31 @@ def parse_lattes_text(payload: LattesImportInput) -> LattesImportResult:
 def _section_blocks(text: str) -> dict[str, list[str]]:
     sections: dict[str, list[str]] = {}
     current = "Texto acadêmico"
+    waiting = ""  # "Monitoria em Física I": a heading only if something is written under it
     for raw_line in text.splitlines():
         line = raw_line.strip(" \t:-")
         if not line:
             continue
         section = _section_name(line)
         if section is not None:
+            if waiting:
+                sections[current].append(waiting)
             current = section
             sections.setdefault(current, [])
+            waiting = "" if _is_section_title(line) else line
             continue
         sections.setdefault(current, []).append(line)
+        waiting = ""
+    if waiting:
+        sections[current].append(waiting)
     if not sections:
         sections["Texto acadêmico"] = [text]
     return sections
+
+
+def _is_section_title(line: str) -> bool:
+    title = normalize_text(line).replace("/", " ").rstrip(":")
+    return any(title == alias for _, aliases in _SECTION_ALIASES for alias in aliases)
 
 
 def _section_name(line: str) -> str | None:
@@ -344,7 +361,7 @@ def _items_from_unsectioned_text(
     full_normalized_text: str,
 ) -> list[ProfileItem]:
     items: list[ProfileItem] = []
-    for line in _relevant_lines(lines, max_lines=12):
+    for line in _relevant_lines(lines):
         normalized = normalize_text(line)
         item_type = _infer_item_type(line, "academic_profile", "Texto acadêmico")
         if item_type == "academic_profile" and not any(
@@ -505,18 +522,9 @@ def _identifier_evidence(text: str, identifier: str) -> str:
     return ""
 
 
-def _relevant_lines(lines: list[str], *, max_lines: int = 8) -> list[str]:
-    selected = []
-    for line in lines:
-        cleaned = line.strip(" -\t")
-        if len(cleaned) < 4:
-            continue
-        if _section_name(cleaned):
-            continue
-        selected.append(cleaned)
-        if len(selected) >= max_lines:
-            break
-    return selected
+def _relevant_lines(lines: list[str]) -> list[str]:
+    cleaned = (line.strip(" -\t") for line in lines)
+    return [line for line in cleaned if len(line) >= 4 and not _is_section_title(line)]
 
 
 def _title_from_line(line: str, item_type: str) -> str:
@@ -671,7 +679,9 @@ def _dedupe_items(items: list[ProfileItem]) -> list[ProfileItem]:
     unique: list[ProfileItem] = []
     seen: set[str] = set()
     for item in items:
-        key = normalize_text(" ".join([item.type, item.title, item.source_ref or ""]))
+        # Two papers by the same authors may open with the same words.
+        written = [item.type, item.title, item.source_ref or "", item.evidence or ""]
+        key = normalize_text(" ".join(written))
         if key and key not in seen:
             seen.add(key)
             unique.append(item)

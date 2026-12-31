@@ -12095,7 +12095,8 @@
      "reason": {
       "enum": [
        "repeated_header_or_footer",
-       "page_number"
+       "page_number",
+       "hidden_text"
       ],
       "type": "string"
      },
@@ -17691,7 +17692,8 @@
        "hidden_links",
        "replaced_characters",
        "external_relations",
-       "active_content"
+       "active_content",
+       "fields_left_out"
       ],
       "type": "string"
      },
