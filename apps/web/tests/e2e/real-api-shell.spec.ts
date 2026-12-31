@@ -215,6 +215,10 @@ test.describe("real local API", () => {
     await other.getByTestId("profile-save").click();
     await expect(other.getByText(/Outra aba salvou este campo/).first()).toBeVisible();
     await expect(headline(other)).toHaveValue("Cozinheira");
+    // The notice asks to save again or discard, and used to sit on top of both buttons.
+    const notice = await other.locator("[data-sonner-toast]").first().boundingBox();
+    const save = await other.getByTestId("profile-save").boundingBox();
+    expect(notice!.y + notice!.height).toBeLessThan(save!.y);
     await other.getByRole("button", { name: "Descartar" }).click();
     await expect(headline(other)).toHaveValue("Garçom");
     await other.close();

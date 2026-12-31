@@ -101,7 +101,9 @@ function RootComponent() {
         <ApiModeProvider>
           <Outlet />
           <Onboarding />
-          <Toaster richColors position="bottom-right" />
+          {/* Never at the bottom: Save, Discard and the phone's menu are there, and a notice over them
+              has to be waited out. On a phone, below the bar at the top. */}
+          <Toaster richColors position="top-center" mobileOffset={{ top: 64 }} />
         </ApiModeProvider>
       </PreferencesProvider>
     </QueryClientProvider>

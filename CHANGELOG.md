@@ -49,6 +49,8 @@ computador e avisa o que não conseguiu ler ou copiar. Extensão 0.12.0. Schema 
 - Depois de atualizar por ZIP, as telas antigas continuavam no ar. Um ambiente Python feito pela metade
   impedia toda abertura.
 - Radar e lista de desejos enviavam o Perfil à IA com a permissão desligada.
+- Os avisos apareciam em cima dos botões Salvar e Descartar do Perfil e, no celular, do menu. Agora ficam no
+  alto.
 
 ## [2.2.3] - 2026-12-30
 
