@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import io
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import pytest
 from docx import Document
@@ -216,3 +216,42 @@ def test_the_file_says_what_was_written_line_by_line(
         "Python",
         "SQL",
     ]
+
+
+def test_every_letter_of_the_pdf_comes_from_a_font_that_goes_in_the_file() -> None:
+    _, payload = prepare_resume_export(_resume(), export_format="pdf")
+    content = base64.b64decode(cast(str, payload["content_base64"]))
+    used: set[str] = set()
+
+    def visit(text: str, _cm: object, _tm: object, font: Any, _size: object) -> None:
+        if text.strip():
+            used.add(font["/BaseFont"].split("+")[-1])
+
+    PdfReader(io.BytesIO(content)).pages[0].extract_text(visitor_text=visit)
+    # Before: the bullets came from Helvetica, which the file does not carry.
+    assert used == {"AtkinsonHyperlegibleNext-Bold", "AtkinsonHyperlegibleNext-Regular"}
+
+
+def test_a_character_the_font_lacks_gives_way_to_the_same_one_written_otherwise() -> None:
+    resume = _resume()
+    resume.sections = [
+        ResumeSection(
+            section_type="skills",
+            title="Competências",
+            content="10 \u00b5m, certi\ufb01cação, H\u2082O",
+        )
+    ]
+    ready, _ = prepare_resume_export(resume, export_format="pdf")
+    # Before: "10 m, certicação, HO".
+    assert "10 \u03bcm, certificação, H2O" in _exported_lines(resume, "pdf")
+    assert "\u00b5" in " ".join(ready.warnings)
+
+
+def test_a_long_first_line_does_not_stop_the_docx() -> None:
+    line = " | ".join(["Ana Souza Fictícia", "ana@example.com", "https://example.com/" + "a" * 240])
+    resume = _resume()
+    resume.sections.append(
+        ResumeSection(section_type="contact", title="Contato", content=line, position=1)
+    )
+    # Before: ValueError, and no file.
+    assert line in _exported_lines(resume, "docx")

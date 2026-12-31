@@ -10,9 +10,13 @@ from typing import Protocol, cast
 from modules.opportunities.adapters import candidate_to_scraped
 from modules.opportunities.intelligence import OpportunityCandidate
 from modules.scraping.connectors.base import PublicSourceConnector
+from modules.scraping.connectors.job_posting import visible_text
 from modules.scraping.schemas import CollectionResult, FetchResult, ScrapingSource
 
 MAX_FEED_CHARS = 2_000_000
+_NOT_A_FEED = (
+    "O endereço não respondeu com um feed RSS ou Atom. Use o link do feed, não o da página."
+)
 
 
 class _ConditionalClient(Protocol):
@@ -56,8 +60,13 @@ def parse_feed_candidates(
     """Preserve GUID, dates, feed kind, and provenance for RSS and Atom entries."""
     if len(xml_text) > MAX_FEED_CHARS:
         raise ValueError("Feed excede o limite seguro de coleta.")
-    root = ET.fromstring(xml_text)
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ValueError(_NOT_A_FEED) from exc
     root_kind = root.tag.rsplit("}", 1)[-1].casefold()
+    if root_kind not in {"rss", "rdf", "feed"}:
+        raise ValueError(_NOT_A_FEED)
     source_kind = "atom" if root_kind == "feed" else "rss"
     observed_at = collected_at or datetime.now(UTC)
     candidates: list[OpportunityCandidate] = []
@@ -87,7 +96,7 @@ def parse_feed_candidates(
                 external_id=external_id,
                 title=title or "Oportunidade sem título",
                 organization=organization,
-                description=description[:100_000],
+                description=visible_text(description),
                 posted_at=_datetime(published),
                 structured_data={
                     "feed_url": feed_url,
@@ -113,18 +122,20 @@ class RssFeedConnector(PublicSourceConnector):
             response = self._fetch(source)
             if response.not_modified:
                 return CollectionResult(source=source, scraping_performed=True)
-            candidates = parse_feed_candidates(
+            found = parse_feed_candidates(
                 response.text,
                 feed_url=source.url,
                 source_name=source.name,
                 collected_at=response.collected_at,
-            )[: source.max_items]
+            )
+            candidates = found[: source.max_items]
             if response.etag or response.last_modified:
                 self._validators[source.url] = (response.etag, response.last_modified)
             return CollectionResult(
                 source=source,
                 opportunities=[candidate_to_scraped(item) for item in candidates],
                 new_count=len(candidates),
+                left_out=len(found) - len(candidates),
                 scraping_performed=True,
             )
         except Exception as exc:

@@ -146,8 +146,9 @@ def _render_docx(
                 paragraph.add_run(_writable(heading)).bold = True
             for line, item in _content_lines(entry):
                 result.add_paragraph(_writable(line), style="List Bullet" if item else None)
-    result.core_properties.title = name or _writable(document.title)
-    result.core_properties.author = name
+    # The properties of a DOCX take 255 characters, and refuse the whole file for one more.
+    result.core_properties.title = (name or _writable(document.title))[:255]
+    result.core_properties.author = name[:255]
     result.save(output)
     return output.getvalue()
 
@@ -187,7 +188,9 @@ def _render_pdf(
         "entry": ParagraphStyle(
             "entry", body, fontName=_FONT_BOLD, spaceBefore=4, spaceAfter=1, keepWithNext=1
         ),
-        "bullet": ParagraphStyle("bullet", body, leftIndent=11, bulletIndent=1),
+        "bullet": ParagraphStyle(
+            "bullet", body, leftIndent=11, bulletIndent=1, bulletFontName=_FONT
+        ),
         "body": body,
     }
     flow: list[Flowable] = []
@@ -254,6 +257,10 @@ def _drawable(char: str, lost: dict[str, None]) -> str:
     lost[char] = None
     if char in _CLOSEST:
         return _CLOSEST[char]
+    if not unicodedata.decomposition(char).startswith("<super>"):  # 10⁴ is not 104
+        same = unicodedata.normalize("NFKC", char)  # "ﬁ" is "fi", and one "µ" is the other "μ"
+        if same != char and all(ord(letter) in known for letter in same):
+            return same
     base = unicodedata.normalize("NFD", char)
     while len(base) > 1:
         base = base[:-1]

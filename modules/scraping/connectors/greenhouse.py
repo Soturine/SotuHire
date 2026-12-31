@@ -39,7 +39,7 @@ class GreenhouseConnector(PublicSourceConnector):
                 new_count=len(candidates),
                 scraping_performed=True,
             )
-        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError, TypeError) as exc:
             return CollectionResult(source=source, failures=[str(exc)])
 
 
@@ -77,11 +77,11 @@ def _candidate(
         source_url=source_url,
         external_id=external_id,
         title=str(item.get("title", "")).strip(),
-        organization=organization,
+        organization=str(item.get("company_name") or "").strip() or organization,
         location=location_name,
         description=content,
         employment_type=_metadata_value(item.get("metadata"), "employment type"),
-        posted_at=_datetime(item.get("updated_at")),
+        posted_at=_datetime(item.get("first_published") or item.get("updated_at")),
         remote="remote" in location_name.casefold(),
         structured_data={
             "departments": item.get("departments", []),

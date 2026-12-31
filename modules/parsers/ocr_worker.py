@@ -18,7 +18,9 @@ from typing import Any
 
 MAX_SECONDS = 60.0
 MAX_PAGES = 10
-MINIMUM_SCORE = 0.5
+MINIMUM_SCORE = 0.5  # below it the letters are noise, and the line is left out
+DOUBTFUL_SCORE = 0.8
+DOUBTFUL_SHARE = 0.2  # of the lines of a page: from here on the image is too poor to rely on
 _POINTS_TO_PIXELS = 2.5  # 180 dpi
 _MAX_SIDE = 3_000
 
@@ -79,7 +81,9 @@ def read(content: bytes, numbers: list[int]) -> dict[str, Any]:
 
     logging.disable(logging.CRITICAL)  # its log quotes nothing, but nobody reads it here
     started = time.monotonic()
-    engine: Any = RapidOCR()  # its answer has four declared types; the default steps give one
+    # Its answer has four declared types; the default steps give one. It would leave out the lines
+    # it could not read without saying so: here they are counted.
+    engine: Any = RapidOCR(params={"Global.text_score": 0.0})
     document: Any = pypdfium2.PdfDocument(content)
     pages: list[dict[str, Any]] = []
     for number in numbers[:MAX_PAGES]:
@@ -92,6 +96,8 @@ def read(content: bytes, numbers: list[int]) -> dict[str, Any]:
         if answer.txts is None:
             continue
         found = []
+        scores = [score for text, score in zip(answer.txts, answer.scores, strict=True) if text]
+        doubtful = sum(score < DOUBTFUL_SCORE for score in scores)
         for text, corners, score in zip(answer.txts, answer.boxes, answer.scores, strict=True):
             xs, ys = [float(x) / scale for x, _ in corners], [float(y) / scale for _, y in corners]
             if score >= MINIMUM_SCORE and text.strip():
@@ -99,7 +105,8 @@ def read(content: bytes, numbers: list[int]) -> dict[str, Any]:
                 found.append((text.strip(), box))
         if found:
             text, columns = layout(found, width)
-            pages.append({"number": number, "text": text, "columns": columns})
+            in_part = min(scores) < MINIMUM_SCORE or doubtful >= DOUBTFUL_SHARE * len(scores)
+            pages.append({"number": number, "text": text, "columns": columns, "in_part": in_part})
     return {"pages": pages}
 
 

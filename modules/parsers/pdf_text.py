@@ -70,6 +70,7 @@ def read_pdf(content: bytes, *, max_pages: int, max_characters: int) -> PdfText:
     not_read: list[int] = []
     separated: list[int] = []
     unconfirmed: list[int] = []
+    unnamed: list[int] = []
     words = {
         word
         for page in raw["pages"]
@@ -98,9 +99,18 @@ def read_pdf(content: bytes, *, max_pages: int, max_characters: int) -> PdfText:
             images.append(page["number"])
         elif page["image_share"] >= 0.3:
             pictured.append(page["number"])
+        if page["unnamed_letters"]:
+            unnamed.append(page["number"])
     result.findings = _findings(
         images=images,
         recognized=sorted(recognized),
+        # A page of paper has more than a few words; the other lines were not even noticed.
+        in_part=sorted(
+            number
+            for number, page in recognized.items()
+            if page.get("in_part") or len(page["text"].split()) < _FEW_WORDS
+        ),
+        unnamed=unnamed,
         pictured=pictured,
         not_read=not_read,
         separated=separated,
@@ -256,6 +266,8 @@ def _findings(
     *,
     images: list[int],
     recognized: list[int],
+    in_part: list[int],
+    unnamed: list[int],
     pictured: list[int],
     not_read: list[int],
     separated: list[int],
@@ -269,8 +281,35 @@ def _findings(
                 severity="problem",
                 pages=images,
                 message=f"{_pages(images)} sem texto, ou quase: é imagem, digitalização ou letra "
+                "convertida em desenho. O OCR deste computador não chegou a ela ou não reconheceu "
+                "nada: ele lê até 10 páginas por arquivo. Divida o arquivo ou exporte-o a partir "
+                "do editor de texto."
+                if can_read_images()
+                else f"{_pages(images)} sem texto, ou quase: é imagem, digitalização ou letra "
                 "convertida em desenho. Exporte o arquivo a partir do editor de texto. Para tentar "
                 "ler a imagem neste computador, abra o SotuHire com python start.py --ocr.",
+            )
+        )
+    if in_part:
+        findings.append(
+            ReadabilityFinding(
+                code="page_read_in_part",
+                severity="problem",
+                pages=in_part,
+                message=f"{_pages(in_part)}: a imagem parece fraca ou torta, e parte do texto "
+                "pode não ter sido lida. Compare com o arquivo. Digitalize de novo, reta e com mais "
+                "resolução, ou exporte o arquivo a partir do editor de texto.",
+            )
+        )
+    if unnamed:
+        findings.append(
+            ReadabilityFinding(
+                code="replaced_characters",
+                severity="problem",
+                pages=unnamed,
+                message=f"{_pages(unnamed)}: a fonte do arquivo não diz qual é cada letra, e "
+                "algumas saíram trocadas ou sumiram. Exporte o arquivo de novo a partir do editor "
+                "de texto.",
             )
         )
     if recognized:
