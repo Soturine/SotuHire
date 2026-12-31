@@ -11,6 +11,7 @@ on:
       - "browser-extension/README.md"
       - "apps/web/**"
       - "scripts/fetch_tour.py"
+      - "scripts/fetch_mermaid.py"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -41,6 +42,9 @@ jobs:
 
       - name: Fetch the tour videos and check them
         run: python scripts/fetch_tour.py site/assets/tour
+
+      - name: Fetch the diagram library and check it
+        run: python scripts/fetch_mermaid.py site/assets/mermaid
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

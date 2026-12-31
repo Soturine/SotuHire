@@ -75,3 +75,9 @@
     </div>
   </section>
 {% endblock %}
+{% block scripts %}
+  {% if page and page.content and 'class="mermaid"' in page.content %}
+  <script src="{{ 'javascripts/diagrams.js' | url }}"></script>
+  {% endif %}
+  {{ super() }}
+{% endblock %}
