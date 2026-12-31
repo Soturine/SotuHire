@@ -6,7 +6,8 @@ description: Instale o SotuHire, confirme os primeiros fatos e compare uma vaga.
 # Primeiros passos
 
 Este guia leva da instalação ao primeiro Career State útil. O SotuHire funciona localmente e pode
-ser usado sem IA externa ou extensão.
+ser usado sem IA externa ou extensão. Prefere ver antes? O [tour guiado](../tour.md) mostra tudo em poucos
+minutos.
 
 ## 1. Inicie o ambiente local
 
@@ -19,7 +20,7 @@ cd SotuHire
 python start.py
 ```
 
-Sem Git, baixe o **Source code (zip)** da [última versão](https://github.com/Soturine/SotuHire/releases/latest),
+Sem Git, [baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/releases/latest/download/SotuHire.zip),
 extraia, abra um terminal na pasta que contém `start.py` e rode só o último comando. No Windows, clique na
 barra de endereço da pasta, digite `cmd` e tecle Enter. No Linux e no macOS, se `python` não existir, use
 `python3`.

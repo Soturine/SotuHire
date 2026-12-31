@@ -1,5 +1,22 @@
 # Case study — coordenar carreira sem retirar controle
 
+**Se você tem dois minutos**, veja a [versão curta do tour](../tour.md#short) (também
+[em inglês](../en/tour.md#short)) e leia este resumo:
+
+- **O problema.** Quem procura emprego não sabe o que o currículo já prova para cada vaga, e ferramentas de
+  IA preenchem a lacuna inventando.
+- **A resposta.** Um aplicativo que roda no computador da pessoa. Ele mostra a linha que prova cada
+  requisito, e só guarda ou muda algo depois que ela confirma.
+- **A construção.** React e TypeScript, API em Python com FastAPI, SQLite, extensão de navegador e IA
+  opcional, inclusive local.
+- **A prova.** Regras medidas em casos que elas nunca tinham visto, com metas escritas antes. Na última
+  medição, a principal ficou por um: 6 erros, com limite de 5. O número foi publicado assim mesmo.
+- **O que falta.** Avaliação com pessoas, principalmente quem usa leitor de tela, e provedores pagos com
+  chamadas reais.
+
+**Se você tem mais tempo**, o [tour completo](../tour.md) mostra cada tela, e o resto desta página explica as
+decisões.
+
 ## Contexto e problema
 
 Dados de carreira raramente vivem em um único lugar. Perfil, currículo, Lattes, portfólio,
@@ -120,8 +137,17 @@ e a língua sempre tem mais uma forma.
 A solução foi inverter a pergunta: só conta a frase que tem uma forma conhecida de dizer "eu fiz". Em 100
 casos novos, fechados até a medição, os falsos caíram de 20 para 3, e os acertos de 28 para 25 de 40. O que
 as regras não reconhecem vai para "em parte" ou, com um modelo ligado, para "Parece atender", que a pessoa
-confirma. Os números e as tentativas que falharam estão no
-[registro da 2.3.0](../00-audit/2026-12-v2.3.0-ledger.md).
+confirma. Na versão seguinte, um conjunto novo e mais difícil deu 6 falsos em 144, contra 8 da anterior, e
+19 acertos em 96, contra 17. A meta era no máximo 5. Os números e as tentativas que falharam estão nos
+registros da [2.3.0](../00-audit/2026-12-v2.3.0-ledger.md) e da
+[2.4.0](../00-audit/2026-12-v2.4.0-ledger.md).
+
+### Um tour que também é teste
+
+Os vídeos do tour são gravados pelo aplicativo compilado, com um banco vazio, seguindo um roteiro nos dois
+idiomas. Filmar achou defeitos que os testes não viam: o cartão perdia "5 de 7" ao mudar de etapa, e o
+relatório sumia da tela quando a pessoa confirmava uma sugestão da IA. O
+[projeto do vídeo](https://github.com/Soturine/SotuHire/tree/main/tools/media) está no repositório.
 
 ## Decisões e trade-offs
 

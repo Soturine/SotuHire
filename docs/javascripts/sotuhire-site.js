@@ -51,3 +51,16 @@ watch();
 for (const box of document.querySelectorAll(".task-list-item input[type='checkbox']")) {
   box.setAttribute("aria-label", box.closest("li").textContent.trim().slice(0, 120));
 }
+
+// A chapter of the tour plays in the player of the page. Without JavaScript the link opens the
+// video at that moment.
+for (const link of document.querySelectorAll("[data-sotu-seek]")) {
+  link.addEventListener("click", (event) => {
+    const film = document.getElementById(link.dataset.sotuSeek);
+    event.preventDefault();
+    film.currentTime = Number(link.dataset.at);
+    film.play();
+    film.focus();
+    film.scrollIntoView({ block: "center" });
+  });
+}
