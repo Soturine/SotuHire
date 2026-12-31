@@ -410,6 +410,8 @@ _VERSION_ASKED = re.compile(
     re.IGNORECASE,
 )
 _OLD_VERSION = "O currículo fala de uma versão anterior à pedida. Confira se vale."
+_A_STEP_BELOW = "O currículo fala de um cargo auxiliar ao pedido. Confira se vale."
+_HELPS = r"(?:assistant|deputy|trainee|apprentice|aspiring|auxiliar|assistente|ajudante|aprendiz)"
 _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação."
 
 
@@ -442,6 +444,14 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
             if _older(statement, need, proven.evidence):
                 evidence = plainly.get(proven.evidence, proven.evidence)
                 return StatementAssessment("partial", evidence=evidence, reason=_OLD_VERSION)
+            if (
+                _assess_lines(
+                    statement, [said for said in about if not _step_below(statement, said)], [need]
+                ).status
+                != "met"
+            ):
+                evidence = plainly.get(proven.evidence, proven.evidence)
+                return StatementAssessment("partial", evidence=evidence, reason=_A_STEP_BELOW)
             against = _denied_elsewhere(need, lines)
             if against:
                 reason = (
@@ -466,6 +476,19 @@ def _older(statement: str, need: _Need, line: str) -> bool:
         )
     ]
     return bool(said) and max(said) < float(asked["version"])
+
+
+def _step_below(statement: str, line: str) -> bool:
+    """ "Assistant store manager" is not a store manager yet, and helps to answer for one."""
+    asked, said = normalize_text(statement), normalize_text(line)
+    if re.search(rf"\b{_HELPS}\b", asked):
+        return False
+    return any(
+        (word in _BOSSES or _A_PROFESSION.fullmatch(word))
+        and word != "professor"
+        and re.search(rf"\b{_HELPS} (?:\w+ ){{0,2}}{word}\b|\b{word}s? {_HELPS}\b", said)
+        for word in meaningful_words(asked)
+    )
 
 
 def _denied_elsewhere(need: _Need, lines: list[str]) -> str:

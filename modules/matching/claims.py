@@ -183,6 +183,9 @@ _SHORT_WORDS = [
     (re.compile(rf"(?<![\w/]){short}/ ?(?=\w)", re.I), long)
     for short, long in (("c", "com "), ("p", "para "), ("s", "sem "))
 ]
+_ALL_BUT = re.compile(
+    r"\b((?:every|all|any)(?:thing|one|where)?(?: \w+){0,3}) but(?! (?:also|not|only|i|we)\b)", re.I
+)
 _LICENCE = re.compile(
     r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
     r"\bhabilita[çc][ãa]o(?=[\s:]+(?:(?:categorias?|cat\.?)[\s:]+)?(?-i:[A-E]{1,2})\b)|"
@@ -372,6 +375,12 @@ _A_CATCH = re.compile(
     r"(?:na|no|pel[oa])|required|requires?|mandatory|must have|nice to have|"
     r"alguem|quem|outr[oa]s? (?:pessoa|colega|setor|equipe|time|empresa|area|profissiona)\w*|"
     r"terceir\w+|contratad[oa]s?|familia|dele|dela|deles|delas|"
+    # What one knew and let go, and care that one received.
+    r"enferrujad[oa]|rusty|out of practice|perdi a pratica|ja (?:falei|soube|dominei)|"
+    r"used to (?:speak|know)|(?:meu|minha|my) (?:acidente|cirurgia|lesao|accident|surgery|injury)|"
+    r"(?:um acidente|uma queda) de (?:moto|carro|bicicleta|trabalho)|"
+    r"(?:hoje|agora|ja|fully|now) (?:\S+ )?(?:recuperad[oa]|recovered)|"
+    r"(?:como|as an?) (?:paciente|patient)|"
     r"someone|somebody|everyone|others|else|contracted|outsourced|family|his|her|their|"
     rf"(?:minhas?|meus?|noss[oa]s?|my|our) (?:\w+ )?(?:{_KIN}|{_AROUND}|soci[oa]s?|parceir[oa]s?|amig[oa]s?|"
     r"orientador\w*|supervisor\w*|professor\w*|partners?|friends?|roommates?|mentors?))\b"
@@ -399,7 +408,11 @@ _SENTENCE = re.compile(
 
 
 def written_out(text: str) -> str:
-    """Degrees and small words written short, in full: "B.Ed." is a bachelor's degree."""
+    """Degrees and small words written short, in full: "B.Ed." is a bachelor's degree.
+
+    "Every ward but pediatrics" leaves one out, and is not two sentences about both.
+    """
+    text = _ALL_BUT.sub(r"\1 except", text)
     for short, long in _SHORT_WORDS:
         text = short.sub(long, text)
     return _SHORT_DEGREE.sub(

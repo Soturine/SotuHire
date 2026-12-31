@@ -151,6 +151,41 @@ def test_other_people_and_what_is_still_to_come_prove_nothing(requirement: str, 
     assert _read(requirement, line)[0] != "met"
 
 
+@pytest.mark.parametrize(
+    ("requirement", "line"),
+    [
+        ("Experience in geriatrics", "Porter on every floor but geriatrics"),
+        ("Experiência em pediatria", "Atendi em todas as alas, menos pediatria"),
+        ("Alemão fluente", "Alemão: já falei fluente, hoje estou enferrujado"),
+        ("Fluent German", "Fluent German years ago, now rusty"),
+        ("Experiência em fonoaudiologia", "Um ano de fonoaudiologia depois da minha cirurgia"),
+        ("Experience as a kitchen manager", "Assistant kitchen manager, 2020-2024"),
+        ("Physical therapist", "Physical therapist assistant, 3 years"),
+    ],
+)
+def test_what_is_left_out_let_go_received_or_a_step_below_is_not_met(
+    requirement: str, line: str
+) -> None:
+    assert _read(requirement, line)[0] != "met"
+
+
+@pytest.mark.parametrize(
+    ("requirement", "line"),
+    [
+        ("Experience as a kitchen manager", "Kitchen manager, 2020-2024"),
+        ("Assistant kitchen manager", "Assistant kitchen manager, 2020-2024"),
+        (
+            "Experience as a kitchen manager",
+            "Assistant kitchen manager\nKitchen manager since 2023",
+        ),
+        ("Experiência em fisioterapia", "Fisioterapeuta: fisioterapia após cirurgia de joelho"),
+        ("Experience in geriatrics", "Nurse on all wards, geriatrics included"),
+    ],
+)
+def test_the_same_words_with_no_catch_still_count(requirement: str, line: str) -> None:
+    assert _read(requirement, line)[0] == "met"
+
+
 def test_an_area_is_only_the_area() -> None:
     assert names_an_area("Experiência em hotelaria")
     assert not names_an_area("Excel avançado")
