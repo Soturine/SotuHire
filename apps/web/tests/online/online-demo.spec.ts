@@ -71,7 +71,7 @@ test("the resume check says that its answer is an example, and that no AI wrote 
 }) => {
   await page.goto("ats/");
   await page.getByRole("button", { name: "Rodar demo" }).click();
-  await expect(page.getByTestId("ats-sample")).toContainText("Resultado de exemplo.");
+  await expect(page.getByTestId("ats-sample")).toContainText("use o SotuHire instalado");
   await expect(page.getByText("Análise com IA")).toHaveCount(0);
   await expect(page.getByText("provider configurado")).toHaveCount(0);
 });

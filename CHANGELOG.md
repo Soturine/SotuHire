@@ -79,6 +79,7 @@ uma demonstração e um tour narrado no site. Extensão 0.12.1. Schema SQLite co
   aviso. Agora tudo volta a ser como estava na próxima abertura, e Privacidade diz o que aconteceu.
 - Um texto colado com "CNH" seguido de milhares de espaços travava a análise por vários segundos, ou minutos.
   O defeito vinha da 2.2.0.
+- `python start.py` não instalava em computadores com a opção `PIP_NO_BUILD_ISOLATION` do pip definida.
 
 ## [2.3.0] - 2026-12-31
 

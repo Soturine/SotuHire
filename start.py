@@ -232,8 +232,12 @@ def _read(mark: Path) -> str:
 def _run(command: list[str], folder: Path, purpose: str) -> None:
     LOGS.mkdir(parents=True, exist_ok=True)
     log = _log("instalação")
+    # Set to anything, even 0, it makes pip expect build tools that a new .venv does not have.
+    environment = {k: v for k, v in os.environ.items() if k.upper() != "PIP_NO_BUILD_ISOLATION"}
     with log.open("a", encoding="utf-8") as output:
-        result = subprocess.run(command, cwd=folder, stdout=output, stderr=subprocess.STDOUT)
+        result = subprocess.run(
+            command, cwd=folder, env=environment, stdout=output, stderr=subprocess.STDOUT
+        )
     if result.returncode:
         raise CannotStart(f"Não deu para {purpose}. O motivo está em {log}.")
 
