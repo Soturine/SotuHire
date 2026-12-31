@@ -9,7 +9,7 @@ import re
 import urllib.request
 from io import BytesIO
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -72,9 +72,32 @@ def test_the_page_plays_from_the_site_and_does_not_start_by_itself(lang: str) ->
     assert not [tag for tag in tags if "http" in tag or "autoplay" in tag]
     assert all(" controls " in tag for tag in tags if tag.startswith("<video"))
     assert page.count('kind="captions"') == page.count('kind="chapters"') == 2
-    assert page.count("data-sotu-seek") == 14
+    chapters = [
+        chapter
+        for kind in ("tour", "short")
+        for chapter in _cues(FOLDER / f"{kind}.{lang}.chapters.vtt")
+    ]
+    assert page.count("data-sotu-seek") == len(chapters) > 14
     for name in re.findall(r"assets/tour/([^\"#]+)", page):
         assert (FOLDER / name).exists() or name in {v["name"] for v in MANIFEST["videos"]}, name
+
+
+@pytest.mark.parametrize(("page", "lang"), [("index.md", "pt-BR"), ("en/index.md", "en")])
+def test_the_home_page_shows_both_films_in_its_own_language(page: str, lang: str) -> None:
+    hook = _hook()
+    home = (ROOT / "docs" / page).read_text("utf-8")
+    where = SimpleNamespace(file=SimpleNamespace(src_uri=page))
+    shown = hook.on_page_markdown(home, page=where, config={}, files=None)
+    tags = re.findall(r"<(?:video|source|track)[^>]+>", shown)
+
+    assert hook.MARK not in shown
+    assert set(re.findall(r'[^/"]+\.mp4', shown)) == {
+        f"sotuhire-{k}-{lang}.mp4" for k in ("tour", "short")
+    }
+    assert set(re.findall(r'srclang="([^"]+)"', shown)) == {lang}
+    assert not [tag for tag in tags if "http" in tag or "autoplay" in tag]
+    # without JavaScript the browser's own bar is the only way to play
+    assert all(" controls " in tag for tag in tags if tag.startswith("<video"))
 
 
 def test_a_video_that_is_not_the_one_in_the_manifest_is_refused(

@@ -83,9 +83,9 @@
   );
   --md-default-fg-color: var(--sotu-ink);
   --md-typeset-color: var(--sotu-ink);
-  --md-primary-fg-color: var(--sotu-desk);
-  --md-primary-bg-color: var(--sotu-ink);
-  --md-primary-bg-color--light: var(--sotu-quiet);
+  --md-primary-fg-color: var(--sotu-petrol);
+  --md-primary-bg-color: #fff;
+  --md-primary-bg-color--light: #d3e3e6;
   --md-accent-fg-color: var(--sotu-proof-ink);
   --md-typeset-a-color: var(--sotu-proof-ink);
   --md-footer-bg-color: var(--sotu-desk);
@@ -95,13 +95,22 @@
   --md-footer-fg-color--lighter: var(--sotu-quiet);
 }
 
-/* Reading */
+/* Header and menu, in the brand's petrol on every page */
 .md-header,
 .md-header--shadow {
   box-shadow: none;
 }
 .md-tabs {
-  border-bottom: 1px solid var(--sotu-rule);
+  border-bottom: 1px solid rgb(255 255 255 / 22%);
+}
+:is(.md-header, .md-tabs, .sotu-title, .sotu-foot) :focus-visible {
+  outline-color: var(--sotu-sun);
+}
+.md-search__form {
+  background: rgb(255 255 255 / 14%);
+}
+.md-search__form:hover {
+  background: rgb(255 255 255 / 22%);
 }
 .md-tabs__link,
 .md-nav__link {
@@ -110,7 +119,7 @@
 .md-tabs__item--active .md-tabs__link {
   font-weight: 700;
   text-decoration: underline;
-  text-decoration-color: var(--sotu-proof);
+  text-decoration-color: var(--sotu-sun);
   text-decoration-thickness: 3px;
   text-underline-offset: 0.5em;
 }
@@ -166,35 +175,624 @@
   outline-offset: 2px;
 }
 
-/* Films, on the home page and on the tour's */
-.sotu-film {
-  aspect-ratio: 16 / 10;
-  background: var(--sotu-sheet);
+@media (min-width: 60em) {
+  [data-md-toggle="search"]:not(:checked)
+    ~ .md-header
+    .md-search__input::placeholder {
+    color: #fff;
+  }
+  [data-md-toggle="search"]:not(:checked)
+    ~ .md-header
+    .md-search__input
+    + .md-search__icon {
+    color: #fff;
+  }
+}
+.md-tabs__link:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--sotu-sun);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
+}
+
+/* The title of a page, on the band that continues the menu */
+.sotu-title {
+  background: var(--sotu-petrol);
+  color: #fff;
+  padding: 2.2rem 0 2.6rem;
+}
+.sotu-title > .md-grid {
+  padding-inline: 0.8rem;
+}
+.sotu-title > .md-typeset h1 {
+  color: #fff;
+  font-family: var(--sotu-serif);
+  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.7rem);
+  font-weight: 560;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+  margin: 0;
+  max-width: 44rem;
+}
+.sotu-title .headerlink {
+  display: none;
+}
+.sotu-title p {
+  color: #d3e3e6;
+  margin: 0;
+}
+.sotu-title .sotu-title__where {
+  font-size: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.sotu-title__where span + span::before {
+  content: "/";
+  margin-inline: 0.45em;
+  opacity: 0.6;
+}
+.sotu-title .sotu-title__words {
+  font-size: 1rem;
+  margin-top: 0.8rem;
+  max-width: 38rem;
+}
+.sotu-title .sotu-title__time {
+  font-size: 0.75rem;
+  margin-top: 0.8rem;
+}
+
+/* Reading */
+.sotu-look > :first-child {
+  margin-top: 0;
+}
+.sotu-look :is(h1, h2, h3) {
+  font-family: var(--sotu-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+/* some old records have more than one main title */
+.md-typeset .sotu-look :is(h1, h2) {
+  color: inherit;
+  border-top: 1px solid var(--sotu-rule);
+  font-size: 1.5rem;
+  margin: 2.8rem 0 0.9rem;
+  padding-top: 1.6rem;
+}
+.md-typeset .sotu-look > h2:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.md-typeset .sotu-look h3 {
+  font-size: 1.15rem;
+}
+.md-typeset .sotu-look ul:not(.task-list, .sotu-story__rows) > li::marker {
+  color: var(--sotu-proof);
+}
+.md-typeset .sotu-look ol > li::marker {
+  color: var(--sotu-proof-ink);
+  font-weight: 700;
+}
+.md-typeset table:not([class]) {
+  border: 1px solid var(--sotu-rule);
   border-radius: 10px;
+}
+.md-typeset table:not([class]) th {
+  background: var(--sotu-desk);
+  font-weight: 700;
+}
+.md-typeset table:not([class]) td {
+  border-top-color: var(--sotu-rule);
+}
+.md-typeset table:not([class]) tbody tr:hover {
+  background: color-mix(in srgb, var(--sotu-proof) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--sotu-proof);
+}
+.md-typeset .highlight > pre > code,
+.md-typeset pre > code {
+  border-radius: 10px;
+}
+/* what is typed in a terminal looks like one */
+.md-typeset .language-bash {
+  --md-code-bg-color: #0c1a30;
+  --md-code-fg-color: #e9eff5;
+  --md-code-hl-name-color: #e9eff5;
+  --md-code-hl-variable-color: #e9eff5;
+  --md-code-hl-generic-color: #a9b7c6;
+  --md-code-hl-comment-color: #a9b7c6;
+  --md-code-hl-operator-color: #a9b7c6;
+  --md-code-hl-punctuation-color: #a9b7c6;
+  --md-code-hl-keyword-color: #f2b84b;
+  --md-code-hl-constant-color: #f2b84b;
+  --md-code-hl-function-color: #f2b84b;
+  --md-code-hl-special-color: #f2b84b;
+  --md-code-hl-string-color: #7fdccf;
+  --md-code-hl-number-color: #7fdccf;
+  --md-default-fg-color--light: #a9b7c6;
+  --md-default-fg-color--lighter: #a9b7c6;
+  --md-default-fg-color--lightest: #35435a;
+  --md-accent-fg-color: #f2b84b;
+}
+.md-typeset blockquote {
+  border-left: 3px solid var(--sotu-proof);
+  color: var(--sotu-ink);
+}
+.md-typeset :is(.admonition, details):not(#a) {
+  --md-admonition-bg-color: var(--sotu-sheet);
+  border: 1px solid var(--sotu-rule);
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: inherit;
+}
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary) {
+  background: var(--sotu-desk);
+}
+.md-typeset
+  :is(.admonition, details)
+  > :is(.admonition-title, summary)::before {
+  background-color: var(--sotu-proof);
+}
+.md-typeset details > summary::after {
+  transition: transform 0.25s var(--sotu-ease);
+}
+
+/* The side menus: the page and the part being read carry the mark of a proven fact */
+.md-nav--primary .md-nav__link--active,
+.md-nav--secondary .md-nav__link--active {
+  font-weight: 700;
+}
+@media (min-width: 60em) {
+  .md-nav--secondary .md-nav__link,
+  .md-sidebar--primary
+    .md-nav__link:not(.md-nav__container, .md-nav__link--index) {
+    border-left: 3px solid transparent;
+    margin-top: 0.25rem;
+    padding: 0.15rem 0 0.15rem 0.5rem;
+    transition: border-color 0.2s;
+  }
+  .md-nav__link:hover {
+    border-left-color: var(--sotu-rule);
+  }
+  .md-nav--secondary .md-nav__link--active,
+  .md-sidebar--primary .md-nav__link--active {
+    border-left-color: var(--sotu-proof);
+  }
+}
+
+/* The way on: previous and next page, then the same few links everywhere */
+.md-footer__link {
+  opacity: 1;
+}
+.md-footer__link:hover .md-ellipsis {
+  text-decoration: underline;
+  text-decoration-color: var(--sotu-proof);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.md-footer__direction {
+  opacity: 1;
+}
+.md-footer__button svg {
+  transition: transform 0.25s var(--sotu-ease);
+}
+.md-footer__link--next:hover svg {
+  transform: translateX(4px);
+}
+.md-footer__link--prev:hover svg {
+  transform: translateX(-4px);
+}
+.md-footer-meta {
+  display: none;
+}
+.sotu-foot {
+  background: var(--sotu-navy);
+  color: #d3e3e6;
+  font-size: 0.75rem;
+  padding: 1.6rem 0;
+}
+.sotu-foot .md-grid {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
+  justify-content: space-between;
+  padding-inline: 0.8rem;
+}
+.sotu-foot p,
+.sotu-foot ul {
+  margin: 0;
+  padding: 0;
+}
+.sotu-foot b {
+  color: #fff;
+  font-family: var(--sotu-serif);
+  font-size: 0.95rem;
+  margin-right: 0.5rem;
+}
+.sotu-foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  list-style: none;
+}
+.sotu-foot a {
+  color: #fff;
+  display: inline-block;
+  padding-block: 0.35rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sotu-foot a:hover {
+  color: var(--sotu-sun);
+}
+
+/* A picture opens at its real size */
+.md-typeset .sotu-zoom {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: zoom-in;
   display: block;
-  width: 100%;
+  max-width: 100%;
+  padding: 0;
 }
-.sotu-film--tour {
-  aspect-ratio: 16 / 9;
+.sotu-zoom img {
+  height: auto;
+  border: 1px solid var(--sotu-rule);
+  display: block;
+  transition: border-color 0.2s;
 }
-.md-typeset ol.sotu-chapters {
-  columns: 16rem;
+.sotu-zoom:hover img {
+  border-color: var(--sotu-proof);
+}
+.sotu-lightbox {
+  background: transparent;
+  border: 0;
+  height: 100dvh;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  overflow: auto;
+  padding: 1rem;
+  width: 100vw;
+}
+.sotu-lightbox[open] {
+  display: grid;
+}
+.sotu-lightbox::backdrop {
+  background: rgb(5 10 20 / 88%);
+}
+.sotu-lightbox img {
+  border-radius: 8px;
+  margin: auto;
+  max-width: min(100%, var(--real));
+}
+.sotu-lightbox.is-real img {
+  max-width: none;
+}
+.sotu-lightbox button {
+  background: var(--sotu-sun);
+  border: 0;
+  border-radius: 7px;
+  color: #12213a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  min-height: 2.3rem;
+  padding: 0.3rem 1rem;
+  position: fixed;
+  right: 1rem;
+  top: 1rem;
+}
+
+/* Looks: what a page is for decides how it is laid out */
+.sotu-look--index > .sotu-paths,
+.sotu-paths {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.sotu-paths > div {
+  background: var(--sotu-desk);
+  border-radius: 10px;
+  padding: 1.1rem 1.2rem 0.6rem;
+}
+.md-typeset .sotu-look .sotu-paths h2 {
+  border: 0;
+  font-size: 1.15rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+[dir] .md-typeset .sotu-look--index ul {
+  list-style: none;
+  margin: 0;
+}
+[dir] .md-typeset .sotu-look--index li {
+  margin: 0;
+}
+[dir] .md-typeset .sotu-look--index > ul {
+  columns: 13rem;
+  column-gap: 2rem;
+}
+.md-typeset .sotu-look--index li a {
+  border-bottom: 1px solid var(--sotu-rule);
+  color: var(--sotu-ink);
+  display: block;
+  padding: 0.4rem 0;
+  text-decoration: none;
+}
+.sotu-look--index > ul li {
+  break-inside: avoid;
+}
+.md-typeset .sotu-look--index li a:hover {
+  border-bottom-color: var(--sotu-proof);
+  box-shadow: 0 1px 0 var(--sotu-proof);
+  color: var(--sotu-proof-ink);
+}
+.md-typeset .sotu-look--index .sotu-paths li:last-child a {
+  border-bottom-color: transparent;
+}
+[dir] .md-typeset .sotu-look--guide > ol {
+  counter-reset: step;
   list-style: none;
   margin-inline: 0;
 }
-.md-typeset ol.sotu-chapters li {
-  break-inside: avoid;
-  margin-inline: 0;
+[dir] .md-typeset .sotu-look--guide > ol > li {
+  counter-increment: step;
+  margin: 0 0 1.2rem;
+  padding-left: 2.6rem;
+  position: relative;
 }
-.sotu-chapters a {
-  display: inline-block;
+.sotu-look--guide > ol > li::before {
+  color: var(--sotu-proof-ink);
+  content: counter(step);
+  font-family: var(--sotu-serif);
+  font-size: 2rem;
+  left: 0;
+  line-height: 1;
+  position: absolute;
+  top: 0;
+}
+[dir] .md-typeset .sotu-look--case > ul:first-of-type {
+  background: var(--sotu-desk);
+  border-radius: 10px;
+  list-style: none;
+  margin: 1.5rem 0;
+  padding: 0.4rem 1.4rem;
+}
+[dir] .md-typeset .sotu-look--case > ul:first-of-type > li {
+  border-top: 1px solid var(--sotu-rule);
+  display: grid;
+  gap: 0.2rem 1.2rem;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  margin: 0;
+  padding: 0.8rem 0;
+}
+[dir] .md-typeset .sotu-look--case > ul:first-of-type > li:first-child {
+  border-top: 0;
+}
+.sotu-look--case > ul:first-of-type strong {
+  font-family: var(--sotu-serif);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.sotu-look--gallery > p:has(> :is(img, .sotu-zoom)) {
+  margin-bottom: 0.6rem;
+}
+.sotu-look--gallery > p:has(> :is(img, .sotu-zoom)) + p {
+  margin: 0 0 2.6rem;
+}
+.sotu-phones {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.md-typeset .sotu-phones p {
+  flex: 0 0 13rem;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+/* The cinema: the film large, on dark, with its chapters beside it */
+.sotu-choice {
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1.2rem;
+  padding: 0;
+}
+.sotu-choice legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+.sotu-choice label {
+  align-items: center;
+  border: 1px solid var(--sotu-rule);
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 700;
+  gap: 0.5rem;
+  min-height: 2.3rem;
+  padding: 0.3rem 1rem;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.sotu-choice label:hover {
+  border-color: var(--sotu-proof);
+}
+.sotu-choice label:has(:checked) {
+  background: var(--sotu-main);
+  border-color: var(--sotu-main);
+  color: var(--sotu-main-ink);
+}
+.sotu-choice label:has(:focus-visible) {
+  outline: 3px solid var(--sotu-proof);
+  outline-offset: 2px;
+}
+.sotu-choice input {
+  accent-color: var(--sotu-page-proof);
+  height: 1rem;
+  margin: 0;
+  outline: 0;
+  width: 1rem;
+}
+.sotu-theatre {
+  margin-top: 1.8rem;
+}
+.sotu-theatre:has([value="tour"]:checked) [data-film="short"],
+.sotu-theatre:has([value="short"]:checked) [data-film="tour"] {
+  display: none;
+}
+.sotu-reel {
+  align-items: start;
+  display: grid;
+  gap: 1rem 1.6rem;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+}
+.sotu-stage {
+  border-radius: 12px;
+  box-shadow: 0 24px 70px -20px rgb(0 0 0 / 65%);
+  overflow: hidden;
+  position: relative;
+}
+.sotu-film {
+  aspect-ratio: 16 / 9;
+  background: #050a14;
+  display: block;
+  width: 100%;
+}
+/* the whole cover is the button; the ring sits on the play mark the cover already has */
+.sotu-stage__play {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  inset: 0;
+  padding: 0;
+  position: absolute;
+  width: 100%;
+}
+.sotu-stage__play:focus-visible {
+  outline-offset: -4px;
+}
+.sotu-stage__play span {
+  aspect-ratio: 1;
+  background: var(--sotu-sun);
+  border-radius: 50%;
+  left: 8.95%;
+  position: absolute;
+  top: 67.35%;
+  transform: translate(-50%, -50%);
+  transition: transform 0.3s var(--sotu-spring);
+  width: 8.4%;
+}
+.sotu-stage__play span::before {
+  background: #12213a;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: "";
+  inset: 31% 28% 31% 39%;
+  position: absolute;
+}
+.sotu-stage__play:hover span {
+  transform: translate(-50%, -50%) scale(1.14);
+}
+.md-typeset ol.sotu-chapters {
+  counter-reset: none;
+  list-style: none;
+  margin: 0;
+  max-height: 25rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+[dir] .md-typeset .sotu-chapters li {
+  margin: 0;
+}
+.md-typeset .sotu-chapters li a:not(.sotu-button) {
+  align-items: baseline;
+  border-left: 3px solid var(--sotu-rule);
+  color: var(--sotu-ink);
+  display: flex;
+  font-size: 0.78rem;
+  gap: 0.7rem;
+  line-height: 1.35;
+  padding: 0.32rem 0.6rem;
+  text-decoration: none;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.sotu-chapters b {
+  color: var(--sotu-quiet);
+  flex: 0 0 2rem;
   font-variant-numeric: tabular-nums;
-  min-width: 2.6rem;
-  padding-block: 0.2rem;
+  font-weight: 400;
+}
+.md-typeset .sotu-chapters li a:hover {
+  background: color-mix(in srgb, var(--sotu-proof) 14%, transparent);
+  border-left-color: var(--sotu-proof);
+}
+.md-typeset .sotu-chapters li a[aria-current] {
+  background: color-mix(in srgb, var(--sotu-proof) 20%, transparent);
+  border-left-color: var(--sotu-proof);
+  font-weight: 700;
 }
 .md-typeset .sotu-caption {
   color: var(--sotu-quiet);
   font-size: 0.75rem;
+}
+/* On the tour's page each film has its own dark room, from edge to edge */
+.md-typeset .sotu-screening {
+  --sotu-ink: #fff;
+  --sotu-quiet: #d3e3e6;
+  --sotu-rule: rgb(255 255 255 / 28%);
+  --sotu-proof: var(--sotu-sun);
+  --md-typeset-a-color: #fff;
+  --md-accent-fg-color: var(--sotu-sun);
+  background: var(--sotu-navy);
+  box-shadow: 0 0 0 100vmax var(--sotu-navy);
+  clip-path: inset(0 -100vmax);
+  color: var(--sotu-ink);
+  margin: 2rem 0;
+  padding: 2.2rem 0 1.2rem;
+}
+.md-typeset .sotu-look--tour > .sotu-screening:first-child {
+  margin-top: 0;
+}
+.md-main__inner:has(.sotu-look--tour) {
+  margin-top: 0;
+}
+.md-content__inner:has(> .sotu-look--tour) {
+  padding-top: 0;
+}
+.md-content__inner:has(> .sotu-look--tour)::before {
+  display: none;
+}
+.sotu-look--tour > :is(p, h2) {
+  max-width: 40rem;
+}
+.sotu-transcript {
+  columns: 2 22rem;
+  column-gap: 3rem;
+}
+.md-typeset .sotu-look .sotu-transcript h3 {
+  break-after: avoid;
+  margin-top: 1.4rem;
+}
+.md-typeset .sotu-transcript h3:first-child {
+  margin-top: 0;
+}
+.md-typeset .sotu-transcript small {
+  opacity: 1;
+  color: var(--sotu-quiet);
+  font-family: var(--md-text-font-family);
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 /* Buttons */
@@ -223,15 +821,25 @@
     box-shadow 0.16s,
     transform 0.16s var(--sotu-ease);
 }
+.sotu-button--play::before {
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: "";
+  height: 0.75rem;
+  margin-right: 0.55rem;
+  width: 0.65rem;
+}
 .md-typeset .sotu-button--main {
   background: var(--sotu-main);
   color: var(--sotu-main-ink);
 }
-.md-typeset :is(.sotu-button, .sotu-facts button, .sotu-screens__names button):hover {
+.md-typeset
+  :is(.sotu-button, .sotu-facts button, .sotu-screens__names button):hover {
   border-color: var(--sotu-proof);
   box-shadow: 0 0 0 1px var(--sotu-proof);
 }
-.md-typeset :is(.sotu-button, .sotu-facts button, .sotu-screens__names button):active {
+.md-typeset
+  :is(.sotu-button, .sotu-facts button, .sotu-screens__names button):active {
   transform: scale(0.97);
 }
 
@@ -284,7 +892,8 @@
 .sotu-band--navy {
   background: var(--sotu-navy);
 }
-.sotu-band:is(.sotu-band--petrol, .sotu-band--navy) .sotu-button:not(.sotu-button--main) {
+.sotu-band:is(.sotu-band--petrol, .sotu-band--navy)
+  .sotu-button:not(.sotu-button--main) {
   background: transparent;
 }
 .sotu-page .md-typeset h1,
@@ -316,44 +925,6 @@
 .md-typeset .sotu-aside {
   color: var(--sotu-quiet);
   font-size: 0.78rem;
-}
-
-/* The menu and the header take the colour of the first band */
-[data-md-color-scheme]:has(.sotu-page) {
-  --md-primary-fg-color: var(--sotu-petrol);
-  --md-primary-bg-color: #fff;
-  --md-primary-bg-color--light: #d3e3e6;
-}
-[data-md-color-scheme]:has(.sotu-page) .md-tabs {
-  border-bottom-color: rgb(255 255 255 / 22%);
-}
-[data-md-color-scheme]:has(.sotu-page) :is(.md-header, .md-tabs) :focus-visible {
-  outline-color: var(--sotu-sun);
-}
-[data-md-color-scheme]:has(.sotu-page) .md-search__form {
-  background: rgb(255 255 255 / 14%);
-}
-@media (min-width: 60em) {
-  body:has(.sotu-page)
-    [data-md-toggle="search"]:not(:checked)
-    ~ .md-header
-    .md-search__input::placeholder {
-    color: #fff;
-  }
-  body:has(.sotu-page)
-    [data-md-toggle="search"]:not(:checked)
-    ~ .md-header
-    .md-search__input
-    + .md-search__icon {
-    color: #fff;
-  }
-}
-[data-md-color-scheme]:has(.sotu-page) .md-tabs__link:hover {
-  color: #fff;
-  text-decoration: underline;
-  text-decoration-color: var(--sotu-sun);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.5em;
 }
 
 /* First band */
@@ -540,7 +1111,8 @@
 }
 .sotu-story__fact {
   align-self: start;
-  background: linear-gradient(var(--mark), var(--mark)) 0 100% / 100% 3px no-repeat;
+  background: linear-gradient(var(--mark), var(--mark)) 0 100% / 100% 3px
+    no-repeat;
   font-family: var(--sotu-serif);
   justify-self: start;
   line-height: 1.35;
@@ -639,14 +1211,17 @@
   .sotu-story.is-live:is([data-step="1"], [data-step="2"]) .sotu-story__ask {
     transform: translateX(-1.2rem);
   }
-  .sotu-story.is-live[data-step="4"] :is([data-kind="pending"], [data-kind="missing"]) .sotu-story__fact {
+  .sotu-story.is-live[data-step="4"]
+    :is([data-kind="pending"], [data-kind="missing"])
+    .sotu-story__fact {
     background-size: 0 3px;
   }
 }
 
 /* Before the vacancy arrives the sentences lie where its requirements will be */
 @media (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 44.01em) {
-  .sotu-story.is-live:is([data-step="1"], [data-step="2"]) :is(.sotu-story__fact, em) {
+  .sotu-story.is-live:is([data-step="1"], [data-step="2"])
+    :is(.sotu-story__fact, em) {
     transform: translateX(-9.5rem);
   }
 }
@@ -723,63 +1298,9 @@
   color: var(--sotu-quiet);
   font-size: 0.8rem;
 }
-.sotu-watch {
-  align-items: center;
-  display: grid;
-  gap: 1.5rem 3rem;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  margin-top: 3rem;
-}
-
 /* What crosses the border of the computer. The choice is a radio: it works without the script. */
 .md-typeset .sotu-border {
   margin-top: 2rem;
-}
-.sotu-border fieldset {
-  border: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0 0 1.2rem;
-  padding: 0;
-}
-.sotu-border legend {
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  padding: 0;
-}
-.sotu-border label {
-  align-items: center;
-  border: 1px solid var(--sotu-rule);
-  border-radius: 7px;
-  cursor: pointer;
-  display: inline-flex;
-  font-weight: 700;
-  gap: 0.5rem;
-  min-height: 2.3rem;
-  padding: 0.3rem 1rem;
-  transition:
-    background-color 0.16s,
-    border-color 0.16s;
-}
-.sotu-border label:hover {
-  border-color: var(--sotu-proof);
-}
-.sotu-border label:has(:checked) {
-  background: var(--sotu-main);
-  border-color: var(--sotu-main);
-  color: var(--sotu-main-ink);
-}
-.sotu-border label:has(:focus-visible) {
-  outline: 3px solid var(--sotu-proof);
-  outline-offset: 2px;
-}
-.sotu-border input {
-  accent-color: var(--sotu-proof);
-  height: 1rem;
-  margin: 0;
-  outline: 0;
-  width: 1rem;
 }
 .sotu-border__map {
   align-items: stretch;
@@ -840,7 +1361,9 @@
   border-top-color: var(--sotu-wait);
   border-top-style: solid;
 }
-.sotu-border:not(:has([value="off"]:checked)) .sotu-border__answer [data-for="off"],
+.sotu-border:not(:has([value="off"]:checked))
+  .sotu-border__answer
+  [data-for="off"],
 .sotu-border:not(:has([value="local"]:checked)) [data-for="local"],
 .sotu-border:not(:has([value="cloud"]:checked)) [data-for="cloud"] {
   display: none;
@@ -1005,7 +1528,7 @@
 
 @media (max-width: 60em) {
   .sotu-hero,
-  .sotu-watch,
+  .sotu-reel,
   .md-typeset .sotu-measure {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1033,7 +1556,39 @@
     min-height: 44vh;
   }
 }
+@media (max-width: 60em) {
+  .md-typeset ol.sotu-chapters {
+    display: flex;
+    gap: 0.5rem;
+    overflow: auto hidden;
+    padding-bottom: 0.5rem;
+    scroll-snap-type: x proximity;
+  }
+  .sotu-chapters li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .md-typeset .sotu-chapters li a:not(.sotu-button) {
+    border: 1px solid var(--sotu-rule);
+    border-radius: 7px;
+    gap: 0.4rem;
+    min-height: 2.2rem;
+    align-items: center;
+  }
+  .sotu-chapters b {
+    flex: none;
+  }
+}
 @media (max-width: 44em) {
+  .sotu-stage__play span {
+    width: 9.6%;
+  }
+  [dir] .md-typeset .sotu-look--case > ul:first-of-type > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sotu-title {
+    padding: 1.4rem 0 1.8rem;
+  }
   .sotu-band {
     padding-block: 3.2rem;
   }
@@ -1074,7 +1629,7 @@
     object-fit: cover;
     object-position: top;
   }
-  .sotu-border label {
+  .sotu-choice label {
     flex: 1 1 100%;
   }
   .sotu-border__map {
@@ -1109,8 +1664,37 @@
   @view-transition {
     navigation: auto;
   }
-  html:has(.sotu-page) {
+  html {
     scroll-behavior: smooth;
+  }
+  .sotu-stage__play::after {
+    animation: sotu-ring 2.4s ease-out infinite;
+    aspect-ratio: 1;
+    border: 3px solid var(--sotu-page-proof);
+    border-radius: 50%;
+    content: "";
+    left: 8.95%;
+    position: absolute;
+    top: 67.35%;
+    translate: -50% -50%;
+    width: 8.4%;
+  }
+  .sotu-lightbox img {
+    animation: sotu-grow 0.25s var(--sotu-ease);
+  }
+  /* how much of a long page was read; browsers without scroll timelines show nothing */
+  @supports (animation-timeline: scroll()) {
+    body:has(.sotu-look) .md-header::after {
+      animation: sotu-read linear both;
+      animation-timeline: scroll(root);
+      background: var(--sotu-sun);
+      bottom: 0;
+      content: "";
+      height: 3px;
+      inset-inline: 0;
+      position: absolute;
+      transform-origin: left;
+    }
   }
   .sotu-hero .sotu-strip i {
     animation: sotu-rise 0.6s var(--sotu-spring) backwards;
@@ -1163,6 +1747,27 @@
     transform: scaleY(0);
   }
 }
+@keyframes sotu-ring {
+  from {
+    opacity: 0.9;
+  }
+  60%,
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+@keyframes sotu-grow {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes sotu-read {
+  from {
+    transform: scaleX(0);
+  }
+}
 @keyframes sotu-show {
   from {
     opacity: 0;
@@ -1182,6 +1787,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 44em) {
+  .sotu-stage__play::after {
+    width: 9.6%;
+  }
   .sotu-border:has([value="cloud"]:checked) .sotu-border__way i {
     animation-name: sotu-cross-down;
   }
@@ -1200,7 +1808,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sotu-page * {
+  :is(.sotu-page, .sotu-look, .sotu-foot, .md-footer) * {
     transition: none !important;
   }
 }

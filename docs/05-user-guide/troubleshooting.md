@@ -1,3 +1,8 @@
+---
+description: O que aparece na tela e o que fazer em cada caso.
+look: guide
+---
+
 # Resolver problemas
 
 ## O SotuHire não abre

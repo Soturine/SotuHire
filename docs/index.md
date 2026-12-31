@@ -3,9 +3,10 @@ title: SotuHire
 tagline: veja o que você já prova para cada vaga
 other: en/
 description: Compare cada vaga com o que você já prova. É grátis, roda no seu computador e só muda algo com a sua aprovação.
-hide: [navigation, toc, path]
+hide: [navigation, toc, path, footer]
 template: home.html
 sections:
+  - [video, Vídeo]
   - [como-funciona, Como funciona]
   - [telas, Telas]
   - [privacidade, Privacidade]
@@ -23,6 +24,7 @@ O SotuHire compara a vaga com a sua experiência e separa em três: o que você 
 confirmar e o que você ainda não tem. É grátis, roda no seu computador e não cria conta.
 
 [Experimentar agora](https://soturine.github.io/SotuHire/demo/dashboard/){ .sotu-button .sotu-button--main }
+[Assistir ao vídeo](#video){ .sotu-button .sotu-button--play data-sotu-watch="tour-film" }
 [Instalar](#instalar){ .sotu-button }
 { .sotu-actions }
 
@@ -46,6 +48,20 @@ A demonstração abre no navegador, com pessoas fictícias. Não precisa instala
 </ul>
 </section>
 </div>
+
+<section class="sotu-band sotu-band--navy" id="video" markdown>
+
+## Veja uma pessoa usando
+
+A Marina, uma pessoa fictícia que trabalha com logística, vai do currículo solto à candidatura
+acompanhada. Gravado no aplicativo real, com voz gerada por computador e legendas.
+
+<!-- tour -->
+
+[Transcrição e download](tour.md)
+{ .sotu-aside }
+
+</section>
 
 <section class="sotu-band sotu-band--sheet" id="como-funciona" markdown>
 
@@ -92,26 +108,6 @@ As telas da demonstração são as do aplicativo, com pessoas e vagas fictícias
 </ul>
 </div>
 
-<div class="sotu-watch" markdown>
-<div markdown>
-
-### Prefere assistir?
-
-A Marina, uma pessoa fictícia que trabalha com logística, vai do currículo solto à candidatura
-acompanhada. Gravado no aplicativo real, com voz gerada por computador.
-
-[Versão de 2 minutos](tour.md#short){ .sotu-button }
-[Capítulos e transcrição](tour.md){ .sotu-button }
-{ .sotu-actions }
-
-</div>
-<video class="sotu-film sotu-film--tour" controls playsinline preload="none" poster="assets/tour/tour.pt-BR.jpg" aria-label="Tour do SotuHire em português, com narração e legendas">
-<source src="assets/tour/sotuhire-tour-pt-BR.mp4" type="video/mp4">
-<track kind="captions" src="assets/tour/tour.pt-BR.vtt" srclang="pt-BR" label="Português" default>
-<track kind="chapters" src="assets/tour/tour.pt-BR.chapters.vtt" srclang="pt-BR" label="Capítulos">
-</video>
-</div>
-
 </section>
 
 <section class="sotu-band sotu-band--sheet" id="privacidade" markdown>
@@ -121,7 +117,7 @@ acompanhada. Gravado no aplicativo real, com voz gerada por computador.
 Quase nada, e você decide. Escolha como usar a IA e veja a diferença.
 
 <div class="sotu-border">
-<fieldset>
+<fieldset class="sotu-choice">
 <legend>Ajuda de IA</legend>
 <label><input type="radio" name="ia" value="off" checked> Desligada</label>
 <label><input type="radio" name="ia" value="local"> No meu computador</label>

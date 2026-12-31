@@ -1,6 +1,44 @@
+---
+description: Escolha por onde entrar. As versões antigas ficam no fim, só como registro.
+look: index
+hide:
+  - navigation
+---
+
 # Índice da documentação
 
-Use este índice para localizar a documentação atual. Documentos de versões anteriores continuam disponíveis em **Histórico de desenvolvimento** e **Releases**, sem substituir as referências correntes.
+<div class="sotu-paths" markdown>
+<div markdown>
+
+## Quero usar
+
+- [Primeiros passos](05-user-guide/getting-started.md)
+- [Guia da jornada](05-user-guide/career-workflow.md)
+- [Extensão do navegador](05-user-guide/extension.md)
+- [Resolver problemas](05-user-guide/troubleshooting.md)
+
+</div>
+<div markdown>
+
+## Estou avaliando ou recrutando
+
+- [Vídeo de 2 minutos](tour.md#short)
+- [Estudo de caso](09-portfolio/portfolio-case-study.md)
+- [Galeria de telas](01-product/visual-preview.md)
+- [Medições e defeitos da 2.4](00-audit/2026-12-v2.4.0-ledger.md)
+
+</div>
+<div markdown>
+
+## Quero ver por dentro
+
+- [Visão da arquitetura](02-architecture/overview.md)
+- [Como um fato guarda a origem](02-architecture/evidence-graph.md)
+- [Aprovação humana](02-architecture/human-approved-copilot.md)
+- [Contribuir](07-development/contributing.md)
+
+</div>
+</div>
 
 ## Comece aqui
 
@@ -8,7 +46,7 @@ Use este índice para localizar a documentação atual. Documentos de versões a
 - [README do repositório no GitHub](https://github.com/Soturine/SotuHire#readme)
 - [Visão do produto](01-product/vision.md)
 - [Visão do produto v2](01-product/v2-product-vision.md)
-- [Prévia visual v2](01-product/visual-preview.md)
+- [Galeria de telas](01-product/visual-preview.md)
 - [Roadmap atual](01-product/roadmap.md)
 - [Tour guiado, em vídeo](tour.md)
 - [Roteiro de demonstração](09-portfolio/demo-script.md)

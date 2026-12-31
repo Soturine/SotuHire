@@ -25,4 +25,5 @@ def on_files(files: Files, config: MkDocsConfig) -> Files:
 def page_from(readme: str) -> str:
     text = readme.replace("](../docs/", "](../")
     text = re.sub(r"\]\((?!https?:|\.\./|#)", f"]({REPOSITORY}", text)
-    return f"---\nother: en/extension/\n---\n\n{text}"
+    front = "other: en/extension/\nlook: guide\ndescription: Salve a vaga que você está lendo com um clique."
+    return f"---\n{front}\n---\n\n{text}"

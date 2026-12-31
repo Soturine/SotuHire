@@ -3,6 +3,7 @@ title: Browser extension
 other: 05-user-guide/extension/
 description: Save the job you are reading, even with SotuHire closed.
 lang: en
+look: guide
 ---
 
 # Browser extension

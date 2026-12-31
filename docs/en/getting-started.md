@@ -1,34 +1,44 @@
 ---
 title: Getting started
 other: 05-user-guide/getting-started/
-description: Install SotuHire, confirm your first facts and compare a job.
+description: From installing it to your first compared job. No account, no AI needed and no programming.
 lang: en
+look: guide
 ---
 
 # Getting started
 
-SotuHire runs on your own computer. You need no account, no AI key and no extension. Prefer to watch
-first? The [guided tour](tour.md) shows everything in a few minutes.
+SotuHire runs on your own computer. Prefer to see it first? Watch the [guided tour](tour.md) or open the
+[demonstration](https://soturine.github.io/SotuHire/demo/dashboard/).
 
 ## Install
 
-You need [Python 3.11 or newer](https://www.python.org/downloads/),
-[Node.js 22 or newer](https://nodejs.org/) and [Git](https://git-scm.com/downloads). Then, on
-Windows, Linux or macOS:
+1. **Install Python and Node.js.** Both are free:
+   [Python 3.11 or newer](https://www.python.org/downloads/) and
+   [Node.js 22 or newer](https://nodejs.org/). On Windows, tick **Add python.exe to PATH** when you install
+   Python.
+2. **Download SotuHire.** [Download the ZIP](https://github.com/Soturine/SotuHire/releases/latest/download/SotuHire.zip)
+   and extract it to a folder of yours.
+3. **Open a terminal in the folder** that contains `start.py`. On Windows, click the address bar of the folder,
+   type `cmd` and press Enter.
+4. **Type the command** and press Enter:
 
-```bash
-git clone https://github.com/Soturine/SotuHire.git
-cd SotuHire
-python start.py
-```
+    ```bash
+    python start.py
+    ```
 
-Without Git, download **Source code (zip)** from the
-[latest release](https://github.com/Soturine/SotuHire/releases/latest), extract it, open a terminal in the
-folder that contains `start.py` and run only the last command. On Linux and macOS, use `python3` if `python`
-does not exist.
+On Linux and macOS, use `python3` if `python` does not exist.
 
-The last command installs what is missing and opens the browser, already connected. The first time
-takes a few minutes. Keep the terminal open; Ctrl+C closes SotuHire and your data stays.
+The command installs what is missing and opens the browser, already connected. The first time takes a few
+minutes. Keep the terminal open; Ctrl+C closes SotuHire and your data stays.
+
+??? note "Would you rather use Git?"
+
+    ```bash
+    git clone https://github.com/Soturine/SotuHire.git
+    cd SotuHire
+    python start.py
+    ```
 
 The app starts in the language of your browser. You can switch between English and Portuguese, and
 between light and dark, at any time.

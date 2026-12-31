@@ -1,3 +1,8 @@
+---
+description: Cada parte do SotuHire no uso do dia a dia, do perfil às aprovações.
+look: guide
+---
+
 # Jornada de carreira, Copilot e aprovações
 
 Este guia acompanha o uso cotidiano do SotuHire v2. Ele conecta perfil, evidências, Cockpit,
