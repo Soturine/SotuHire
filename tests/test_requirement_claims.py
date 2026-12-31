@@ -6,11 +6,14 @@ their meaning (a number, a level, a denial, an unfinished course) was thrown awa
 
 from __future__ import annotations
 
+import re
+import time
 from datetime import date
 
 import pytest
 from modules.ai.structured_job_extractor import extract_structured_job_local
 from modules.ai.structured_resume_extractor import extract_structured_resume_local
+from modules.matching.claims import plain
 from modules.matching.engine import analyze_match_v2
 from modules.matching.statement_evidence import assess_statement
 from modules.parsers.job_requirements import job_terms
@@ -241,3 +244,22 @@ def test_a_degree_that_ends_in_the_future_is_not_finished() -> None:
     assert (
         status(f"Cursos\nNR-35 válido até {later}", "NR-35")[0] == "met"
     )  # a validity is not a course under way
+
+
+@pytest.mark.parametrize("space", ["\t", " ", "\n"])
+@pytest.mark.parametrize(
+    "before", ["cnh", "carteira", "habilitação", "habilitação categoria", "NR"]
+)
+def test_long_runs_of_space_do_not_stop_the_reading(before: str, space: str) -> None:
+    started = time.process_time()
+
+    plain(before + space * 20_000 + "!")
+
+    assert time.process_time() - started < 2
+
+
+@pytest.mark.parametrize(
+    "written", ["CNH, categoria B", "CNH , cat. B", "CNH:B", 'CNH – "B"', "CNH (na categoria B)"]
+)
+def test_a_licence_is_read_with_any_separator(written: str) -> None:
+    assert re.search(r"\bcnhb\b", plain(written))

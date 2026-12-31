@@ -77,6 +77,8 @@ uma demonstração e um tour narrado no site. Extensão 0.12.1. Schema SQLite co
   um clique fora dele. Agora ela é guardada antes de ser enviada, e reabrir o painel não a envia em dobro.
 - Se o programa fosse encerrado no meio de uma restauração, parte dos dados ficava nova e parte antiga, sem
   aviso. Agora tudo volta a ser como estava na próxima abertura, e Privacidade diz o que aconteceu.
+- Um texto colado com "CNH" seguido de milhares de espaços travava a análise por vários segundos, ou minutos.
+  O defeito vinha da 2.2.0.
 
 ## [2.3.0] - 2026-12-31
 
