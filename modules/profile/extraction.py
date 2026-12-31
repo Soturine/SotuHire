@@ -254,7 +254,7 @@ def _item_of(fact: Fact, *, source_type: str, domains: list[str]) -> ProfileItem
     return ProfileItem(
         type=kind,
         title=_title_from(title),
-        description=fact.description[:_MAX_TEXT] or (None if title == fact.title else fact.title),
+        description=fact.description[:_MAX_TEXT] or ("" if title == fact.title else fact.title),
         # The area of a degree goes to the exported resume: only the person can say it.
         area=None if studied else domain,
         domain=domain,

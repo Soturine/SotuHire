@@ -250,9 +250,13 @@ def analyze_ats(request: AtsAnalyzeRequest) -> tuple[AtsAnalyzeResponse, list[st
     fallback_used = runtime.fallback_used or bool(meaning and not read)
     if meaning and meaning.note:
         warnings.append(meaning.note)
+    # Only about the terms the caller asked for: the page already shows each requirement with its line,
+    # and the loose words of the ad ("avançado", "power") said nothing to anyone.
     ai_insights: list[str] = [
-        f"Evidência local encontrada para: {keyword}" for keyword in context_keywords[:8]
-    ]
+        f"Evidência local encontrada para: {keyword}"
+        for keyword in _unique(request.job_keywords)
+        if keyword in context_keywords
+    ][:8]
 
     return (
         AtsAnalyzeResponse(
@@ -316,10 +320,20 @@ def meaning_reader(runtime: AiRuntime) -> ProviderMeaningReader | None:
 def confirmed_statements(job_text: str) -> list[str]:
     """Facts the person confirmed that may answer this vacancy; sensitive ones stay out."""
     return [
-        f"{item.title}: {item.content}" if item.content else item.title
+        statement
         for item in _build_career_context(CareerContextPurpose.ATS, query=job_text).evidence
         if item.confirmed_by_user and not item.sensitive
+        for statement in _statements_of(item.kind, item.title, item.content)
     ]
+
+
+def _statements_of(kind: str, title: str, content: str) -> list[str]:
+    """What was done in a job is said line by line, as in a resume, and not after "Analista:"."""
+    if not content:
+        return [title]
+    if kind in {"experience", "internship", "volunteer_work"} or "\n" in content:
+        return [title, *filter(None, map(str.strip, content.splitlines()))]
+    return [f"{title}: {content}"]
 
 
 def read_resume_file(request: ResumeFileReadRequest) -> tuple[ResumeFileReadResponse, list[str]]:

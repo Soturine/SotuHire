@@ -144,3 +144,29 @@ def test_role_and_company_are_told_apart(heading: str, role: str, company: str |
 def test_loose_notes_are_still_read_line_by_line() -> None:
     draft = extract_profile_items_local("Projeto Sepse Zero\nCOREN-SP 123456")
     assert [item.type for item in draft.items] == ["project", "professional_registry"]
+
+
+def test_the_imported_job_answers_the_vacancy_from_the_profile(tmp_path, monkeypatch) -> None:
+    from apps.api.services.analysis import confirmed_statements
+    from modules.application_lab.canonical_document import canonical_document
+    from modules.application_lab.profile_projection import master_resume_from_profile
+    from modules.profile.service import UniversalCareerProfileService
+
+    monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
+    persona = json.loads((ROOT / "tools/media/script/persona.json").read_text(encoding="utf-8"))
+    service = UniversalCareerProfileService()
+    for item in extract_profile_items_local(persona["pt"]["resume"]).items:
+        service.add_item(ProfileItem(**{**item.model_dump(), "confirmed_by_user": True}))
+    # What was done is a line of its own: after "Analista de logística:" the verb was not read.
+    statements = confirmed_statements(persona["pt"]["job"])
+    assert (
+        "Planejo as rotas de 40 entregas por dia e acompanho os prazos com os motoristas."
+        in statements
+    )
+    text = canonical_document(master_resume_from_profile(service.get_profile())).plain_text()
+    assert (
+        "Analista de logística — Cargas Horizonte (empresa fictícia), Campinas | 03/2022 – atual"
+        in text
+    )
+    # A skill is written once, and not again as its own description.
+    assert text.splitlines().count("Excel avançado") == 1

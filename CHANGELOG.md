@@ -29,6 +29,10 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
   separados. As áreas aparecem com acento e em inglês.
 - Vaga colada sem IA: a empresa e a cidade escritas logo abaixo do título são reconhecidas, a lista de
   responsabilidades aparece, "Excel avançado" não vira mais "Excel" e "hybrid" aparece como "Híbrido".
+- Estúdio: a página ao lado do texto não mostrava as datas nem a empresa do jeito que o arquivo sai.
+- Comparar vagas: "Local" mostrava "hybrid" no lugar da cidade, e o que a pessoa fez num emprego do Perfil
+  não contava quando o cargo vinha antes da frase.
+- Análise ATS: saiu a lista de palavras soltas ("avancado", "power") do fim da página.
 - A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
   resultado é um exemplo pronto.
 - "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.

@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { CommandPalette, openSearch } from "@/features/career-copilot/command-palette";
 import { CopilotDrawer } from "@/features/career-copilot/copilot-drawer";
-import { APP_VERSION, API_LOCAL_HOST } from "@/lib/labels";
+import { APP_VERSION } from "@/lib/labels";
 import { useApiMode } from "@/lib/api/mode";
 import { INSTALL_GUIDE, ONLINE_DEMO } from "@/lib/online-demo";
 import { JOURNEYS, MOBILE_TABS, journeyFor, type Journey } from "@/lib/navigation";
@@ -127,12 +127,13 @@ function JourneySection({
 
 function ConnectionNote() {
   const { status, message } = useApiStatus();
+  const { baseUrl } = useApiMode();
   const { t } = usePreferences();
   return (
     <div className="border-t border-sidebar-border px-4 py-3">
       <ApiModeBadge />
       <p className="mt-2 text-xs leading-snug text-sidebar-muted">
-        {status === "online" ? t("shell.localApi", { host: API_LOCAL_HOST }) : message}
+        {status === "online" ? t("shell.localApi", { host: new URL(baseUrl).host }) : message}
       </p>
       <p className="mt-1 text-xs text-sidebar-muted">v{APP_VERSION}</p>
     </div>
