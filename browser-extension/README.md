@@ -19,7 +19,7 @@ Ela não se candidata, não faz login e não lê nada enquanto você não clicar
 5. Clique no ícone de quebra-cabeça ao lado do endereço e fixe o SotuHire.
 
 A extensão ainda não está na Chrome Web Store. Precisa do Chromium 111 ou mais novo e foi
-testada no Chromium 161; Firefox e Safari não são compatíveis, e Edge e Brave não foram testados.
+testada no Chromium 161 e no Edge 159; Firefox e Safari não são compatíveis, e o Brave não foi testado.
 
 ## Usar
 
