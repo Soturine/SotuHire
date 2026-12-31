@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
+## [Não lançado]
+
+### Adicionado
+
+- [Demonstração no site](https://soturine.github.io/SotuHire/demo/dashboard/): as telas do aplicativo com
+  pessoas e vagas fictícias, sem instalar nada. A página recusa toda conexão, então nada é enviado.
+
+### Corrigido
+
+- Em Fontes, o link para o guia do fluxo autenticado levava a uma página que não existe.
+
 ## [2.3.0] - 2026-12-31
 
 O SotuHire só diz "atende" quando a frase do currículo prova, pode usar um modelo de IA do próprio

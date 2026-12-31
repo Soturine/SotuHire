@@ -5,6 +5,7 @@ import {
   openedByLauncher,
   pairLocalApi,
 } from "@/features/local-security/api-pairing";
+import { ONLINE_DEMO } from "@/lib/online-demo";
 
 export type ApiMode = "demo" | "real";
 
@@ -57,7 +58,7 @@ const savedUrl = () =>
  * so sample data is not the starting point then; a choice made before in Settings is kept.
  */
 export function startFromLauncher(): void {
-  if (!openedByLauncher()) return;
+  if (ONLINE_DEMO || !openedByLauncher()) return;
   if (!localStorage.getItem(MODE_KEY)) localStorage.setItem(MODE_KEY, "real");
   // a failure here shows in the first request, which tries again with the same code
   if (localStorage.getItem(MODE_KEY) === "real") pairLocalApi(savedUrl()).catch(() => undefined);
@@ -66,11 +67,12 @@ export function startFromLauncher(): void {
 export function ApiModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ApiMode>(() => {
     const saved = localStorage.getItem(MODE_KEY);
-    return saved === "real" ? "real" : "demo";
+    return saved === "real" && !ONLINE_DEMO ? "real" : "demo";
   });
   const [baseUrl, setBaseUrlState] = useState<string>(savedUrl);
 
   const setMode = (m: ApiMode) => {
+    if (ONLINE_DEMO) return;
     setModeState(m);
     localStorage.setItem(MODE_KEY, m);
   };

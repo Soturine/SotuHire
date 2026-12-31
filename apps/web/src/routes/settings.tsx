@@ -24,6 +24,7 @@ import { useApiStatus } from "@/components/api-mode-badge";
 import { keepSaved } from "@/lib/api/keep";
 import { useApi } from "@/lib/api/hooks";
 import { DEFAULT_API_URL, useApiMode } from "@/lib/api/mode";
+import { INSTALL_GUIDE, ONLINE_DEMO } from "@/lib/online-demo";
 import { APP_VERSION } from "@/lib/labels";
 import type {
   AiProvider,
@@ -86,67 +87,87 @@ function SettingsPage() {
                     </h2>
                     <SectionCard
                       title={tx("Modo de operação")}
-                      description={tx("Demo usa dados fictícios. Real consome sua API local.")}
+                      description={
+                        ONLINE_DEMO
+                          ? undefined
+                          : tx("Demo usa dados fictícios. Real consome sua API local.")
+                      }
                     >
-                      <div className="grid grid-cols-2 gap-3">
-                        <ModeCard
-                          active={mode === "demo"}
-                          onClick={() => setMode("demo")}
-                          icon={<Beaker className="h-4 w-4" />}
-                          title={tx("Demo")}
-                          desc={tx("Dados fictícios, ideal para explorar a UI.")}
-                          tone="warning"
-                        />
-                        <ModeCard
-                          active={mode === "real"}
-                          onClick={() => setMode("real")}
-                          icon={<Radio className="h-4 w-4" />}
-                          title={tx("API Real")}
-                          desc={tx("Consome 127.0.0.1:8787 (FastAPI local).")}
-                          tone="success"
-                        />
-                      </div>
-
-                      <div className="mt-5">
-                        <label
-                          htmlFor="settings-api-base-url"
-                          className="block text-xs font-semibold text-muted-foreground"
-                        >
-                          {tx("Base URL da API")}
-                        </label>
-                        <div className="mt-1.5 flex gap-2">
-                          <input
-                            id="settings-api-base-url"
-                            value={baseUrl}
-                            onChange={(e) => setBaseUrl(e.target.value)}
-                            className="flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
-                          />
-                          <button
-                            onClick={() => {
-                              setBaseUrl(DEFAULT_API_URL);
-                              toast.success(tx("Restaurado para o padrão"));
-                            }}
-                            className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
+                      {ONLINE_DEMO ? (
+                        <p className="text-sm">
+                          {tx("Aqui só há dados de exemplo.")}{" "}
+                          <a
+                            href={INSTALL_GUIDE}
+                            className="font-semibold underline underline-offset-4"
                           >
-                            {tx("Padrão")}
-                          </button>
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {tx("Padrão:")}{" "}
-                          <code className="rounded bg-muted px-1 py-0.5">{DEFAULT_API_URL}</code>
+                            {tx("Para usar os seus, instale no seu computador.")}
+                          </a>
                         </p>
-                        {mode === "real" && (
-                          <p
-                            className="mt-3 rounded-lg border border-success/30 bg-success/5 p-3 text-xs"
-                            data-testid="local-pairing-status"
-                          >
-                            <strong>{tx("Pareamento local protegido:")}</strong>{" "}
-                            {tx(
-                              "a sessão HttpOnly é negociada automaticamente e mutações usam CSRF mantido apenas em memória. Tokens nunca são exibidos nesta tela.",
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-2 gap-3">
+                            <ModeCard
+                              active={mode === "demo"}
+                              onClick={() => setMode("demo")}
+                              icon={<Beaker className="h-4 w-4" />}
+                              title={tx("Demo")}
+                              desc={tx("Dados fictícios, ideal para explorar a UI.")}
+                              tone="warning"
+                            />
+                            <ModeCard
+                              active={mode === "real"}
+                              onClick={() => setMode("real")}
+                              icon={<Radio className="h-4 w-4" />}
+                              title={tx("API Real")}
+                              desc={tx("Consome 127.0.0.1:8787 (FastAPI local).")}
+                              tone="success"
+                            />
+                          </div>
+
+                          <div className="mt-5">
+                            <label
+                              htmlFor="settings-api-base-url"
+                              className="block text-xs font-semibold text-muted-foreground"
+                            >
+                              {tx("Base URL da API")}
+                            </label>
+                            <div className="mt-1.5 flex gap-2">
+                              <input
+                                id="settings-api-base-url"
+                                value={baseUrl}
+                                onChange={(e) => setBaseUrl(e.target.value)}
+                                className="flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
+                              />
+                              <button
+                                onClick={() => {
+                                  setBaseUrl(DEFAULT_API_URL);
+                                  toast.success(tx("Restaurado para o padrão"));
+                                }}
+                                className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
+                              >
+                                {tx("Padrão")}
+                              </button>
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              {tx("Padrão:")}{" "}
+                              <code className="rounded bg-muted px-1 py-0.5">
+                                {DEFAULT_API_URL}
+                              </code>
+                            </p>
+                            {mode === "real" && (
+                              <p
+                                className="mt-3 rounded-lg border border-success/30 bg-success/5 p-3 text-xs"
+                                data-testid="local-pairing-status"
+                              >
+                                <strong>{tx("Pareamento local protegido:")}</strong>{" "}
+                                {tx(
+                                  "a sessão HttpOnly é negociada automaticamente e mutações usam CSRF mantido apenas em memória. Tokens nunca são exibidos nesta tela.",
+                                )}
+                              </p>
                             )}
-                          </p>
-                        )}
-                      </div>
+                          </div>
+                        </>
+                      )}
                     </SectionCard>
 
                     <SectionCard title={tx("Status da API")}>

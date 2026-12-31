@@ -178,6 +178,11 @@ jobs:
         working-directory: apps/web
         run: npx playwright test --project=chromium
 
+      # The public site's copy: opens at every address, sends nothing, cannot reach real data.
+      - name: Online demonstration
+        working-directory: apps/web
+        run: npm run test:online
+
       # The specs above use sample data. These save to a real API and SQLite, reload and read again.
       - name: Python from uv.lock
         uses: ./.github/actions/python-locked

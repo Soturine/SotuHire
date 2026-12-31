@@ -10,6 +10,7 @@ import {
   type TranslationValues,
 } from "@/lib/i18n";
 import { PREFERENCES_KEY, pageLocale } from "@/lib/i18n/tx";
+import { ONLINE_DEMO } from "@/lib/online-demo";
 
 export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
@@ -85,7 +86,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [themePreference, setThemePreference] = useState<ThemePreference>(initial.theme);
   const [systemRevision, setSystemRevision] = useState(0);
   const [onboardingComplete, setOnboardingComplete] = useState(
-    () => typeof window !== "undefined" && window.localStorage.getItem(ONBOARDING_KEY) === "true",
+    // a visitor of the demonstration came to look around: the introduction would cover the screen
+    () => ONLINE_DEMO || window.localStorage.getItem(ONBOARDING_KEY) === "true",
   );
   const locale = resolveLocale(localePreference);
   const theme = resolveTheme(themePreference);

@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FlaskConical, Loader2, PlugZap, Unplug } from "lucide-react";
 import { useApiMode } from "@/lib/api/mode";
 import { useApi } from "@/lib/api/hooks";
+import { tx } from "@/lib/i18n/tx";
+import { ONLINE_DEMO } from "@/lib/online-demo";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ export function useApiStatus(): { status: ApiStatus; message: string; version?: 
     refetchInterval: mode === "real" ? 30_000 : false,
     enabled: mode === "real",
   });
+  if (ONLINE_DEMO) return { status: "demo", message: tx("Nada aqui é seu, e nada é enviado.") };
   if (mode === "demo") return { status: "demo", message: t("shell.status.demoHint") };
   if (q.isLoading) return { status: "checking", message: t("shell.status.checking") };
   if (q.isError) {

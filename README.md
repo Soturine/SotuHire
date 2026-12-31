@@ -9,7 +9,8 @@ O SotuHire compara uma vaga com a sua experiência e mostra três coisas: o que 
 falta confirmar e o que você ainda não tem. Depois ajuda a preparar o currículo. É grátis, roda no
 seu computador e não cria conta.
 
-**[Instalar](#instalar)** · **[Site e guias](https://soturine.github.io/SotuHire/)** ·
+**[Experimentar no navegador](https://soturine.github.io/SotuHire/demo/dashboard/)** · **[Instalar](#instalar)** ·
+**[Site e guias](https://soturine.github.io/SotuHire/)** ·
 **[Para recrutadores](#para-recrutadores)** · **[English](https://soturine.github.io/SotuHire/en/)**
 
 ![Passeio pelo SotuHire: início, Cockpit, Perfil, Estúdio de Currículo, Análise ATS, Radar, Candidaturas, Copilot e Aprovações](docs/assets/demo/sotuhire-demo.gif)
@@ -116,7 +117,7 @@ Não precisa saber programar. São dois programas gratuitos e um comando.
 1. Instale o [Python](https://www.python.org/downloads/) (3.11 ou mais novo) e o
    [Node.js](https://nodejs.org/) (22 ou mais novo). No Windows, marque **Add python.exe to PATH**
    ao instalar o Python.
-2. **[Baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/archive/refs/tags/v2.2.3.zip)** e
+2. **[Baixe o SotuHire em ZIP](https://github.com/Soturine/SotuHire/releases/latest/download/SotuHire.zip)** e
    extraia.
 3. Abra a pasta que contém o arquivo `start.py`. No Windows, clique na barra de endereço da pasta,
    digite `cmd` e tecle Enter. No Linux ou no macOS, abra um terminal nela.
