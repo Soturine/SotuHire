@@ -9,7 +9,6 @@ import json
 import re
 import threading
 import time
-import urllib.request
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -28,7 +27,7 @@ from modules.ai.providers.gemini_provider import GeminiProvider
 from modules.ai.providers.openai_provider import OpenAIProvider
 from modules.ai.requirement_review import failure_text
 from modules.local_api import app as companion
-from tests.ai_stubs import PROVIDERS, enable_ai
+from tests.ai_stubs import PROVIDERS, enable_ai, send_everything_to
 from tests.api_test_helpers import TEST_API_TOKEN, authenticated_test_client
 
 SPEC = default_prompt_registry().get("requirement_review_v1")
@@ -87,23 +86,11 @@ def server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[_Provide
     http = _Provider(("127.0.0.1", 0), _Handler)
     http.received = []
     threading.Thread(target=http.serve_forever, daemon=True).start()
-    _send_everything_to(http.url, monkeypatch)
+    send_everything_to(http.url, monkeypatch)
     monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
     yield http
     http.shutdown()
     http.server_close()
-
-
-def _send_everything_to(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", url)
-    monkeypatch.setenv("ANTHROPIC_BASE_URL", url)
-    real = urllib.request.urlopen
-
-    def redirected(request: Any, **options: Any) -> Any:
-        request.full_url = f"{url}/v1/responses"
-        return real(request, **options)
-
-    monkeypatch.setattr("modules.ai.providers.openai_provider.urllib.request.urlopen", redirected)
 
 
 def _ask(provider: str) -> tuple[ProviderCallError | Exception, list[float]]:
@@ -154,7 +141,7 @@ def test_what_never_left_this_computer_is_tried_again(
     unused = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
     url = f"http://127.0.0.1:{unused.server_port}"
     unused.server_close()
-    _send_everything_to(url, monkeypatch)
+    send_everything_to(url, monkeypatch)
 
     error, pauses = _ask(provider)
 
