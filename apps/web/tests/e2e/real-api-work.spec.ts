@@ -94,7 +94,7 @@ test.describe("real local API journey", () => {
     await page.reload();
     const project = page.getByRole("article").filter({ hasText: "Horta do bairro fictício" });
     await expect(project).toContainText("Organizei a escala e o plantio.");
-    await expect(project).toContainText("1 evidência(s)");
+    await expect(project).toContainText("1 evidência");
     await project.getByRole("button", { name: /^Remover/ }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remover" }).click();
     // The open confirmation hides the page from roles, so "no project" is only true when the page says so.

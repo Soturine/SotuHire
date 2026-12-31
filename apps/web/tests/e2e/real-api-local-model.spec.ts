@@ -78,7 +78,7 @@ test("the person turns a local model on, sees where it pointed and decides", asy
   const answers = page.getByRole("region", { name: "Resultado da análise" });
   await expect(answers).toContainText("0 de 2", { timeout: 40_000 }); // a suggestion is not proof
   await expect(answers).toContainText("Mais 1 para você confirmar");
-  await expect(page.getByTestId("meaning-use")).toContainText("Ollama releu 1 requisito(s)");
+  await expect(page.getByTestId("meaning-use")).toContainText("Ollama releu 1 requisito e só");
   await expect(page.getByText("Parece atender", { exact: true })).toBeVisible();
   await expect(page.getByText(/O próprio currículo diz que não/)).toBeVisible();
   if (process.env.CAPTURE_UX_DIR) {
