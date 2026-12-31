@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 from fastapi import HTTPException
 from modules.context import CareerContextEngine, CareerContextPurpose, context_brief
-from modules.core.text_utils import normalize_text, unique_texts
+from modules.core.text_utils import counted, normalize_text, unique_texts
 from modules.local_api import CaptureActionRequest, LocalCompanionService
 from modules.local_api.compatibility import (
     API_VERSION,
@@ -168,7 +168,9 @@ def extension_capture_profile_candidates(
             *context.warnings,
             "Candidatos gerados localmente; revise antes de salvar no Perfil.",
         ],
-        message=f"{len(candidates)} candidato(s) de perfil gerado(s) para revisão.",
+        message=counted(
+            f"{len(candidates)} [candidato de perfil gerado|candidatos de perfil gerados] para revisão."
+        ),
     )
 
 
@@ -187,7 +189,9 @@ def extension_capture_add_to_profile(
         capture_id=record.id,
         added=added,
         skipped=skipped,
-        message=f"{len(added)} item(ns) confirmado(s) e salvo(s) no Perfil.",
+        message=counted(
+            f"{len(added)} [item confirmado e salvo|itens confirmados e salvos] no Perfil."
+        ),
     )
 
 
@@ -214,7 +218,9 @@ def extension_project_profile_candidates(
             *context.warnings,
             "Projeto gera candidatos revisáveis; nada foi salvo automaticamente.",
         ],
-        message=f"{len(candidates)} candidato(s) de perfil gerado(s) para o projeto.",
+        message=counted(
+            f"{len(candidates)} [candidato de perfil gerado|candidatos de perfil gerados] para o projeto."
+        ),
     )
 
 
@@ -237,7 +243,9 @@ def extension_project_add_to_profile(
         project_id=project_id,
         added=added,
         skipped=skipped,
-        message=f"{len(added)} item(ns) de projeto confirmado(s) e salvo(s) no Perfil.",
+        message=counted(
+            f"{len(added)} [item de projeto confirmado e salvo|itens de projeto confirmados e salvos] no Perfil."
+        ),
     )
 
 

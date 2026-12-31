@@ -275,6 +275,27 @@ def text_language(text: str) -> str:
     return "en" if english > sum(word in _PORTUGUESE for word in words) else "pt"
 
 
+_ONE_OR_MANY = re.compile(r"(\d+)|\[([^\[\]|]*)\|([^\[\]|]*)\]")
+
+
+def counted(text: str) -> str:
+    """ "1 [vaga|vagas]" is "1 vaga": the form follows the last number before it.
+
+    What comes after a quotation mark was written by the person and stays as it is.
+    """
+    ours, quote, theirs = text.partition("“")
+    last = 0
+
+    def choose(match: re.Match[str]) -> str:
+        nonlocal last
+        if match[1]:
+            last = int(match[1])
+            return match[1]
+        return match[2] if last == 1 else match[3]
+
+    return _ONE_OR_MANY.sub(choose, ours) + quote + theirs
+
+
 def first_sentences(text: str | None, limit: int = 2) -> list[str]:
     """Return the first non-empty sentences from user-provided text."""
     sentences = re.split(r"(?<=[.!?])\s+|\n+", (text or "").strip())

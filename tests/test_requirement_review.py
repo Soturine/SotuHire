@@ -269,7 +269,7 @@ def test_lines_too_long_are_left_out_and_said_so() -> None:
     )
 
     assert report.meaning is not None
-    assert report.meaning.note.startswith("1 linha(s) passaram do limite")
+    assert report.meaning.note.startswith("1 linha passou do limite")
 
 
 def test_an_instruction_inside_the_resume_cannot_make_a_requirement_met() -> None:

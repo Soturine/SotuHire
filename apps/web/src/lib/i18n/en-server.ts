@@ -106,14 +106,14 @@ export const enServer: Readonly<Record<string, string>> = {
     "A job may update goals, preferences or gaps, always for review.",
   "Resumo seguro da extensão montado para revisão do Perfil.":
     "Safe extension summary built for the Profile review.",
-  "{0} candidato(s) de perfil gerado(s) para revisão.":
-    "{0} profile candidate(s) created for review.",
-  "{0} item(ns) confirmado(s) e salvo(s) no Perfil.":
-    "{0} item(s) confirmed and saved in the Profile.",
-  "{0} candidato(s) de perfil gerado(s) para o projeto.":
-    "{0} profile candidate(s) created for the project.",
-  "{0} item(ns) de projeto confirmado(s) e salvo(s) no Perfil.":
-    "{0} project item(s) confirmed and saved in the Profile.",
+  "{0} [candidato de perfil gerado|candidatos de perfil gerados] para revisão.":
+    "{0} profile [candidate|candidates] created for review.",
+  "{0} [item confirmado e salvo|itens confirmados e salvos] no Perfil.":
+    "{0} [item|items] confirmed and saved in the Profile.",
+  "{0} [candidato de perfil gerado|candidatos de perfil gerados] para o projeto.":
+    "{0} profile [candidate|candidates] created for the project.",
+  "{0} [item de projeto confirmado e salvo|itens de projeto confirmados e salvos] no Perfil.":
+    "{0} project [item|items] confirmed and saved in the Profile.",
   "Captura importada para a tela de Vaga.": "Capture imported to the Job screen.",
   "Captura importada como rascunho de Edital/Concurso. Revise antes de salvar.":
     "Capture imported as an exam notice draft. Review it before saving.",
@@ -141,7 +141,10 @@ export const enServer: Readonly<Record<string, string>> = {
   "Notificação não encontrada.": "Notification not found.",
   "Asset profissional não encontrado.": "Professional text not found.",
   "Item removido do perfil.": "Item removed from the profile.",
-  "{0} sugestão(ões) de duplicidade encontrada(s).": "{0} duplicate suggestion(s) found.",
+  "{0} [notificação lida|notificações lidas].": "{0} [notification|notifications] read.",
+  "{0} [notificação removida|notificações removidas].": "{0} [notification|notifications] removed.",
+  "{0} [sugestão de duplicidade encontrada|sugestões de duplicidade encontradas].":
+    "{0} duplicate [suggestion|suggestions] found.",
   "Contexto do Perfil Profissional montado localmente.":
     "Professional Profile context built locally.",
   "Cole um texto para importar.": "Paste a text to import.",
@@ -274,8 +277,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "Plano de ação": "Action plan",
   "Sem evidência confirmada; não aceitar como fato.":
     "No confirmed evidence; do not accept as fact.",
-  "{0} item(ns) do Perfil ainda não confirmado(s) ficaram de fora; confirme no Perfil para trazê-los.":
-    "{0} Profile item(s) not confirmed yet were left out; confirm them in the Profile to bring them.",
+  "{0} [item do Perfil ainda não confirmado ficou|itens do Perfil ainda não confirmados ficaram] de fora; confirme no Perfil para trazê-los.":
+    "{0} Profile [item|items] not confirmed yet left out; confirm in the Profile to bring them.",
   "Readiness é uma medida de cobertura e preparação; não é probabilidade de entrevista.":
     "Readiness measures coverage and preparation; it is not a chance of an interview.",
   "{0} de {1} requisitos tiveram evidência textual.":
@@ -365,20 +368,22 @@ export const enServer: Readonly<Record<string, string>> = {
   "Escreva o contato como texto no corpo do documento, não em imagem ou cabeçalho.":
     "Write contact details as text in the body of the document, not in an image or header.",
   "{0} seções com título reconhecível.": "{0} sections with a recognizable title.",
-  "{0} seção(ões) com título reconhecível.": "{0} section(s) with a recognizable title.",
+  "{0} [seção|seções] com título reconhecível.":
+    "{0} [section|sections] with a recognizable title.",
   "Use títulos comuns em linha própria: Experiência, Formação, Habilidades, Idiomas.":
     "Use common titles on their own line: Experience, Education, Skills, Languages.",
   "Há experiência ou projetos em seção própria.": "Experience or projects have their own section.",
   "Nenhum parágrafo com mais de 80 palavras.": "No paragraph over 80 words.",
-  "{0} parágrafo(s) com mais de 80 palavras.": "{0} paragraph(s) over 80 words.",
+  "{0} [parágrafo|parágrafos] com mais de 80 palavras.":
+    "{0} [paragraph|paragraphs] over 80 words.",
   "Divida em frases curtas, uma realização por linha.":
     "Split into short sentences, one achievement per line.",
   "Nenhuma palavra repetida em excesso.": "No word repeated too often.",
   "Repetir palavras da vaga não prova experiência e cansa quem lê.":
     "Repeating the job's words does not prove experience and tires the reader.",
   "Nenhum ícone ou símbolo ilegível no texto.": "No unreadable icon or symbol in the text.",
-  "{0} símbolo(s) que outros leitores podem não entender.":
-    "{0} symbol(s) that other readers may not understand.",
+  "{0} [símbolo|símbolos] que outros leitores podem não entender.":
+    "{0} [symbol|symbols] that other readers may not understand.",
   "{0} palavras: pouco texto para avaliar.": "{0} words: too little text to assess.",
   "Descreva o que você fez em cada experiência, curso ou projeto.":
     "Describe what you did in each job, course or project.",
@@ -419,9 +424,10 @@ export const enServer: Readonly<Record<string, string>> = {
     "Increases coverage without turning inference into fact.",
   "Projetos confirmados ainda não possuem item de portfólio.":
     "Confirmed projects do not have a portfolio item yet.",
-  "{0} evidência(s) aguardam confirmação.": "{0} evidence item(s) await confirmation.",
-  "{0} competência(s) sem experiência ou projeto que as mostre.":
-    "{0} skill(s) with no experience or project that shows them.",
+  "{0} [evidência aguarda|evidências aguardam] confirmação.":
+    "{0} evidence [item awaits|items await] confirmation.",
+  "{0} [competência|competências] sem experiência ou projeto que [a|as] mostre.":
+    "{0} [skill|skills] with no experience or project that shows [it|them].",
   "Explicita quais experiências ou projetos realmente comprovam cada skill.":
     "Shows which experiences or projects really prove each skill.",
   "Há oportunidades com fit determinístico alto e evidência suficiente.":
@@ -508,7 +514,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "Local profile without an active safe summary yet.",
   "Origem de pairing não autorizada.": "Pairing origin not authorized.",
   "Resumo seguro disponível no backend local.": "Safe summary available in the local backend.",
-  "{0} captura(s) de edital/concurso aguardam revisão.": "{0} exam-notice capture(s) await review.",
+  "{0} [captura de edital/concurso aguarda|capturas de edital/concurso aguardam] revisão.":
+    "{0} exam-notice [capture awaits|captures await] review.",
   "Endpoint não encontrado.": "Endpoint not found.",
   "Os dados locais estão ocupados ou precisam de recuperação. Nada foi gravado; tente de novo ou abra Privacidade no SotuHire.":
     "The local data is busy or needs recovery. Nothing was written; try again or open Privacy in SotuHire.",
@@ -554,8 +561,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "Não estavam na cópia e continuam aqui: {0}.": "Not in the copy and still here: {0}.",
   "A IA leu {0} de {1} requisitos em aberto a tempo. Analise de novo para ela ler o resto.":
     "The AI read {0} of {1} open requirements in time. Analyze again for it to read the rest.",
-  "{0} linha(s) passaram do limite e não foram enviadas à IA.":
-    "{0} line(s) went over the limit and were not sent to the AI.",
+  "{0} [linha passou|linhas passaram] do limite e não [foi enviada|foram enviadas] à IA.":
+    "{0} [line|lines] went over the limit and [was|were] not sent to the AI.",
   "{0} recusou a chave salva. O resultado é só das regras locais.":
     "{0} refused the saved key. The result comes from the local rules only.",
   "{0} não liberou este modelo para a sua chave. O resultado é só das regras locais.":
@@ -747,8 +754,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "There is a table. It was read line by line here, or cell by cell when it only frames the text; other readers may swap the order.",
   "Há caixa de texto. Aqui ela foi lida; muitos leitores a ignoram.":
     "There is a text box. It was read here; many readers ignore it.",
-  "{0} imagem(ns). Texto dentro de imagem não é lido.":
-    "{0} image(s). Text inside an image is not read.",
+  "{0} [imagem|imagens]. Texto dentro de imagem não é lido.":
+    "{0} [image|images]. Text inside an image is not read.",
   "Cargo não informado.": "Role not provided.",
   "Empresa não informada.": "Company not provided.",
   "Localização não informada.": "Location not provided.",
@@ -790,8 +797,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "A text with claims needs evidence before it is confirmed.",
   "Extração local conservadora: revise antes de adicionar ao perfil.":
     "Conservative local extraction: review before adding to the profile.",
-  "{0} trecho(s) não viraram item: {1}. Se algum importar, adicione à mão no Perfil.":
-    "{0} passage(s) did not become an item: {1}. If any matters, add it by hand in the Profile.",
+  "{0} [trecho não virou|trechos não viraram] item: {1}. Se algum importar, adicione à mão no Perfil.":
+    "{0} [passage|passages] did not become an item: {1}. If any matters, add it by hand in the Profile.",
   "O texto tem itens demais para uma revisão só: {0} ficaram de fora, a partir do fim. Importe essa parte em outra vez.":
     "The text has too many items for one review: {0} were left out, from the end. Import that part another time.",
   "Algum registro, curso ou certificação precisa de evidência adicional?":
@@ -869,7 +876,7 @@ export const enServer: Readonly<Record<string, string>> = {
   "Agendamento já está em execução.": "The schedule is already running.",
   "Abra e revise manualmente a fonte {0}. O SotuHire não coleta cookies, tokens, sessão ou headers.":
     "Open and review the source {0} yourself. SotuHire does not collect cookies, tokens, session data or headers.",
-  "{0} resultado(s) do Radar agendado": "{0} scheduled Radar result(s)",
+  "{0} [resultado|resultados] do Radar agendado": "{0} scheduled Radar [result|results]",
   "Radar agendado encontrou erro de fonte": "The scheduled Radar found a source error",
   "Revise as fontes do agendamento antes da próxima execução.":
     "Review the schedule's sources before the next run.",
@@ -1133,16 +1140,16 @@ export const enServer: Readonly<Record<string, string>> = {
   "Agendamento pausado.": "Schedule paused.",
   "Resultado atualizado.": "Result updated.",
   "Alerta atualizado.": "Alert updated.",
-  "Radar concluído: {0} vaga(s), {1} alerta(s), {2} erro(s).":
-    "Radar finished: {0} job(s), {1} alert(s), {2} error(s).",
+  "Radar concluído: {0} [vaga|vagas], {1} [alerta|alertas], {2} [erro|erros].":
+    "Radar finished: {0} [job|jobs], {1} [alert|alerts], {2} [error|errors].",
   "Captura assistida exige revisão humana.": "Assisted capture needs human review.",
-  "Importação concluída: {0} item(ns), {1} duplicado(s).":
-    "Import finished: {0} item(s), {1} duplicate(s).",
+  "Importação concluída: {0} [item|itens], {1} [duplicado|duplicados].":
+    "Import finished: {0} [item|items], {1} [duplicate|duplicates].",
   "Importação concluída: {0} itens, {1} duplicados, {2} erros.":
     "Import finished: {0} items, {1} duplicates, {2} errors.",
   "JSON inválido.": "Invalid JSON.",
-  "{0} item(ns) acadêmico(s) adicionados ao Perfil Profissional Universal.":
-    "{0} academic item(s) added to the Universal Professional Profile.",
+  "{0} [item acadêmico adicionado|itens acadêmicos adicionados] ao Perfil Profissional Universal.":
+    "{0} academic [item|items] added to the Universal Professional Profile.",
   "Gemini indisponível. Usando análise local.": "Gemini unavailable. Using the local analysis.",
   "“{0}” aparece {1} vezes.": "“{0}” appears {1} times.",
   "Vaga salva no SotuHire.": "Job saved to SotuHire.",

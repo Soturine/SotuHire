@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 from functools import lru_cache
 
-from modules.core.text_utils import normalize_text, unique_texts
+from modules.core.text_utils import counted, normalize_text, unique_texts
 from modules.parsers.resume_parser import without_marker
 from modules.profile.models import ProfileImportDraft, ProfileItem
 
@@ -141,8 +141,8 @@ def extract_profile_items_local(
 def unread_warning(lines: list[str]) -> str:
     """Names what did not become an item, so the person can add it by hand."""
     quoted = "; ".join(f"“{line if len(line) <= 80 else f'{line[:79]}…'}”" for line in lines[:5])
-    return (
-        f"{len(lines)} trecho(s) não viraram item: {quoted}. Se algum importar, adicione à mão no "
+    return counted(
+        f"{len(lines)} [trecho não virou|trechos não viraram] item: {quoted}. Se algum importar, adicione à mão no "
         "Perfil."
     )
 

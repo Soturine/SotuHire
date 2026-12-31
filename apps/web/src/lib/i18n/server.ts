@@ -16,7 +16,12 @@ export function createServerTranslator(
     .filter(([text]) => HOLE.test(text))
     .map(([text, english]) => {
       const parts = text.split(/\{\d+\}/);
-      const escaped = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const escaped = parts.map((part) =>
+        part
+          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+          // "[vaga|vagas]" arrives as one of the two
+          .replace(/\\\[([^[\]|]*)\\\|([^[\]|]*)\\\]/g, "(?:$1|$2)"),
+      );
       return {
         start: parts[0] ?? "",
         english,

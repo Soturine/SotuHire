@@ -14,6 +14,7 @@ from modules.context import (
     context_brief,
     format_context_for_prompt,
 )
+from modules.core.text_utils import counted
 from modules.radar import (
     JobRadarService,
     JobWishlist,
@@ -290,8 +291,10 @@ def radar_run(request: RadarRunRequest) -> tuple[RadarRunResponse, list[str]]:
             results=results,
             alerts=alerts,
             message=(
-                f"Radar concluído: {run.total_found} vaga(s), "
-                f"{run.total_alerted} alerta(s), {run.total_errors} erro(s)."
+                counted(
+                    f"Radar concluído: {run.total_found} [vaga|vagas], "
+                    f"{run.total_alerted} [alerta|alertas], {run.total_errors} [erro|erros]."
+                )
             ),
         ),
         [*warnings, *career_context.warnings],

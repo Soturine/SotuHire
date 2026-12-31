@@ -35,7 +35,7 @@ def test_each_line_of_a_list_is_an_item() -> None:
         ("professional_registry", "COREN"),
     ]
     assert section_for_item(draft.items[2]) == "work"
-    assert draft.warnings[-1].startswith("1 trecho(s) não viraram item: “Sorvete de pistache”.")
+    assert draft.warnings[-1].startswith("1 trecho não virou item: “Sorvete de pistache”.")
     assert UniversalCareerProfile(items=draft.items)
 
 

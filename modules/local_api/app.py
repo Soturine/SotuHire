@@ -26,6 +26,7 @@ from modules.core.opportunity_identity import (
     same_opportunity,
     source_domain,
 )
+from modules.core.text_utils import counted
 from modules.github_analyzer import analyze_github_repository, project_report_from_github_analysis
 from modules.github_analyzer.exceptions import GitHubAnalyzerError
 from modules.local_api.compatibility import (
@@ -269,7 +270,9 @@ class LocalCompanionService:
             warnings=(
                 [
                     *career_context.warnings,
-                    f"{public_exam_count} captura(s) de edital/concurso aguardam revisão.",
+                    counted(
+                        f"{public_exam_count} [captura de edital/concurso aguarda|capturas de edital/concurso aguardam] revisão."
+                    ),
                 ]
                 if public_exam_count
                 else career_context.warnings

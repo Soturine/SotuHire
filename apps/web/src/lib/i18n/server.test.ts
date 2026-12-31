@@ -20,6 +20,20 @@ describe("API messages in English", () => {
     });
   });
 
+  it("follows the number, with one word form in each language", () => {
+    expect(
+      translate([
+        "1 evidência aguarda confirmação.",
+        "3 evidências aguardam confirmação.",
+        "Radar concluído: 1 vaga, 0 alertas, 2 erros.",
+      ]),
+    ).toEqual([
+      "1 evidence item awaits confirmation.",
+      "3 evidence items await confirmation.",
+      "Radar finished: 1 job, 0 alerts, 2 errors.",
+    ]);
+  });
+
   it("leaves what the person wrote as it is", () => {
     const summary = "Coordenei a equipe e aprendi que Captura não encontrada. era um aviso.";
     expect(translate({ summary, title: "Análise" })).toEqual({ summary, title: "Análise" });

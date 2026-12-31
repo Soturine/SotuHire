@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from modules.academic import LattesImportInput, LattesService
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.tracing import record_ai_run, runtime_model, runtime_trace_kwargs
+from modules.core.text_utils import counted
 from modules.evidence import EvidenceReviewStatus
 from modules.profile import ProfileContextOrchestrator
 from modules.profile.models import ProfileImportDraft, ProfileItem
@@ -267,7 +268,9 @@ def profile_deduplicate() -> ProfileDeduplicateResponse:
     suggestions = UniversalCareerProfileService().deduplicate()
     return ProfileDeduplicateResponse(
         suggestions=suggestions,
-        message=f"{len(suggestions)} sugestão(ões) de duplicidade encontrada(s).",
+        message=counted(
+            f"{len(suggestions)} [sugestão de duplicidade encontrada|sugestões de duplicidade encontradas]."
+        ),
     )
 
 

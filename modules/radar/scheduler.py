@@ -14,6 +14,7 @@ from modules.context import (
     context_brief,
     format_context_for_prompt,
 )
+from modules.core.text_utils import counted
 from modules.radar.models import JobWishlist, RadarResult, RadarSource, utc_now
 from modules.radar.notifications import LocalNotificationService
 from modules.radar.schedule_models import (
@@ -242,7 +243,7 @@ class ScheduledRadarService:
             warnings.extend(radar_warnings)
             if schedule.notify_on_new_matches and results:
                 notification = self.notifications.create(
-                    title=f"{len(results)} resultado(s) do Radar agendado",
+                    title=counted(f"{len(results)} [resultado|resultados] do Radar agendado"),
                     message=_matches_notification_message(schedule.name, context_summary),
                     severity="success" if alerts else "info",
                     related_entity_type="radar_schedule",

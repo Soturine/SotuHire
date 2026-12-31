@@ -13,6 +13,7 @@ from typing import Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from modules.core.text_utils import counted
 from modules.parsers.docx_text import read_docx
 from modules.parsers.json_resume_text import json_resume_sections
 from modules.parsers.pdf_text import read_pdf
@@ -212,8 +213,10 @@ class LocalDocumentIngestionPipeline:
             extraction.find(
                 "hidden_links",
                 "info",
-                f"{len(hidden)} link(s) só aparecem ao clicar. Escreva o endereço por extenso se "
-                "ele for importante.",
+                counted(
+                    f"{len(hidden)} [link só aparece|links só aparecem] ao clicar. Escreva o endereço por extenso se "
+                    "ele for importante."
+                ),
             )
         blocks = _blocks(page.text for page in pages)
         warnings = [item.message for item in extraction.findings if item.severity != "info"]
