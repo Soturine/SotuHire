@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from apps.api.services.tracker import get_tracker_service
+from modules.storage.snapshots import AnalysisSnapshot, SnapshotStore
 from tests.api_test_helpers import api_client
 
 
@@ -40,10 +41,56 @@ def test_a_vacancy_that_was_never_compared_is_not_a_zero(client) -> None:
     assert metrics["metrics"]["average_match_score"] == 80.0
 
 
+def prepare(job, *statuses, optional=()):
+    """What the Lab leaves on a card: the comparison, requirement by requirement."""
+    tracker = get_tracker_service().tracker
+    matches = [
+        {"match_status": status, "requirement": {"importance": importance}}
+        for importance, group in (("required", statuses), ("preferred", optional))
+        for status in group
+    ]
+    snapshot = SnapshotStore(tracker.database_path).create_analysis(
+        AnalysisSnapshot(
+            analysis_type="match",
+            job_snapshot_id=tracker.get(job["id"]).job_snapshot_id,
+            result={"requirement_matches": matches, "case": job["id"]},
+        )
+    )
+    tracker._change_record(
+        job["id"],
+        lambda card: card.model_copy(update={"match_analysis_snapshot_id": snapshot.snapshot_id}),
+    )
+
+
+def test_the_page_adds_up_what_the_cards_say(client) -> None:
+    one = save(client, "Analista", status="applied", source_url="https://vagas.example/1")
+    two = save(client, "Auxiliar", status="applied", source_url="https://outras.example/2")
+    three = save(client, "Coordenadora", status="found", source_url="https://vagas.example/3")
+    save(client, "Gerente", status="interview", source_url="https://vagas.example/4")
+    prepare(one, "met", "met", "missing", optional=("met", "met"))
+    prepare(two, "partial", "met")
+    prepare(three, "missing")
+
+    cards = data(client, "jobs")["job_contexts"]
+    assert (cards[one["id"]]["required_met"], cards[one["id"]]["required_total"]) == (2, 3)
+    # The one in "interview" was not prepared: it is left out, not counted as zero.
+    assert data(client, "metrics")["required_by_status"] == {
+        "applied": {"met": 3, "total": 5},
+        "found": {"met": 0, "total": 1},
+    }
+    sources = {item["name"]: item["required"] for item in data(client, "sources")["sources"]}
+    assert sources == {
+        "vagas.example": {"met": 2, "total": 4},
+        "outras.example": {"met": 1, "total": 2},
+    }
+
+
 def test_no_average_when_nothing_was_compared(client) -> None:
     save(client, "Coordenadora", status="applied", source_url="https://vagas.example/1")
     assert data(client, "metrics")["average_ats"] is None
-    assert data(client, "sources")["sources"][0]["average_match"] is None
+    assert data(client, "metrics")["required_by_status"] == {}
+    source = data(client, "sources")["sources"][0]
+    assert (source["average_match"], source["required"]) == (None, None)
 
 
 def test_requirements_of_a_saved_vacancy_are_not_gaps_by_themselves(client) -> None:

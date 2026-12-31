@@ -41,7 +41,7 @@ O popup informa a versão obtida do próprio `manifest.json`. A resposta inclui:
 ```json
 {
   "extension_version": "0.12.1",
-  "companion_version": "2.4.0",
+  "companion_version": "2.4.1",
   "api_version": "v1",
   "capabilities": ["capture.job", "queue.retry", "jobposting.jsonld"],
   "compatible": true,

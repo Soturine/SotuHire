@@ -17947,6 +17947,21 @@
     },
     "type": "object"
    },
+   "RequiredCount": {
+    "properties": {
+     "met": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "met",
+     "total"
+    ],
+    "type": "object"
+   },
    "RequirementBySourceItem": {
     "properties": {
      "count": {
@@ -19786,6 +19801,16 @@
      "name": {
       "type": "string"
      },
+     "required": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RequiredCount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "saved": {
       "type": "integer"
      },
@@ -20861,6 +20886,9 @@
      },
      "offer_rate": {
       "type": "number"
+     },
+     "required_by_status": {
+      "type": "object"
      },
      "response_rate": {
       "type": "number"

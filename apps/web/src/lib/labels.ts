@@ -3,7 +3,7 @@ import { tx } from "@/lib/i18n/tx";
 // Centralized public-facing labels for SotuHire.
 // Keep internal API enum values intact; this file translates them for the UI.
 
-export const APP_VERSION = "2.4.0";
+export const APP_VERSION = "2.4.1";
 export const APP_NAME = "SotuHire";
 export const APP_TAGLINE = tx("Copiloto de carreira · evidências · aprovação humana");
 
@@ -61,7 +61,6 @@ export function statusLabel(status?: string | null): string {
 
 export const SCORE_LABELS = {
   compatibility: tx("Pontuação de compatibilidade"),
-  compatibilityShort: tx("Compat."),
   confidence: tx("Confiança"),
   ats: tx("Alinhamento ATS"),
   opportunityFit: tx("Aderência à vaga"),

@@ -2,12 +2,24 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
-## [Não lançado]
+## [2.4.1] - 2026-12-31
+
+A página Inteligência e a demonstração contam requisitos, como o resto do aplicativo, no lugar das notas
+antigas. Extensão continua na 0.12.1 e o schema SQLite, em 8 ([notas da release](docs/releases/v2.4.1.md)).
+
+### Alterado
+
+- Inteligência: "Compatibilidade média" e "ATS médio" deram lugar a "Obrigatórios atendidos": "17 de 26",
+  no total, por situação e por fonte. É a soma do que os cartões de Candidaturas dizem. Vaga que não foi
+  preparada com um currículo fica de fora, em vez de contar como zero. A taxa de entrevista também aparece.
+- Candidaturas: na lista, a coluna "Scores" virou "Requisitos".
+- API: `/tracker/metrics` ganhou `required_by_status` e `/tracker/sources`, `required`. Os campos antigos
+  continuam.
 
 ### Corrigido
 
 - Candidaturas na demonstração do site: os cartões mostravam as duas notas antigas ("Comp. 63", "ATS 60").
-  Agora dizem "2 de 3 obrigatórios", como no aplicativo. Na lista, a coluna "Scores" virou "Requisitos".
+  Agora dizem "2 de 3 obrigatórios", como no aplicativo.
 
 ## [2.4.0] - 2026-12-31
 

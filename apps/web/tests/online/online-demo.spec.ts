@@ -129,6 +129,9 @@ test("the application cards count requirements and show no old score", async ({ 
   await page.goto("tracker/");
   await expect(page.getByText(/^\d+ de \d+ obrigatórios$/).first()).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/Comp\.|ATS \d/);
+  await page.goto("intelligence/");
+  await expect(page.getByText("33 de 52", { exact: true })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/Compat|ATS/);
 });
 
 test("on a phone the notice leaves the screen usable", async ({ page }) => {
