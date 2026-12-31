@@ -12,6 +12,11 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 ### Corrigido
 
 - Em Fontes, o link para o guia do fluxo autenticado levava a uma página que não existe.
+- Leitura de currículos: digitalização em tiras com rodapé digitado, fonte de PDF sem o nome das letras,
+  gráfico do Word e digitalização ruim perdiam texto sem aviso.
+- Arquivo do Word com senha é recusado por esse motivo, e não como "binário".
+- PDF exportado: os marcadores usam a fonte que vai no arquivo; "µm" não vira mais "m". DOCX: uma primeira
+  linha com mais de 255 caracteres não impede mais o arquivo.
 
 ## [2.3.0] - 2026-12-31
 

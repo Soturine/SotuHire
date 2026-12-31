@@ -702,6 +702,8 @@ export const enServer: Readonly<Record<string, string>> = {
   "Formato não suportado. Use PDF, DOCX, HTML, TXT ou JSON Resume.":
     "Unsupported format. Use PDF, DOCX, HTML, TXT or JSON Resume.",
   "Arquivo binário não suportado.": "Unsupported binary file.",
+  "O arquivo tem senha ou é do formato antigo do Word (.doc). Abra-o no Word e salve como .docx, sem senha.":
+    "The file has a password or is in the old Word format (.doc). Open it in Word and save it as .docx, without a password.",
   "Conteúdo ativo HTML foi removido durante a ingestão.":
     "Active HTML content was removed during the import.",
   "JSON Resume deve ser um objeto JSON.": "A JSON Resume must be a JSON object.",
@@ -754,6 +756,12 @@ export const enServer: Readonly<Record<string, string>> = {
     "Reading the PDF passed the time limit and was stopped.",
   "{0} sem texto, ou quase: é imagem, digitalização ou letra convertida em desenho. Exporte o arquivo a partir do editor de texto. Para tentar ler a imagem neste computador, abra o SotuHire com python start.py --ocr.":
     "{0} without text, or almost: it is an image, a scan or letters turned into drawings. Export the file from a text editor. To try to read the image on this computer, open SotuHire with python start.py --ocr.",
+  "{0} sem texto, ou quase: é imagem, digitalização ou letra convertida em desenho. O OCR deste computador não chegou a ela ou não reconheceu nada: ele lê até 10 páginas por arquivo. Divida o arquivo ou exporte-o a partir do editor de texto.":
+    "{0} without text, or almost: it is an image, a scan or letters turned into drawings. The OCR on this computer did not get to it or recognized nothing: it reads up to 10 pages per file. Split the file or export it from a text editor.",
+  "{0}: a imagem parece fraca ou torta, e parte do texto pode não ter sido lida. Compare com o arquivo. Digitalize de novo, reta e com mais resolução, ou exporte o arquivo a partir do editor de texto.":
+    "{0}: the image looks faint or crooked, and part of the text may not have been read. Compare it with the file. Scan it again, straight and at a higher resolution, or export the file from a text editor.",
+  "{0}: a fonte do arquivo não diz qual é cada letra, e algumas saíram trocadas ou sumiram. Exporte o arquivo de novo a partir do editor de texto.":
+    "{0}: the font in the file does not say which letter is which, and some came out wrong or were lost. Export the file again from a text editor.",
   "{0}: imagem ou digitalização. As letras foram reconhecidas neste computador (OCR) e podem ter trocas: confira. Outros leitores podem não ler nada; exporte o arquivo a partir do editor de texto.":
     "{0}: an image or a scan. The letters were recognized on this computer (OCR) and may be wrong: check them. Other readers may see nothing; export the file from a text editor.",
   "{0} não foi lida: falha ou limite de tempo e tamanho.":
@@ -1176,8 +1184,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "A text you saved seems to contain an access key, and the copy carries that text. Delete the key before giving the copy to anyone: {0}.",
   "Estão danificados na cópia e não serão restaurados: {0}.":
     "They are damaged in the copy and will not be restored: {0}.",
-  "Há um diagrama. Aqui o texto dele foi lido no fim; muitos leitores o ignoram.":
-    "There is a diagram. Here its text was read at the end; many readers ignore it.",
+  "Há um diagrama ou gráfico. Aqui o texto dele foi lido no fim; muitos leitores o ignoram.":
+    "There is a diagram or a chart. Here its text was read at the end; many readers ignore it.",
   "Há outro documento embutido neste, e ele não foi lido. Abra no Word, salve de novo como .docx e envie o novo arquivo.":
     "There is another document embedded in this one, and it was not read. Open it in Word, save it again as .docx and send the new file.",
   "Encontrei o que parece ser uma chave de acesso e troquei por [REDACTED] só na cópia: {0}.":

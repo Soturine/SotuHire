@@ -337,13 +337,25 @@ def _links(raw: Any, document: Any, page: Any) -> list[str]:
 
 
 def _image_share(raw: Any, page: Any) -> float:
-    """Share of the page covered by its largest image."""
+    """Share of the page covered by images. A scanner may save one page as many strips."""
     area = page.get_width() * page.get_height()
-    largest = 0.0
+    covered = 0.0
     for image in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE], max_depth=3):
         left, bottom, right, top = image.get_bounds()
-        largest = max(largest, (right - left) * (top - bottom))
-    return largest / area if area else 0.0
+        covered += (right - left) * (top - bottom)
+    return min(1.0, covered / area) if area else 0.0
+
+
+def _unnamed_letters(raw: Any, textpage: Any) -> bool:
+    """Whether some drawing inside a word has no letter in its font: it is seen, but not readable.
+
+    Bullets and icons often have no letter either. They stand by themselves, so they do not count.
+    """
+    return any(
+        raw.FPDFText_HasUnicodeMapError(textpage, index) == 1
+        and chr(raw.FPDFText_GetUnicode(textpage, index - 1)).isalpha()
+        for index in range(1, textpage.count_chars())
+    )
 
 
 def read(content: bytes, *, max_pages: int, max_characters: int) -> dict[str, Any]:
@@ -376,9 +388,11 @@ def read(content: bytes, *, max_pages: int, max_characters: int) -> dict[str, An
             page = document[index]
             entry["links"] = _links(raw, document, page)
             left, _bottom, right, _top = page.get_bbox()
+            textpage = page.get_textpage()
             entry["text"], entry["columns"] = _page_text(
-                page.get_textpage(), left, right - left, _typed_over(raw, document, page)
+                textpage, left, right - left, _typed_over(raw, document, page)
             )
+            entry["unnamed_letters"] = _unnamed_letters(raw, textpage)
             characters += len(entry["text"])
             entry["drawn"] = next(iter(page.get_objects(max_depth=1)), None) is not None
             entry["image_share"] = _image_share(raw, page)
