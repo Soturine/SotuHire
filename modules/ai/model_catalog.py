@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import json
 import os
 import urllib.error
@@ -13,6 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.ai.setup import gemini_client
 from modules.storage.json_recovery import atomic_write_json
 
 CatalogProvider = Literal["local", "gemini", "openai", "anthropic"]
@@ -252,8 +252,7 @@ def normalize_provider(provider: str) -> CatalogProvider:
 
 
 def _fetch_gemini_models(api_key: str) -> list[CatalogModel]:
-    genai = importlib.import_module("google.genai")
-    client = genai.Client(api_key=api_key)
+    client = gemini_client(api_key)  # kept: the SDK closes the connection with the client
     models = client.models.list()
     entries: list[CatalogModel] = []
     for model in models:

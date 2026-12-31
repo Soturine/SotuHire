@@ -16,7 +16,6 @@ from modules.ai.deadline import (
     call_with_deadline,
     can_wait,
     deadline_error,
-    remaining_ai_seconds,
     within_ai_deadline,
 )
 from modules.ai.json_guard import says_nothing
@@ -34,13 +33,11 @@ from modules.ai.schema_repair import (
     repair_instructions,
     validate_with_single_repair,
 )
-from modules.ai.setup import gemini_api_key, gemini_model
+from modules.ai.setup import gemini_api_key, gemini_client, gemini_model
 from modules.schemas.job_analysis import JobAnalysisSchema, Recommendation
 from modules.schemas.user_preferences import UserPreferences
 
 GeminiTransport = Callable[[dict[str, Any]], Any]
-
-MINIMUM_SERVER_TIMEOUT_SECONDS = 10.0
 
 
 class GeminiProvider(AIProvider):
@@ -279,16 +276,10 @@ class GeminiProvider(AIProvider):
         if self.transport is not None:
             return self.transport(payload)
         try:
-            genai = importlib.import_module("google.genai")
             types = importlib.import_module("google.genai.types")
+            client = gemini_client(self.api_key)
         except ImportError as exc:
             raise ProviderUnavailableError('Instale com: pip install -e ".[ai]"') from exc
-        # The SDK has no timeout of its own, and the API refuses less than 10 s.
-        timeout = max(MINIMUM_SERVER_TIMEOUT_SECONDS, remaining_ai_seconds())
-        client = genai.Client(
-            api_key=self.api_key,
-            http_options=types.HttpOptions(timeout=round(timeout * 1000)),
-        )
         sdk_config = types.GenerateContentConfig(**config)
         return client.models.generate_content(
             model=self.model,
@@ -441,7 +432,11 @@ def _response_problem(
     max_attempts: int,
 ) -> ProviderError | None:
     finish = _finish_reason(response).upper()
-    if any(value in finish for value in ("SAFETY", "PROHIBITED", "BLOCKLIST")):
+    # A refused question has no candidate: the reason comes beside them.
+    refused = getattr(getattr(response, "prompt_feedback", None), "block_reason", None)
+    if refused:
+        finish = str(getattr(refused, "name", refused)).upper()
+    if refused or any(value in finish for value in ("SAFETY", "PROHIBITED", "BLOCKLIST")):
         category, message, retryable = (
             ProviderErrorCategory.SAFETY_BLOCK,
             f"Resposta bloqueada por segurança ({finish}).",

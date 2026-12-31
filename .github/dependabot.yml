@@ -21,6 +21,11 @@ updates:
     groups:
       web-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # The types follow the oldest Node.js the README accepts (22): newer ones would let the code
+      # use functions that a person's Node does not have.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

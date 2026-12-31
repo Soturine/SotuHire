@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict
 
-from modules.ai.setup import gemini_api_key, gemini_model
+from modules.ai.setup import gemini_api_key, gemini_client, gemini_model
 from modules.parsers.resume_parser import parse_resume_text
 from modules.schemas.resume_profile import ResumeProfileSchema
 
@@ -91,9 +91,8 @@ def _extract_with_gemini(
     key = gemini_api_key(api_key)
     if not key:
         raise RuntimeError("GEMINI_API_KEY não configurada.")
-    genai = importlib.import_module("google.genai")
     types = importlib.import_module("google.genai.types")
-    client = genai.Client(api_key=key)
+    client = gemini_client(key)  # kept: the SDK closes the connection with the client
     response = client.models.generate_content(
         model=gemini_model(model),
         contents=(

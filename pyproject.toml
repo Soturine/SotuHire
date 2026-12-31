@@ -48,7 +48,7 @@ dev = [
 ]
 ai = [
   "anthropic>=2.8.0,<3.0.0",
-  "google-genai>=1.0.0,<3.0.0",
+  "google-genai>=1.0.0,<4.0.0",
 ]
 # Reads scanned pages on this computer, without the network. About 300 MB: opt-in.
 ocr = [
