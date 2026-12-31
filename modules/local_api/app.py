@@ -78,6 +78,7 @@ from modules.storage import (
     ResumeSnapshot,
     SnapshotStore,
 )
+from modules.storage.backup import recover_interrupted_restore
 from modules.storage.json_recovery import (
     JsonStoreError,
     atomic_write_json,
@@ -822,6 +823,7 @@ class LocalCompanionApp:
                 return 404, {"ok": False, "message": "Endpoint não encontrado."}
             if method != route.method:
                 return 405, {"ok": False, "message": f"Use {route.method} em {path}."}
+            recover_interrupted_restore()
             if route.request_model is None:  # reads: no body, no idempotency
                 return 200, getattr(self.service, route.handler)().model_dump(mode="json")
             payload = self._parse_object(body)

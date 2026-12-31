@@ -22,6 +22,7 @@ from modules.core.version import APP_VERSION
 from modules.security.credentials import contains_provider_secret, redact_provider_secrets
 from modules.storage.database import default_data_dir
 from modules.storage.json_recovery import (
+    JsonStoreError,
     degraded_marker_name,
     degraded_store_name,
     is_degraded_marker,
@@ -31,6 +32,22 @@ from modules.storage.json_recovery import (
 )
 from modules.storage.migrations import MigrationRunner, forget_verified_databases
 from modules.storage.migrations.versions import LATEST_SCHEMA_VERSION
+from modules.storage.restore_journal import (
+    JournalEntry,
+    RestoreJournal,
+    RestoreNotice,
+    delete_journal,
+    delete_notice,
+    delete_work_folder,
+    flush,
+    has_journal,
+    previous_copy,
+    read_journal,
+    restore_lock,
+    work_folder,
+    write_journal,
+    write_notice,
+)
 from modules.storage.safe_paths import UnsafeStorePath, ensure_within, resolve_within, safe_relative
 
 EXCLUDED_PARTS = {
@@ -83,6 +100,10 @@ class RestoreFailedError(RuntimeError):
         self.safety_copy = safety_copy
         self.rolled_back = rolled_back
         super().__init__(message)
+
+
+class UnfinishedRestoreError(JsonStoreError):
+    """An interrupted restore could not be undone yet: until then the data must not be used."""
 
 
 class BackupFile(BaseModel):
@@ -146,6 +167,7 @@ def create_backup(
     """Create a portable, checksummed archive without local secrets."""
     source = (Path(data_dir) if data_dir is not None else default_data_dir()).resolve()
     source.mkdir(parents=True, exist_ok=True)
+    recover_interrupted_restore(source)  # half a restore must not be saved as a good copy
     timestamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     stem = (
         f"sotuhire-data-export-{timestamp[:8]}"
@@ -333,6 +355,58 @@ def backup_database_file(database_path: str | Path) -> Path:
     return destination
 
 
+def recover_interrupted_restore(data_dir: str | Path | None = None) -> None:
+    """Undo a restore that was killed halfway. Call it before the data is used.
+
+    It costs one look at the folder when there is nothing to do, waits for a restore that is still
+    running, and can itself be killed: the journal stays until everything is back.
+    """
+    target = Path(data_dir) if data_dir is not None else default_data_dir()
+    if not work_folder(target).exists():
+        return
+    target = target.resolve()
+    with restore_lock(target):
+        _undo_interrupted(target)
+
+
+def _undo_interrupted(target: Path) -> None:
+    if not has_journal(target):  # it stopped before the first change, or after the last one
+        delete_work_folder(target)
+        return
+    safety_copy, undone = "", False
+    try:
+        journal = read_journal(target)
+        safety_copy = journal.safety_copy
+        found = [
+            (resolve_within(target, safe_relative(entry.path)), copy)
+            for index, entry in enumerate(journal.entries)
+            if (copy := previous_copy(target, index)).exists() or not entry.existed
+        ]
+        if not _roll_back(found):
+            raise UnfinishedRestoreError(_still_unfinished(safety_copy))
+        undone = len(found) == len(journal.entries)
+    except OSError as exc:
+        raise UnfinishedRestoreError(_still_unfinished(safety_copy)) from exc
+    except ValueError:  # somebody changed the journal: only the safety copy can help
+        pass
+    finally:
+        forget_verified_databases()
+    try:
+        write_notice(target, RestoreNotice(undone=undone, safety_copy=safety_copy))
+        delete_journal(target)
+    except OSError as exc:
+        raise UnfinishedRestoreError(_still_unfinished(safety_copy)) from exc
+    delete_work_folder(target)
+
+
+def _still_unfinished(safety_copy: str) -> str:
+    return (
+        "Uma restauração foi interrompida e ainda não consegui desfazer o que ela mudou. Feche "
+        "outros programas que usam os dados do SotuHire, confira se há espaço no disco e tente de "
+        f"novo. A cópia de segurança feita antes é {safety_copy or 'a mais recente'}."
+    )
+
+
 def restore_backup(
     archive_path: Path,
     *,
@@ -387,24 +461,28 @@ def restore_backup(
         if dry_run:
             return result
 
-        safety: BackupResult | None = None
-        if target.exists() and any(target.iterdir()):
-            safety = create_backup(data_dir=target)
-            result.pre_restore_backup = safety.archive_path
-            if missing := missing_data_files(safety.manifest):
-                result.warnings.append(
-                    f"A cópia de segurança feita antes ficou sem: {', '.join(missing)}."
+        with restore_lock(target):
+            _undo_interrupted(target)
+            safety: BackupResult | None = None
+            if any(not item.name.startswith(".") for item in target.iterdir()):
+                safety = create_backup(data_dir=target)
+                result.pre_restore_backup = safety.archive_path
+                if missing := missing_data_files(safety.manifest):
+                    result.warnings.append(
+                        f"A cópia de segurança feita antes ficou sem: {', '.join(missing)}."
+                    )
+            kept = {name: path for name, path in safe_paths.items() if name not in damaged}
+            result.files_restored = _install(bundle, manifest, kept, target, result)
+            if safety is not None and (
+                later := sorted(
+                    {item.path for item in safety.manifest.files}
+                    - {item.path for item in manifest.files}
                 )
-        kept = {name: path for name, path in safe_paths.items() if name not in damaged}
-        result.files_restored = _install(bundle, manifest, kept, target, result)
-        if safety is not None and (
-            later := sorted(
-                {item.path for item in safety.manifest.files}
-                - {item.path for item in manifest.files}
-            )
-        ):
-            # Deleting what the archive does not know would lose work made after it.
-            result.warnings.append(f"Não estavam na cópia e continuam aqui: {', '.join(later)}.")
+            ):
+                # Deleting what the archive does not know would lose work made after it.
+                result.warnings.append(
+                    f"Não estavam na cópia e continuam aqui: {', '.join(later)}."
+                )
         return result
 
 
@@ -440,41 +518,47 @@ def _install(
     # Databases first: they are the ones another program is likely to be holding.
     names.sort(key=lambda name: safe_paths[name].suffix.casefold() not in _DATABASE_SUFFIXES)
     destinations = {name: resolve_within(target, safe_paths[name]) for name in names}
-    incoming = {
-        name: path.with_suffix(f"{path.suffix}.restore") for name, path in destinations.items()
-    }
-    installed: list[Path] = []
-    with tempfile.TemporaryDirectory(prefix="sotuhire-restore-") as temporary_directory:
-        previous = Path(temporary_directory)
-        try:
-            for index, name in enumerate(names):
-                destination = destinations[name]
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                incoming[name].write_bytes(bundle.read(name))
-                _keep_previous(destination, previous / str(index))
-            for name in names:
-                if destinations[name].suffix.casefold() in _DATABASE_SUFFIXES:
-                    # One transaction: when it fails, the database has not changed.
-                    _install_database(incoming[name], destinations[name])
-                    installed.append(destinations[name])
-                else:
-                    installed.append(destinations[name])
-                    _put_in_place(incoming[name], destinations[name])
-        except Exception as exc:
-            safety = result.pre_restore_backup.name if result.pre_restore_backup else ""
-            rolled_back = _roll_back(
-                [(path, previous / str(index)) for index, path in enumerate(installed)]
-            )
-            raise RestoreFailedError(
-                _failure_message(exc, safety=safety, rolled_back=rolled_back),
-                safety_copy=safety,
-                rolled_back=rolled_back,
-            ) from exc
-        finally:
-            for path in incoming.values():
-                path.unlink(missing_ok=True)
-            # The restored database is new content: never trust an earlier verification of it.
-            forget_verified_databases()
+    incoming = {name: work_folder(target) / f"incoming-{i}" for i, name in enumerate(names)}
+    safety = result.pre_restore_backup.name if result.pre_restore_backup else ""
+    installed: list[tuple[Path, Path]] = []
+    try:
+        # Not in the system's temporary folder: a killed restore would leave the data there.
+        work_folder(target).mkdir(mode=0o700)
+        entries = []
+        for index, name in enumerate(names):
+            incoming[name].write_bytes(bundle.read(name))
+            entries.append(JournalEntry(path=name, existed=destinations[name].exists()))
+            _keep_previous(destinations[name], previous_copy(target, index))
+        write_journal(target, RestoreJournal(safety_copy=safety, entries=entries))
+        for index, name in enumerate(names):
+            destination, copy = destinations[name], previous_copy(target, index)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if destination.suffix.casefold() in _DATABASE_SUFFIXES:
+                # One transaction: when it fails, the database has not changed.
+                _install_database(incoming[name], destination)
+                installed.append((destination, copy))
+            else:
+                installed.append((destination, copy))
+                _put_in_place(incoming[name], destination)
+        delete_notice(target)
+        delete_journal(target)  # the restore is done here, and not before
+    except Exception as exc:
+        rolled_back = _roll_back(installed)
+        if rolled_back:  # otherwise the journal stays, and the next access tries again
+            delete_journal(target)
+        raise RestoreFailedError(
+            _failure_message(exc, safety=safety, rolled_back=rolled_back),
+            safety_copy=safety,
+            rolled_back=rolled_back,
+        ) from exc
+    except BaseException:  # Ctrl+C on the command line: it may come between any two lines above
+        _undo_interrupted(target)
+        raise
+    finally:
+        # The restored database is new content: never trust an earlier verification of it.
+        forget_verified_databases()
+        if not has_journal(target):
+            delete_work_folder(target)
     return len(names)
 
 
@@ -533,10 +617,12 @@ def _roll_back(installed: Sequence[tuple[Path, Path]]) -> bool:
                 )
             elif not copy.exists():
                 retry_io(lambda path=destination: path.unlink(missing_ok=True))
+                _delete_wal(destination)
             elif destination.suffix.casefold() in _DATABASE_SUFFIXES:
                 _install_database(copy, destination)
             else:
-                retry_io(lambda origin=copy, path=destination: shutil.copy2(origin, path))
+                retry_io(lambda origin=copy, path=destination: shutil.copyfile(origin, path))
+                flush(destination)
         except (OSError, RuntimeError, sqlite3.Error):
             complete = False
     return complete
@@ -568,14 +654,18 @@ def _install_database(source: Path, destination: Path) -> None:
         except sqlite3.DatabaseError:
             pass
         _keep_damaged(destination)
-    swap = destination.with_suffix(f"{destination.suffix}.swap")
-    try:
-        shutil.copy2(source, swap)
-        retry_io(lambda: swap.replace(destination))
-        for suffix in ("-wal", "-shm"):
-            destination.with_name(f"{destination.name}{suffix}").unlink(missing_ok=True)
-    finally:
-        swap.unlink(missing_ok=True)
+    swap = source.with_name(f"{source.name}.swap")
+    shutil.copyfile(source, swap)
+    flush(swap)
+    # First, or a crash here would leave the old `-wal` to be applied to the new content.
+    _delete_wal(destination)
+    retry_io(lambda: swap.replace(destination))
+
+
+def _delete_wal(database: Path) -> None:
+    for suffix in ("-wal", "-shm"):
+        sidecar = database.with_name(f"{database.name}{suffix}")
+        retry_io(lambda path=sidecar: path.unlink(missing_ok=True))
 
 
 def _read_manifest(bundle: zipfile.ZipFile) -> BackupManifest:

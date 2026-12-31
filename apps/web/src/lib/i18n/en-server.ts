@@ -1188,6 +1188,14 @@ export const enServer: Readonly<Record<string, string>> = {
     "The restore stopped because of an error. The folder is still empty, as it was.",
   "A restauração parou no meio e parte dos dados pode estar misturada. Restaure a cópia de segurança feita antes: {0}.":
     "The restore stopped halfway and part of the data may be mixed. Restore the safety copy made first: {0}.",
+  "Uma restauração foi interrompida e ainda não consegui desfazer o que ela mudou. Feche outros programas que usam os dados do SotuHire, confira se há espaço no disco e tente de novo. A cópia de segurança feita antes é {0}.":
+    "A restore was interrupted and I could not undo what it changed yet. Close other programs that use the SotuHire data, check that the disk has space and try again. The safety copy made first is {0}.",
+  "O SotuHire fechou no meio de uma restauração. Tudo voltou a ser como estava antes dela. Se ainda quiser restaurar, faça de novo.":
+    "SotuHire closed in the middle of a restore. Everything is back as it was before it. If you still want to restore, do it again.",
+  "O SotuHire fechou no meio de uma restauração e parte dos dados pode estar misturada. Restaure a cópia de segurança feita antes: {0}.":
+    "SotuHire closed in the middle of a restore and part of the data may be mixed. Restore the safety copy made first: {0}.",
+  "Uma restauração está em andamento ou parou no meio, e os dados podem estar misturados. Abra o SotuHire: ele desfaz o que ficou pela metade.":
+    "A restore is running or stopped halfway, and the data may be mixed. Open SotuHire: it undoes what was left half done.",
   "Outro programa está usando os dados locais e a restauração parou. Tudo voltou a ser como estava. A cópia de segurança feita antes é {0}.":
     "Another program is using the local data and the restore stopped. Everything is back as it was. The safety copy made first is {0}.",
   "A restauração parou por um erro. Tudo voltou a ser como estava. A cópia de segurança feita antes é {0}.":
