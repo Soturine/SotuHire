@@ -67,6 +67,11 @@ class ProjectAnalysisReport(BaseModel):
     repo: str = ""
     page_type: ProjectPageType
     provider_used: str = "local"
+    # Set when an AI provider was asked and the reading by rules had to stand alone.
+    fallback_used: bool = False
+    fallback_reason: str = ""
+    # What the person should know about how the page was read.
+    notices: list[str] = Field(default_factory=list)
     overall_score: int = Field(ge=0, le=100)
     grade: Grade
     github_profile_score: int = Field(ge=0, le=100)

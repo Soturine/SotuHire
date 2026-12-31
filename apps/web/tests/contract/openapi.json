@@ -14844,6 +14844,12 @@
       "minimum": 0.0,
       "type": "integer"
      },
+     "fallback_reason": {
+      "type": "string"
+     },
+     "fallback_used": {
+      "type": "boolean"
+     },
      "files_sampled": {
       "items": {
        "type": "string"
@@ -14869,6 +14875,12 @@
       "type": "string"
      },
      "improvement_projects": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notices": {
       "items": {
        "type": "string"
       },

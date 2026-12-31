@@ -594,7 +594,9 @@ async function analyzeWithSotuHire(project, localReport, trace) {
           analysis_mode:
             report.provider_used && !report.provider_used.startsWith("local")
               ? "ai"
-              : "local",
+              : report.fallback_used
+                ? "fallback"
+                : "local",
           fallback_used: Boolean(report.fallback_used),
           fallback_reason: report.fallback_reason || "",
         },
