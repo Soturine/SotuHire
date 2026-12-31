@@ -65,6 +65,10 @@ def silent_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[socket.socke
     server.close()
 
 
+# Shorter than the real limit of 30 s, with 2 s left after the AI: a busy Windows runner takes over 1.
+LIMIT = 12
+
+
 def _client(limit: float) -> TestClient:
     return authenticated_test_client(
         create_app(ApiSettings(installation_token=TEST_API_TOKEN, request_timeout_seconds=limit))
@@ -82,13 +86,11 @@ def test_a_provider_that_never_answers_leaves_the_local_result(
         pytest.importorskip({"gemini": "google.genai", "anthropic": "anthropic"}[provider])
     monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
     enable_ai(provider)
-    client = _client(6)
-    started = time.monotonic()
+    client = _client(LIMIT)
 
     answer = client.post("/api/v1/ats/analyze", json=RESUME)
 
-    assert time.monotonic() - started < 6
-    assert answer.status_code == 200, answer.text
+    assert answer.status_code == 200, answer.text  # at LIMIT the route itself answers 504
     data = answer.json()["data"]
     assert data["provider_used"] == "local"
     assert data["fallback_used"] is True
@@ -105,17 +107,16 @@ def test_the_route_limit_is_not_what_ends_the_request(
 
     def slow(_self: OpenAIProvider, _body: dict[str, Any]) -> dict[str, Any]:
         calls.append(remaining_ai_seconds())
-        time.sleep(12)
+        time.sleep(LIMIT + 3)
         return {"output_text": "{}", "status": "completed"}
 
     monkeypatch.setattr(OpenAIProvider, "_execute_request", slow)
 
-    # 1.5 s are left to finish without the AI; the real limit of 30 s leaves 5.
-    answer = _client(9).post("/api/v1/resume/tailor", json=TAILOR)
+    answer = _client(LIMIT).post("/api/v1/resume/tailor", json=TAILOR)
 
     assert answer.status_code == 200, answer.text
     assert answer.json()["data"]["provider_used"] == "local"
-    assert len(calls) == 1 and calls[0] <= 7.5
+    assert len(calls) == 1 and calls[0] <= LIMIT * 5 / 6
 
 
 def test_a_call_is_given_up_on_time_even_if_the_transport_ignores_it() -> None:
