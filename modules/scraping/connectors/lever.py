@@ -13,7 +13,13 @@ from modules.scraping.connectors.base import PublicSourceConnector
 from modules.scraping.connectors.job_posting import clean_html_text
 from modules.scraping.schemas import CollectionResult, ScrapingSource
 
-_API_HOST = "api.lever.co"
+# A company is in one of the two regions, and each has its own API.
+_API_HOSTS = {
+    "api.lever.co": "api.lever.co",
+    "jobs.lever.co": "api.lever.co",
+    "api.eu.lever.co": "api.eu.lever.co",
+    "jobs.eu.lever.co": "api.eu.lever.co",
+}
 
 
 class LeverConnector(PublicSourceConnector):
@@ -39,7 +45,7 @@ class LeverConnector(PublicSourceConnector):
                 new_count=len(candidates),
                 scraping_performed=True,
             )
-        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError, TypeError) as exc:
             return CollectionResult(source=source, failures=[str(exc)])
 
 
@@ -47,15 +53,16 @@ def _listing_url(value: str) -> str:
     parsed = urlsplit(value.strip())
     host = (parsed.hostname or "").casefold()
     parts = [part for part in parsed.path.split("/") if part]
-    if host == _API_HOST and len(parts) >= 3 and parts[:2] == ["v0", "postings"]:
+    api_host = _API_HOSTS.get(host, "")
+    if host == api_host and len(parts) >= 3 and parts[:2] == ["v0", "postings"]:
         site = parts[2]
-    elif host in {"jobs.lever.co", "jobs.eu.lever.co"} and parts:
+    elif api_host and host != api_host and parts:
         site = parts[0]
     else:
         raise ValueError("Informe uma URL pública de site Lever.")
     if not site.replace("-", "").replace("_", "").isalnum():
         raise ValueError("O identificador do site Lever é inválido.")
-    return f"https://{_API_HOST}/v0/postings/{site}?mode=json"
+    return f"https://{api_host}/v0/postings/{site}?mode=json"
 
 
 def _candidate(
@@ -73,19 +80,23 @@ def _candidate(
     if not description:
         description = clean_html_text(str(item.get("description", "")))
     lists = item.get("lists")
-    if isinstance(lists, list):
-        description = "\n\n".join(
-            part
-            for part in [
-                description,
-                *[
-                    clean_html_text(str(entry.get("content", "")))
-                    for entry in lists
-                    if isinstance(entry, dict)
-                ],
-            ]
-            if part
-        )
+    closing = str(item.get("additionalPlain") or "").strip()
+    if not closing:
+        closing = clean_html_text(str(item.get("additional") or ""))
+    description = "\n\n".join(
+        part
+        for part in [
+            description,
+            *[
+                clean_html_text(str(entry.get(key) or ""))
+                for entry in (lists if isinstance(lists, list) else [])
+                if isinstance(entry, dict)
+                for key in ("text", "content")  # "Desejável", and what is under it
+            ],
+            closing,
+        ]
+        if part
+    )
     workplace = str(item.get("workplaceType", ""))
     return OpportunityCandidate(
         source="lever",

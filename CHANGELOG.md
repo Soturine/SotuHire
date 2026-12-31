@@ -17,6 +17,10 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Arquivo do Word com senha é recusado por esse motivo, e não como "binário".
 - PDF exportado: os marcadores usam a fonte que vai no arquivo; "µm" não vira mais "m". DOCX: uma primeira
   linha com mais de 255 caracteres não impede mais o arquivo.
+- Radar: a descrição de um feed chega sem as marcas de HTML; uma página comum no lugar do feed é avisada
+  como tal; e a tela diz quando a fonte tinha mais vagas do que as lidas.
+- Lever: títulos das listas e texto final da vaga não se perdem, e empresas da região europeia são
+  consultadas lá. Greenhouse: nome da empresa e data de publicação vêm da vaga.
 
 ## [2.3.0] - 2026-12-31
 

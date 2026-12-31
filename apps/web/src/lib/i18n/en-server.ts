@@ -980,6 +980,9 @@ export const enServer: Readonly<Record<string, string>> = {
   "A API pública Lever retornou um contrato inesperado.":
     "The public Lever API returned an unexpected contract.",
   "Informe uma URL pública de site Lever.": "Enter a public Lever site URL.",
+  "O endereço não respondeu com um feed RSS ou Atom. Use o link do feed, não o da página.":
+    "The address did not answer with an RSS or Atom feed. Use the link of the feed, not of the page.",
+  "{0}: lidas as {1} primeiras vagas de {2}.": "{0}: read the first {1} jobs of {2}.",
   "Feed excede o limite seguro de coleta.": "The feed is over the safe collection limit.",
   "Oportunidade sem título": "Untitled opportunity",
   "A URL pública excedeu o limite de redirects.": "The public URL redirected too many times.",
