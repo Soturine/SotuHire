@@ -25,7 +25,7 @@ export function MasterOnboarding({ onCreated }: { onCreated: (resume: MasterResu
       toast.success(
         mode === "demo"
           ? tx("DEMO: Currículo Mestre fictício montado a partir do Perfil.")
-          : tx`Currículo Mestre montado com ${resume.source_profile_item_ids.length} item(ns) confirmado(s) do Perfil.`,
+          : tx`Currículo Mestre montado com ${resume.source_profile_item_ids.length} [item|itens] [confirmado|confirmados] do Perfil.`,
       );
       onCreated(resume);
     },
@@ -147,7 +147,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
     onSuccess: ({ resume }) =>
       done(
         resume,
-        tx`${chosen.size} item(ns) do Perfil adicionado(s) ao Currículo Mestre. Variantes existentes não mudam.`,
+        tx`${chosen.size} [item|itens] do Perfil [adicionado|adicionados] ao Currículo Mestre. Variantes existentes não mudam.`,
       ),
     onError: (error: Error) => invalidateOnConflict(queryClient, error),
   });
@@ -156,7 +156,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
     onSuccess: ({ resume }) =>
       done(
         resume,
-        tx`${refreshSelected.size} item(ns) do Mestre atualizado(s) com o texto do Perfil. Variantes existentes não mudam.`,
+        tx`${refreshSelected.size} [item|itens] do Mestre [atualizado|atualizados] com o texto do Perfil. Variantes existentes não mudam.`,
       ),
     onError: (error: Error) => invalidateOnConflict(queryClient, error),
   });
@@ -180,7 +180,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
 
       {items.length > 0 && (
         <div className="mt-4">
-          <h3 className="eyebrow text-accent-strong">{tx`${items.length} fato(s) novo(s)`}</h3>
+          <h3 className="eyebrow text-accent-strong">{tx`${items.length} [fato|fatos] [novo|novos]`}</h3>
           <ul className="mt-2 space-y-2">
             {items.map((item) => {
               const id = `profile-update-${item.item_id}`;
@@ -221,7 +221,7 @@ export function ProfileUpdatesPanel({ onApplied }: { onApplied: (resume: MasterR
 
       {changed.length > 0 && (
         <div className="mt-5" data-testid="profile-changed">
-          <h3 className="eyebrow text-warning-strong">{tx`${changed.length} fato(s) com texto diferente do Perfil`}</h3>
+          <h3 className="eyebrow text-warning-strong">{tx`${changed.length} [fato|fatos] com texto diferente do Perfil`}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {tx(
               "Mudou no Perfil depois de entrar no Mestre, ou foi editado no Mestre. Marque o que deve seguir o Perfil; o resto fica como está.",

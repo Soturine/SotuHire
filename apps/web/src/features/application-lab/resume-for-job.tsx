@@ -75,10 +75,10 @@ export function ResumeForJob({
         <p className="mt-1 max-w-prose text-sm text-muted-foreground">
           {variant
             ? applied
-              ? tx`${applied} mudança(s) em relação ao Currículo Mestre, que continua igual.`
+              ? tx`${applied} [mudança|mudanças] em relação ao Currículo Mestre, que continua igual.`
               : tx("Igual ao Currículo Mestre: nenhuma mudança foi aceita.")
             : accepted.length
-              ? tx`Uma cópia do Currículo Mestre com ${accepted.length} mudança(s) aceita(s). O mestre não muda.`
+              ? tx`Uma cópia do Currículo Mestre com ${accepted.length} [mudança|mudanças] [aceita|aceitas]. O mestre não muda.`
               : tx("Uma cópia do Currículo Mestre, sem mudanças. O mestre não muda.")}
         </p>
         {variant ? (

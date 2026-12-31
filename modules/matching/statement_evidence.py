@@ -33,6 +33,7 @@ from modules.matching.claims import (
     plain,
     read_claims,
     still_under_way,
+    what_is_denied,
     without_a_catch,
 )
 from modules.matching.models import MatchStatus
@@ -157,6 +158,17 @@ _FILLER = frozenset(
         "using",
         "vivencia",
         "with",
+        "ability",
+        "able",
+        "capacidade",
+        "hands",
+        "professional",
+        "proficient",
+        "proficiente",
+        "pratica",
+        "pratico",
+        "practical",
+        "via",
     ]
 )
 _SAME = {
@@ -249,8 +261,32 @@ _DONE_BY = {
     "fisioterapia": "fisioterapeuta",
     "engenharia": "engenheiro engenheira",
     "arquitetura": "arquiteto arquiteta",
+    "desenvolvimento": "desenvolvedor desenvolvedora",
+    "programacao": "programador programadora",
+    "analise": "analista",
+    "coordenacao": "coordenador coordenadora",
+    "supervisao": "supervisor supervisora",
+    "recepcao": "recepcionista",
+    "docencia": "professor professora docente",
+    "vigilancia": "vigilante",
+    "jardinagem": "jardineiro jardineira",
+    "management": "manager",
+    "development": "developer",
+    "analysis": "analyst",
+    "engineering": "engineer",
+    "accounting": "accountant",
+    "teaching": "teacher",
+    "nursing": "nurse",
+    "programming": "programmer",
+    "coordination": "coordinator",
+    "supervision": "supervisor",
 }
 _DOES = {person: work for work, people in _DONE_BY.items() for person in people.split()}
+# "Limpava", "vendia": the other times of a verb already listed by its infinitive.
+_STEMS = {
+    work: tuple(form[:-2] for form in forms.split() if re.fullmatch(r"\w{4,}[aei]r", form))
+    for work, forms in _WORK.items()
+}
 # "Secretária de advogados", "notas para o contador": the role belongs to somebody else.
 _BOSSES = frozenset(
     {"gerente", "diretor", "diretora", "coordenador", "coordenadora", "supervisor", "supervisora"}
@@ -272,15 +308,22 @@ _LEADS = re.compile(
     r"dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|two|three|four|five|six|seven|eight|"
     r"nine|ten|twelve|up to|ate|mais|over) )*(?P<whom>\w+)"
 )
+# Six people one trains are a team.
+_TRAINS = re.compile(
+    r"\b(?:trein(?:ei|o|ava|ando|amos)|capacit(?:ei|o|ava|ando|amos)|trained|coached|mentored|training) "
+    r"(?:\w+ )?(?:\d{1,3}|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|two|three|four|five|six|"
+    r"seven|eight|nine|ten|twelve) (?:nov[oa]s |new )?(?:pessoas|funcionari[oa]s|colaborador(?:es|as)|"
+    r"colegas|people|employees|colleagues|staff|coworkers)\b"
+)
 # Nouns made from regular verbs. The bare endings ("compra") need a longer stem: "parto" is not
 # "partia". Only forms the person writes about what they did count as the verb.
 _ACTION_NOUN = re.compile(
     r"(?P<long>[a-z]{4,})(?:acao|icao|amento|imento|encia|ancia|anca|agem)|"
     r"(?P<short>[a-z]{5,})(?:as?|os?|es?)"
 )
-_ACTION_VERB = re.compile(
-    r"(?P<stem>[a-z]{4,})"
-    r"(?:ava|avamos|ei|amos|ando|ar|ia|iamos|i|imos|emos|endo|indo|er|ir)"
+_VERB_ENDINGS = tuple(
+    ["ava", "avamos", "ei", "amos", "ando", "ar", "ia", "iamos", "i", "imos", "emos", "endo"]
+    + ["indo", "er", "ir"]
 )
 # "Assistia às aulas" is watching.
 _NOT_THE_VERB = frozenset({"assistencia"})
@@ -349,7 +392,8 @@ _LIMITED = "O currículo indica conhecimento limitado. Confira se basta para a v
 _ONLY_A_COURSE = "O currículo mostra um curso; a vaga pede experiência."
 _THEIRS = "A linha fala de pessoas com quem você trabalhou. Confira se vale para você."
 A_CATCH = (
-    "A linha também fala em falta, plano, limite ou outra pessoa. Confira se vale para este item."
+    "A linha também fala em falta, plano, limite, exigência da vaga ou outra pessoa. "
+    "Confira se vale para este item."
 )
 _ANOTHER_SUBJECT = (
     "As palavras aparecem, mas a frase não diz claramente que é experiência sua. Confira a linha."
@@ -363,6 +407,18 @@ _ASKS_PRACTICE = re.compile(
     r"\b(?:experiencias?|vivencia|atuacao|pratica|experienced?|background|hands-on)\b"
 )
 _PROFESSIONAL = re.compile(r"\b(experiencia|atuacao|vivencia|experience) profissional\b")
+# Said beside a certificate; the validity in the line is read apart, by its date.
+_STILL_VALID = re.compile(
+    r"\b(?:em dia|dentro d[ao] (?:validade|prazo)|na validade|in good standing|up to date)\b"
+)
+_VERSION_ASKED = re.compile(
+    r"\b(?P<version>\d{1,2}(?:\.\d+)?)\s*(?:\+|ou (?:superior|mais recente|acima)|"
+    r"or (?:higher|later|newer|above))(?! ?(?:anos?|mes|years?|months?))",
+    re.IGNORECASE,
+)
+_OLD_VERSION = "O currículo fala de uma versão anterior à pedida. Confira se vale."
+_A_STEP_BELOW = "O currículo fala de um cargo auxiliar ao pedido. Confira se vale."
+_HELPS = r"(?:assistant|deputy|trainee|apprentice|aspiring|auxiliar|assistente|ajudante|aprendiz)"
 _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação."
 
 
@@ -392,8 +448,71 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
         about = [said for said in plainly if _says(said, need)]
         proven = _assess_lines(statement, about, [need])
         if proven.status == "met":
+            if _older(statement, need, proven.evidence):
+                evidence = plainly.get(proven.evidence, proven.evidence)
+                return StatementAssessment("partial", evidence=evidence, reason=_OLD_VERSION)
+            if (
+                _assess_lines(
+                    statement, [said for said in about if not _step_below(statement, said)], [need]
+                ).status
+                != "met"
+            ):
+                evidence = plainly.get(proven.evidence, proven.evidence)
+                return StatementAssessment("partial", evidence=evidence, reason=_A_STEP_BELOW)
+            against = _denied_elsewhere(need, lines)
+            if against:
+                reason = (
+                    f"O currículo diz duas coisas. A outra linha: “{against}”. Confira qual vale."
+                )
+                evidence = plainly.get(proven.evidence, proven.evidence)
+                return StatementAssessment("partial", evidence=evidence, reason=reason)
             return replace(proven, evidence=plainly.get(proven.evidence, proven.evidence))
     return StatementAssessment("partial", evidence=found.evidence, reason=_ANOTHER_SUBJECT)
+
+
+def _older(statement: str, need: _Need, line: str) -> bool:
+    """ "PHP 8 ou superior" is not "PHP 4"; a line with no version says nothing against it."""
+    asked = _VERSION_ASKED.search(statement)
+    if asked is None:
+        return False
+    said = [
+        float(found)
+        for word in need.words
+        for found in re.findall(
+            rf"\b{re.escape(word)} v?(\d{{1,2}}(?:\.\d+)?)\b", normalize_text(line)
+        )
+    ]
+    return bool(said) and max(said) < float(asked["version"])
+
+
+def _step_below(statement: str, line: str) -> bool:
+    """ "Assistant store manager" is not a store manager yet, and helps to answer for one."""
+    asked, said = normalize_text(statement), normalize_text(line)
+    if re.search(rf"\b{_HELPS}\b", asked):
+        return False
+    return any(
+        (word in _BOSSES or _A_PROFESSION.fullmatch(word))
+        and word != "professor"
+        and re.search(rf"\b{_HELPS} (?:\w+ ){{0,2}}{word}\b|\b{word}s? {_HELPS}\b", said)
+        for word in meaningful_words(asked)
+    )
+
+
+def _denied_elsewhere(need: _Need, lines: list[str]) -> str:
+    """The line that denies exactly what is asked: "Nunca usei Excel para macros" says less."""
+    if not need.words:
+        return ""
+    asked = {_root(word) for word in need.words}
+    for line in lines:
+        for item in read_claims(line).segments:
+            if item.standing != "denied":
+                continue
+            denied = what_is_denied(item.text)
+            if not all(_mentions(denied, word) for word in need.words):
+                continue
+            if {_root(word) for word in meaningful_words(denied)} <= asked:
+                return line
+    return ""
 
 
 _KINDS = {
@@ -461,10 +580,22 @@ def _assess_lines(
             return StatementAssessment(
                 "unknown", reason="Não dá para comprovar por palavras. Confirme você."
             )
-        return best
+        return _close_words(needs, claims) or best
     if DURATION.search(normalized) and best.status == "met":
         return _long_enough(needs, claims, best, months_asked(statement))
     return best
+
+
+def _close_words(needs: list[_Need], claims: list[Claim]) -> StatementAssessment | None:
+    """A line with words of the same family, for the person to say whether it is the same work."""
+    for need in needs:
+        if need.education or need.level or not need.words:
+            continue
+        for claim in claims:
+            said = claim.affirmed
+            if all(_mentions(said, word) or _in_the_family(said, word) for word in need.words):
+                return StatementAssessment("partial", evidence=claim.line, reason=_OTHER_WORD)
+    return None
 
 
 def _long_enough(
@@ -704,6 +835,7 @@ def _best_words(words: tuple[str, ...], texts: list[tuple[str, str]]) -> Stateme
 
 def _alternatives(statement: str) -> list[str]:
     """ "Zendesk ou Freshdesk": any one satisfies it, keeping the head of the first."""
+    statement = _VERSION_ASKED.sub(" ", statement)  # "8 ou superior" offers no choice
     if not offers_alternatives(statement):
         return [statement]
     pieces = [
@@ -724,11 +856,13 @@ def _alternatives(statement: str) -> list[str]:
 
 
 def offers_alternatives(statement: str) -> bool:
-    return bool(re.search(r"\s(?:ou|or)\s", statement, re.IGNORECASE))
+    asked = _VERSION_ASKED.sub(" ", statement)
+    return bool(re.search(r"\s(?:ou|or)\s", asked, re.IGNORECASE))
 
 
 def meaningful_words(text: str) -> list[str]:
-    normalized = _PROFESSIONAL.sub(r"\1", DURATION.sub(" ", plain(text)))
+    normalized = _STILL_VALID.sub(" ", DURATION.sub(" ", plain(_VERSION_ASKED.sub(" ", text))))
+    normalized = _PROFESSIONAL.sub(r"\1", normalized)
     words = [_SAME.get(word, _ACTIONS.get(word, word)) for word in tokenize(normalized)]
     meaningful = [word for word in words if word not in _FILLER and not word.isdigit()]
     if not meaningful:  # "Superior completo", "Curso técnico": the filler is all there is.
@@ -736,23 +870,70 @@ def meaningful_words(text: str) -> list[str]:
     return list(dict.fromkeys(meaningful))
 
 
+# "Taught English to a class of phlebotomists": a profession in the plural, after a preposition.
+_OTHER_PEOPLE = re.compile(
+    r"\b(?:d[eoa]s?|para|com|of|for|to|with|among)(?: \w+)? \w{4,}(?:ists|istas|eir[oa]s|cians|"
+    r"[ld]ores|ers|ors|og[oa]s|eutas)\b"
+)
+
+
 def _mentions(text: str, word: str) -> bool:
+    if _A_PROFESSION.fullmatch(word):
+        text = _OTHER_PEOPLE.sub(" ", text)
     if word in _DOES or word in _DONE_BY or word in _BOSSES:
         text = _SOMEONE_ELSES_ROLE.sub(" ", text)
     return _root(word) in _roots(text) or _did(text, word) or contains_term(text, word)
 
 
+def without_roles_of_others(text: str) -> str:
+    """ "Assistente do advogado" loses the lawyer: that role belongs to somebody else."""
+    return _SOMEONE_ELSES_ROLE.sub(" ", text)
+
+
+# "Planejo as rotas": what I do today. "Contrato de trabalho" is a thing.
+_I_DO = re.compile(r"(?:eu )?(?P<stem>[a-z]{4,})o (?!d[eoa]s?\b)\w")
+
+
 def _did(text: str, work: str) -> bool:
     """ "Conferia cargas" says "conferência de cargas": the verb of a Portuguese noun of action."""
+    verbs = _verb_stems(text)
+    if any(stem in verbs for stem in _STEMS.get(work, ())):
+        return True
     noun = _ACTION_NOUN.fullmatch(work)
+    now = _I_DO.match(text)
+    if noun and now and now["stem"] == noun["long"]:
+        return True
     if noun is None or work in _NOT_THE_VERB:
         return False
     stem = noun["long"] or noun["short"]
     if work.endswith("aria") and re.search(rf"\b{work[:-4]}eir[oa]s?\b", text):
         return True  # who does "confeitaria" is a "confeiteira"
+    return stem in verbs
+
+
+@lru_cache(maxsize=4096)
+def _verb_stems(text: str) -> frozenset[str]:
+    """ "Fiscalizei" is "fiscaliz" and "ei", and could be "fiscalize" and "i": keep every reading."""
+    return frozenset(
+        token[: -len(ending)]
+        for token in tokenize(text)
+        for ending in _VERB_ENDINGS
+        if token.endswith(ending) and len(token) >= len(ending) + 4
+    )
+
+
+# Who asks for "Contador" asks for the profession: "contabilidade" is not close enough.
+_A_PROFESSION = re.compile(r"\w+(?:ists?|ist[ao]|eir[oa]|d[oe]ra?|tora?|nte|ogo|oga|ian)")
+
+
+def _in_the_family(text: str, word: str) -> bool:
+    """ "Hotel" and "hoteleiro", "refrigeração" and "refrigerista": close, not the same word."""
+    if len(word) < 6 or is_strict_code(word) or word in _DOES or _A_PROFESSION.fullmatch(word):
+        return False
+    size = max(5, round(len(word) * 0.6))
     return any(
-        verb is not None and verb["stem"] == stem
-        for verb in map(_ACTION_VERB.fullmatch, tokenize(text))
+        len(token) > size and token[:size] == word[:size] and not token.endswith(_VERB_ENDINGS)
+        for token in tokenize(text)
     )
 
 
@@ -768,6 +949,8 @@ def _roots(text: str, *, actions: bool = True) -> frozenset[str]:
     words = tokenize(text)
     if actions and any(is_people(found["whom"]) for found in _LEADS.finditer(text)):
         words = [*words, *_LEADING_PEOPLE]
+    if _TRAINS.search(text):
+        words = [*words, "equipe", "team"]
     # "Assistente do advogado" is not the lawyer.
     done = [
         _DOES[word]
@@ -784,7 +967,9 @@ def _root(word: str) -> str:
     if len(word) <= 3 or not word.isalpha():
         return word
     if len(word) > 5 and word.endswith(("ing", "ed")):
-        return word.removesuffix("ing").removesuffix("ed")
+        stem = word.removesuffix("ing").removesuffix("ed")
+        # "Planned" and "planning" are "plan"; "billing" and "processed" keep their double letter.
+        return stem[:-1] if re.search(r"([bdgmnprt])\1$", stem) else stem
     for plural, singular in (("coes", "cao"), ("soes", "sao"), ("ais", "al"), ("ns", "m")):
         if word.endswith(plural):
             word = word[: -len(plural)] + singular
@@ -805,4 +990,5 @@ __all__ = [
     "offers_alternatives",
     "only_not_affirmed",
     "only_with_a_catch",
+    "without_roles_of_others",
 ]

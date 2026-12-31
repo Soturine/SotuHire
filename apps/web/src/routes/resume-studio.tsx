@@ -493,7 +493,13 @@ function StudioHeader({
   warnings: number;
 }) {
   const facts = [
-    { label: tx("vínculos com o Perfil"), value: variant.source_profile_item_ids.length },
+    {
+      label:
+        variant.source_profile_item_ids.length === 1
+          ? tx("vínculo com o Perfil")
+          : tx("vínculos com o Perfil"),
+      value: variant.source_profile_item_ids.length,
+    },
     { label: tx`pág. ${pageSize} (aprox.)`, value: pages },
     { label: warnings === 1 ? tx("ponto a revisar") : tx("pontos a revisar"), value: warnings },
   ];
@@ -942,9 +948,9 @@ function EditorSection({
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Link2 aria-hidden className="h-3 w-3" />
               {entry.source_profile_item_ids.length
-                ? tx`Vem de ${entry.source_profile_item_ids.length} fato(s) do Perfil`
+                ? tx`Vem de ${entry.source_profile_item_ids.length} [fato|fatos] do Perfil`
                 : tx("Sem vínculo com o Perfil")}
-              {entry.source_refs.length ? tx` · ${entry.source_refs.length} fonte(s)` : ""}
+              {entry.source_refs.length ? tx` · ${entry.source_refs.length} [fonte|fontes]` : ""}
             </p>
           </div>
         ))}
@@ -1041,7 +1047,7 @@ function VariantDiff({ variant }: { variant: ResumeVariant }) {
               <p className="mt-2 leading-5">{change.after || "—"}</p>
             </div>
           </div>
-          <footer className="border-t px-4 py-3 text-xs text-muted-foreground">{tx`${change.reason} · ${change.evidence_used.length} evidência(s)`}</footer>
+          <footer className="border-t px-4 py-3 text-xs text-muted-foreground">{tx`${change.reason} · ${change.evidence_used.length} [evidência|evidências]`}</footer>
         </article>
       ))}
     </div>

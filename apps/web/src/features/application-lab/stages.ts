@@ -50,7 +50,7 @@ export function stageStates(detail: ApplicationLabDetail | undefined): Record<St
       note: !analysis
         ? tx("Por fazer")
         : required?.assessed
-          ? tx`${required.met} de ${required.assessed} obrigatórios`
+          ? tx`${required.met} de ${required.assessed} [obrigatório|obrigatórios]`
           : tx("Pronta"),
     },
     curriculo: {
@@ -63,7 +63,7 @@ export function stageStates(detail: ApplicationLabDetail | undefined): Record<St
     },
     textos: {
       done: approved > 0,
-      note: kit ? tx`${approved} de ${texts.length} aprovados` : tx("Por fazer"),
+      note: kit ? tx`${approved} de ${texts.length} [aprovado|aprovados]` : tx("Por fazer"),
     },
     guardar: { done: saved, note: saved ? tx("Guardada") : tx("Por fazer") },
   };

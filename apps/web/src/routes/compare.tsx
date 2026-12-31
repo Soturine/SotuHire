@@ -74,7 +74,7 @@ function ComparePage() {
             <legend className="text-sm font-semibold">
               {tx`Escolha de 2 a ${MOST} vagas`}{" "}
               <span aria-live="polite" className="font-normal text-muted-foreground">
-                {tx`· ${chosen.length} escolhida(s)`}
+                {tx`· ${chosen.length} [escolhida|escolhidas]`}
               </span>
             </legend>
             <ul className="mt-3 flex flex-wrap gap-2">

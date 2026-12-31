@@ -271,7 +271,7 @@ export function ResumeImport({
                 <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {tx("Isto substitui o Currículo Mestre atual")}
               </p>
-              <p>{tx`“${current.title || tx("Currículo Mestre")}” (${countEntries(current)} blocos) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.`}</p>
+              <p>{tx`“${current.title || tx("Currículo Mestre")}” (${countEntries(current)} [bloco|blocos]) deixa de ser o Mestre usado nas variantes novas e no Application Lab. Ele não é apagado: continua guardado no banco local e nos backups, e as variantes já criadas não mudam. Para trazer só itens novos, use as atualizações do Perfil.`}</p>
               <label className="flex items-start gap-2">
                 <input
                   type="checkbox"

@@ -30,8 +30,11 @@ const copy = {
     ),
     addFirst: tx("Adicionar fatos"),
     active: tx("candidaturas ativas"),
+    oneActive: tx("candidatura ativa"),
     interview: tx("entrevistas nos próximos 7 dias"),
+    oneInterview: tx("entrevista nos próximos 7 dias"),
     gapsCount: tx("lacunas para revisar"),
+    oneGap: tx("lacuna para revisar"),
     priorities: tx("Próximos passos"),
     prioritiesHint: tx("Ordenados por urgência. Nada é executado sem você."),
     nothingToDo: tx("Nada pede sua atenção agora."),
@@ -55,8 +58,11 @@ const copy = {
     noFacts: "Your Profile has no facts yet. Start with an experience, a course or a project.",
     addFirst: "Add facts",
     active: "active applications",
+    oneActive: "active application",
     interview: "interviews in the next 7 days",
+    oneInterview: "interview in the next 7 days",
     gapsCount: "gaps to review",
+    oneGap: "gap to review",
     priorities: "Next steps",
     prioritiesHint: "Ordered by urgency. Nothing runs without you.",
     nothingToDo: "Nothing needs your attention right now.",
@@ -68,6 +74,8 @@ const copy = {
     urgency: { low: "low", medium: "medium", high: "high", critical: "critical" },
   },
 } satisfies Record<Locale, unknown>;
+
+const one = (count: number) => count === 1;
 
 function CareerCockpit() {
   const { mode, baseUrl } = useApiMode();
@@ -117,9 +125,21 @@ function Cockpit({
   const facts = data.confirmed_facts + data.facts_to_review;
   const ledger = [
     { value: pendingApprovals, label: t.approvals, to: "/approvals", urgent: !!pendingApprovals },
-    { value: data.upcoming_interviews, label: t.interview, to: "/interviews" },
-    { value: data.active_applications, label: t.active, to: "/tracker" },
-    { value: data.evidence_gaps.length, label: t.gapsCount, to: "/evidence" },
+    {
+      value: data.upcoming_interviews,
+      label: one(data.upcoming_interviews) ? t.oneInterview : t.interview,
+      to: "/interviews",
+    },
+    {
+      value: data.active_applications,
+      label: one(data.active_applications) ? t.oneActive : t.active,
+      to: "/tracker",
+    },
+    {
+      value: data.evidence_gaps.length,
+      label: one(data.evidence_gaps.length) ? t.oneGap : t.gapsCount,
+      to: "/evidence",
+    },
   ];
   return (
     <div className="max-w-6xl space-y-10">
@@ -135,8 +155,8 @@ function Cockpit({
             <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
               <h2 className="text-display text-xl leading-snug md:text-2xl">
                 {data.facts_to_review
-                  ? tx`${data.confirmed_facts} fatos com prova. ${data.facts_to_review} esperam você confirmar.`
-                  : tx`${data.confirmed_facts} fatos com prova. Nada para confirmar.`}
+                  ? tx`${data.confirmed_facts} [fato|fatos] com prova. ${data.facts_to_review} [espera|esperam] você confirmar.`
+                  : tx`${data.confirmed_facts} [fato|fatos] com prova. Nada para confirmar.`}
               </h2>
               {data.facts_to_review ? (
                 <Link

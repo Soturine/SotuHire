@@ -301,7 +301,7 @@ function CareerPage() {
             {plans.data?.map((plan) => (
               <article key={plan.plan_id} className="rounded-lg border border-border p-4">
                 <strong className="text-sm">{plan.title}</strong>
-                <p className="mt-1 text-xs text-muted-foreground">{tx`${stateLabel(plan.status)}. ${plan.goals.length} meta(s), ${plan.gap_projects.length} projeto(s)`}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx`${stateLabel(plan.status)}. ${plan.goals.length} [meta|metas], ${plan.gap_projects.length} [projeto|projetos]`}</p>
               </article>
             ))}
           </div>

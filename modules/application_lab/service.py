@@ -1011,7 +1011,7 @@ class ApplicationLabService:
                 suggestions.append(
                     self._advice(
                         session,
-                        f"A vaga pede {item.requirement}. A IA leu “{item.evidence}” como a mesma "
+                        f"A vaga pede {item.requirement}. “{item.evidence}” parece ser a mesma "
                         "coisa. Se for, confirme na lista de requisitos.",
                     )
                 )

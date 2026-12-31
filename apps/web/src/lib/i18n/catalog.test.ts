@@ -90,3 +90,13 @@ describe("loading the English catalog", () => {
     expect(awaited.filter((file) => needs(file).has("tx.ts"))).toEqual([]);
   });
 });
+
+describe("counted texts", () => {
+  it("follows the last number before the choice", () => {
+    expect(fill("{0} [vaga|vagas]", [1])).toBe("1 vaga");
+    expect(fill("{0} [vaga|vagas]", [0])).toBe("0 vagas");
+    expect(fill("{0} de {1} [fato|fatos], {2} [fonte|fontes]", [1, 3, 1])).toBe(
+      "1 de 3 fatos, 1 fonte",
+    );
+  });
+});

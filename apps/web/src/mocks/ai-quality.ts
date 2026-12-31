@@ -173,7 +173,7 @@ const demoRate = (numerator: number, denominator: number) => ({
   denominator,
   sample_size: denominator,
   confidence: "indicative" as const,
-  note: tx`${numerator} de ${denominator} candidaturas. Isso não mostra a causa.`,
+  note: tx`${numerator} de ${denominator} [candidatura|candidaturas]. Isso não mostra a causa.`,
 });
 
 export const mockOutcomeSummary: OutcomeSummary = {

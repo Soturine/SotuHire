@@ -21,6 +21,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
   como tal; e a tela diz quando a fonte tinha mais vagas do que as lidas.
 - Lever: títulos das listas e texto final da vaga não se perdem, e empresas da região europeia são
   consultadas lá. Greenhouse: nome da empresa e data de publicação vêm da vaga.
+- Extensão: a captura se perdia sem aviso se o painel fechasse antes de o SotuHire responder, por exemplo com
+  um clique fora dele. Agora ela é guardada antes de ser enviada, e reabrir o painel não a envia em dobro.
 - Se o programa fosse encerrado no meio de uma restauração, parte dos dados ficava nova e parte antiga, sem
   aviso. Agora tudo volta a ser como estava na próxima abertura, e Privacidade diz o que aconteceu.
 
