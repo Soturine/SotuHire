@@ -1099,4 +1099,6 @@ export const enServer: Readonly<Record<string, string>> = {
     "The latest backup does not have this data file. Create another backup.",
   "A IA explicou {0} de {1} vagas novas, começando pelas mais compatíveis. Outras {2} ficaram só com a análise local.":
     "The AI explained {0} of {1} new jobs, starting with the best matches. Another {2} only have the local analysis.",
+  "Você ligou um lembrete a esta tarefa, e desfazer apagaria os dois. Nada foi mudado.":
+    "You linked a reminder to this task, and undoing would delete both. Nothing was changed.",
 };

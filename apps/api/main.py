@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -41,6 +42,7 @@ from apps.api.routes import settings as settings_routes
 from apps.api.schemas.common import ApiError, ErrorEnvelope
 
 LOGGER = logging.getLogger("sotuhire.api")
+STORE_BUSY = "Os dados locais estão em uso por outro processo. Tente de novo em instantes."
 
 
 def create_app(settings: ApiSettings | None = None) -> FastAPI:
@@ -145,11 +147,28 @@ def _install_exception_handlers(app: FastAPI) -> None:
         return _error_response(
             code="store_busy" if busy else "store_needs_recovery",
             message=(
-                "Os dados locais estão em uso por outro processo. Tente de novo em instantes."
+                STORE_BUSY
                 if busy
                 else "Um arquivo de dados local está danificado e foi preservado em quarentena. "
                 "Nada foi sobrescrito: restaure um backup em Configurações › Dados."
             ),
+            status_code=503,
+            request_id=_request_id(request),
+        )
+
+    @app.exception_handler(sqlite3.OperationalError)
+    async def database_exception_handler(
+        request: Request, exc: sqlite3.OperationalError
+    ) -> JSONResponse:
+        if getattr(exc, "sqlite_errorcode", 0) & 0xFF not in {
+            sqlite3.SQLITE_BUSY,
+            sqlite3.SQLITE_LOCKED,
+        }:
+            raise exc
+        LOGGER.warning("Local database is busy")
+        return _error_response(
+            code="store_busy",
+            message=STORE_BUSY,
             status_code=503,
             request_id=_request_id(request),
         )

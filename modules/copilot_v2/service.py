@@ -217,6 +217,14 @@ class CareerCopilot:
     def _undo_task(self, connection: Any, proposal: ProposedAction, effect: dict[str, Any]) -> None:
         if not effect.get("created"):
             raise ValueError("Undo conflict: the task was not created by this proposal")
+        # Deleting a task takes its reminders along, and those were made by the person.
+        if connection.execute(
+            "SELECT 1 FROM reminders WHERE task_id=? LIMIT 1", (self._task_id(proposal),)
+        ).fetchone():
+            raise ValueError(
+                "Você ligou um lembrete a esta tarefa, e desfazer apagaria os dois. "
+                "Nada foi mudado."
+            )
         cursor = connection.execute(
             "DELETE FROM career_tasks WHERE task_id=? AND status='pending' AND updated_at=?",
             (self._task_id(proposal), effect.get("updated_at")),
