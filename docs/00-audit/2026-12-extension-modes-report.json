@@ -92,7 +92,7 @@
       },
       "SotuHire's own button never enters what is captured (#61)": {
         "ok": true,
-        "captured": "{\"body\": {\"captured_at\": \"2026-12-30T12:05:27.076Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
+        "captured": "{\"body\": {\"captured_at\": \"2026-12-31T02:11:11.480Z\", \"collection_method\": \"browser_assisted_capture\", \"company\": \"\", \"description\": \"Analista de Dados Júnior\\nRequisitos\\nSQL\\nPower BI\", \"domain\": \"github.com\", \"extraction_strategy\": \"semantic_visible_text\", \"job_title\": \"Analista de Dados Júnior\", "
       },
       "default provider (IA configurada no SotuHire) with nothing running: local report, fallback stated": {
         "ok": true,
@@ -201,7 +201,7 @@
       },
       "pairing and version handshake": {
         "ok": true,
-        "handshake": "Extensão 0.11.0, SotuHire 2.1.0, API v1: compatível."
+        "handshake": "Extensão 0.12.0, SotuHire 2.2.3, API v1: compatível."
       },
       "the offline queue is delivered after pairing": {
         "ok": true,
@@ -275,7 +275,7 @@
       },
       "'IA configurada no SotuHire' answers through the paired Companion (#60)": {
         "ok": true,
-        "result": "Nota 60/100\nFechar\n\nAPI fictícia em Python\n\nFeita por regras no navegador, sem IA. Provider solicitado indisponivel; analise local utilizada.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire "
+        "result": "Nota 60/100\nFechar\n\nAPI fictícia em Python\n\nFeita pelas regras do SotuHire, sem IA. Provider solicitado indisponivel; analise local utilizada.\n\nLi 44 caracteres de README, 4 arquivos e 3 commits.\n\nO relatório completo abre no botão SotuHire"
       },
       "feedback given on the page reaches the local trace (#60)": {
         "ok": true,
@@ -296,7 +296,7 @@
     }
   },
   "zip": "extension.zip",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "ok": true,
   "failed": []
 }
