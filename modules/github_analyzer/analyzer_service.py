@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.providers.base import AIProvider
 from modules.github_analyzer.context_builder import build_analysis_context, summarize_selected_files
@@ -30,6 +32,7 @@ from modules.github_analyzer.schemas import (
     PortfolioValueAssessment,
     RepositoryIdentityAssessment,
     ResumeEvidenceAssessment,
+    RiskLevel,
     SafeResumeBullet,
     SecurityAssessment,
     SecurityFlag,
@@ -41,6 +44,10 @@ from modules.github_analyzer.scoring import calculate_scores, infer_dimension_sc
 from modules.github_analyzer.tree_builder import build_directory_tree, detect_repository_signals
 from modules.portfolio.commit_analysis import analyze_commits
 from modules.portfolio.schemas import ProjectAnalysisPayload, ProjectAnalysisReport
+
+# A suggestion written by a provider is always something to review, never a certainty.
+MAX_SUGGESTION_CONFIDENCE = 0.7
+_RISK_ORDER: list[RiskLevel] = ["unclear", "low", "medium", "high", "critical"]
 
 
 def analyze_github_repository(
@@ -79,16 +86,12 @@ def analyze_github_repository(
             dependency_graph=dependency_graph,
         )
         provider_output = _run_provider(provider, payload)
-        dimensions = (
-            provider_output.dimension_scores
-            if provider_output
-            else infer_dimension_scores(
-                metadata=metadata,
-                signals=signals,
-                selected_files=fetched,
-                dependency_graph=dependency_graph,
-                analysis_input=context,
-            )
+        dimensions = infer_dimension_scores(
+            metadata=metadata,
+            signals=signals,
+            selected_files=fetched,
+            dependency_graph=dependency_graph,
+            analysis_input=context,
         )
         return _build_report(
             metadata=metadata,
@@ -206,7 +209,7 @@ def _build_report(
     provider_used: str,
 ) -> GitHubAnalyzerReport:
     deterministic = _deterministic_output(metadata, signals, selected_files, evidence, dimensions)
-    output = _merge_provider_output(deterministic, provider_output)
+    output = _merge_provider_output(deterministic, provider_output, selected_files)
     scores = calculate_scores(
         dimensions=output.dimension_scores,
         signals=signals,
@@ -231,7 +234,7 @@ def _build_report(
         job_alignment=_job_alignment_notes(output.dimension_scores.job_alignment),
         inconsistencies=output.inconsistencies,
         recommendations=output.recommendations or output.final_verdict.next_3_actions,
-        evidence_index=evidence or output.evidence_index,
+        evidence_index=evidence,
         files_sampled=summarize_selected_files(selected_files),
         final_verdict=output.final_verdict,
         scores=scores,
@@ -281,16 +284,148 @@ def _deterministic_output(
 def _merge_provider_output(
     deterministic: GitHubRepoAnalysisOutput,
     provider_output: GitHubRepoAnalysisOutput | None,
+    selected_files: list[SelectedRepositoryFile],
 ) -> GitHubRepoAnalysisOutput:
+    """Add what the provider wrote to the local report.
+
+    The provider read text written by third parties, so it only gives an opinion: the identity, the
+    scores and the evidence stay as the app computed them, and what may reach a resume has to point
+    at a file that was read.
+    """
     if provider_output is None:
         return deterministic
-    return provider_output.model_copy(
+    contents = {file.path: file.content for file in selected_files if file.fetched}
+    identity = deterministic.repository_identity
+    opinion = provider_output.repository_identity
+    return deterministic.model_copy(
         update={
-            "evidence_index": provider_output.evidence_index or deterministic.evidence_index,
+            "repository_identity": identity.model_copy(
+                update={
+                    "project_type": opinion.project_type
+                    if opinion.project_type not in {"", "unknown"}
+                    else identity.project_type,
+                    "detected_domains": opinion.detected_domains or identity.detected_domains,
+                }
+            ),
+            "executive_summary": _provider_or_local(
+                provider_output, deterministic, "executive_summary"
+            ),
+            "tech_stack": _provider_or_local(provider_output, deterministic, "tech_stack"),
+            "architecture": _provider_or_local(provider_output, deterministic, "architecture"),
+            "portfolio_value": _merge_portfolio(
+                deterministic.portfolio_value, provider_output.portfolio_value, contents
+            ),
+            "resume_evidence": _merge_resume(
+                deterministic.resume_evidence, provider_output.resume_evidence, contents
+            ),
+            "security": _merge_security(deterministic.security, provider_output.security, contents),
+            "final_verdict": _merge_verdict(
+                deterministic.final_verdict, provider_output.final_verdict
+            ),
+            "inconsistencies": _unique(
+                deterministic.inconsistencies, provider_output.inconsistencies
+            ),
             "recommendations": provider_output.recommendations or deterministic.recommendations,
-            "confidence_score": min(provider_output.confidence_score or 0.0, 0.95),
         }
     )
+
+
+def _provider_or_local(
+    provider_output: GitHubRepoAnalysisOutput, local: GitHubRepoAnalysisOutput, section: str
+) -> object:
+    """Return a section as the provider wrote it, or the local one when the provider left it empty."""
+    written = getattr(provider_output, section)
+    return getattr(local, section) if written == type(written)() else written
+
+
+def _merge_portfolio(
+    local: PortfolioValueAssessment,
+    opinion: PortfolioValueAssessment,
+    contents: dict[str, str],
+) -> PortfolioValueAssessment:
+    skills = []
+    for skill in opinion.skills_demonstrated:
+        files = [path for path in skill.evidence_files if path in contents]
+        if files:
+            skills.append(
+                skill.model_copy(
+                    update={
+                        "evidence_files": files,
+                        "confidence": min(skill.confidence, MAX_SUGGESTION_CONFIDENCE),
+                    }
+                )
+            )
+    return PortfolioValueAssessment(
+        best_fit_roles=opinion.best_fit_roles or local.best_fit_roles,
+        skills_demonstrated=skills or local.skills_demonstrated,
+        career_strengths=opinion.career_strengths or local.career_strengths,
+        career_weaknesses=opinion.career_weaknesses or local.career_weaknesses,
+        how_to_present_in_interview=opinion.how_to_present_in_interview
+        or local.how_to_present_in_interview,
+    )
+
+
+def _merge_resume(
+    local: ResumeEvidenceAssessment,
+    opinion: ResumeEvidenceAssessment,
+    contents: dict[str, str],
+) -> ResumeEvidenceAssessment:
+    bullets = []
+    for bullet in opinion.safe_resume_bullets:
+        cited = [path for path in bullet.supported_by if path in contents]
+        numbers = set(re.findall(r"\d+", bullet.bullet))
+        found = set(re.findall(r"\d+", " ".join(contents[path] for path in cited)))
+        if not cited or not numbers <= found:
+            continue
+        bullets.append(
+            bullet.model_copy(
+                update={
+                    "supported_by": cited,
+                    "confidence": min(bullet.confidence, MAX_SUGGESTION_CONFIDENCE),
+                    "risk_of_overclaiming": "high"
+                    if bullet.risk_of_overclaiming == "high"
+                    else "medium",
+                }
+            )
+        )
+    return ResumeEvidenceAssessment(
+        safe_resume_bullets=bullets or local.safe_resume_bullets,
+        skills_to_add_if_true=opinion.skills_to_add_if_true or local.skills_to_add_if_true,
+        do_not_claim=_unique(local.do_not_claim, opinion.do_not_claim),
+    )
+
+
+def _merge_security(
+    local: SecurityAssessment, opinion: SecurityAssessment, contents: dict[str, str]
+) -> SecurityAssessment:
+    """Keep every risk the app found; the provider may add risks, never clear one."""
+    flags = [
+        flag
+        for flag in opinion.security_flags
+        if not flag.evidence_file or flag.evidence_file in contents
+    ]
+    return SecurityAssessment(
+        risk_level=max(local.risk_level, opinion.risk_level, key=_RISK_ORDER.index),
+        security_flags=[*local.security_flags, *flags],
+        positive_security_signals=_unique(
+            local.positive_security_signals, opinion.positive_security_signals
+        ),
+    )
+
+
+def _merge_verdict(local: FinalVerdict, opinion: FinalVerdict) -> FinalVerdict:
+    agrees = opinion.is_portfolio_ready == local.is_portfolio_ready
+    return FinalVerdict(
+        is_portfolio_ready=local.is_portfolio_ready,
+        main_blockers=_unique(local.main_blockers, opinion.main_blockers),
+        next_3_actions=opinion.next_3_actions or local.next_3_actions,
+        one_sentence_verdict=(opinion.one_sentence_verdict if agrees else "")
+        or local.one_sentence_verdict,
+    )
+
+
+def _unique(*groups: list[str]) -> list[str]:
+    return list(dict.fromkeys(item for group in groups for item in group))
 
 
 def _fallback_report(payload: ProjectAnalysisPayload, reason: str) -> GitHubAnalyzerReport:

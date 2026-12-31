@@ -41,20 +41,17 @@ class PromptSpec:
     providers_tested: tuple[str, ...] = ("local",)
     last_benchmark: str = ""
     baseline_status: str = "pending"
-    untrusted_fields: tuple[str, ...] = (
-        "text",
-        "resume_text",
-        "job_text",
-        "free_text",
-        "selected_files",
-        "repository_structure",
-        "detected_signals",
-        "evidence",
-        "evidence_text",
-        "context",
-        "memory_context",
-        "local_parser_draft",
+    # Only the app's own settings and the request a person makes are read as instructions. Every other
+    # field is data, so that a new field is marked without anyone having to remember it.
+    trusted_fields: tuple[str, ...] = (
+        "language",
+        "file_type",
+        "text_type",
+        "source_type",
+        "request",
     )
+    # A prompt that names its own fields here is marked in those only.
+    untrusted_fields: tuple[str, ...] = ()
 
     @property
     def effective_system_prompt(self) -> str:
@@ -64,7 +61,7 @@ class PromptSpec:
     def render_user_prompt(self, payload: dict[str, object]) -> str:
         """Render the user template with stable placeholders."""
         bounded = dict(payload)
-        for field in self.untrusted_fields:
-            if field in bounded:
+        for field in self.untrusted_fields or tuple(bounded):
+            if field in bounded and field not in self.trusted_fields:
                 bounded[field] = wrap_untrusted_content(bounded[field], label=field)
         return self.user_template.format_map(_SafeFormatDict(bounded))

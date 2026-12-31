@@ -278,7 +278,7 @@ def profile_evidence_candidates_from_github_report(
                 kind=academic_kind,
                 source=report.repository_identity.url or "github",
                 source_ref=report.repository_identity.url,
-                confidence="high" if bullet.confidence >= 0.75 else "medium",
+                confidence="medium",
                 confirmed_by_user=False,
                 score=bullet.confidence,
                 metadata={
@@ -296,7 +296,7 @@ def profile_evidence_candidates_from_github_report(
                 kind="technical_production" if academic_kind == "portfolio_academic" else "skill",
                 source=report.repository_identity.url or "github",
                 source_ref=report.repository_identity.url,
-                confidence="high" if skill.confidence >= 0.75 else "medium",
+                confidence="medium",
                 confirmed_by_user=False,
                 score=skill.confidence,
                 metadata={
