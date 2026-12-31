@@ -9,7 +9,7 @@ O schema público permanece compatível: experiências, projetos e formação ai
 ## Pipeline
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Texto extraído] --> B[Linhas normalizadas]
     B --> C[Detecção de headings]
     C --> D[ResumeSection]

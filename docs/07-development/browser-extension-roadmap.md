@@ -26,7 +26,7 @@ Adicionar botões úteis no navegador:
 ## Arquitetura
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Content Script] --> B[Extrai texto visível]
     B --> C[Popup da extensão]
     C --> D[Usuário confirma]

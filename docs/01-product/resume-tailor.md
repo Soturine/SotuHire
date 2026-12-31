@@ -52,7 +52,7 @@ Ele pode usar o padrão [JSON Resume](https://jsonresume.org/schema) como base, 
 ## Fluxo principal
 
 ```mermaid
-flowchart TD
+flowchart LR
     A[Currículo mestre] --> B[Vaga alvo]
     C[Preferências do usuário] --> D[Resume Tailor]
     E[GitHub, Lattes, LinkedIn e portfólio] --> D

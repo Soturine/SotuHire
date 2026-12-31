@@ -7,7 +7,7 @@ proveniência e snapshots no centro.
 ## Fluxo
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Pessoa abre a página] --> B[Extensão]
     B --> C[JSON-LD ou conteúdo visível]
     C --> D{Companion disponível?}
