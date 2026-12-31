@@ -14,7 +14,15 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from modules.ai.json_guard import validate_ai_json
+from modules.ai.deadline import (
+    AiDeadlineExceeded,
+    call_with_deadline,
+    can_wait,
+    deadline_error,
+    remaining_ai_seconds,
+    within_ai_deadline,
+)
+from modules.ai.json_guard import says_nothing, validate_ai_json
 from modules.ai.prompt_spec import PromptSpec
 from modules.ai.provider_errors import (
     ProviderCallError,
@@ -60,6 +68,7 @@ class OpenAIProvider(AIProvider):
         self.random_value = random_value
         self.last_call_metadata: dict[str, Any] = {}
 
+    @within_ai_deadline
     def analyze(
         self,
         resume_text: str,
@@ -84,6 +93,7 @@ class OpenAIProvider(AIProvider):
         response = self._responses_request(prompt, json.dumps(payload, ensure_ascii=False))
         return validate_ai_json(_extract_response_text(response), JobAnalysisSchema).data
 
+    @within_ai_deadline
     def generate_structured(
         self,
         prompt: PromptSpec,
@@ -157,8 +167,13 @@ class OpenAIProvider(AIProvider):
             repair_attempted=result.repaired,
             repair_reason=result.repair_reason,
         )
+        if says_nothing(result.data):
+            raise self._response_error(
+                ProviderErrorCategory.EMPTY_RESPONSE, "Resposta sem conteúdo."
+            )
         return result.data
 
+    @within_ai_deadline
     def ping(self) -> str:
         """Run a minimal OpenAI call for user-triggered connection tests."""
         response = self._responses_request("Responda apenas: ok", "ok", max_output_tokens=32)
@@ -210,10 +225,18 @@ class OpenAIProvider(AIProvider):
         retry_history: list[dict[str, Any]] = []
         for attempt in range(1, self.retry_policy.max_attempts + 1):
             try:
-                payload = self._execute_request(body)
+                payload = call_with_deadline(lambda: self._execute_request(body))
             except ProviderCallError as exc:
                 error = exc.error.model_copy(
                     update={"attempt": attempt, "max_attempts": self.retry_policy.max_attempts}
+                )
+            except AiDeadlineExceeded as exc:
+                error = deadline_error(
+                    exc,
+                    provider=self.name,
+                    model=self.model,
+                    attempt=attempt,
+                    max_attempts=self.retry_policy.max_attempts,
                 )
             except urllib.error.HTTPError as exc:
                 error_body = _read_http_error(exc)
@@ -268,7 +291,12 @@ class OpenAIProvider(AIProvider):
                     )
                 return payload
             retry_history.append(error.model_dump(mode="json"))
-            if not error.retryable or attempt >= self.retry_policy.max_attempts:
+            delay = self.retry_policy.delay_seconds(error, random_value=self.random_value)
+            if (
+                not error.retryable
+                or attempt >= self.retry_policy.max_attempts
+                or not can_wait(delay)
+            ):
                 self._record_call(
                     started_at,
                     started_monotonic,
@@ -277,7 +305,7 @@ class OpenAIProvider(AIProvider):
                     retry_history=retry_history,
                 )
                 raise ProviderCallError(error)
-            self.sleeper(self.retry_policy.delay_seconds(error, random_value=self.random_value))
+            self.sleeper(delay)
         raise RuntimeError("OpenAI retry loop exited unexpectedly")
 
     def _execute_request(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -292,7 +320,7 @@ class OpenAIProvider(AIProvider):
             },
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=remaining_ai_seconds()) as response:
             return json.loads(response.read().decode("utf-8"))
 
     def _response_error(self, category: ProviderErrorCategory, message: str) -> ProviderCallError:

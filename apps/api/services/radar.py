@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 from fastapi import HTTPException
 from modules.ai.prompt_loader import default_prompt_registry
 from modules.ai.provider_errors import sanitize_provider_message
@@ -28,7 +26,7 @@ from modules.radar import (
     ScheduledRadarService,
 )
 from modules.radar.wishlist_draft import build_local_wishlist_draft
-from modules.security.credentials import contains_secret_field
+from modules.security.credentials import contains_secret_field, redact_provider_secrets
 from pydantic import ValidationError
 
 from apps.api.schemas.radar import (
@@ -104,6 +102,9 @@ def radar_draft_wishlist(
     )
     runtime = get_ai_runtime("radar")
     warnings = [*runtime.warnings, *(context.warnings if context else [])]
+    share_context = runtime.allow_memory_context
+    if context and not share_context and runtime.provider_name != "local":
+        warnings.append("Contexto de carreira não foi enviado ao provider externo.")
 
     if not runtime.use_ai or runtime.provider_name == "local":
         draft = local_draft.model_copy(
@@ -133,7 +134,7 @@ def radar_draft_wishlist(
 
     payload = {
         "free_text": request.free_text,
-        "profile_context": _context_payload(context, include_sensitive=False),
+        "profile_context": _context_payload(context) if share_context else {},
         "language": request.language,
     }
     if contains_secret_field(payload):
@@ -527,7 +528,7 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
         "job": {
             "title": result.title,
             "company": result.company,
-            "description": result.description,
+            "description": redact_provider_secrets(result.description),
             "source": result.source_name,
             "url": result.url,
         },
@@ -541,7 +542,7 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
             "gaps": result.gaps,
         },
         "career_context": (
-            _context_payload(career_context, include_sensitive=False)
+            _context_payload(career_context)
             if runtime.allow_memory_context
             else {
                 "shared_with_provider": False,
@@ -550,7 +551,8 @@ def _radar_ai_enricher(result: RadarResult, wishlist: JobWishlist) -> dict[str, 
         ),
         "language": "pt-BR",
     }
-    if "api_key" in json.dumps(payload).lower():
+    # Field names, not the text: a vacancy may ask for experience with `api_key` headers.
+    if contains_secret_field(payload):
         raise RuntimeError("Payload de IA contém campo inseguro.")
     try:
         output = runtime.provider.generate_structured(spec, payload)
@@ -612,27 +614,22 @@ def _safe_context(purpose: CareerContextPurpose, *, query: str = "") -> CareerCo
     return CareerContextEngine().build(purpose, query=query, max_evidence=10)
 
 
-def _context_payload(
-    context: CareerContext | None,
-    *,
-    include_sensitive: bool,
-) -> dict[str, object]:
+def _context_payload(context: CareerContext | None) -> dict[str, object]:
+    """What a provider may receive after the person allowed it: never what is marked sensitive."""
     if context is None:
         return {}
     return {
         "purpose": context.purpose.value,
         "summary": context_brief(context),
-        "goals": context.goals[:8],
-        "domains": context.domains[:8],
-        "seniority": context.seniority[:6],
-        "locations": context.locations[:8],
-        "work_models": context.work_models[:6],
-        "contract_types": context.contract_types[:6],
-        "constraints": context.constraints[:8],
+        "goals": context.shareable(context.goals)[:8],
+        "domains": context.shareable(context.domains)[:8],
+        "seniority": context.shareable(context.seniority)[:6],
+        "locations": context.shareable(context.locations)[:8],
+        "work_models": context.shareable(context.work_models)[:6],
+        "contract_types": context.shareable(context.contract_types)[:6],
+        "constraints": context.shareable(context.constraints)[:8],
         "evidence": [
-            item.model_dump(mode="json")
-            for item in context.evidence
-            if include_sensitive or not item.sensitive
+            item.model_dump(mode="json") for item in context.evidence if not item.sensitive
         ][:10],
         "warnings": context.warnings,
         "privacy_notes": context.privacy_notes,

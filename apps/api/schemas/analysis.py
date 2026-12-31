@@ -201,6 +201,8 @@ class ResumeTailorResponse(AiTraceMetadata):
     ai_suggestions: list[str] = Field(default_factory=list)
     context_summary: str = ""
     context_evidence_count: int = 0
+    confirmed_facts_used: int = Field(default=0, ge=0)
+    confirmed_facts_total: int = Field(default=0, ge=0)
 
 
 class GitHubRepoAnalyzeRequest(BaseModel):

@@ -9,6 +9,7 @@ from apps.api.schemas.common import ApiEnvelope
 from apps.api.schemas.settings import (
     AiModelsRefreshRequest,
     AiModelsResponse,
+    AiProvider,
     AiProvidersResponse,
     AiSettingsResponse,
     AiSettingsTestRequest,
@@ -79,7 +80,7 @@ def ai_settings_test(payload: AiSettingsTestRequest) -> ApiEnvelope[AiSettingsTe
 
 
 @router.delete("/ai", response_model=ApiEnvelope[AiSettingsResponse])
-def ai_settings_delete() -> ApiEnvelope[AiSettingsResponse]:
-    """Delete the backend-stored AI provider key."""
-    data = delete_ai_settings_secret()
+def ai_settings_delete(provider: AiProvider | None = None) -> ApiEnvelope[AiSettingsResponse]:
+    """Delete the stored key of one provider (the one in use by default); the others stay."""
+    data = delete_ai_settings_secret(provider)
     return ok(data, warnings=data.warnings)

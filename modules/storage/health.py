@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from modules.storage.backup import missing_from_latest_backup
 from modules.storage.database import connect_readonly_database, default_data_dir
 from modules.storage.json_recovery import json_store_health
 from modules.storage.legacy_migration import LEGACY_PATHS
@@ -47,6 +48,7 @@ def check_data_health(
     database = Path(database_path) if database_path is not None else root / "sotuhire.db"
     report = DataHealthReport(data_dir=root, database_path=database)
     _check_legacy_files(report)
+    _check_latest_backup(report)
     if database.exists():
         try:
             _check_database(report)
@@ -70,6 +72,19 @@ def check_data_health(
         )
     report.healthy = not any(item.severity == "error" for item in report.issues)
     return report
+
+
+def _check_latest_backup(report: DataHealthReport) -> None:
+    """A backup without the Profile is only noticed when it is needed: say it now."""
+    for store in missing_from_latest_backup(report.data_dir):
+        report.issues.append(
+            DataHealthIssue(
+                code="backup_incomplete",
+                severity="warning",
+                message="O backup mais recente não tem este arquivo de dados. Crie outro backup.",
+                store=store,
+            )
+        )
 
 
 def _check_legacy_files(report: DataHealthReport) -> None:

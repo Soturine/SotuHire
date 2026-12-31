@@ -7470,6 +7470,12 @@
      "download_url": {
       "type": "string"
      },
+     "excluded_files": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
      "files_count": {
       "type": "integer"
      },
@@ -7485,6 +7491,12 @@
      },
      "size": {
       "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
      }
     },
     "required": [
@@ -7615,6 +7627,12 @@
      },
      "dry_run": {
       "type": "boolean"
+     },
+     "excluded_files": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
      },
      "files_restored": {
       "type": "integer"
@@ -14901,6 +14919,12 @@
       "minimum": 0.0,
       "type": "integer"
      },
+     "fallback_reason": {
+      "type": "string"
+     },
+     "fallback_used": {
+      "type": "boolean"
+     },
      "files_sampled": {
       "items": {
        "type": "string"
@@ -14926,6 +14950,12 @@
       "type": "string"
      },
      "improvement_projects": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notices": {
       "items": {
        "type": "string"
       },
@@ -18698,6 +18728,14 @@
        "fallback"
       ],
       "type": "string"
+     },
+     "confirmed_facts_total": {
+      "minimum": 0.0,
+      "type": "integer"
+     },
+     "confirmed_facts_used": {
+      "minimum": 0.0,
+      "type": "integer"
      },
      "context_evidence_count": {
       "type": "integer"

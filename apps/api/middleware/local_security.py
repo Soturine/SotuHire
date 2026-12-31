@@ -7,6 +7,7 @@ import json
 from http.cookies import SimpleCookie
 from typing import Any
 
+from modules.ai.deadline import AI_SHARE_OF_REQUEST, ai_deadline
 from modules.security import LocalAuthManager, LocalRateLimiter, RequestLimitError, RequestPolicy
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -65,8 +66,11 @@ class LocalSecurityMiddleware:
             self._require_authentication(path, origin, authenticated)
             body, replay = await self._bounded_body(method, headers, receive)
             self._validate_body(method, body, headers)
-            async with asyncio.timeout(self.policy.timeout_seconds):
-                await self.app(scope, replay, send)
+            seconds = self.policy.timeout_seconds
+            # AI stops before the request does, so there is time to answer with the local result.
+            with ai_deadline(seconds * AI_SHARE_OF_REQUEST):
+                async with asyncio.timeout(seconds):
+                    await self.app(scope, replay, send)
         except RequestLimitError as exc:
             await _error(send, exc.status_code, exc.code, str(exc), self._cors_origin(origin))
         except TimeoutError:

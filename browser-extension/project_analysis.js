@@ -76,7 +76,12 @@ globalThis.SotuHireProjectAnalyzer = (() => {
     const read = report.read;
     return [
       report.fallback_used
-        ? fill("Feita por regras no navegador, sem IA. {0}", [report.fallback_reason || ""])
+        ? fill(
+            provider === "local-browser"
+              ? "Feita por regras no navegador, sem IA. {0}"
+              : "Feita pelas regras do SotuHire, sem IA. {0}",
+            [report.fallback_reason || ""],
+          )
         : provider === "local-browser"
           ? "Feita por regras no navegador, sem IA."
           : provider.startsWith("local")
@@ -90,6 +95,7 @@ globalThis.SotuHireProjectAnalyzer = (() => {
         ]),
       read?.github_error &&
         fill("A API do GitHub não ajudou ({0}): li só o que está na tela.", [read.github_error]),
+      ...(report.notices || []),
     ].filter(Boolean);
   };
 

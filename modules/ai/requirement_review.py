@@ -14,8 +14,10 @@ import time
 from collections import OrderedDict
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextvars import copy_context
 from threading import Lock
 
+from modules.ai.deadline import remaining_ai_seconds
 from modules.ai.provider_errors import ProviderCallError, ProviderErrorCategory
 from modules.ai.providers.base import AIProvider
 from modules.ai.schemas.requirement_review import RequirementReading, RequirementReviewOutput
@@ -136,8 +138,12 @@ class ProviderMeaningReader:
         batches = [chosen[start : start + size] for start in range(0, len(chosen), size)]
         pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="meaning")
         started = time.monotonic()
-        futures = {pool.submit(self._call, batch, lines, started): batch for batch in batches}
-        done, late = wait(futures, timeout=self.budget_seconds)
+        # Each worker needs its own copy of the context: the time left for AI in this request.
+        futures = {
+            pool.submit(copy_context().run, self._call, batch, lines, started): batch
+            for batch in batches
+        }
+        done, late = wait(futures, timeout=min(self.budget_seconds, remaining_ai_seconds()))
         pool.shutdown(wait=False, cancel_futures=True)
         self.timed_out = self.timed_out or bool(late)
         for future in done:

@@ -20,8 +20,16 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from modules.ai.deadline import (
+    AiDeadlineExceeded,
+    call_with_deadline,
+    can_wait,
+    deadline_error,
+    remaining_ai_seconds,
+    within_ai_deadline,
+)
 from modules.ai.exceptions import AIJsonError
-from modules.ai.json_guard import validate_ai_json
+from modules.ai.json_guard import says_nothing, validate_ai_json
 from modules.ai.prompt_spec import PromptSpec
 from modules.ai.provider_errors import (
     ProviderCallError,
@@ -38,7 +46,6 @@ from modules.schemas.user_preferences import UserPreferences
 AnthropicTransport = Callable[[dict[str, Any]], dict[str, Any]]
 
 DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
-REQUEST_TIMEOUT_SECONDS = 60.0
 INSTALL_HINT = 'Instale com: pip install -e ".[ai]"'
 
 # Exception class name -> (category, retryable). Checked most specific first.
@@ -80,6 +87,7 @@ class AnthropicProvider(AIProvider):
         self.max_tokens = max_tokens
         self.last_call_metadata: dict[str, Any] = {}
 
+    @within_ai_deadline
     def analyze(
         self,
         resume_text: str,
@@ -105,6 +113,7 @@ class AnthropicProvider(AIProvider):
         )
         return self._validated(response, JobAnalysisSchema)
 
+    @within_ai_deadline
     def generate_structured(self, prompt: PromptSpec, payload: dict[str, object]) -> BaseModel:
         """Run a Prompt Registry prompt and validate the JSON locally."""
         response = self._request(
@@ -117,12 +126,18 @@ class AnthropicProvider(AIProvider):
 
     def _validated(self, response: dict[str, Any], schema: type[BaseModel]) -> Any:
         try:
-            return validate_ai_json(self._text(response), schema).data
+            answer = validate_ai_json(self._text(response), schema).data
         except AIJsonError as exc:
             raise self._response_error(
                 ProviderErrorCategory.SCHEMA_INVALID, sanitize_provider_message(exc)
             ) from exc
+        if says_nothing(answer):
+            raise self._response_error(
+                ProviderErrorCategory.EMPTY_RESPONSE, "Resposta sem conteúdo."
+            )
+        return answer
 
+    @within_ai_deadline
     def ping(self) -> str:
         """Run a minimal call for an explicit, user-triggered connection test."""
         return self._text(self._request("Responda apenas: ok", "ok", max_tokens=64)).strip()
@@ -158,10 +173,18 @@ class AnthropicProvider(AIProvider):
         history: list[dict[str, Any]] = []
         for attempt in range(1, self.retry_policy.max_attempts + 1):
             try:
-                response = self._execute(body)
+                response = call_with_deadline(lambda: self._execute(body))
             except ProviderCallError as exc:
                 error = exc.error.model_copy(
                     update={"attempt": attempt, "max_attempts": self.retry_policy.max_attempts}
+                )
+            except AiDeadlineExceeded as exc:
+                error = deadline_error(
+                    exc,
+                    provider=self.name,
+                    model=self.model,
+                    attempt=attempt,
+                    max_attempts=self.retry_policy.max_attempts,
                 )
             except ValidationError as exc:  # parse() could not validate the model's JSON
                 error = self._error(
@@ -204,7 +227,12 @@ class AnthropicProvider(AIProvider):
                     )
                 return response
             history.append(error.model_dump(mode="json"))
-            if not error.retryable or attempt >= self.retry_policy.max_attempts:
+            delay = self.retry_policy.delay_seconds(error, random_value=self.random_value)
+            if (
+                not error.retryable
+                or attempt >= self.retry_policy.max_attempts
+                or not can_wait(delay)
+            ):
                 self._record(
                     started_at,
                     started_monotonic,
@@ -213,7 +241,7 @@ class AnthropicProvider(AIProvider):
                     retry_history=history,
                 )
                 raise ProviderCallError(error)
-            self.sleeper(self.retry_policy.delay_seconds(error, random_value=self.random_value))
+            self.sleeper(delay)
         raise RuntimeError("Anthropic retry loop exited unexpectedly")
 
     def _execute(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -228,7 +256,7 @@ class AnthropicProvider(AIProvider):
                 )
             ) from exc
         client = anthropic.Anthropic(
-            api_key=self.api_key, max_retries=0, timeout=REQUEST_TIMEOUT_SECONDS
+            api_key=self.api_key, max_retries=0, timeout=remaining_ai_seconds()
         )
         request = dict(body)
         schema = request.pop("output_format", None)

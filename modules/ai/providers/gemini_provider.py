@@ -11,6 +11,15 @@ from typing import Any, get_args
 
 from pydantic import BaseModel
 
+from modules.ai.deadline import (
+    AiDeadlineExceeded,
+    call_with_deadline,
+    can_wait,
+    deadline_error,
+    remaining_ai_seconds,
+    within_ai_deadline,
+)
+from modules.ai.json_guard import says_nothing
 from modules.ai.prompt_spec import PromptSpec
 from modules.ai.provider_errors import (
     ProviderCallError,
@@ -30,6 +39,8 @@ from modules.schemas.job_analysis import JobAnalysisSchema, Recommendation
 from modules.schemas.user_preferences import UserPreferences
 
 GeminiTransport = Callable[[dict[str, Any]], Any]
+
+MINIMUM_SERVER_TIMEOUT_SECONDS = 10.0
 
 
 class GeminiProvider(AIProvider):
@@ -55,6 +66,7 @@ class GeminiProvider(AIProvider):
         self.random_value = random_value
         self.last_call_metadata: dict[str, Any] = {}
 
+    @within_ai_deadline
     def analyze(
         self,
         resume_text: str,
@@ -82,6 +94,7 @@ class GeminiProvider(AIProvider):
             self._generate_and_validate(contents, config, JobAnalysisSchema)
         )
 
+    @within_ai_deadline
     def generate_structured(
         self,
         prompt: PromptSpec,
@@ -102,6 +115,7 @@ class GeminiProvider(AIProvider):
         }
         return self._generate_and_validate(contents, config, prompt.output_schema)
 
+    @within_ai_deadline
     def ping(self) -> str:
         """Run a minimal Gemini call with the same diagnostic and retry contract."""
         response = self._generate_request(
@@ -177,6 +191,10 @@ class GeminiProvider(AIProvider):
                 "repair_attempted": False,
                 "repair_reason": "",
             }
+        if says_nothing(result.data):
+            raise self._provider_response_error(
+                ProviderErrorCategory.EMPTY_RESPONSE, "Resposta sem conteúdo.", retryable=False
+            )
         return result.data
 
     def _generate_request(self, contents: str, config: dict[str, Any]) -> Any:
@@ -198,10 +216,18 @@ class GeminiProvider(AIProvider):
         for attempt in range(1, self.retry_policy.max_attempts + 1):
             error_response: Any | None = None
             try:
-                response = self._execute_request(contents, config)
+                response = call_with_deadline(lambda: self._execute_request(contents, config))
             except ProviderCallError as exc:
                 error = exc.error.model_copy(
                     update={"attempt": attempt, "max_attempts": self.retry_policy.max_attempts}
+                )
+            except AiDeadlineExceeded as exc:
+                error = deadline_error(
+                    exc,
+                    provider=self.name,
+                    model=self.model,
+                    attempt=attempt,
+                    max_attempts=self.retry_policy.max_attempts,
                 )
             except Exception as exc:
                 error = classify_gemini_error(
@@ -230,7 +256,12 @@ class GeminiProvider(AIProvider):
                 error = problem
                 error_response = response
             retry_history.append(error.model_dump(mode="json"))
-            if not error.retryable or attempt >= self.retry_policy.max_attempts:
+            delay = self.retry_policy.delay_seconds(error, random_value=self.random_value)
+            if (
+                not error.retryable
+                or attempt >= self.retry_policy.max_attempts
+                or not can_wait(delay)
+            ):
                 self._record_call(
                     started_at,
                     started_monotonic,
@@ -240,7 +271,7 @@ class GeminiProvider(AIProvider):
                     retry_history=retry_history,
                 )
                 raise ProviderCallError(error)
-            self.sleeper(self.retry_policy.delay_seconds(error, random_value=self.random_value))
+            self.sleeper(delay)
         raise RuntimeError("Gemini retry loop exited unexpectedly")
 
     def _execute_request(self, contents: str, config: dict[str, Any]) -> Any:
@@ -252,7 +283,12 @@ class GeminiProvider(AIProvider):
             types = importlib.import_module("google.genai.types")
         except ImportError as exc:
             raise ProviderUnavailableError('Instale com: pip install -e ".[ai]"') from exc
-        client = genai.Client(api_key=self.api_key)
+        # The SDK has no timeout of its own, and the API refuses less than 10 s.
+        timeout = max(MINIMUM_SERVER_TIMEOUT_SECONDS, remaining_ai_seconds())
+        client = genai.Client(
+            api_key=self.api_key,
+            http_options=types.HttpOptions(timeout=round(timeout * 1000)),
+        )
         sdk_config = types.GenerateContentConfig(**config)
         return client.models.generate_content(
             model=self.model,
@@ -538,16 +574,20 @@ def gemini_response_json_schema(schema: type[BaseModel]) -> dict[str, Any]:
         "writeOnly",
     }
 
-    def normalize(value: object) -> object:
+    def normalize(value: object, *, names: bool = False) -> object:
+        """`names`: the keys are field or model names, and one of them may be called "title"."""
         if isinstance(value, dict):
             normalized: dict[str, object] = {}
             for key, nested in value.items():
+                if names:
+                    normalized[key] = normalize(nested)
+                    continue
                 if key in unsupported:
                     continue
                 if key == "const":
                     normalized["enum"] = [normalize(nested)]
                     continue
-                normalized[key] = normalize(nested)
+                normalized[key] = normalize(nested, names=key in {"properties", "$defs"})
             return normalized
         if isinstance(value, list):
             return [normalize(item) for item in value]

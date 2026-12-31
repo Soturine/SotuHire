@@ -25,6 +25,7 @@ from modules.context import (
     CareerContextPurpose,
     context_brief,
     context_to_memory_evidence,
+    facts_that_fit,
     format_context_for_prompt,
     profile_evidence_candidates_from_github_report,
 )
@@ -57,6 +58,11 @@ from apps.api.schemas.analysis import (
     ResumeTailorResponse,
 )
 from apps.api.services.ai_settings import AiRuntime, get_ai_runtime, local_runtime
+
+ALL_FACTS = 2_000
+TAILOR_FACTS = 20
+TAILOR_FACT_CHARS = 6_000
+TRACED_EVIDENCE = 20
 
 
 class _TraceMetadataPayload(TypedDict):
@@ -339,13 +345,19 @@ def read_resume_file(request: ResumeFileReadRequest) -> tuple[ResumeFileReadResp
 def tailor_resume(request: ResumeTailorRequest) -> tuple[ResumeTailorResponse, list[str]]:
     """Build safe, evidence-backed tailoring suggestions."""
     runtime = get_ai_runtime("tailor")
-    career_context = _build_career_context(
-        CareerContextPurpose.TAILOR,
-        query=" ".join([request.target_role, request.job_text, request.evidence_text]),
-        external_ai_opt_in=runtime.allow_memory_context,
+    career_context, facts_total = facts_that_fit(
+        _build_career_context(
+            CareerContextPurpose.TAILOR,
+            query=" ".join([request.target_role, request.job_text]),
+            external_ai_opt_in=runtime.allow_memory_context,
+        ),
+        max_facts=TAILOR_FACTS,
+        max_chars=TAILOR_FACT_CHARS,
     )
     context_text = format_context_for_prompt(
         career_context,
+        max_evidence=TAILOR_FACTS,
+        max_chars=TAILOR_FACT_CHARS + 3_000,  # the rest of the context, besides the facts
         include_sensitive=False,
         confirmed_only=True,
         external_ai=runtime.provider_name != "local",
@@ -409,6 +421,8 @@ def tailor_resume(request: ResumeTailorRequest) -> tuple[ResumeTailorResponse, l
             ai_suggestions=ai_suggestions,
             context_summary=context_brief(career_context),
             context_evidence_count=len(career_context.evidence),
+            confirmed_facts_used=len(career_context.evidence),
+            confirmed_facts_total=facts_total,
             **_trace_metadata(
                 feature="tailor",
                 runtime=runtime,
@@ -440,8 +454,8 @@ def analyze_github_repo(
     if not analysis_input.candidate_profile:
         safe_context = {
             "summary": context_brief(career_context),
-            "goals": career_context.goals[:8],
-            "domains": career_context.domains[:8],
+            "goals": career_context.shareable(career_context.goals)[:8],
+            "domains": career_context.shareable(career_context.domains)[:8],
             "evidence": [
                 item.model_dump(mode="json")
                 for item in (
@@ -589,12 +603,14 @@ def _build_career_context(
     query: str = "",
     external_ai_opt_in: bool = False,
 ) -> CareerContext:
-    return CareerContextEngine().build(
+    """Every confirmed fact, the closest to ``query`` first: a cut would call some of them missing."""
+    context = CareerContextEngine().build(
         purpose,
         query=query,
-        max_evidence=12,
+        max_evidence=ALL_FACTS,
         external_ai_opt_in=external_ai_opt_in,
     )
+    return context.ranked_for(query)
 
 
 def _context_keywords_for_ats(
@@ -666,7 +682,9 @@ def _trace_metadata(
     """Build one complete trace without exposing provider secrets or sensitive evidence."""
     spec = default_prompt_registry().get(prompt_id)
     task = default_ai_task_registry().for_prompt(prompt_id)
-    evidence = [item for item in (context.evidence if context else []) if not item.sensitive]
+    evidence = [item for item in (context.evidence if context else []) if not item.sensitive][
+        :TRACED_EVIDENCE
+    ]
     refs = _unique(
         [
             *(source_refs or []),

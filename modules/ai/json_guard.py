@@ -23,6 +23,12 @@ class JsonGuardResult(Generic[T]):
     low_confidence_fields: list[str]
 
 
+def says_nothing(answer: BaseModel) -> bool:
+    """Whether no field carries anything: `{}` fits most schemas, but nobody analyzed anything."""
+    values = answer.model_dump(exclude_defaults=True).values()
+    return all(value in ("", None, [], {}) for value in values)
+
+
 def clean_json_text(raw_text: str) -> str:
     """Remove common Markdown wrappers from provider JSON responses."""
     text = (raw_text or "").strip()
