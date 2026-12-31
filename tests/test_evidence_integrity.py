@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 from modules.ai.structured_job_extractor import extract_structured_job_local
@@ -100,3 +102,48 @@ def test_years_without_months_that_only_may_reach_the_time_stay_a_doubt() -> Non
 
     assert found.status == "partial"
     assert "meses" in found.reason
+
+
+# Written by independent agents who had not seen the rules, and scored once before being opened.
+# Published 2.2.3 called 24 of these 240 "met" when they were not; what each one taught is general.
+OPENED = json.loads(
+    (Path(__file__).parent / "fixtures" / "opened_blind_sets.json").read_text(encoding="utf-8")
+)
+
+
+def test_nothing_a_person_does_not_have_is_called_met() -> None:
+    wrong = [
+        (case["id"], case["requirement"], case["lines"])
+        for case in OPENED
+        if case["expected"] != "met"
+        and {m.match_status for m in _matches(case["requirement"], case["lines"])} == {"met"}
+    ]
+    assert wrong == []
+
+
+@pytest.mark.parametrize(
+    ("line", "requirement", "expected"),
+    [
+        ("Excel avançado", "Excel", "met"),
+        ("Atendi chamados no Freshdesk", "Freshdesk", "met"),
+        ("Gestão de não conformidades", "Gestão de não conformidades", "met"),
+        ("Atendimento ao público sem supervisão", "Atendimento ao público", "met"),
+        ("Operei caixa e nunca tive quebra de caixa", "Caixa", "met"),
+        # none of these uses a pattern written for it: a small word asks for a second look
+        ("Solda ficava com outra equipe", "Solda", "partial"),
+        ("Abro o AutoCAD só para imprimir", "AutoCAD", "partial"),
+        ("AutoCAD quando precisar", "AutoCAD", "partial"),
+        ("Welding was left to someone else", "Welding", "partial"),
+        ("Someday a real estate license", "Real estate license", "partial"),
+    ],
+)
+def test_met_carries_the_burden_of_proof(line: str, requirement: str, expected: str) -> None:
+    assert assess_statement(requirement, [line]).status == expected
+
+
+def test_one_plain_line_is_enough_beside_another_with_a_catch() -> None:
+    lines = ["Python só na faculdade", "APIs em Python no banco fictício"]
+
+    found = assess_statement("Python", lines)
+
+    assert (found.status, found.evidence) == ("met", lines[1])

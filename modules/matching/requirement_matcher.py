@@ -22,10 +22,12 @@ from modules.matching.models import (
     RequirementMatch,
 )
 from modules.matching.statement_evidence import (
+    A_CATCH,
     assess_statement,
     is_qualified,
     meaningful_words,
     only_not_affirmed,
+    only_with_a_catch,
 )
 
 
@@ -257,6 +259,11 @@ def _match_lines(
                 note="O tema aparece, mas não o nível, o número ou o tempo pedido. Confira.",
             )
         )
+    elif match.match_status == "met" and all(
+        only_with_a_catch(item.skill, lines.get(item.evidence_source, []))
+        for item in match.candidate_evidence
+    ):
+        match = _partial(requirement, match.candidate_evidence, note=A_CATCH)
     for source, texts in lines.items():
         found = assess_statement(requirement.requirement_text, texts)
         if found.status == "not_applicable":

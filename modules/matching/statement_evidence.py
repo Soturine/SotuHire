@@ -25,12 +25,14 @@ from modules.matching.claims import (
     Claim,
     accepts_limited,
     accepts_unfinished,
+    denies_any,
     education_asked,
     is_people,
     is_strict_code,
     names_a_course,
     plain,
     read_claims,
+    without_a_catch,
 )
 from modules.matching.models import MatchStatus
 from modules.matching.periods import length_said, months_asked
@@ -331,6 +333,9 @@ _OTHER_WORD = "O currículo fala da atividade com outra palavra. Confira se é o
 _LIMITED = "O currículo indica conhecimento limitado. Confira se basta para a vaga."
 _ONLY_A_COURSE = "O currículo mostra um curso; a vaga pede experiência."
 _THEIRS = "A linha fala de pessoas com quem você trabalhou. Confira se vale para você."
+A_CATCH = (
+    "A linha também fala em falta, plano, limite ou outra pessoa. Confira se vale para este item."
+)
 _NO_DATES = "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas."
 _ABOUT_THE_TIME = "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira."
 _LESS_TIME = (
@@ -344,7 +349,30 @@ _NO_DEGREE = "A área aparece, mas o currículo não diz o nível da formação.
 
 
 def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
-    """Assess one requirement against resume lines, quoting the line that supports it."""
+    """Assess one requirement against resume lines, quoting the line that supports it.
+
+    "Met" carries the burden of proof: it has to stand on sentences with no catch in them. When it
+    only stands on the others, the person is asked to look, whatever the words in common.
+    """
+    found = _assess_lines(statement, lines)
+    if found.status != "met":
+        return found
+    enough = accepts_limited(statement) or accepts_unfinished(statement)
+    words = meaningful_words(statement)
+    plainly: dict[str, str] = {}
+    for line in lines:
+        if denies_any(line, lambda denied: any(_mentions(denied, word) for word in words)):
+            continue  # "a certified arborist does it; I am not certified"
+        said = without_a_catch(line, about=statement, a_little_is_enough=enough)
+        if said:
+            plainly.setdefault(said, line)
+    proven = _assess_lines(statement, list(plainly))
+    if proven.status == "met":
+        return replace(proven, evidence=plainly.get(proven.evidence, proven.evidence))
+    return StatementAssessment("partial", evidence=found.evidence, reason=A_CATCH)
+
+
+def _assess_lines(statement: str, lines: list[str]) -> StatementAssessment:
     normalized = normalize_text(statement)
     if _PERSONAL.search(normalized):
         return StatementAssessment(
@@ -425,6 +453,12 @@ def is_qualified(statement: str) -> bool:
         or accepts_limited(statement)
         or any(word in LEVELS or is_strict_code(word) for word in words)
     )
+
+
+def only_with_a_catch(term: str, lines: list[str]) -> bool:
+    """Tell whether every line that names ``term`` also has something to look at twice."""
+    named = [line for line in lines if contains_term(line, term)]
+    return bool(named) and not any(contains_term(without_a_catch(line), term) for line in named)
 
 
 def only_not_affirmed(term: str, lines: list[str]) -> bool:
@@ -686,6 +720,7 @@ def _root(word: str) -> str:
 
 
 __all__ = [
+    "A_CATCH",
     "StatementAssessment",
     "asks_practice",
     "assess_statement",
@@ -694,4 +729,5 @@ __all__ = [
     "mentions_all",
     "offers_alternatives",
     "only_not_affirmed",
+    "only_with_a_catch",
 ]

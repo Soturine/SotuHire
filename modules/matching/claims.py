@@ -8,6 +8,7 @@ of the line and a qualifier never travels to a neighbour ("inglês básico, espa
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -328,6 +329,67 @@ _ACCEPTS = re.compile(
     r"\b(?:cursando|em andamento|incomplet[oa]|estudante|a partir do \d|matriculad[oa]|in progress|"
     r"pursuing|enrolled|student)\b"
 )
+# The patterns above say what a sentence denies, wishes or leaves for others. Nobody can list every
+# way to say it, so before a line proves anything it must also be free of the small words these
+# sentences are made of. One of them in the sentence does not deny it: it asks for a second look.
+_A_CATCH = re.compile(
+    r"\b(?:nao(?! (?:so|apenas|somente|obstante)\b)|nunca|jamais|nem|nenhuma?|ninguem|sem|exceto|menos a|"
+    r"falt(?:a|am|ou|ava|avam|ando)|negad[oa]|recusad[oa]|reprovad[oa]|reprovei|desisti\w*|parei|"
+    r"larguei|deixei|not(?! only\b)|never|none|nobody|neither|nor|without|except|cannot|"
+    # "no" is also Portuguese for "in the".
+    r"(?:have|has|had|with|am|is|was|there is|there are|got) no|no (?:longer|one|experience|formal|prior|real)|"
+    r"(?:do|does|did|is|are|was|were|has|have|had|ca|could|wo|would)nt|failed|denied|refused|"
+    r"rejected|missing|dropped|quit|"
+    r"alguem|quem|outr[oa]s? (?:pessoa|colega|setor|equipe|time|empresa|area|profissiona)\w*|"
+    r"terceir\w+|contratad[oa]s?|familia|dele|dela|deles|delas|"
+    r"someone|somebody|everyone|others|else|contracted|outsourced|family|his|her|their|"
+    rf"(?:minhas?|meus?|noss[oa]s?|my|our) (?:\w+ )?(?:{_KIN}|{_AROUND}|soci[oa]s?|parceir[oa]s?|amig[oa]s?|"
+    r"orientador\w*|supervisor\w*|professor\w*|partners?|friends?|roommates?|mentors?))\b"
+)
+_NOT_QUITE = re.compile(
+    r"\b(?:ainda|quase|talvez|so|apenas|somente|pouc[oa]s?|raramente|as vezes|"
+    r"(?:uma|duas|algumas|poucas) vez(?:es)?|quando (?:eu )?\w+(?:ar|er|ir)|se (?:eu|for|houver|precisar|tiver|der)|"
+    r"(?:ano|mes|semana|semestre) que vem|proxim[oa]s?|em breve|futur\w+|um dia|vou|vai|irei|"
+    r"farei|terei|serei|quero|queria|gostaria|pretend\w+|esper[oa]|planejo|penso|sonho|"
+    r"almost|nearly|barely|hardly|rarely|occasionally|sometimes|only|just|maybe|once|twice|"
+    r"(?:couple|few) (?:of )?times|yet|so far|until|if|someday|soon|next (?:year|month|term|"
+    r"semester|spring|summer|fall|winter)|upcoming|will|would|want\w*|wish\w*|hop(?:e|ing)|"
+    r"plan(?:s|ning)? to|intend\w*|aim(?:s|ing)? to|going to|hours? required)\b"
+)
+# How people praise their own work, or speak about a car and not about the licence.
+_NO_CATCH = re.compile(
+    r"\b(?:sem|without|zero) (?:qualquer |nenhum |any )?(?:supervis\w+|acident\w+|erros?|errors?|"
+    r"atrasos?|delays?|dificuldades?|problemas?|issues?|inciden\w+|reclamac\w+|complaints?|carro|"
+    r"veiculo|moto)\b(?: propri[oa])?"
+    r"|\bnunca (?:atras\w+|falt\w+|tive (?:quebra|acidente|problema|reclamac)\w*(?: d[aeo] \w+)?)"
+)
+_SENTENCE = re.compile(
+    r"[.;!?](?=\s|$)|,? \b(?:mas|porem|contudo|entretanto|but|however|although)\b"
+)
+
+
+def denies_any(line: str, mentions: Callable[[str], bool]) -> bool:
+    """Tell whether the line denies something, praise like "nunca tive quebra de caixa" aside."""
+    denied = _NO_CATCH.sub(" ", read_claims(line).denied)
+    return bool(denied.strip()) and mentions(denied)
+
+
+def without_a_catch(line: str, *, about: str = "", a_little_is_enough: bool = False) -> str:
+    """The sentences of a line that say something plainly, with nothing to look at twice.
+
+    ``about`` is what is asked: "gestão de não conformidades" has no catch when that is the thing.
+    """
+    asked = plain(about)
+    kept = []
+    for sentence in _SENTENCE.split(_IS.sub("eh", line)):
+        words = _NO_CATCH.sub(" ", plain(sentence))
+        words = words.replace(asked, " ") if asked else words
+        if _A_CATCH.search(words) or (not a_little_is_enough and _NOT_QUITE.search(words)):
+            continue
+        kept.append(sentence.strip())
+    return ". ".join(piece for piece in kept if piece)
+
+
 _VERB_ONLY = frozenset(
     [
         "usei",
@@ -660,10 +722,12 @@ __all__ = [
     "Segment",
     "accepts_limited",
     "accepts_unfinished",
+    "denies_any",
     "education_asked",
     "is_people",
     "is_strict_code",
     "names_a_course",
     "plain",
     "read_claims",
+    "without_a_catch",
 ]
