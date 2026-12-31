@@ -446,7 +446,7 @@ def _response_problem(
         category, message, retryable = (
             ProviderErrorCategory.TRUNCATED_RESPONSE,
             "Resposta truncada pelo limite de output.",
-            True,
+            False,  # the same request would be cut at the same point, and charged again
         )
     elif getattr(response, "parsed", None) is None and not _response_text(response).strip():
         category, message, retryable = (

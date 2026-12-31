@@ -22,8 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "Soturine/SotuHire"
 WORKFLOWS = {"CI", "CodeQL", "Docs"}
-# Jobs of one workflow run can be skipped on purpose (the site is deployed only from main).
-PASSED = {"success", "skipped", "neutral"}
+# On main nothing is skipped on purpose: a job that did not run did not approve anything.
+PASSED = {"success", "neutral"}
 
 Run = Callable[..., str]
 Check = Callable[["Release"], str]
@@ -163,6 +163,8 @@ def checks_are_green(release: Release) -> str:
         raise NotReady("A lista de verificações do commit veio incompleta.")
     if red := {job["name"]: job["conclusion"] for job in jobs if job["conclusion"] not in PASSED}:
         raise NotReady(f"Verificações sem aprovação: {red}")
+    if not any(job["conclusion"] == "success" for job in jobs):
+        raise NotReady("Nenhuma verificação passou de fato neste commit.")
     return f"{len(latest)} fluxos, {len(jobs)} verificações"
 
 
@@ -247,7 +249,12 @@ def verify_published(release: Release) -> str:
         for name, digest in expected.items():
             if _sha256(Path(folder) / name) != digest:
                 raise NotReady(f"{name} foi publicado diferente do que foi conferido.")
-    return f"{len(expected)} arquivos iguais ao SHA256SUMS"
+        here = {path.name: _sha256(path) for path in release.assets if path.exists()}
+        for name, digest in here.items():
+            if expected.get(name) != digest:
+                raise NotReady(f"{name} publicado não é o que está neste computador.")
+    compared = "e aos deste computador" if len(here) == len(expected) else "(sem cópia local)"
+    return f"{len(expected)} arquivos iguais ao SHA256SUMS {compared}"
 
 
 def _sha256(path: Path) -> str:

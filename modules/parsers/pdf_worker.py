@@ -243,9 +243,13 @@ def _page_text(
     return _clean(f"{raw_text}\n{over}"), [*columns, *([{"full": _clean(over)}] if over else [])]
 
 
+_TICKED, _EMPTY = "[x]", "[ ]"
+
+
 def _typed_over(raw: Any, document: Any, page: Any) -> list[tuple[str, _Box]]:
     """What was typed in form fields and text boxes over the page: seen, but not page text."""
     fields = {raw.FPDF_FORMFIELD_TEXTFIELD, raw.FPDF_FORMFIELD_COMBOBOX}
+    ticks = {raw.FPDF_FORMFIELD_CHECKBOX, raw.FPDF_FORMFIELD_RADIOBUTTON}
     typed: list[tuple[str, _Box]] = []
     for index in range(raw.FPDFPage_GetAnnotCount(page)):
         annotation = raw.FPDFPage_GetAnnot(page, index)
@@ -264,6 +268,16 @@ def _typed_over(raw: Any, document: Any, page: Any) -> list[tuple[str, _Box]]:
             and not raw.FPDFAnnot_GetFormFieldFlags(document.formenv, annotation) & _PASSWORD
         ):
             read = partial(raw.FPDFAnnot_GetFormFieldValue, document.formenv, annotation)
+        elif (
+            kind == raw.FPDF_ANNOT_WIDGET
+            and document.formenv
+            and raw.FPDFAnnot_GetFormFieldType(document.formenv, annotation) in ticks
+        ):
+            box = raw.FS_RECTF()
+            if raw.FPDFAnnot_GetRect(annotation, ctypes.byref(box)):
+                ticked = raw.FPDFAnnot_IsChecked(document.formenv, annotation)
+                mark = _TICKED if ticked else _EMPTY
+                typed.append((mark, (box.left, box.bottom, box.right, box.top)))
         size = read(None, 0) if read else 0
         rect = raw.FS_RECTF()
         if 2 < size <= 200_000 and raw.FPDFAnnot_GetRect(annotation, ctypes.byref(rect)):
@@ -279,6 +293,17 @@ def _typed_over(raw: Any, document: Any, page: Any) -> list[tuple[str, _Box]]:
 def _written_on(lines: list[_Line], typed: list[tuple[str, _Box]]) -> list[_Line]:
     """The lines with each typed value where it is seen: "Nome:" is followed by the name."""
     for value, (left, bottom, right, top) in typed:
+        if value in {_TICKED, _EMPTY}:
+            # A box is drawn before what it is about: "[ ] NR-10".
+            after = [
+                line
+                for line in lines
+                if line.bottom <= top and line.top >= bottom and 0 <= line.left - left <= 60
+            ]
+            if after:
+                label = min(after, key=lambda line: line.left)
+                label.text, label.left = f"{value} {label.text}", left
+                continue
         beside = [
             line
             for line in lines

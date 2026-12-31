@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 from docx import Document
 from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.opc.packuri import PackURI
+from docx.opc.part import Part
 from docx.oxml.parser import parse_xml
 from modules.parsers.document_ingestion import IngestedDocument, LocalDocumentIngestionPipeline
 
@@ -269,3 +271,43 @@ def test_long_runs_of_one_character_do_not_stop_the_reading(character: str) -> N
         timeout=60,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_what_word_draws_outside_the_text_is_read_or_told() -> None:
+    vml = 'xmlns:v="urn:schemas-microsoft-com:vml"'
+    diagram = "http://schemas.openxmlformats.org/drawingml/2006/diagram"
+    drawing = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+    def build(document: Any) -> None:
+        document.add_paragraph("Experiência")
+        body = document.element.body
+        for inside in ('<v:textpath string="Técnica de Enfermagem"/>', "<v:imagedata/>"):
+            body.insert(
+                -1,
+                parse_xml(
+                    f"<w:p {W} {vml}><w:r><w:pict><v:shape>{inside}</v:shape></w:pict></w:r></w:p>"
+                ),
+            )
+        body.insert(-1, parse_xml(f"<w:altChunk {W}/>"))
+        part = Part(
+            PackURI("/word/diagrams/data1.xml"),
+            "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml",
+            (
+                f'<d:dataModel xmlns:d="{diagram}" xmlns:a="{drawing}"><d:ptLst><d:pt><d:t><a:p>'
+                "<a:r><a:t>Excel avançado</a:t></a:r></a:p></d:t></d:pt></d:ptLst></d:dataModel>"
+            ).encode(),
+            document.part.package,
+        )
+        document.part.relate_to(
+            part, f"{RELATIONSHIP_TYPE.HYPERLINK.rpartition('/')[0]}/diagramData"
+        )
+
+    result = _docx(build)
+    # Before: "accepted", with none of it in the text and nothing said.
+    assert _lines(result) == ["Experiência", "Técnica de Enfermagem", "Excel avançado"]
+    assert {one.code for one in result.readability.findings} == {
+        "diagram",
+        "embedded_document",
+        "images",
+    }
+    assert not result.readability.complete

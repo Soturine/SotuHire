@@ -152,6 +152,10 @@ def _prepare_python(*, install: bool, ocr: bool = False) -> Path:
     ocr = ocr or _read(done).endswith(" ocr")
     needed += " ocr" if ocr else ""
     if _read(done) != needed:
+        if not _has_pip(python):
+            # Closing the window while .venv was being made leaves it without pip for ever.
+            print("O ambiente Python ficou pela metade. Criando de novo...")
+            _run([sys.executable, "-m", "venv", "--clear", str(VENV)], ROOT, "refazer o ambiente")
         print("Instalando o SotuHire. Pode levar alguns minutos...")
         tested = VENV / "sotuhire-versions.txt"
         tested.write_text(_tested_versions(lock), encoding="utf-8")
@@ -160,6 +164,14 @@ def _prepare_python(*, install: bool, ocr: bool = False) -> Path:
         _run(command, ROOT, "instalar as dependências Python")
         done.write_text(needed, encoding="utf-8")
     return python
+
+
+def _has_pip(python: Path) -> bool:
+    try:
+        found = subprocess.run([str(python), "-m", "pip", "--version"], capture_output=True)
+    except OSError:
+        return False
+    return found.returncode == 0
 
 
 def _tested_versions(lock: Path) -> str:

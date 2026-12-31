@@ -108,12 +108,13 @@ class BackupManifest(BaseModel):
     )
     excluded_files: list[str] = Field(default_factory=list)
     redacted_files: list[str] = Field(default_factory=list)
+    # Databases copied as they are although a text in them looks like an access key.
+    files_with_keys: list[str] = Field(default_factory=list)
 
     def to_archive_json(self) -> str:
-        """Versions up to 2.2.3 refuse unknown fields, so the new one is written only when used."""
-        return self.model_dump_json(
-            indent=2, exclude=None if self.redacted_files else {"redacted_files"}
-        )
+        """Versions up to 2.2.3 refuse unknown fields, so the new ones are written only when used."""
+        unused = {name for name in ("redacted_files", "files_with_keys") if not getattr(self, name)}
+        return self.model_dump_json(indent=2, exclude=unused)
 
 
 class BackupResult(BaseModel):
@@ -222,6 +223,8 @@ def _add_to_archive(
         except sqlite3.DatabaseError:
             manifest.excluded_files.append(name)
             return
+        if _database_has_a_key(copy):
+            manifest.files_with_keys.append(name)
         manifest.files.append(BackupFile(path=name, size=copy.stat().st_size, sha256=_sha256(copy)))
         bundle.write(copy, name)
         copy.unlink()
@@ -243,6 +246,25 @@ def _add_to_archive(
     bundle.writestr(name, content)
 
 
+def _database_has_a_key(copy: Path) -> bool:
+    """A key pasted in a note. It is not rewritten: rows may be sealed by a hash or a trigger."""
+    with closing(sqlite3.connect(copy)) as database:
+        names = [
+            row[0]
+            for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        ]
+        for table in names:
+            quoted = '"' + table.replace('"', '""') + '"'
+            for row in database.execute(f"SELECT * FROM {quoted}"):  # noqa: S608 - its own name
+                if any(isinstance(value, str) and _has_a_key(value) for value in row):
+                    return True
+    return False
+
+
+def _has_a_key(text: str) -> bool:
+    return contains_provider_secret(text) or bool(_CREDENTIAL_ASSIGNMENT.search(text))
+
+
 def listed_exclusions(manifest: BackupManifest) -> list[str]:
     """Files left out of an archive, without the app's own working files."""
     return [item for item in manifest.excluded_files if not _is_housekeeping(Path(item))]
@@ -257,6 +279,11 @@ def archive_warnings(manifest: BackupManifest) -> list[str]:
         warnings.append(
             "Encontrei o que parece ser uma chave de acesso e troquei por [REDACTED] só na cópia: "
             f"{', '.join(manifest.redacted_files)}."
+        )
+    if manifest.files_with_keys:
+        warnings.append(
+            "Um texto que você salvou parece conter uma chave de acesso, e a cópia leva esse texto. "
+            f"Apague a chave antes de entregar a cópia a alguém: {', '.join(manifest.files_with_keys)}."
         )
     return warnings
 
@@ -343,6 +370,7 @@ def restore_backup(
             if digest != item.sha256:
                 raise ValueError(f"Checksum inválido: {item.path}")
         _validate_sqlite_members(bundle, manifest)
+        damaged = _damaged_json(bundle, manifest)
 
         result = RestoreResult(
             archive_path=archive,
@@ -352,6 +380,10 @@ def restore_backup(
             excluded_files=listed_exclusions(manifest),
             warnings=archive_warnings(manifest),
         )
+        if damaged:
+            result.warnings.append(
+                f"Estão danificados na cópia e não serão restaurados: {', '.join(damaged)}."
+            )
         if dry_run:
             return result
 
@@ -363,7 +395,8 @@ def restore_backup(
                 result.warnings.append(
                     f"A cópia de segurança feita antes ficou sem: {', '.join(missing)}."
                 )
-        result.files_restored = _install(bundle, manifest, safe_paths, target, result)
+        kept = {name: path for name, path in safe_paths.items() if name not in damaged}
+        result.files_restored = _install(bundle, manifest, kept, target, result)
         if safety is not None and (
             later := sorted(
                 {item.path for item in safety.manifest.files}
@@ -373,6 +406,19 @@ def restore_backup(
             # Deleting what the archive does not know would lose work made after it.
             result.warnings.append(f"Não estavam na cópia e continuam aqui: {', '.join(later)}.")
         return result
+
+
+def _damaged_json(bundle: zipfile.ZipFile, manifest: BackupManifest) -> list[str]:
+    """Files whose bytes are the ones backed up and still are not JSON: they would block the app."""
+    damaged = []
+    for item in manifest.files:
+        if Path(item.path).suffix.casefold() != ".json":
+            continue
+        try:
+            json.loads(bundle.read(item.path))
+        except (ValueError, RecursionError):
+            damaged.append(item.path)
+    return damaged
 
 
 def _install(
@@ -387,7 +433,8 @@ def _install(
         item.path
         for item in manifest.files
         # Archives made before 2.2 may carry the marker of a store that was blocked.
-        if not is_degraded_marker(safe_paths[item.path].name)
+        if item.path in safe_paths
+        and not is_degraded_marker(safe_paths[item.path].name)
         and not _skipped_on_restore(safe_paths[item.path])
     ]
     # Databases first: they are the ones another program is likely to be holding.

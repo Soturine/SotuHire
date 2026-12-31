@@ -54,9 +54,12 @@ export type IdentityDraft = { form: IdentityForm; base: UniversalCareerProfile }
 
 const KEYS: IdentityKey[] = [...TEXTS, ...LISTS];
 
+// "São Paulo, SP" is one place: a state after a comma stays with its city.
+const STATE = /,(?!\s*(?:A[CLMP]|BA|CE|DF|ES|GO|M[AGST]|P[ABEIR]|R[JNORS]|S[CEP]|TO)\s*(?:,|$))/;
+
 export const splitList = (value: string) =>
   value
-    .split(",")
+    .split(STATE)
     .map((item) => item.trim())
     .filter(Boolean);
 
