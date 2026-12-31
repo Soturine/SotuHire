@@ -24,6 +24,7 @@ from modules.matching.models import (
     MatchResultV2,
     RecommendationAction,
 )
+from modules.matching.plainly import in_context
 from modules.matching.requirement_matcher import (
     match_requirements,
     normalize_requirement,
@@ -60,7 +61,7 @@ def analyze_match_v2(
         "resume": resume_text.splitlines() if resume_text.strip() else resume_lines(resume),
         "profile": [line for item in profile_items or [] for line in item.splitlines()],
     }
-    lines = {source: [line.strip(" \t*•·–—-") for line in texts] for source, texts in lines.items()}
+    lines = {source: in_context(texts) for source, texts in lines.items()}
     matches = match_requirements(requirements, evidence, lines)
     if reader is not None:
         matches = add_meaning(matches, lines, reader)

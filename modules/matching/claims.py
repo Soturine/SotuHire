@@ -333,7 +333,7 @@ _ACCEPTS = re.compile(
 # way to say it, so before a line proves anything it must also be free of the small words these
 # sentences are made of. One of them in the sentence does not deny it: it asks for a second look.
 _A_CATCH = re.compile(
-    r"\b(?:nao(?! (?:so|apenas|somente|obstante)\b)|nunca|jamais|nem|nenhuma?|ninguem|sem|exceto|menos a|"
+    r"\b(?:nao(?! (?:so|apenas|somente|obstante)\b)|nunca|jamais|nem|nenhuma?|ninguem|sem|exceto|menos(?! (?:de|que|do que)\b)|"
     r"falt(?:a|am|ou|ava|avam|ando)|negad[oa]|recusad[oa]|reprovad[oa]|reprovei|desisti\w*|parei|"
     r"larguei|deixei|not(?! only\b)|never|none|nobody|neither|nor|without|except|cannot|"
     # "no" is also Portuguese for "in the".
@@ -372,6 +372,12 @@ def denies_any(line: str, mentions: Callable[[str], bool]) -> bool:
     """Tell whether the line denies something, praise like "nunca tive quebra de caixa" aside."""
     denied = _NO_CATCH.sub(" ", read_claims(line).denied)
     return bool(denied.strip()) and mentions(denied)
+
+
+def still_under_way(line: str) -> bool:
+    """Tell whether a sentence with a course in it also says that something has not ended."""
+    text = plain(line)
+    return bool(_NOT_FINISHED.search(text) or _ENDS_LATER.search(text) or _SCHEDULED.search(text))
 
 
 def without_a_catch(line: str, *, about: str = "", a_little_is_enough: bool = False) -> str:
@@ -729,5 +735,6 @@ __all__ = [
     "names_a_course",
     "plain",
     "read_claims",
+    "still_under_way",
     "without_a_catch",
 ]
