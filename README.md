@@ -214,7 +214,7 @@ aprendizados.
 O que foi verificado na versão 2.4.1:
 
 - **2.584 testes** de Python, repetidos a cada mudança no Windows e no Linux;
-- **274 execuções no navegador**, somando Chromium, Firefox e WebKit, e 14 jornadas com a API e o
+- **277 execuções no navegador**, somando Chromium, Firefox e WebKit, e 14 jornadas com a API e o
   banco reais;
 - **69 verificações** da extensão empacotada, num Chromium de verdade;
 - **240 casos fechados**, escritos por quem não viu o código: de 144 requisitos que a pessoa não atendia,

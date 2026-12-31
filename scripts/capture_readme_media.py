@@ -1,13 +1,15 @@
-"""Capture the README screenshots and demo GIF/WebM from the real production build.
+"""Capture the README and site screenshots and demo GIF/WebM from the real production build.
 
     cd apps/web && npx vite build && cd ../..
     python scripts/capture_readme_media.py            # everything
     python scripts/capture_readme_media.py --mobile   # only the phone screens
+    python scripts/capture_readme_media.py --site     # only the screens of the site's home page
 
 Serves apps/web/dist with `vite preview` on 127.0.0.1:4173, opens it in Chromium in sample mode
 (the fictional persona the app ships with; no API, no personal data) and writes:
 
 * docs/assets/screenshots/app/*.png   one screen each, 1440x900 (mobile: 390x844)
+* docs/assets/screens/*.webp           the site's home page, in both languages, computer and phone
 * docs/assets/demo/sotuhire-demo.gif  a short tour built from frames of the running app
 * docs/assets/demo/sotuhire-demo.webm the same tour recorded by the browser
 
@@ -22,6 +24,7 @@ import shutil
 import subprocess
 import time
 import urllib.request
+from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
@@ -31,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "apps" / "web"
 SHOTS = ROOT / "docs" / "assets" / "screenshots" / "app"
 DEMO = ROOT / "docs" / "assets" / "demo"
+SITE = ROOT / "docs" / "assets" / "screens"
 BASE = "http://127.0.0.1:4173"
 
 SCREENS = [
@@ -54,6 +58,12 @@ TOUR = [
     ("copilot", "/dashboard"),
     ("approvals", "/approvals"),
 ]
+SITE_SCREENS = {
+    "cockpit": "/dashboard",
+    "prepare": "/application-lab",
+    "resume": "/resume-studio",
+    "tracker": "/tracker",
+}
 INIT = """
 localStorage.setItem('sotuhire.onboarding.v1.complete', 'true');
 localStorage.setItem('sotuhire.api-mode', 'demo');
@@ -138,6 +148,30 @@ def capture_mobile(browser: Browser) -> None:
     context.close()
 
 
+def capture_site(browser: Browser) -> None:
+    """The four screens of the site's home page, light: the frame around them follows the theme."""
+    SITE.mkdir(parents=True, exist_ok=True)
+    for language, locale in (("pt", "pt-BR"), ("en", "en-US")):
+        for suffix, width, height, scale in (("", 1200, 750, 1.5), ("-phone", 390, 600, 2)):
+            context = browser.new_context(
+                viewport={"width": width, "height": height},
+                device_scale_factor=scale,
+                is_mobile=bool(suffix),
+                has_touch=bool(suffix),
+                locale=locale,
+                color_scheme="light",
+                reduced_motion="reduce",
+            )
+            context.add_init_script(INIT)
+            page = context.new_page()
+            for name, path in SITE_SCREENS.items():
+                page.goto(BASE + path)
+                settle(page)
+                shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
+                shot.save(SITE / f"{name}-{language}{suffix}.webp", quality=82, method=6)
+            context.close()
+
+
 def frames_to_gif(frames: list[Path], target: Path, width: int = 960) -> None:
     hold_ms, fade_steps, fade_ms = 1700, 4, 70
     images = []
@@ -181,7 +215,8 @@ def save_video(recorded: Path, target: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Capture the README pictures from the real build.")
     parser.add_argument("--mobile", action="store_true", help="only the phone screens")
-    only_mobile = parser.parse_args().mobile
+    parser.add_argument("--site", action="store_true", help="only the site's home page")
+    only = parser.parse_args()
     SHOTS.mkdir(parents=True, exist_ok=True)
     DEMO.mkdir(parents=True, exist_ok=True)
     npx = shutil.which("npx") or "npx"
@@ -196,8 +231,8 @@ def main() -> int:
         wait_http(BASE + "/")
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
-            if only_mobile:
-                capture_mobile(browser)
+            if only.mobile or only.site:
+                (capture_mobile if only.mobile else capture_site)(browser)
                 browser.close()
                 return 0
             context = browser.new_context(
@@ -227,6 +262,7 @@ def main() -> int:
             dark.close()
 
             capture_mobile(browser)
+            capture_site(browser)
 
             frames_dir = ROOT / ".pytest_cache" / "readme-frames"
             shutil.rmtree(frames_dir, ignore_errors=True)

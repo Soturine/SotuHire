@@ -1,5 +1,18 @@
 {% extends "main.html" %}
 {% block htmltitle %}<title>{{ config.site_name }}: {{ page.meta.tagline }}</title>{% endblock %}
+{#- The documentation's ten sections say little to who has just arrived: here the menu is the page. -#}
+{% block tabs %}
+  <nav class="md-tabs" aria-label="{{ page.meta.sections_label or 'Nesta página' }}">
+    <div class="md-grid">
+      <ul class="md-tabs__list">
+        {% for id, name in page.meta.sections %}
+        <li class="md-tabs__item"><a class="md-tabs__link" href="#{{ id }}">{{ name }}</a></li>
+        {% endfor %}
+        <li class="md-tabs__item"><a class="md-tabs__link" href="{{ page.meta.documentation[0] | url }}">{{ page.meta.documentation[1] }}</a></li>
+      </ul>
+    </div>
+  </nav>
+{% endblock %}
 {% block container %}
   <div class="md-content sotu-page" data-md-component="content">
     <article class="md-content__inner md-typeset">{{ page.content }}</article>
