@@ -90,13 +90,14 @@ def test_ingestion_rejects_spoofed_paths_mime_and_encrypted_pdf():
         pipeline.ingest("resume.pdf", encrypted.getvalue())
 
 
-def test_image_only_pdf_is_reviewable_without_hidden_ocr():
+def test_image_only_pdf_is_declared_when_nothing_can_read_it(monkeypatch):
+    monkeypatch.setattr("modules.parsers.pdf_text.can_read_images", lambda: False)
     result = LocalDocumentIngestionPipeline().ingest("scan.pdf", _pdf_bytes(rectangle=True))
 
     # Nothing was read: not an empty resume to approve.
     assert result.status == "rejected"
     assert result.sections == []
-    assert any("OCR não é executado" in warning for warning in result.warnings)
+    assert any("sem texto, ou quase" in warning for warning in result.warnings)
 
 
 def test_json_resume_standard_fields_are_structured_and_active_html_is_removed():

@@ -20,8 +20,11 @@ HTML, TXT e JSON Resume. O pipeline:
 - registra hash, método e localização por página em SQLite;
 - classifica cada fato importado como `sourced`, nunca `confirmed`.
 
-PDF baseado somente em imagem retorna `needs_review` e o aviso explícito de que OCR não foi
-executado. Não há interpretação silenciosa nem fallback para documento vazio.
+Página de PDF que é só imagem é declarada (`page_is_image`), nunca tratada como vazia. Com o extra
+opcional `ocr` (`python start.py --ocr`, cerca de 300 MB), as letras são reconhecidas neste
+computador, em um processo separado que não consegue abrir conexões. O resultado vem marcado
+(`page_read_by_ocr`), o documento fica em `needs_review` e nada é confirmado sozinho. Limites: 10
+páginas e 60 segundos por arquivo. DOCX com imagem no lugar do texto não passa por OCR.
 
 ## Exports
 

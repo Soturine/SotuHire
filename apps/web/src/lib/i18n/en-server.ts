@@ -744,8 +744,10 @@ export const enServer: Readonly<Record<string, string>> = {
   "PDF inválido ou corrompido.": "Invalid or corrupted PDF.",
   "A leitura do PDF passou do tempo limite e foi interrompida.":
     "Reading the PDF passed the time limit and was stopped.",
-  "{0} sem texto, ou quase: é imagem, digitalização ou letra convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.":
-    "{0} without text, or almost: it is an image, a scan or letters turned into drawings. OCR is not run; export the file from a text editor.",
+  "{0} sem texto, ou quase: é imagem, digitalização ou letra convertida em desenho. Exporte o arquivo a partir do editor de texto. Para tentar ler a imagem neste computador, abra o SotuHire com python start.py --ocr.":
+    "{0} without text, or almost: it is an image, a scan or letters turned into drawings. Export the file from a text editor. To try to read the image on this computer, open SotuHire with python start.py --ocr.",
+  "{0}: imagem ou digitalização. As letras foram reconhecidas neste computador (OCR) e podem ter trocas: confira. Outros leitores podem não ler nada; exporte o arquivo a partir do editor de texto.":
+    "{0}: an image or a scan. The letters were recognized on this computer (OCR) and may be wrong: check them. Other readers may see nothing; export the file from a text editor.",
   "{0} não foi lida: falha ou limite de tempo e tamanho.":
     "{0} not read: failure, or time or size limit.",
   "{0} com imagem grande. O que estiver escrito dentro dela não foi lido.":

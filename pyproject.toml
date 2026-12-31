@@ -50,6 +50,11 @@ ai = [
   "anthropic>=2.8.0,<3.0.0",
   "google-genai>=1.0.0,<4.0.0",
 ]
+# Reads scanned pages on this computer, without the network. About 300 MB: opt-in.
+ocr = [
+  "onnxruntime>=1.20.0,<2.0.0",
+  "rapidocr>=3.10.0,<4.0.0",
+]
 # Authenticated-browser source capture attaches to a Chromium the user started (CDP).
 browser = [
   "playwright>=1.55.0",

@@ -137,6 +137,29 @@ def test_a_step_that_failed_runs_again(
     assert _prepare(steps) == ["run"]
 
 
+def test_the_image_reader_is_installed_only_when_asked_and_then_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    installed: list[str] = []
+    for name in ("pyproject.toml", "uv.lock"):
+        (tmp_path / name).write_text("package = []\n", encoding="utf-8")
+    venv = tmp_path / ".venv"
+    python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    python.parent.mkdir(parents=True)
+    python.touch()
+    monkeypatch.setattr(start, "ROOT", tmp_path)
+    monkeypatch.setattr(start, "VENV", venv)
+    monkeypatch.setattr(start, "_run", lambda command, *_: installed.append(command[-1]))
+
+    start._prepare_python(install=True)
+    start._prepare_python(install=True, ocr=True)
+    start._prepare_python(install=True)
+    (tmp_path / "uv.lock").write_text("package = []\n# newer\n", encoding="utf-8")
+    start._prepare_python(install=True)
+
+    assert installed == [".[ai]", ".[ai,ocr]", ".[ai,ocr]"]
+
+
 def test_a_service_that_dies_points_to_its_log() -> None:
     with pytest.raises(start.CannotStart, match=r"api\.log"):
         dead = start.subprocess.Popen([sys.executable, "-c", "raise SystemExit(3)"])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -15,6 +16,8 @@ from modules.parsers.resume_parser import detected_sections
 
 WORKER = Path(__file__).with_name("pdf_worker.py")
 TIMEOUT_SECONDS = 45
+OCR_WORKER = Path(__file__).with_name("ocr_worker.py")
+OCR_TIMEOUT_SECONDS = 90
 _LIGATURES = str.maketrans(
     {
         "\ufb00": "ff",
@@ -59,6 +62,9 @@ def read_pdf(content: bytes, *, max_pages: int, max_characters: int) -> PdfText:
         raise ValueError(_ERRORS[raw["error"]].format(limit=max_pages))
     result = PdfText()
     result.parser = raw["parser"]
+    recognized = _read_images(content, [p["number"] for p in raw["pages"] if _is_image(p)])
+    for page in raw["pages"]:
+        page.update(recognized.get(page["number"], {}))
     images: list[int] = []
     pictured: list[int] = []
     not_read: list[int] = []
@@ -86,14 +92,15 @@ def read_pdf(content: bytes, *, max_pages: int, max_characters: int) -> PdfText:
     for page, text in zip(raw["pages"], result.pages, strict=True):
         if page.get("error"):
             continue
-        # A scan with the page number typed over it is still a scan.
-        few = page["image_share"] >= 0.5 and len(text.split()) < _FEW_WORDS
-        if (page["drawn"] and not text) or few:
+        if page["number"] in recognized:
+            continue
+        if _is_image(page, text):
             images.append(page["number"])
         elif page["image_share"] >= 0.3:
             pictured.append(page["number"])
     result.findings = _findings(
         images=images,
+        recognized=sorted(recognized),
         pictured=pictured,
         not_read=not_read,
         separated=separated,
@@ -120,6 +127,38 @@ def _run_worker(content: bytes, *, max_pages: int, max_characters: int) -> dict[
         # The worker's stderr may quote the document; it is not logged or returned.
         raise ValueError(_ERRORS["invalid"])
     return json.loads(completed.stdout)
+
+
+def _is_image(page: dict[str, Any], text: str | None = None) -> bool:
+    """A scan with the page number typed over it is still a scan."""
+    if page.get("error"):
+        return False
+    text = str(page["text"]).strip() if text is None else text
+    few = page["image_share"] >= 0.5 and len(text.split()) < _FEW_WORDS
+    return (page["drawn"] and not text) or few
+
+
+def can_read_images() -> bool:
+    return bool(importlib.util.find_spec("rapidocr") and importlib.util.find_spec("onnxruntime"))
+
+
+def _read_images(content: bytes, numbers: list[int]) -> dict[int, dict[str, Any]]:
+    """What the optional OCR recognized, by page; nothing when it is absent, fails or is late."""
+    if not numbers or not can_read_images():
+        return {}
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    try:
+        completed = subprocess.run(
+            [sys.executable, "-I", str(OCR_WORKER), ",".join(map(str, numbers))],
+            input=content,
+            capture_output=True,
+            timeout=OCR_TIMEOUT_SECONDS,
+            check=True,
+            creationflags=flags,
+        )
+        return {page["number"]: page for page in json.loads(completed.stdout)["pages"]}
+    except (subprocess.SubprocessError, ValueError):
+        return {}  # the page is reported as an image, as without OCR
 
 
 def _reading_order(page: dict[str, Any]) -> tuple[str, str]:
@@ -216,6 +255,7 @@ def _without_counter(line: str) -> tuple[str, bool]:
 def _findings(
     *,
     images: list[int],
+    recognized: list[int],
     pictured: list[int],
     not_read: list[int],
     separated: list[int],
@@ -229,7 +269,19 @@ def _findings(
                 severity="problem",
                 pages=images,
                 message=f"{_pages(images)} sem texto, ou quase: é imagem, digitalização ou letra "
-                "convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.",
+                "convertida em desenho. Exporte o arquivo a partir do editor de texto. Para tentar "
+                "ler a imagem neste computador, abra o SotuHire com python start.py --ocr.",
+            )
+        )
+    if recognized:
+        findings.append(
+            ReadabilityFinding(
+                code="page_read_by_ocr",
+                severity="attention",
+                pages=recognized,
+                message=f"{_pages(recognized)}: imagem ou digitalização. As letras foram "
+                "reconhecidas neste computador (OCR) e podem ter trocas: confira. Outros leitores "
+                "podem não ler nada; exporte o arquivo a partir do editor de texto.",
             )
         )
     if not_read:

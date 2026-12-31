@@ -24,7 +24,8 @@ Esta é uma decisão técnica de redução de risco, não aconselhamento jurídi
 
 - PDFs protegidos por senha continuam rejeitados.
 - O limite de 200 páginas e o estado `needs_review` para PDF sem texto permanecem.
-- Não há OCR silencioso.
+- OCR é um extra opcional (`rapidocr`, Apache-2.0, com os modelos dentro do pacote) e sempre avisa
+  que o texto foi reconhecido.
 - Exports continuam selecionáveis, sem rede, com dimensões A4/Letter e conteúdo canônico.
 - Os testes verificam extração, criptografia, PDF somente-imagem, tamanho de página, metadados e
   fidelidade entre JSON Resume, PDF e DOCX.

@@ -4,8 +4,8 @@ Scope, stated in the document itself (``metadata.properties``):
 
 - web: every package resolved in ``apps/web/package-lock.json`` (direct and transitive),
   with its lockfile version, scope (dev or runtime) and dependency edges;
-- Python: the transitive closure of the project requirements (runtime + ``dev`` + ``ai``
-  extras) as installed in the environment that runs this script. CI installs ``uv.lock``, so there
+- Python: the transitive closure of the project requirements (runtime + ``dev``, ``ai``
+  and ``ocr`` extras) as installed in the environment that runs this script. CI installs ``uv.lock``, so there
   they are the pinned versions; elsewhere they describe that environment only.
   Requirements that are not installed are listed with version ``not-installed`` and the
   document is marked incomplete instead of silently dropping them.
@@ -28,7 +28,7 @@ from packaging.utils import canonicalize_name
 ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
 PACKAGE_LOCK = ROOT / "apps" / "web" / "package-lock.json"
-PYTHON_EXTRAS = ("dev", "ai")
+PYTHON_EXTRAS = ("dev", "ai", "ocr")
 
 
 def _name(requirement: str) -> str:

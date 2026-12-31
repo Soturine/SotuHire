@@ -45,6 +45,7 @@ jobs:
         uses: ./.github/actions/python-locked
         with:
           python-version: "3.12"
+          extra: dev ai ocr  # what the audit, the SBOM and the tests of the real SDK need
 
       - name: Ruff check
         run: ruff check .
@@ -94,7 +95,7 @@ jobs:
         # tests/test_release_tooling.py fails if that changes, and
         # docs/00-audit/2026-12-evolution-ledger.md records the decision.
         run: |
-          uv export --locked --extra dev --extra ai --extra docs --no-emit-project --quiet -o "$RUNNER_TEMP/audit.txt"
+          uv export --locked --extra dev --extra ai --extra ocr --extra docs --no-emit-project --quiet -o "$RUNNER_TEMP/audit.txt"
           pip-audit --disable-pip --require-hashes --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "$RUNNER_TEMP/audit.txt"
           python scripts/build_sbom.py --output dist/sotuhire-sbom.cdx.json
           python scripts/verify_sbom.py dist/sotuhire-sbom.cdx.json

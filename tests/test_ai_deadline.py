@@ -14,8 +14,10 @@ from typing import Any
 import pytest
 from apps.api.config import ApiSettings
 from apps.api.main import create_app
+from apps.api.middleware import local_security
 from fastapi.testclient import TestClient
 from modules.ai.deadline import (
+    AI_SHARE_OF_REQUEST,
     AiDeadlineExceeded,
     ai_deadline,
     call_with_deadline,
@@ -65,7 +67,13 @@ def silent_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[socket.socke
     server.close()
 
 
-LIMIT = 12  # shorter than the real 30 s: 10 for the AI, 2 to finish without it
+LIMIT = 16
+AI_SECONDS = 4  # the other 12 are for the runner's disk, which once took over 2 s to save one row
+
+
+@pytest.fixture(autouse=True)
+def short_ai_share(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(local_security, "AI_SHARE_OF_REQUEST", AI_SECONDS / LIMIT)
 
 
 def _first_use(client: TestClient) -> None:
@@ -123,7 +131,12 @@ def test_the_route_limit_is_not_what_ends_the_request(
 
     assert answer.status_code == 200, answer.text
     assert answer.json()["data"]["provider_used"] == "local"
-    assert len(calls) == 1 and calls[0] <= LIMIT * 5 / 6
+    assert len(calls) == 1 and calls[0] <= AI_SECONDS
+
+
+def test_the_product_leaves_five_seconds_to_answer_without_the_ai() -> None:
+    limit = ApiSettings(installation_token=TEST_API_TOKEN).request_timeout_seconds
+    assert limit * (1 - AI_SHARE_OF_REQUEST) >= 5 - 1e-9
 
 
 def test_a_call_is_given_up_on_time_even_if_the_transport_ignores_it() -> None:

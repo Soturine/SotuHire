@@ -1046,7 +1046,7 @@
                              "verification_date":  "2026-08-03",
                              "verification_command":  "python scripts/validate_capabilities.py",
                              "known_gaps":  [
-                                                "OCR de documentos somente-imagem permanece fora do fluxo padrão e é sinalizado para revisão manual."
+                                                "OCR de páginas somente-imagem é um extra opcional, só para PDF; sem ele, a página é declarada como não lida."
                                             ]
                          },
                          {

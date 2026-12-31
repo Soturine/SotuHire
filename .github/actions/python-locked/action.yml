@@ -7,7 +7,7 @@ inputs:
     description: Python version to set up.
   extra:
     default: dev
-    description: Optional-dependency group of pyproject.toml.
+    description: Optional-dependency groups of pyproject.toml, separated by spaces.
 
 runs:
   using: composite
@@ -21,8 +21,12 @@ runs:
     # --locked fails when pyproject.toml changed without `uv lock`.
     - name: Install locked dependencies
       shell: bash
+      env:
+        EXTRAS: ${{ inputs.extra }}
       run: |
         python -m pip install --disable-pip-version-check uv==0.14.0
-        uv export --locked --extra "${{ inputs.extra }}" --no-emit-project --quiet -o "$RUNNER_TEMP/requirements.txt"
+        extras=()
+        for extra in $EXTRAS; do extras+=(--extra "$extra"); done
+        uv export --locked "${extras[@]}" --no-emit-project --quiet -o "$RUNNER_TEMP/requirements.txt"
         python -m pip install --disable-pip-version-check --require-hashes -r "$RUNNER_TEMP/requirements.txt"
         python -m pip install --disable-pip-version-check --no-deps -e .
