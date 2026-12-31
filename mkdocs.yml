@@ -259,6 +259,7 @@ nav:
           - JobSpy experimental reference: 05-data-sources/jobspy-experimental-reference.md
   - Qualidade:
       - Versões:
+          - Release notes v2.4.1: releases/v2.4.1.md
           - Release notes v2.4.0: releases/v2.4.0.md
           - Release notes v2.3.0: releases/v2.3.0.md
           - Release notes v2.2.3: releases/v2.2.3.md

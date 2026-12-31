@@ -4,10 +4,14 @@ import { ArrowRight, BellRing, GripVertical, Plus, Search, LayoutGrid, Rows3 } f
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import { addCreatedJob } from "@/features/tracker/jobs-cache";
-import { keepSaved } from "@/lib/api/keep";
+import {
+  addCreatedJob,
+  askAgainAfterMove,
+  keepMovedJob,
+  showMovedJob,
+} from "@/features/tracker/jobs-cache";
 import { useApi } from "@/lib/api/hooks";
-import type { TrackerJob, TrackerJobsResult, TrackerStatus } from "@/lib/api/types";
+import type { TrackerJob, TrackerStatus } from "@/lib/api/types";
 import { useApiMode } from "@/lib/api/mode";
 import { statusLabel } from "@/lib/labels";
 import { toast } from "@/lib/notify";
@@ -67,34 +71,21 @@ function TrackerPage() {
   const [dragOver, setDragOver] = useState<TrackerStatus | null>(null);
 
   const update = useMutation({
+    mutationKey: jobsKey,
     mutationFn: ({ id, status }: { id: string; status: TrackerStatus }) =>
       api.trackerUpdate(id, { status }),
-    onMutate: async ({ id, status }) => {
-      await qc.cancelQueries({ queryKey: jobsKey });
-      const previous = qc.getQueryData<TrackerJobsResult>(jobsKey);
-      qc.setQueryData<TrackerJobsResult>(jobsKey, (current) => ({
-        context_summary: current?.context_summary ?? "",
-        job_contexts: current?.job_contexts ?? {},
-        jobs: (current?.jobs ?? []).map((job) =>
-          job.id === id
-            ? { ...job, status, updated_at: new Date().toISOString().slice(0, 10) }
-            : job,
-        ),
-      }));
-      return { previous };
-    },
-    onSuccess: (data) => {
-      void keepSaved<TrackerJobsResult>(qc, jobsKey, (current) => ({
-        context_summary: current?.context_summary ?? "",
-        job_contexts: current?.job_contexts ?? {},
-        jobs: (current?.jobs ?? []).map((job) => (job.id === data.job.id ? data.job : job)),
-      }));
+    onMutate: async ({ id, status }) => ({
+      previous: await showMovedJob(qc, jobsKey, id, status),
+    }),
+    onSuccess: async (data) => {
+      await keepMovedJob(qc, jobsKey, data.job);
       toast.success(tx`Candidatura movida para ${statusLabel(data.job.status)}.`);
     },
     onError: (e: Error, _vars, context) => {
       if (context?.previous) qc.setQueryData(jobsKey, context.previous);
       toast.error(tx`${e.message}. Mudança revertida.`);
     },
+    onSettled: () => void askAgainAfterMove(qc, jobsKey),
   });
 
   const create = useMutation({

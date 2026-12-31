@@ -51,7 +51,9 @@ function IntelPage() {
   const sources = srcQ.data!;
 
   const byStatus = Object.entries(metrics.by_status).filter(([, value]) => value > 0);
-  const matchByStatus = Object.entries(metrics.average_match_by_status);
+  const requiredByStatus = Object.entries(metrics.required_by_status);
+  const met = requiredByStatus.reduce((sum, [, count]) => sum + count.met, 0);
+  const asked = requiredByStatus.reduce((sum, [, count]) => sum + count.total, 0);
   const day = new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
@@ -76,15 +78,19 @@ function IntelPage() {
             tone="accent"
           />
           <StatCard
+            label={tx("Taxa de entrevista")}
+            value={`${Math.round(metrics.interview_rate * 100)}%`}
+            tone="accent"
+          />
+          <StatCard
             label={tx("Taxa de oferta")}
             value={`${Math.round(metrics.offer_rate * 100)}%`}
             tone="accent"
           />
           <StatCard
-            label={tx("Compatibilidade média (aplicadas)")}
-            value={metrics.average_match_by_status.applied ?? "—"}
+            label={tx("Obrigatórios atendidos")}
+            value={asked ? tx`${met} de ${asked}` : "—"}
           />
-          <StatCard label={tx("ATS médio")} value={metrics.average_ats ?? "—"} />
         </div>
 
         <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
@@ -146,20 +152,23 @@ function IntelPage() {
           </SectionCard>
 
           <SectionCard
-            title={tx("Compatibilidade média por situação")}
-            description={tx("De 0 a 100. Poucas candidaturas não mostram uma tendência.")}
+            title={tx("Obrigatórios atendidos por situação")}
+            description={tx(
+              "Soma dos requisitos obrigatórios das vagas que você preparou com um currículo. Poucas vagas não mostram uma tendência.",
+            )}
           >
-            {!matchByStatus.length && (
+            {!requiredByStatus.length && (
               <p className="text-sm text-muted-foreground">
-                {tx("Nenhuma candidatura foi comparada com um currículo ainda.")}
+                {tx("Nenhuma vaga foi preparada com um currículo ainda.")}
               </p>
             )}
             <BarList
               max={100}
-              rows={matchByStatus.map(([status, value]) => ({
+              rows={requiredByStatus.map(([status, count]) => ({
                 key: status,
                 label: statusLabel(status),
-                value: Math.round(value),
+                value: (count.met / count.total) * 100,
+                text: tx`${count.met} de ${count.total}`,
               }))}
             />
           </SectionCard>
@@ -191,7 +200,7 @@ function IntelPage() {
                     <th scope="col" className="py-2 pr-3 font-medium">
                       {tx("Fonte")}
                     </th>
-                    {[tx("Salvas"), tx("Aplicadas"), tx("Entrevistas"), tx("Compat.")].map(
+                    {[tx("Salvas"), tx("Aplicadas"), tx("Entrevistas"), tx("Obrigatórios")].map(
                       (label) => (
                         <th key={label} scope="col" className="px-2 py-2 text-right font-medium">
                           {label}
@@ -209,13 +218,21 @@ function IntelPage() {
                           {source.top_requirements.join(", ")}
                         </span>
                       </th>
-                      {[source.saved, source.applied, source.interviews, source.average_match].map(
-                        (value, index) => (
-                          <td key={index} className="tabular px-2 py-2.5 text-right">
-                            {value ?? "—"}
-                          </td>
-                        ),
-                      )}
+                      {[
+                        source.saved,
+                        source.applied,
+                        source.interviews,
+                        source.required
+                          ? tx`${source.required.met} de ${source.required.total}`
+                          : "—",
+                      ].map((value, index) => (
+                        <td
+                          key={index}
+                          className="tabular px-2 py-2.5 text-right whitespace-nowrap"
+                        >
+                          {value}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>

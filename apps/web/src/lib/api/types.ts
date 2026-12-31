@@ -691,9 +691,15 @@ export type TrackerStatus =
   | "offer"
   | "archived";
 
+/** Required items met, of those that were compared. */
+export interface RequiredCount {
+  met: number;
+  total: number;
+}
+
 export interface TrackerJob {
   /** What the preparation counted, when there was one: the same "5 of 7" the other screens show. */
-  required?: { met: number; total: number };
+  required?: RequiredCount;
   id: string;
   title: string;
   company: string;
@@ -745,8 +751,8 @@ export interface TrackerMetrics {
   total_saved: number;
   total_applied: number;
   by_status: Record<string, number>;
-  average_match_by_status: Record<string, number>;
-  average_ats?: number;
+  /** Only the stages with a prepared vacancy. */
+  required_by_status: Record<string, RequiredCount>;
   response_rate: number;
   interview_rate: number;
   offer_rate: number;
@@ -777,7 +783,7 @@ export interface TrackerSources {
     saved: number;
     applied: number;
     interviews: number;
-    average_match?: number;
+    required?: RequiredCount;
     top_requirements: string[];
   }>;
 }

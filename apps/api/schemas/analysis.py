@@ -19,7 +19,7 @@ from modules.schemas.resume_profile import ResumeProfileSchema
 from modules.schemas.resume_tailor import ResumeTailorOutput
 from modules.schemas.user_preferences import UserPreferences
 from modules.storage.models import StoredAnalysis
-from modules.tracker.dashboard import DashboardMetrics
+from modules.tracker.dashboard import DashboardMetrics, RequiredCount
 from modules.tracker.status import JobStatus
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -338,6 +338,10 @@ class TrackerMetricsResponse(BaseModel):
     by_status: dict[str, int] = Field(default_factory=dict)
     average_match_by_status: dict[str, float] = Field(default_factory=dict)
     average_ats: float | None = None
+    required_by_status: dict[str, RequiredCount] = Field(
+        default_factory=dict,
+        description="Required items met, of those compared, in the prepared vacancies of each status.",
+    )
     weekly_applications: list[WeeklyApplications] = Field(default_factory=list)
     response_rate: float = 0
     interview_rate: float = 0
@@ -427,6 +431,7 @@ class SourceMetricsItem(BaseModel):
     applied: int = 0
     interviews: int = 0
     average_match: float | None = None
+    required: RequiredCount | None = None
     top_requirements: list[str] = Field(default_factory=list)
 
 

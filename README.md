@@ -211,14 +211,14 @@ aprendizados.
 | Extensão | Chrome Manifest V3 |
 | Qualidade | pytest, Playwright, axe, Pyright, CodeQL |
 
-O que foi verificado na versão 2.4.0:
+O que foi verificado na versão 2.4.1:
 
-- **2.583 testes** de Python, repetidos a cada mudança no Windows e no Linux;
+- **2.584 testes** de Python, repetidos a cada mudança no Windows e no Linux;
 - **274 execuções no navegador**, somando Chromium, Firefox e WebKit, e 14 jornadas com a API e o
   banco reais;
 - **69 verificações** da extensão empacotada, num Chromium de verdade;
 - **240 casos fechados**, escritos por quem não viu o código: de 144 requisitos que a pessoa não atendia,
-  as regras erraram 6, contra 8 na versão anterior. A meta era 5
+  as regras da 2.4 erraram 6, contra 8 na 2.3. A meta era 5
   ([como foi medido](docs/00-audit/2026-12-v2.4.0-ledger.md));
 - IA local testada com um modelo de verdade; Gemini, OpenAI e Claude, **só com respostas simuladas**.
 

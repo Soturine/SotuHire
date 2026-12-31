@@ -125,6 +125,7 @@ import type {
   SourceStats,
   TrackerFunnel,
   NewTrackerJob,
+  RequiredCount,
   TrackerJob,
   TrackerJobsResult,
   TrackerMetrics,
@@ -716,7 +717,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         "/tracker/jobs",
         undefined,
         {
-          jobs: [...demoCreatedJobs(), ...mockPersonaJobs()],
+          jobs: demoTrackerJobs(),
           context_summary: "",
           job_contexts: {},
         },
@@ -1440,7 +1441,7 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
           enabled_flows: ["job", "public_exam", "github", "profile_evidence"],
           ai_provider_status: "local",
           extension_version: "0.12.1",
-          companion_version: "2.4.0",
+          companion_version: "2.4.1",
           api_version: "v1",
           compatible: true,
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
@@ -1456,9 +1457,9 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         { method: "POST", body: JSON.stringify({ extension_version }) },
         {
           extension_version,
-          companion_version: "2.4.0",
+          companion_version: "2.4.1",
           api_version: "v1",
-          app_version: "2.4.0",
+          app_version: "2.4.1",
           capabilities: ["capture.snapshot", "queue.retry", "jobposting.jsonld"],
           compatible: true,
           warnings: [],
@@ -3011,27 +3012,27 @@ function mockProfileResult(): ProfileResult {
   };
 }
 
-// Demo mode only: what a server would keep of the applications created in this page session, so a
-// refetch of the list (SH-NEW-041) still shows them and moving one updates that one.
-const demoJobs = new Map<string, TrackerJob>();
+// Demo mode only: what a server would keep of the applications created or changed in this page
+// session, so that reading the list again (SH-NEW-041) still shows them as the person left them.
+const demoCreated = new Map<string, TrackerJob>();
+const demoChanged = new Map<string, TrackerJob>();
 
-function demoCreatedJobs(): TrackerJob[] {
-  return [...demoJobs.values()].reverse();
+function demoTrackerJobs(): TrackerJob[] {
+  return [...[...demoCreated.values()].reverse(), ...mockPersonaJobs()].map(
+    (job) => demoChanged.get(job.id) ?? job,
+  );
 }
 
 function rememberDemoJob(mode: ApiMode, job: TrackerJob): TrackerJob {
-  if (mode === "demo") demoJobs.set(job.id, job);
+  if (mode === "demo") demoCreated.set(job.id, job);
   return job;
 }
 
 function demoUpdatedJob(mode: ApiMode, id: string, patch: Partial<TrackerJob>): TrackerJob {
-  const created = demoJobs.get(id);
-  if (created) {
-    const updated = { ...created, ...patch, id };
-    if (mode === "demo") demoJobs.set(id, updated);
-    return updated;
-  }
-  return { ...(mockPersonaJobs().find((job) => job.id === id) ?? mockPersonaJobs()[0]!), ...patch };
+  const jobs = demoTrackerJobs();
+  const changed = { ...(jobs.find((job) => job.id === id) ?? jobs[0]!), ...patch };
+  if (mode === "demo") demoChanged.set(changed.id, changed);
+  return changed;
 }
 
 function mockPersonaJobs(): TrackerJob[] {
@@ -3873,7 +3874,7 @@ function normalizeHealth(value: unknown): Health {
   return {
     status: asString(raw.status) || "ok",
     service: asString(raw.service),
-    version: asString(raw.version) || "2.4.0",
+    version: asString(raw.version) || "2.4.1",
     local_first: asBoolean(raw.local_first, true),
     environment: asString(raw.environment),
     capabilities: stringList(raw.capabilities),
@@ -5418,8 +5419,12 @@ function normalizeCaptureStatus(value: unknown): SourceImportsResult["items"][nu
     : "new";
 }
 
-function requiredCount(context: Record<string, unknown>): TrackerJob["required"] {
-  const { required_met: met, required_total: total } = context;
+function requiredCount(context: Record<string, unknown>): RequiredCount | undefined {
+  return sumOfRequired({ met: context.required_met, total: context.required_total });
+}
+
+function sumOfRequired(value: unknown): RequiredCount | undefined {
+  const { met, total } = asRecord(value);
   return typeof met === "number" && typeof total === "number" ? { met, total } : undefined;
 }
 
@@ -5506,8 +5511,12 @@ function normalizeTrackerMetrics(value: unknown): TrackerMetrics {
     total_saved: asNumber(raw.total_saved, asNumber(metrics.total_saved, 0)),
     total_applied: asNumber(raw.total_applied, asNumber(metrics.total_applied, 0)),
     by_status: numberRecord(raw.by_status),
-    average_match_by_status: numberRecord(raw.average_match_by_status),
-    average_ats: definedNumber(raw.average_ats),
+    required_by_status: Object.fromEntries(
+      Object.entries(asRecord(raw.required_by_status)).flatMap(([status, value]) => {
+        const count = sumOfRequired(value);
+        return count ? [[status, count]] : [];
+      }),
+    ),
     response_rate: asNumber(raw.response_rate, 0),
     interview_rate: asNumber(raw.interview_rate, 0),
     offer_rate: asNumber(raw.offer_rate, 0),
@@ -5566,7 +5575,7 @@ function normalizeTrackerSources(value: unknown): TrackerSources {
       saved: asNumber(item.saved, 0),
       applied: asNumber(item.applied, 0),
       interviews: asNumber(item.interviews, 0),
-      average_match: definedNumber(item.average_match),
+      required: sumOfRequired(item.required),
       top_requirements: stringList(item.top_requirements),
     })),
   };

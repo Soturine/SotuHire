@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -57,6 +57,15 @@ class ApplicationFunnelMetrics(BaseModel):
     conversion_rates: list[FunnelConversionMetric] = Field(default_factory=list)
 
 
+class RequiredCount(BaseModel):
+    """Required items the resume met, of those the preparations compared."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    met: int
+    total: int
+
+
 class SourcePerformanceMetric(BaseModel):
     """Aggregated performance for a source/domain."""
 
@@ -67,6 +76,7 @@ class SourcePerformanceMetric(BaseModel):
     applied: int = 0
     interviews: int = 0
     average_match: float | None = None
+    required: RequiredCount | None = None
     top_requirements: list[str] = Field(default_factory=list)
 
 
@@ -88,6 +98,16 @@ def average_match(records: Iterable[StoredAnalysis]) -> float | None:
 
 def average_ats(records: Iterable[StoredAnalysis]) -> float | None:
     return _mean(item.analysis.ats_score for item in records if was_compared(item.analysis))
+
+
+def add_required(
+    records: Iterable[StoredAnalysis], counts: Mapping[str, RequiredCount]
+) -> RequiredCount | None:
+    """Add up the prepared vacancies, or None when none was: that is not "0 of 0"."""
+    found = [counts[item.id] for item in records if item.id in counts]
+    if not found:
+        return None
+    return RequiredCount(met=sum(c.met for c in found), total=sum(c.total for c in found))
 
 
 def _mean(values: Iterable[int]) -> float | None:
@@ -275,9 +295,12 @@ def calculate_application_funnel(records: list[StoredAnalysis]) -> ApplicationFu
 
 
 def calculate_source_metrics(
-    records: list[StoredAnalysis], *, limit: int = 20
+    records: list[StoredAnalysis],
+    *,
+    limit: int = 20,
+    required: Mapping[str, RequiredCount] | None = None,
 ) -> list[SourcePerformanceMetric]:
-    """Compare sources by volume, progress and average match."""
+    """Compare sources by volume, progress and what the resume met."""
     buckets: dict[str, list[StoredAnalysis]] = {}
     for record in records:
         for source in _record_sources(record):
@@ -303,6 +326,7 @@ def calculate_source_metrics(
                     for record in bucket
                 ),
                 average_match=average_match(bucket),
+                required=add_required(bucket, required or {}),
                 top_requirements=top_requirements,
             )
         )

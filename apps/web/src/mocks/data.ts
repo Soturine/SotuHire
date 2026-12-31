@@ -18,7 +18,7 @@ import { tx } from "@/lib/i18n/tx";
 
 export const mockHealth: Health = {
   status: "ok",
-  version: "2.4.0",
+  version: "2.4.1",
   local_first: true,
   environment: "mock",
   capabilities: [
@@ -433,8 +433,12 @@ export const mockMetrics: TrackerMetrics = {
   total_saved: 18,
   total_applied: 9,
   by_status: { saved: 6, applied: 9, interview: 2, offer: 1, rejected: 3 },
-  average_match_by_status: { saved: 68, applied: 75, interview: 82, offer: 88 },
-  average_ats: 73,
+  required_by_status: {
+    saved: { met: 8, total: 17 },
+    applied: { met: 17, total: 26 },
+    interview: { met: 5, total: 6 },
+    offer: { met: 3, total: 3 },
+  },
   response_rate: 0.33,
   interview_rate: 0.22,
   offer_rate: 1 / 9,
@@ -520,7 +524,7 @@ export const mockSources: TrackerSources = {
       saved: 8,
       applied: 4,
       interviews: 1,
-      average_match: 76,
+      required: { met: 14, total: 23 },
       top_requirements: ["Python", "Docker", "SQL"],
     },
     {
@@ -528,7 +532,7 @@ export const mockSources: TrackerSources = {
       saved: 5,
       applied: 3,
       interviews: 1,
-      average_match: 69,
+      required: { met: 11, total: 15 },
       top_requirements: ["SQL", "FastAPI", tx("Testes")],
     },
     {
@@ -536,7 +540,7 @@ export const mockSources: TrackerSources = {
       saved: 5,
       applied: 2,
       interviews: 0,
-      average_match: 73,
+      required: { met: 8, total: 14 },
       top_requirements: ["APIs", "Cloud", tx("Observabilidade")],
     },
   ],

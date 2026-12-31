@@ -136,7 +136,8 @@ Use este índice para localizar a documentação atual. Documentos de versões a
 
 ## Releases
 
-- [Release atual — v2.4.0](releases/v2.4.0.md)
+- [Release atual — v2.4.1](releases/v2.4.1.md)
+- [v2.4.0](releases/v2.4.0.md)
 - [v2.3.0](releases/v2.3.0.md)
 - [v2.2.3](releases/v2.2.3.md)
 - [v2.2.2](releases/v2.2.2.md)

@@ -19,6 +19,8 @@ from modules.tracker.career_analytics import (
     build_career_analytics,
 )
 from modules.tracker.dashboard import (
+    RequiredCount,
+    add_required,
     average_ats,
     average_match,
     calculate_application_funnel,
@@ -145,6 +147,7 @@ class TrackerService:
             by_status=by_status,
             average_match_by_status=average_by_status,
             average_ats=average_ats(records),
+            required_by_status=_required_by_status(records, self.tracker.database_path),
             weekly_applications=[
                 WeeklyApplications(week=week, count=count)
                 for week, count in applications_per_week(records)
@@ -215,6 +218,8 @@ class TrackerService:
 
     def sources(self) -> TrackerSourcesResponse:
         """Return source performance aggregates."""
+        records = self.tracker.list_analyses()
+        required = _required_counts(records, self.tracker.database_path)
         return TrackerSourcesResponse(
             sources=[
                 SourceMetricsItem(
@@ -223,9 +228,10 @@ class TrackerService:
                     applied=item.applied,
                     interviews=item.interviews,
                     average_match=item.average_match,
+                    required=item.required,
                     top_requirements=item.top_requirements,
                 )
-                for item in calculate_source_metrics(self.tracker.list_analyses())
+                for item in calculate_source_metrics(records, required=required)
             ]
         )
 
@@ -258,6 +264,29 @@ def _average_match_by_status(records: list[StoredAnalysis]) -> dict[str, float]:
         for status in sorted({item.status.value for item in records})
     }
     return {status: value for status, value in averages.items() if value is not None}
+
+
+def _required_counts(
+    records: list[StoredAnalysis], database_path: Path
+) -> dict[str, RequiredCount]:
+    """What each prepared card says, by card."""
+    said = {record.id: _required_count(record, database_path) for record in records}
+    return {
+        record_id: RequiredCount(met=met, total=total)
+        for record_id, (met, total) in said.items()
+        if met is not None and total is not None
+    }
+
+
+def _required_by_status(
+    records: list[StoredAnalysis], database_path: Path
+) -> dict[str, RequiredCount]:
+    counts = _required_counts(records, database_path)
+    added = {
+        status: add_required((item for item in records if item.status.value == status), counts)
+        for status in sorted({item.status.value for item in records})
+    }
+    return {status: value for status, value in added.items() if value is not None}
 
 
 def _sources_for_requirement(records: list[StoredAnalysis], requirement: str) -> list[str]:

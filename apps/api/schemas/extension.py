@@ -28,7 +28,7 @@ class ExtensionStatusResponse(BaseModel):
     ai_provider_status: str = "local"
     warnings: list[str] = Field(default_factory=list)
     extension_version: str = "0.12.1"
-    companion_version: str = "2.4.0"
+    companion_version: str = "2.4.1"
     api_version: str = "v1"
     compatible: bool = True
     capabilities: list[str] = Field(default_factory=list)

@@ -318,7 +318,6 @@ export const en: Readonly<Record<string, string>> = {
   Rejeitada: "Rejected",
   Arquivada: "Archived",
   "Pontuação de compatibilidade": "Match score",
-  "Compat.": "Match",
   Confiança: "Confidence",
   "Alinhamento ATS": "ATS alignment",
   "Aderência à vaga": "Fit for the job",
@@ -648,8 +647,7 @@ export const en: Readonly<Record<string, string>> = {
   "Carregando inteligência…": "Loading insights…",
   "Aprenda com o seu próprio pipeline. Tudo calculado localmente, sobre seus dados.":
     "Learn from your own pipeline. Everything is computed locally, from your data.",
-  "Compatibilidade média (aplicadas)": "Average match (applied)",
-  "ATS médio": "Average ATS",
+  "Obrigatórios atendidos": "Required items met",
   "Com evidência sua": "With your evidence",
   "Sem evidência": "Without evidence",
   "Funil de candidaturas": "Application funnel",
@@ -2853,9 +2851,9 @@ export const en: Readonly<Record<string, string>> = {
     "Save vacancies in Applications to see what they have in common.",
   "Quantas chegaram a cada etapa.": "How many reached each stage.",
   "Situação das candidaturas": "Where your applications stand",
-  "Compatibilidade média por situação": "Average match by status",
-  "De 0 a 100. Poucas candidaturas não mostram uma tendência.":
-    "From 0 to 100. A few applications do not show a trend.",
+  "Obrigatórios atendidos por situação": "Required items met by status",
+  "Soma dos requisitos obrigatórios das vagas que você preparou com um currículo. Poucas vagas não mostram uma tendência.":
+    "Adds up the required items of the jobs you prepared with a resume. A few jobs do not show a trend.",
   "Candidaturas por semana": "Applications per week",
   "Semana que começa em cada data.": "Week starting on each date.",
   "Lacunas que se repetem": "Gaps that keep coming up",
@@ -2894,8 +2892,8 @@ export const en: Readonly<Record<string, string>> = {
   "Dados de exemplo": "Sample data",
   "Arquivo JSON": "JSON file",
   "Colada por você": "Pasted by you",
-  "Nenhuma candidatura foi comparada com um currículo ainda.":
-    "No application has been compared with a resume yet.",
+  "Nenhuma vaga foi preparada com um currículo ainda.":
+    "No job has been prepared with a resume yet.",
   "As candidaturas que você marcar como aplicadas aparecem aqui.":
     "Applications you mark as applied appear here.",
   Aprovado: "Approved",
