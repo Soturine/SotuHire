@@ -157,7 +157,7 @@ def context_brief(context: CareerContext, *, max_evidence: int = 3) -> str:
     parts = []
     for label, values in (
         ("objetivos", context.goals),
-        ("areas", context.domains),
+        ("áreas", context.domains),
         ("locais", context.locations),
     ):
         if shown := context.shareable(values)[:3]:
@@ -170,7 +170,7 @@ def context_brief(context: CareerContext, *, max_evidence: int = 3) -> str:
     if scoped:
         evidence = [item.title for item in scoped if not item.sensitive][:max_evidence]
         if evidence:
-            parts.append("evidencias: " + ", ".join(evidence))
+            parts.append("evidências: " + ", ".join(evidence))
     return "; ".join(parts)
 
 

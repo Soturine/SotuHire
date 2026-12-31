@@ -10846,6 +10846,12 @@
       },
       "type": "array"
      },
+     "responsibilities": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
      "risk_flags": {
       "items": {
        "type": "string"
@@ -20582,6 +20588,26 @@
        "type": "string"
       },
       "type": "array"
+     },
+     "required_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "required_total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object"
@@ -20734,6 +20760,26 @@
        "type": "string"
       },
       "type": "array"
+     },
+     "required_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "required_total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [

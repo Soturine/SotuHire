@@ -11,6 +11,7 @@ from typing import Any
 from modules.core.collection_method import CollectionMethod
 from modules.core.opportunity_identity import same_opportunity, source_domain
 from modules.memory import CareerMemory, MemoryStore
+from modules.parsers.job_description_parser import parse_job_description
 from modules.schemas.job_analysis import JobAnalysisSchema
 from modules.schemas.resume_tailor import ResumeTailorOutput
 from modules.storage.applications import ApplicationRecord, ApplicationRepository
@@ -384,7 +385,7 @@ class JobTracker:
                     opportunity_id=record.id,
                     title=record.job_title,
                     organization=record.company,
-                    location=record.modality,
+                    location=parse_job_description(job_text).location,
                     description=job_text or record.notes,
                     source_url=record.source_url,
                     source_refs=record.source_urls,

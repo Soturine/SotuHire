@@ -109,5 +109,8 @@ def test_requirements_outside_technology_are_read_from_the_ad() -> None:
         "Cargo: Técnica Agrícola\nRequisitos obrigatórios:\n- CNH B\n- Excel avançado\n"
         "Diferenciais:\n- Curso de poda\n"
     )
-    assert job.required_skills == ["Excel", "CNH B"]
+    assert job.required_skills == [
+        "CNH B",
+        "Excel avançado",
+    ]  # in the order of the ad, with the level
     assert job.desired_skills == ["Curso de poda"]

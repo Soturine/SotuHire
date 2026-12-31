@@ -26,6 +26,31 @@ export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   archived: tx("Arquivada"),
 };
 
+const MODALITY: Record<string, string> = {
+  remote: tx("Remoto"),
+  hybrid: tx("Híbrido"),
+  onsite: tx("Presencial"),
+};
+
+/** Empty when the ad does not say, so the caller can leave it out. */
+export function modalityLabel(modality?: string | null): string {
+  return MODALITY[modality ?? ""] ?? "";
+}
+
+const SENIORITY: Record<string, string> = {
+  estagio: tx("Estágio"),
+  trainee: tx("Trainee"),
+  junior: tx("Júnior"),
+  pleno: tx("Pleno"),
+  senior: tx("Sênior"),
+  lead: tx("Liderança"),
+  especialista: tx("Especialista"),
+};
+
+export function seniorityLabel(seniority?: string | null): string {
+  return SENIORITY[seniority ?? ""] ?? seniority ?? "";
+}
+
 export function statusLabel(status?: string | null): string {
   if (!status) return "—";
   return APPLICATION_STATUS_LABELS[status] ?? status;

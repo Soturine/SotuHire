@@ -1,0 +1,29 @@
+{
+ "pt": {
+  "SotuHire": "Sotu Ráier",
+  "ATS": "á tê ésse",
+  "GitHub": "Guitirrâb",
+  "SQLite": "ésse quê éle láite",
+  "TypeScript": "táipi scrípti",
+  "FastAPI": "fésti êi pi ái",
+  "API": "a pê i",
+  "Copilot": "copáiloti",
+  "Cockpit": "cóquipit",
+  "Excel": "Equicél",
+  "Node": "nôudi",
+  "Python": "páiton",
+  "React": "riéquiti",
+  "Chrome": "crôumi",
+  "Edge": "édji",
+  "SAP": "sápi",
+  "IA": "i á",
+  "Control K": "contról cá",
+  "Word": "uôrdi",
+  "Radar": "Radár"
+ },
+ "en": {
+  "SotuHire": "[SotuHire](/sˈOtuhˌIəɹ/)",
+  "SQLite": "[SQLite](/ˌɛskjˌuˈɛl lˌIt/)",
+  "SAP": "S A P"
+ }
+}

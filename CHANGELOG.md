@@ -24,6 +24,17 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 ### Corrigido
 
+- Perfil, importar sem IA: um currículo colado virava pedaços ("03/2022 - atual") e perdia o que a pessoa fez.
+  Agora cada emprego chega com cargo, empresa, período e tarefas, e cursos, idiomas e competências vêm
+  separados. As áreas aparecem com acento e em inglês.
+- Vaga colada sem IA: a empresa e a cidade escritas logo abaixo do título são reconhecidas, a lista de
+  responsabilidades aparece, "Excel avançado" não vira mais "Excel" e "hybrid" aparece como "Híbrido".
+- Estúdio: a página ao lado do texto não mostrava as datas nem a empresa do jeito que o arquivo sai.
+- Comparar vagas: "Local" mostrava "hybrid" no lugar da cidade, e o que a pessoa fez num emprego do Perfil
+  não contava quando o cargo vinha antes da frase.
+- Candidaturas: o cartão diz "5 de 7 obrigatórios", como as outras telas, no lugar de duas notas sem
+  explicação ("Comp. 33", "ATS 100"). Colar uma vaga não gera mais aviso de atenção em Privacidade.
+- Análise ATS: saiu a lista de palavras soltas ("avancado", "power") do fim da página.
 - A demonstração do site dizia que uma IA tinha feito a análise. Nenhuma roda ali: agora ela avisa que o
   resultado é um exemplo pronto.
 - "1 vagas", "1 interviews" e "1 item(ns)": o texto segue o número, em português e em inglês.

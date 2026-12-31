@@ -269,7 +269,11 @@ def _check_database(report: DataHealthReport) -> None:
                 )
             )
         missing_sources = connection.execute(
-            "SELECT id FROM opportunities WHERE source_ref = ''"
+            # A pasted vacancy has no address, and its own text is where it came from.
+            """SELECT id FROM opportunities WHERE source_ref = '' AND NOT EXISTS (
+                SELECT 1 FROM job_snapshots
+                WHERE opportunity_id = opportunities.id AND raw_text != ''
+            )"""
         ).fetchall()
         for row in missing_sources[:20]:
             report.issues.append(

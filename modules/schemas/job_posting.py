@@ -24,6 +24,7 @@ class JobPostingSchema(BaseModel):
     seniority: str = ""
     required_skills: list[str] = Field(default_factory=list)
     desired_skills: list[str] = Field(default_factory=list)
+    responsibilities: list[str] = Field(default_factory=list)
     english_required: bool = False
     benefits: list[str] = Field(default_factory=list)
     risk_flags: list[str] = Field(default_factory=list)

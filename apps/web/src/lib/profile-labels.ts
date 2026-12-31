@@ -10,6 +10,7 @@ const TYPE_LABEL: Record<string, string> = {
   academic_profile: tx("Perfil acadêmico"),
   artistic_production: tx("Produção artística"),
   application: tx("Candidatura"),
+  application_signal: tx("Informação a revisar"),
   award: tx("Prêmio ou título"),
   book: tx("Livro"),
   book_chapter: tx("Capítulo de livro"),
@@ -33,6 +34,7 @@ const TYPE_LABEL: Record<string, string> = {
   extension_activity: tx("Atividade de extensão"),
   extension_project: tx("Projeto de extensão"),
   field_work: tx("Trabalho de campo"),
+  freelance_work: tx("Trabalho autônomo"),
   grant: tx("Fomento"),
   higher_education: tx("Formação superior"),
   interview: tx("Entrevista"),
@@ -41,6 +43,7 @@ const TYPE_LABEL: Record<string, string> = {
   laboratory_practice: tx("Prática de laboratório"),
   knowledge: tx("Conhecimento"),
   language: tx("Idioma"),
+  language_course: tx("Idioma"),
   lattes_identifier: tx("Identificador Lattes"),
   lecture: tx("Palestra"),
   license: tx("Registro profissional"),
@@ -65,6 +68,7 @@ const TYPE_LABEL: Record<string, string> = {
   repository: tx("Repositório"),
   requirement: tx("Requisito"),
   research: tx("Pesquisa"),
+  residency: tx("Residência ou internato"),
   research_area: tx("Área ou linha de pesquisa"),
   research_project: tx("Projeto de pesquisa"),
   reviewer_activity: tx("Atividade de revisão"),
@@ -73,11 +77,14 @@ const TYPE_LABEL: Record<string, string> = {
   short_course: tx("Curso de curta duração"),
   skill: tx("Competência"),
   skills: tx("Competências"),
+  soft_skill: tx("Competência comportamental"),
   software_registration: tx("Registro de software"),
   specialization: tx("Especialização"),
+  standard_or_norm: tx("Norma ou NR"),
   target_role: tx("Cargo-alvo"),
   teaching: tx("Ensino"),
   teaching_assistant: tx("Assistência docente"),
+  teaching_practice: tx("Prática docente"),
   teaching_experience: tx("Experiência docente"),
   teaching_project: tx("Projeto de docência"),
   technical_education: tx("Formação técnica"),
@@ -88,6 +95,21 @@ const TYPE_LABEL: Record<string, string> = {
   volunteering: tx("Voluntariado"),
   volunteer: tx("Voluntariado"),
   volunteer_work: tx("Voluntariado"),
+};
+
+/** The areas `modules/profile/extraction.py` guesses, saved without accents. */
+const AREA_LABEL: Record<string, string> = {
+  Geral: tx("Geral"),
+  Saude: tx("Saúde"),
+  Direito: tx("Direito"),
+  Engenharia: tx("Engenharia"),
+  Educacao: tx("Educação"),
+  "Artes e Design": tx("Artes e Design"),
+  "Pesquisa e Laboratorio": tx("Pesquisa e Laboratório"),
+  "Logistica e Transporte": tx("Logística e Transporte"),
+  "Turismo e Servicos": tx("Turismo e Serviços"),
+  "Administracao e Operacoes": tx("Administração e Operações"),
+  "Tecnologia e Dados": tx("Tecnologia e Dados"),
 };
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -115,6 +137,10 @@ const SOURCE_LABEL: Record<string, string> = {
 export function humanize(value: string): string {
   const text = value.replaceAll("_", " ").trim();
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : value;
+}
+
+export function profileAreaLabel(area: string | null | undefined): string {
+  return AREA_LABEL[area ?? ""] ?? area ?? "";
 }
 
 export function profileTypeLabel(type: string): string {
