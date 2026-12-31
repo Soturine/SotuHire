@@ -158,6 +158,14 @@ _FILLER = frozenset(
         "using",
         "vivencia",
         "with",
+        "ability",
+        "able",
+        "capacidade",
+        "hands",
+        "professional",
+        "proficient",
+        "proficiente",
+        "via",
     ]
 )
 _SAME = {
@@ -250,8 +258,32 @@ _DONE_BY = {
     "fisioterapia": "fisioterapeuta",
     "engenharia": "engenheiro engenheira",
     "arquitetura": "arquiteto arquiteta",
+    "desenvolvimento": "desenvolvedor desenvolvedora",
+    "programacao": "programador programadora",
+    "analise": "analista",
+    "coordenacao": "coordenador coordenadora",
+    "supervisao": "supervisor supervisora",
+    "recepcao": "recepcionista",
+    "docencia": "professor professora docente",
+    "vigilancia": "vigilante",
+    "jardinagem": "jardineiro jardineira",
+    "management": "manager",
+    "development": "developer",
+    "analysis": "analyst",
+    "engineering": "engineer",
+    "accounting": "accountant",
+    "teaching": "teacher",
+    "nursing": "nurse",
+    "programming": "programmer",
+    "coordination": "coordinator",
+    "supervision": "supervisor",
 }
 _DOES = {person: work for work, people in _DONE_BY.items() for person in people.split()}
+# "Limpava", "vendia": the other times of a verb already listed by its infinitive.
+_STEMS = {
+    work: tuple(form[:-2] for form in forms.split() if re.fullmatch(r"\w{4,}[aei]r", form))
+    for work, forms in _WORK.items()
+}
 # "Secretária de advogados", "notas para o contador": the role belongs to somebody else.
 _BOSSES = frozenset(
     {"gerente", "diretor", "diretora", "coordenador", "coordenadora", "supervisor", "supervisora"}
@@ -279,9 +311,9 @@ _ACTION_NOUN = re.compile(
     r"(?P<long>[a-z]{4,})(?:acao|icao|amento|imento|encia|ancia|anca|agem)|"
     r"(?P<short>[a-z]{5,})(?:as?|os?|es?)"
 )
-_ACTION_VERB = re.compile(
-    r"(?P<stem>[a-z]{4,})"
-    r"(?:ava|avamos|ei|amos|ando|ar|ia|iamos|i|imos|emos|endo|indo|er|ir)"
+_VERB_ENDINGS = tuple(
+    ["ava", "avamos", "ei", "amos", "ando", "ar", "ia", "iamos", "i", "imos", "emos", "endo"]
+    + ["indo", "er", "ir"]
 )
 # "Assistia às aulas" is watching.
 _NOT_THE_VERB = frozenset({"assistencia"})
@@ -487,10 +519,22 @@ def _assess_lines(
             return StatementAssessment(
                 "unknown", reason="Não dá para comprovar por palavras. Confirme você."
             )
-        return best
+        return _close_words(needs, claims) or best
     if DURATION.search(normalized) and best.status == "met":
         return _long_enough(needs, claims, best, months_asked(statement))
     return best
+
+
+def _close_words(needs: list[_Need], claims: list[Claim]) -> StatementAssessment | None:
+    """A line with words of the same family, for the person to say whether it is the same work."""
+    for need in needs:
+        if need.education or need.level or not need.words:
+            continue
+        for claim in claims:
+            said = claim.affirmed
+            if all(_mentions(said, word) or _in_the_family(said, word) for word in need.words):
+                return StatementAssessment("partial", evidence=claim.line, reason=_OTHER_WORD)
+    return None
 
 
 def _long_enough(
@@ -775,15 +819,41 @@ def without_roles_of_others(text: str) -> str:
 
 def _did(text: str, work: str) -> bool:
     """ "Conferia cargas" says "conferência de cargas": the verb of a Portuguese noun of action."""
+    verbs = _verb_stems(text)
+    if any(stem in verbs for stem in _STEMS.get(work, ())):
+        return True
     noun = _ACTION_NOUN.fullmatch(work)
     if noun is None or work in _NOT_THE_VERB:
         return False
     stem = noun["long"] or noun["short"]
     if work.endswith("aria") and re.search(rf"\b{work[:-4]}eir[oa]s?\b", text):
         return True  # who does "confeitaria" is a "confeiteira"
+    return stem in verbs
+
+
+@lru_cache(maxsize=4096)
+def _verb_stems(text: str) -> frozenset[str]:
+    """ "Fiscalizei" is "fiscaliz" and "ei", and could be "fiscalize" and "i": keep every reading."""
+    return frozenset(
+        token[: -len(ending)]
+        for token in tokenize(text)
+        for ending in _VERB_ENDINGS
+        if token.endswith(ending) and len(token) >= len(ending) + 4
+    )
+
+
+# Who asks for "Contador" asks for the profession: "contabilidade" is not close enough.
+_A_PROFESSION = re.compile(r"\w+(?:ist[ao]|eir[oa]|d[oe]ra?|tora?|nte|ogo|oga|ian)")
+
+
+def _in_the_family(text: str, word: str) -> bool:
+    """ "Hotel" and "hoteleiro", "refrigeração" and "refrigerista": close, not the same word."""
+    if len(word) < 6 or is_strict_code(word) or word in _DOES or _A_PROFESSION.fullmatch(word):
+        return False
+    size = max(5, round(len(word) * 0.6))
     return any(
-        verb is not None and verb["stem"] == stem
-        for verb in map(_ACTION_VERB.fullmatch, tokenize(text))
+        len(token) > size and token[:size] == word[:size] and not token.endswith(_VERB_ENDINGS)
+        for token in tokenize(text)
     )
 
 

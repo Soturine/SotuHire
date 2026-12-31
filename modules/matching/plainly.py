@@ -228,7 +228,8 @@ _SEEKS = re.compile(
 _UNMARKED = re.compile(r"[☐✘✗✕❌×□]|\[\s*\]|\(\s{1,3}\)|\[[^\]]*[^\W\d_]+[ :][^\]]*\]")
 # The answer of a table or of a form: "Tableau, 0", "Ponte rolante: Não".
 _ANSWERS_NO = re.compile(
-    r"(?:[,:|;–—-]\s*|\s{2,})(?:0|zero|nao|no|none|nenhum\w*|nada|n/a|never|nunca)\s*(?:[.;!)]|$)"
+    # "Excel 4 | Power BI 0" is a grade the person gave to herself.
+    r"[^\W\d] 0\s*(?:[|;,)]|$)|(?:[,:|;–—-]\s*|\s{2,})(?:0|zero|nao|no|none|nenhum\w*|nada|n/a|never|nunca)\s*(?:[.;!)]|$)"
 )
 _NEXT_YEARS = "|".join(str(date.today().year + years) for years in range(1, 12))
 _STARTS_LATER = re.compile(
@@ -429,19 +430,22 @@ def _leads(
 # "Docker é essencial na área" is about Docker. "Docker é o que mais uso" is about the person.
 _BEING = _words(
     "eh sao foi foram era eram sera serao seria seriam is are was were be been being became "
-    "continua permanece parece virou"
+    "continua permanece parece virou esta estao estava estavam fica ficam"
 )
 _MINE = _words("meu minha meus minhas my mine")
 _WHAT_I_USE = _words(
     "principal principais forte fortes especialidade main primary strongest strong specialty "
-    "ferramenta linguagem area rotina profissao trabalho tool language job daily diaria diario"
+    "ferramenta ferramentas linguagem linguagens area rotina profissao trabalho tool language job daily diaria diario"
 )
-_LATER = _words("proximo proxima next meta objetivo sonho goal dream desafio challenge")
+_NOT_MINE = _words(
+    "proximo proxima next meta objetivo sonho goal dream desafio challenge fora longe outside "
+    "beyond least"
+)
 
 
 def _said_of_me(said: list[str]) -> bool:
     """What follows "is": a level, what I do with it, or that it is my main tool."""
-    if any(token in _LATER for token in said):
+    if any(token in _NOT_MINE for token in said):
         return False
     if said and all(token in LEVELS or token in {"nivel", "level", "de", "o"} for token in said):
         return True
