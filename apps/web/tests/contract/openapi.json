@@ -14693,6 +14693,25 @@
        }
       ]
      },
+     "expected": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "type": "object"
+     },
      "headline": {
       "anyOf": [
        {

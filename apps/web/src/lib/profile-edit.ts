@@ -1,4 +1,4 @@
-import type { ProfileItem } from "@/lib/api/types";
+import type { ProfileItem, UniversalCareerProfile } from "@/lib/api/types";
 
 export type ProfileItemDraft = {
   title: string;
@@ -34,4 +34,65 @@ export function profileItemPatch(item: ProfileItem, draft: ProfileItemDraft): Pa
   if (draft.description !== before.description) patch.description = draft.description;
   if (draft.evidence !== before.evidence) patch.evidence = draft.evidence;
   return patch;
+}
+
+const TEXTS = ["display_name", "headline", "summary"] as const;
+const LISTS = [
+  "primary_domains",
+  "secondary_domains",
+  "career_moments",
+  "target_roles",
+  "target_seniority",
+  "preferred_locations",
+  "preferred_work_models",
+  "preferred_contract_types",
+] as const;
+export type IdentityKey = (typeof TEXTS)[number] | (typeof LISTS)[number];
+export type IdentityForm = Record<IdentityKey, string>;
+/** What is on screen, and the stored value each field was edited from. */
+export type IdentityDraft = { form: IdentityForm; base: UniversalCareerProfile };
+
+const KEYS: IdentityKey[] = [...TEXTS, ...LISTS];
+
+export const splitList = (value: string) =>
+  value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+export const identityForm = (profile: UniversalCareerProfile) =>
+  Object.fromEntries(
+    KEYS.map((key) => [key, [profile[key] ?? ""].flat().join(", ")]),
+  ) as IdentityForm;
+
+export function changedFields({ form, base }: IdentityDraft): IdentityKey[] {
+  const before = identityForm(base);
+  return KEYS.filter((key) => form[key] !== before[key]);
+}
+
+/** Only the fields the person changed, each with the value it replaces: the API refuses to write
+    over something else that another tab saved there. */
+export function identityPatch(draft: IdentityDraft) {
+  const changed = changedFields(draft);
+  const pick = (value: (key: IdentityKey) => unknown) =>
+    Object.fromEntries(changed.map((key) => [key, value(key)]));
+  const lists: readonly string[] = LISTS;
+  return {
+    ...pick((key) => (lists.includes(key) ? splitList(draft.form[key]) : draft.form[key])),
+    expected: pick((key) => draft.base[key] ?? null),
+  } as Partial<UniversalCareerProfile> & { expected: Record<string, string | string[] | null> };
+}
+
+/** Take a newer stored profile into the form, except in the fields the person is editing: the ones
+    that differ from `settled`, by default the stored values they started from. */
+export function followSaved(
+  { form, base }: IdentityDraft,
+  saved: UniversalCareerProfile,
+  settled: IdentityForm = identityForm(base),
+): IdentityDraft {
+  const now = identityForm(saved);
+  const editing = KEYS.filter((key) => form[key] !== settled[key] && form[key] !== now[key]);
+  const keep = <T extends object>(from: T) =>
+    Object.fromEntries(editing.map((key) => [key, from[key as keyof T]]));
+  return { form: { ...now, ...keep(form) }, base: { ...saved, ...keep(base) } };
 }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from modules.core.deduplication import duplicate_groups
 from modules.core.entity_identity import profile_item_identity
@@ -21,6 +21,10 @@ from modules.profile.store import UniversalCareerProfileStore
 from modules.storage.json_recovery import serialized_write
 
 
+class ProfileChangedError(ValueError):
+    """Someone else saved the same field since the caller read it."""
+
+
 class UniversalCareerProfileService:
     """Manage the active local universal career profile."""
 
@@ -32,9 +36,21 @@ class UniversalCareerProfileService:
         return self.store.load_active()
 
     @serialized_write
-    def update_profile(self, updates: dict[str, object]) -> UniversalCareerProfile:
-        """Update profile-level fields."""
+    def update_profile(
+        self,
+        updates: Mapping[str, object],
+        *,
+        expected: Mapping[str, object] | None = None,
+    ) -> UniversalCareerProfile:
+        """Update profile-level fields, unless one no longer holds what the caller ``expected``."""
         profile = self.get_profile()
+        for key, value in (expected or {}).items():
+            # An empty text and no text are the same thing for the person.
+            if key in updates and (getattr(profile, key, None) or None) != (value or None):
+                raise ProfileChangedError(
+                    "Outra aba salvou este campo. Salve de novo para ficar com o seu texto, "
+                    "ou descarte para ver o que está salvo."
+                )
         allowed = {
             "display_name",
             "headline",

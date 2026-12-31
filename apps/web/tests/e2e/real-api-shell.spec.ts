@@ -199,4 +199,24 @@ test.describe("real local API", () => {
       page.getByRole("combobox", { name: "Status de Enfermeira Clínica Sintética" }),
     ).toHaveValue("applied");
   });
+
+  test("two tabs editing the profile do not erase each other", async ({ page, context }) => {
+    const other = await context.newPage();
+    for (const tab of [page, other]) {
+      await pair(tab, "/profile?tab=identity");
+      await expect(tab.getByTestId("profile-save")).toBeDisabled();
+    }
+    const headline = (tab: Page) => tab.getByLabel("Headline");
+    await headline(page).fill("Garçom");
+    await headline(other).fill("Cozinheira");
+    await page.getByTestId("profile-save").click();
+    await expect(page.getByText("Tudo salvo.")).toBeVisible();
+
+    await other.getByTestId("profile-save").click();
+    await expect(other.getByText(/Outra aba salvou este campo/).first()).toBeVisible();
+    await expect(headline(other)).toHaveValue("Cozinheira");
+    await other.getByRole("button", { name: "Descartar" }).click();
+    await expect(headline(other)).toHaveValue("Garçom");
+    await other.close();
+  });
 });
