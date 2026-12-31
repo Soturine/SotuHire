@@ -19,7 +19,9 @@ RELEASES = "https://github.com/Soturine/SotuHire/releases/download/"
 def fetch(video: dict[str, str], folder: Path) -> Path:
     if not video["url"].startswith(RELEASES):
         raise ValueError(f"fora das releases do projeto: {video['url']}")
-    with urllib.request.urlopen(video["url"], timeout=120) as answer:  # noqa: S310 (checked above)
+    # GitHub keeps a "not found" for a while, one for each kind of request; ask as browsers do.
+    request = urllib.request.Request(video["url"], headers={"Accept": "*/*"})  # noqa: S310
+    with urllib.request.urlopen(request, timeout=120) as answer:  # noqa: S310 (checked above)
         content = answer.read()
     if hashlib.sha256(content).hexdigest() != video["sha256"]:
         raise ValueError(f"{video['name']} não é o arquivo do manifesto")

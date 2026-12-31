@@ -213,10 +213,10 @@ aprendizados.
 
 O que foi verificado na versão 2.4.0:
 
-- **2.367 testes** de Python, repetidos a cada mudança no Windows e no Linux;
+- **2.561 testes** de Python, repetidos a cada mudança no Windows e no Linux;
 - **274 execuções no navegador**, somando Chromium, Firefox e WebKit, e 14 jornadas com a API e o
   banco reais;
-- **67 verificações** da extensão empacotada, num Chromium de verdade;
+- **69 verificações** da extensão empacotada, num Chromium de verdade;
 - **240 casos fechados**, escritos por quem não viu o código: de 144 requisitos que a pessoa não atendia,
   as regras erraram 6, contra 8 na versão anterior. A meta era 5
   ([como foi medido](docs/00-audit/2026-12-v2.4.0-ledger.md));
