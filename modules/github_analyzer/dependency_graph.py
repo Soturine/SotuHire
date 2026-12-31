@@ -14,7 +14,7 @@ from modules.github_analyzer.repository_models import (
 )
 
 PYTHON_IMPORT_RE = re.compile(
-    r"^\s*(?:from\s+([A-Za-z_][\w.]*)\s+import\s+|import\s+([A-Za-z_][\w.]*))",
+    r"^[ \t]*(?:from\s+([A-Za-z_][\w.]*)\s+import\s+|import\s+([A-Za-z_][\w.]*))",
     re.MULTILINE,
 )
 JS_IMPORT_RE = re.compile(
