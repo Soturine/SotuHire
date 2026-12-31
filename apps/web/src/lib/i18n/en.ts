@@ -157,6 +157,8 @@ export const en: Readonly<Record<string, string>> = {
   "{0} linha(s) deixadas de fora de propósito": "{0} line(s) left out on purpose",
   "Página {0} · {1}:": "Page {0} · {1}:",
   "número de página": "page number",
+  "texto oculto no Word, que não aparece na página":
+    "hidden text in Word, which does not show on the page",
   "cabeçalho ou rodapé repetido": "repeated header or footer",
   "{0} link(s) no arquivo": "{0} link(s) in the file",
   "Seu arquivo": "Your file",
@@ -844,7 +846,7 @@ export const en: Readonly<Record<string, string>> = {
   "O fato precisa de um título.": "The fact needs a title.",
   "Organização ou instituição": "Organization or institution",
   Área: "Field",
-  "Evidência ou descrição": "Evidence or description",
+  "O que vai para o currículo.": "What goes into the resume.",
   "O que comprova este fato. Salvar uma edição o marca como confirmado.":
     "What proves this fact. Saving an edit marks it as confirmed.",
   "Item adicionado ao perfil.": "Item added to the profile.",
@@ -1992,12 +1994,9 @@ export const en: Readonly<Record<string, string>> = {
   "Desenvolvedor Backend Python em Empresa Exemplo": "Python Backend Developer at Example Company",
   "confirmado na demo": "confirmed in the demo",
   "Modo Demo: {0}.": "Demo mode: {0}.",
-  "Projeto capturado pela extensão para revisão.": "Project captured by the extension for review.",
   "README cita FastAPI, testes e organização de API.":
     "The README mentions FastAPI, tests and API organization.",
   FastAPI: "FastAPI",
-  "Skill detectada no projeto capturado; confirmar antes de salvar.":
-    "Skill detected in the captured project; confirm before saving.",
   "README cita FastAPI.": "The README mentions FastAPI.",
   "Vaga capturada para revisar objetivo profissional.":
     "Job captured to review your professional goal.",

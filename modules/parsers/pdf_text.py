@@ -29,7 +29,13 @@ _LIGATURES = str.maketrans(
     }
 )
 _PAGE_NUMBER = re.compile(r"^(?:pagina|page|pag\.?|p\.?)?\s*\d{1,3}(?:\s*(?:de|of|/)\s*\d{1,3})?$")
-_SPACED_WORD = re.compile(r"(?<!\S)(?:[^\W\d_] ){3,}[^\W\d_](?!\S)")
+_PAGE_COUNTER = re.compile(
+    r"(?:\b(?:pagina|page|pag|p)\b\.?\s*\d{1,3}(?:\s*(?:de|of|/)\s*\d{1,3})?"
+    r"|\b\d{1,3}\s*(?:de|of|/)\s*\d{1,3})$"
+)
+_SPACED_LETTERS = re.compile(r"[^\W\d_](?: {1,3}[^\W\d_]){3,}")
+_BROKEN_WORD = re.compile(r"(?<![^\W\d_])([^\W\d_]+)\x02([^\W\d_]+)")
+_FEW_WORDS = 15
 _ERRORS = {
     "encrypted": "PDF criptografado ou protegido por senha não é aceito.",
     "too_many_pages": "PDF excede o limite de {limit} páginas.",
@@ -58,16 +64,18 @@ def read_pdf(content: bytes, *, max_pages: int, max_characters: int) -> PdfText:
     not_read: list[int] = []
     separated: list[int] = []
     unconfirmed: list[int] = []
+    words = {
+        word
+        for page in raw["pages"]
+        for word in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", page["text"].casefold())
+    }
     for page in raw["pages"]:
         number = page["number"]
+        _mend_words(page, words)
         text, columns = _reading_order(page)
         text = _tidy(text)
         if page.get("error"):
             not_read.append(number)
-        elif not text.strip() and page["drawn"]:
-            images.append(number)
-        elif page["image_share"] >= 0.3:
-            pictured.append(number)
         if columns == "separated":
             separated.append(number)
         elif columns == "unconfirmed":
@@ -75,6 +83,15 @@ def read_pdf(content: bytes, *, max_pages: int, max_characters: int) -> PdfText:
         result.pages.append(text)
         result.links.extend(link for link in page["links"] if link not in result.links)
     _drop_repeated_lines(result)
+    for page, text in zip(raw["pages"], result.pages, strict=True):
+        if page.get("error"):
+            continue
+        # A scan with the page number typed over it is still a scan.
+        few = page["image_share"] >= 0.5 and len(text.split()) < _FEW_WORDS
+        if (page["drawn"] and not text) or few:
+            images.append(page["number"])
+        elif page["image_share"] >= 0.3:
+            pictured.append(page["number"])
     result.findings = _findings(
         images=images,
         pictured=pictured,
@@ -128,12 +145,35 @@ def _reading_order(page: dict[str, Any]) -> tuple[str, str]:
     return "\n".join(parts), "separated"
 
 
+def _mend_words(page: dict[str, Any], words: set[str]) -> None:
+    """Decide whether the hyphen at the end of a line belongs to the word.
+
+    "atendi-mento" loses it when the document writes "atendimento" elsewhere. With nothing to go
+    by it stays: "pronto-socorro" also breaks there.
+    """
+
+    def mend(match: re.Match[str]) -> str:
+        whole = match[1] + match[2]
+        return whole if whole.casefold() in words else f"{match[1]}-{match[2]}"
+
+    def text(value: str) -> str:
+        return _BROKEN_WORD.sub(mend, value).replace("\x02", "-")
+
+    page["text"] = text(page["text"])
+    page["columns"] = [
+        {side: text(value) for side, value in band.items()} for band in page["columns"]
+    ]
+
+
 def _tidy(text: str) -> str:
-    text = text.translate(_LIGATURES)
-    lines = (re.sub(r"[^\S\n]+", " ", line).strip() for line in text.split("\n"))
-    return "\n".join(
-        _SPACED_WORD.sub(lambda match: match[0].replace(" ", ""), line) for line in lines
-    ).strip()
+    return "\n".join(map(_tidy_line, text.translate(_LIGATURES).split("\n"))).strip()
+
+
+def _tidy_line(line: str) -> str:
+    line = line.strip()
+    if _SPACED_LETTERS.fullmatch(line):  # "E X P E R I Ê N C I A": words two spaces apart
+        return " ".join(word.replace(" ", "") for word in re.split(r" {2,}", line))
+    return re.sub(r"\s+", " ", line)
 
 
 def _drop_repeated_lines(result: PdfText) -> None:
@@ -142,8 +182,14 @@ def _drop_repeated_lines(result: PdfText) -> None:
         return
     pages = [[line for line in page.split("\n") if line] for page in result.pages]
     filled = [lines for lines in pages if lines]
-    edges = [{normalize_text(line) for line in (lines[0], lines[-1])} for lines in filled]
+    edges = [{_without_counter(line) for line in (lines[0], lines[-1])} for lines in filled]
     repeated = set.intersection(*edges) if len(edges) > 1 else set()
+    if len(filled) == 2:
+        # Two pages may end with the same duty by chance; a header opens both of them.
+        opening = {_without_counter(lines[0]) for lines in filled}
+        repeated = {
+            (line, counted) for line, counted in repeated if counted or opening == {(line, counted)}
+        }
     for index, lines in enumerate(pages):
         kept: list[str] = []
         for position, line in enumerate(lines):
@@ -151,13 +197,20 @@ def _drop_repeated_lines(result: PdfText) -> None:
             at_edge = position in {0, len(lines) - 1}
             if at_edge and _PAGE_NUMBER.match(normalized):
                 reason = "page_number"
-            elif at_edge and index > 0 and normalized in repeated:
+            elif at_edge and index > 0 and _without_counter(line) in repeated:
                 reason = "repeated_header_or_footer"
             else:
                 kept.append(line)
                 continue
             result.omitted.append(OmittedText(page=index + 1, text=line, reason=reason))
         result.pages[index] = "\n".join(kept)
+
+
+def _without_counter(line: str) -> tuple[str, bool]:
+    """ "Ana Teste, página 2 de 3" is the header of page 3 too; and whether there was a counter."""
+    normalized = normalize_text(line)
+    plain = _PAGE_COUNTER.sub("", normalized)
+    return plain.rstrip(" -|,•·–—"), plain != normalized
 
 
 def _findings(
@@ -175,8 +228,8 @@ def _findings(
                 code="page_is_image",
                 severity="problem",
                 pages=images,
-                message=f"{_pages(images)} sem texto: é imagem, digitalização ou letra convertida "
-                "em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.",
+                message=f"{_pages(images)} sem texto, ou quase: é imagem, digitalização ou letra "
+                "convertida em desenho. OCR não é executado; exporte o arquivo a partir do editor de texto.",
             )
         )
     if not_read:

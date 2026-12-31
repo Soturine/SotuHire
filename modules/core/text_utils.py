@@ -132,6 +132,52 @@ _GRADED_BY = frozenset(
 )
 
 
+_ENGLISH = frozenset(
+    [
+        "the",
+        "and",
+        "with",
+        "for",
+        "you",
+        "your",
+        "our",
+        "we",
+        "are",
+        "will",
+        "of",
+        "to",
+        "in",
+        "at",
+        "from",
+        "by",
+        "on",
+        "requirements",
+        "experience",
+        "skills",
+    ]
+)
+_PORTUGUESE = frozenset(
+    [
+        "de",
+        "e",
+        "com",
+        "para",
+        "você",
+        "sua",
+        "nossa",
+        "que",
+        "uma",
+        "um",
+        "em",
+        "requisitos",
+        "experiência",
+        "não",
+        "os",
+        "as",
+    ]
+)
+
+
 def normalize_text(text: str | None) -> str:
     """Return lowercase, accent-free text with normalized whitespace."""
     decomposed = unicodedata.normalize("NFKD", text or "")
@@ -220,6 +266,13 @@ def unique_texts(values: Iterable[object]) -> list[str]:
             seen.add(key)
             result.append(cleaned)
     return result
+
+
+def text_language(text: str) -> str:
+    """``en`` when the text reads as English; Portuguese otherwise."""
+    words = re.findall(r"[a-zà-ú]+", text.casefold())
+    english = sum(word in _ENGLISH for word in words)
+    return "en" if english > sum(word in _PORTUGUESE for word in words) else "pt"
 
 
 def first_sentences(text: str | None, limit: int = 2) -> list[str]:

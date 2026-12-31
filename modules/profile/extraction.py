@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
+from functools import lru_cache
 
 from modules.core.text_utils import normalize_text, unique_texts
+from modules.parsers.resume_parser import without_marker
 from modules.profile.models import ProfileImportDraft, ProfileItem
 
+_NO_DOMAIN = "Geral"
 _DOMAIN_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Saude", ("saude", "hospital", "clinica", "enfermagem", "coren", "crm", "crp", "uti")),
     ("Direito", ("direito", "juridico", "advogado", "oab", "peticao", "audiencia")),
@@ -65,7 +69,11 @@ _ITEM_RULES: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("volunteer_work", ("voluntariado", "voluntario"), "Voluntariado"),
     ("freelance_work", ("freelancer", "autonomo"), "Trabalho autonomo"),
     ("internship", ("estagio", "estagiario"), "Estagio"),
-    ("residency", ("residencia", "internato"), "Residência ou internato"),
+    (
+        "residency",
+        ("residencia medica", "residencia multiprofissional", "residencia em", "internato"),
+        "Residência ou internato",
+    ),
     ("clinical_practice", ("clinica-escola", "atendimento clinico", "plantao"), "Pratica clinica"),
     ("teaching_practice", ("sala de aula", "monitoria", "docencia"), "Pratica docente"),
     (
@@ -73,13 +81,25 @@ _ITEM_RULES: tuple[tuple[str, tuple[str, ...], str], ...] = (
         ("laboratorio", "bancada", "analise quimica"),
         "Prática de laboratório",
     ),
-    ("field_work", ("obra", "campo", "levantamento"), "Trabalho de campo"),
+    ("field_work", ("obra", "de campo", "levantamento"), "Trabalho de campo"),
     ("technical_skill", ("excel", "power bi", "python", "sql", "autocad"), "Competencia tecnica"),
     (
         "soft_skill",
         ("comunicacao", "lideranca", "organizacao", "atendimento"),
         "Competencia comportamental",
     ),
+)
+
+
+MAX_ITEMS = 300  # what a person can review, and what one confirmation accepts
+_MAX_TEXT = 5_000  # of one item
+# Types whose title says what the item is, with the line kept as its description.
+_NAMED = frozenset({"professional_registry", "standard_or_norm", "language_course"})
+# What a job usually mentions: with a period beside it, the line is the job.
+_PART_OF_A_JOB = frozenset({"soft_skill", "technical_skill", "field_work"})
+_PERIOD = re.compile(
+    r"\b(?:19|20)\d{2}\s*(?:-|–|—|a|ate|to)\s*(?:\d{1,2}/|[a-z]{3,9}[ /.]{1,2}(?:de )?)?"
+    r"(?:(?:19|20)\d{2}|atual|atualmente|presente|hoje|current|present|now)\b"
 )
 
 
@@ -93,15 +113,20 @@ def extract_profile_items_local(
     normalized = normalize_text(text)
     domains = _detect_domains(normalized)
     career_moments = _detect_career_moments(normalized)
-    items = _items_from_text(text, normalized, source_type=source_type, domains=domains)
+    items, unread = _items_from_text(text, source_type=source_type, domains=domains)
+    notes = [
+        *warnings,
+        "Extração local conservadora: revise antes de adicionar ao perfil.",
+    ]
+    if unread:
+        notes.append(unread_warning(unread))
+    if len(items) > MAX_ITEMS:
+        notes.append(too_many_warning(len(items) - MAX_ITEMS))
     return ProfileImportDraft(
-        items=items,
+        items=items[:MAX_ITEMS],
         detected_domains=domains,
         career_moments=career_moments,
-        warnings=[
-            *warnings,
-            "Extração local conservadora: revise antes de adicionar ao perfil.",
-        ],
+        warnings=notes,
         questions_to_confirm=[
             "Quais itens devem entrar como fatos confirmados?",
             "Algum registro, curso ou certificação precisa de evidência adicional?",
@@ -113,57 +138,128 @@ def extract_profile_items_local(
     )
 
 
+def unread_warning(lines: list[str]) -> str:
+    """Names what did not become an item, so the person can add it by hand."""
+    quoted = "; ".join(f"“{line if len(line) <= 80 else f'{line[:79]}…'}”" for line in lines[:5])
+    return (
+        f"{len(lines)} trecho(s) não viraram item: {quoted}. Se algum importar, adicione à mão no "
+        "Perfil."
+    )
+
+
+def too_many_warning(left_out: int) -> str:
+    return (
+        f"O texto tem itens demais para uma revisão só: {left_out} ficaram de fora, a partir do "
+        "fim. Importe essa parte em outra vez."
+    )
+
+
 def _items_from_text(
-    original: str,
-    normalized: str,
-    *,
-    source_type: str,
-    domains: list[str],
-) -> list[ProfileItem]:
-    snippets = _sentences(original)
+    original: str, *, source_type: str, domains: list[str]
+) -> tuple[list[ProfileItem], list[str]]:
+    """Every item each line states, and the lines that state none."""
     items: list[ProfileItem] = []
-    for item_type, keywords, fallback_title in _ITEM_RULES:
-        if not any(keyword in normalized for keyword in keywords):
+    unread: list[str] = []
+    labels: set[str] = set()
+    for statement in _statements(original):
+        normalized = normalize_text(statement)
+        listed = not statement.endswith((".", "!", "?"))
+        types = _types_of(normalized, listed=listed)
+        if not types:
+            unread.append(statement)
             continue
-        evidence = _first_matching_sentence(snippets, keywords) or original[:300]
-        title = _title_for_item(item_type, normalized, fallback_title)
-        item = ProfileItem(
-            type=item_type,
-            title=title,
-            description=evidence,
-            area=domains[0] if domains else None,
-            domain=domains[0] if domains else None,
-            tags=_tags_for_text(normalized),
-            skills=_skills_for_text(normalized),
-            evidence=evidence,
-            source=source_type,
-            confidence="high" if _has_explicit_marker(item_type, normalized) else "medium",
-            confirmed_by_user=False,
-        )
-        items.append(item)
+        if len(statement) > _MAX_TEXT:
+            unread.append(statement[_MAX_TEXT:])
+        domain = _detect_domains(normalized)[0]
+        domain = domains[0] if domain == _NO_DOMAIN else domain
+        for item_type, label in types:
+            title = _title_for_item(item_type, normalized, label)
+            # A line of a list names one thing. A sentence is the proof of what the label says.
+            named = item_type not in _NAMED and (listed or title in labels)
+            labels.add(title)
+            items.append(
+                ProfileItem(
+                    type=item_type,
+                    title=_title_from(statement) if named else title,
+                    description="" if named and len(statement) <= 240 else statement[:_MAX_TEXT],
+                    area=domain,
+                    domain=domain,
+                    tags=_tags_for_text(normalized),
+                    skills=_skills_for_text(normalized),
+                    evidence=statement[:_MAX_TEXT],
+                    source=source_type,
+                    confidence="high"
+                    if item_type in {"professional_registry", "standard_or_norm"}
+                    else "medium",
+                    confirmed_by_user=False,
+                )
+            )
     if not items and original.strip():
+        shown = original.strip()
         items.append(
             ProfileItem(
                 type="application_signal",
                 title="Informação de perfil a revisar",
-                description=original[:500],
-                area=domains[0] if domains else None,
-                domain=domains[0] if domains else None,
-                evidence=original[:500],
+                description=shown[:_MAX_TEXT],
+                area=domains[0],
+                domain=domains[0],
+                evidence=shown[:_MAX_TEXT],
                 source=source_type,
                 confidence="low",
                 confirmed_by_user=False,
             )
         )
-    return _dedupe_items(items)
+        unread = [shown[_MAX_TEXT:]] if len(shown) > _MAX_TEXT else []
+    return _dedupe_items(items), unread
+
+
+def _types_of(normalized: str, *, listed: bool) -> list[tuple[str, str]]:
+    """The (type, label) of each rule the statement meets.
+
+    A line of a list is one thing: besides a registration, a norm or a language, only the rule
+    with the longest word counts, so "Pós-graduação em Saúde" is not a "graduação" too.
+    """
+    found: list[tuple[int, str, str]] = []
+    for item_type, keywords, label in _ITEM_RULES:
+        met = [len(keyword) for keyword in keywords if _says(normalized, keyword)]
+        if met:
+            found.append((max(met), item_type, label))
+    if _PERIOD.search(normalized) and all(kind in _PART_OF_A_JOB for _, kind, _ in found):
+        return [("experience", "Experiência")]
+    if listed:
+        others = [one for one in found if one[1] not in _NAMED]
+        kept = max(others, key=lambda one: one[0]) if others else None
+        found = [one for one in found if one[1] in _NAMED or one is kept]
+    return [(item_type, label) for _, item_type, label in found]
+
+
+@lru_cache(maxsize=512)
+def _word(keyword: str) -> re.Pattern[str]:
+    # A short word is itself, or its plural: "cro" is not in "Microsoft", nor "excel" in
+    # "excelente". A longer one may go on: "hospital" is also in "hospitalar".
+    end = r"s?\b" if len(keyword) <= 5 else ""
+    return re.compile(rf"\b{re.escape(keyword)}{end}")
+
+
+_CRM_OF_A_DOCTOR = re.compile(r"\bcrm\b\W{0,3}(?:[a-z]{2}\b\W{0,3})?\d|\bmedic[oa]s?\b")
+
+
+def _says(normalized: str, keyword: str) -> bool:
+    if keyword == "crm" and not _CRM_OF_A_DOCTOR.search(normalized):
+        return False  # the sales software
+    return bool(_word(keyword).search(normalized))
+
+
+def _title_from(statement: str) -> str:
+    return statement if len(statement) <= 240 else f"{statement[:239]}…"
 
 
 def _detect_domains(normalized: str) -> list[str]:
     domains: list[str] = []
     for domain, keywords in _DOMAIN_RULES:
-        if any(keyword in normalized for keyword in keywords):
+        if any(_says(normalized, keyword) for keyword in keywords):
             domains.append(domain)
-    return domains or ["Geral"]
+    return domains or [_NO_DOMAIN]
 
 
 def _detect_career_moments(normalized: str) -> list[str]:
@@ -178,7 +274,7 @@ def _detect_career_moments(normalized: str) -> list[str]:
         "mestrado": "pos_graduacao",
         "doutorado": "pos_graduacao",
     }.items():
-        if needle in normalized:
+        if _says(normalized, needle):
             moments.append(label)
     return unique_texts(moments)
 
@@ -212,7 +308,7 @@ def _title_for_item(item_type: str, normalized: str, fallback: str) -> str:
         },
     }
     for needle, label in explicit.get(item_type, {}).items():
-        if needle in normalized:
+        if _says(normalized, needle):
             return label
     if item_type == "language_course":
         languages = [
@@ -222,38 +318,11 @@ def _title_for_item(item_type: str, normalized: str, fallback: str) -> str:
                 "espanhol": "Espanhol",
                 "frances": "Francês",
             }.items()
-            if needle in normalized
+            if _says(normalized, needle)
         ]
         if languages:
             return ", ".join(languages)
     return fallback
-
-
-def _has_explicit_marker(item_type: str, normalized: str) -> bool:
-    return item_type in {"professional_registry", "standard_or_norm"} and any(
-        marker in normalized
-        for marker in (
-            "coren",
-            "oab",
-            "crm",
-            "crp",
-            "crea",
-            "crq",
-            "cft",
-            "crc",
-            "cau",
-            "cref",
-            "crf",
-            "crmv",
-            "cress",
-            "crn",
-            "cro",
-            "nr10",
-            "nr 10",
-            "nr35",
-            "nr 35",
-        )
-    )
 
 
 def _tags_for_text(normalized: str) -> list[str]:
@@ -268,7 +337,7 @@ def _tags_for_text(normalized: str) -> list[str]:
         "escola": "escola",
         "turismo": "turismo",
     }.items():
-        if needle in normalized:
+        if _says(normalized, needle):
             tags.append(label)
     return unique_texts(tags)
 
@@ -286,29 +355,22 @@ def _skills_for_text(normalized: str) -> list[str]:
         "ingles": "Inglês",
         "espanhol": "Espanhol",
     }.items():
-        if needle in normalized:
+        if _says(normalized, needle):
             skills.append(label)
     return unique_texts(skills)
 
 
-def _sentences(text: str) -> list[str]:
-    return [part.strip() for part in text.replace("\n", ". ").split(".") if part.strip()]
-
-
-def _first_matching_sentence(sentences: list[str], keywords: tuple[str, ...]) -> str:
-    for sentence in sentences:
-        normalized = normalize_text(sentence)
-        if any(keyword in normalized for keyword in keywords):
-            return sentence
-    return ""
+def _statements(text: str) -> list[str]:
+    """One per line, and per sentence within it; the dot of "Node.js" ends neither."""
+    parts = (part for line in text.splitlines() for part in re.split(r"(?<=[.!?;])\s+", line))
+    cleaned = (without_marker(part).strip() for part in parts)
+    return [part for part in cleaned if any(char.isalnum() for char in part)]
 
 
 def _dedupe_items(items: list[ProfileItem]) -> list[ProfileItem]:
-    seen: set[tuple[str, str]] = set()
-    unique: list[ProfileItem] = []
+    """The same fact written twice is one item; two certifications are two."""
+    unique: dict[tuple[str, str, str], ProfileItem] = {}
     for item in items:
-        key = (item.type, normalize_text(item.title))
-        if key not in seen:
-            seen.add(key)
-            unique.append(item)
-    return unique
+        key = (item.type, normalize_text(item.title), normalize_text(item.evidence or ""))
+        unique.setdefault(key, item)
+    return list(unique.values())

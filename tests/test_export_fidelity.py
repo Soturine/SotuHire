@@ -4,9 +4,11 @@ import base64
 import io
 from typing import Literal, cast
 
+import pytest
 from docx import Document
 from modules.application_lab.export import prepare_resume_export
 from modules.application_lab.models import MasterResume, ResumeEntry, ResumeSection
+from modules.parsers.document_ingestion import LocalDocumentIngestionPipeline
 from pypdf import PdfReader
 
 
@@ -158,3 +160,59 @@ def test_a_compact_template_fits_more_and_the_docx_uses_the_chosen_page() -> Non
         Document(made("docx", "classic", page)).sections[0].page_width for page in ("A4", "Letter")
     ]
     assert [round((width or 0) / 12700) for width in widths] == [595, 612]
+
+
+def _exported_lines(resume: MasterResume, export_format: Literal["pdf", "docx"]) -> list[str]:
+    _, payload = prepare_resume_export(resume, export_format=export_format)
+    content = base64.b64decode(cast(str, payload["content_base64"]))
+    if export_format == "docx":
+        return [
+            ("• " if paragraph.style and paragraph.style.name == "List Bullet" else "") + line
+            for paragraph in Document(io.BytesIO(content)).paragraphs
+            for line in paragraph.text.split("\n")
+        ]
+    read = LocalDocumentIngestionPipeline().ingest("cv.pdf", content)
+    return "\n".join(page.text for page in read.pages).split("\n")
+
+
+@pytest.mark.parametrize("export_format", ["pdf", "docx"])
+def test_the_file_says_what_was_written_line_by_line(
+    export_format: Literal["pdf", "docx"],
+) -> None:
+    def entry(content: str) -> ResumeEntry:
+        return ResumeEntry(content=content, confirmed_by_user=True)
+
+    resume = MasterResume(
+        title="CV",
+        summary="Primeira frase\nSegunda frase",
+        sections=[
+            ResumeSection(
+                section_type="experience",
+                title="Experiência",
+                entries=[
+                    entry("-30% no tempo de espera\n- Treinamento\x01 da equipe"),
+                    entry("Enfermeira — Alfa | 2021 - 2024\n• Escala\n• Triagem"),
+                    entry("-5 dias no prazo\nAgenda"),
+                ],
+            ),
+            ResumeSection(
+                section_type="skills", title="Competências", position=1, content="Python\nSQL"
+            ),
+        ],
+    )
+    # Before: "30% no tempo", "Python SQL" in the PDF, and no DOCX at all because of the \x01.
+    assert _exported_lines(resume, export_format) == [
+        "Primeira frase",
+        "Segunda frase",
+        "Experiência",
+        "-30% no tempo de espera",
+        "• Treinamento da equipe",
+        "Enfermeira — Alfa | 2021 - 2024",
+        "• Escala",
+        "• Triagem",
+        "• -5 dias no prazo",
+        "• Agenda",
+        "Competências",
+        "Python",
+        "SQL",
+    ]

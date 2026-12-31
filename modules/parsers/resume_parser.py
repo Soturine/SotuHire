@@ -12,7 +12,11 @@ from modules.core.text_utils import extract_keywords, normalize_text, unique_tex
 from modules.parsers.job_description_parser import SKILL_CATALOG
 from modules.schemas.resume_profile import ResumeProfileSchema
 
-PHONE_PATTERN = re.compile(r"(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?\d{4,5}[-\s]?\d{4}")
+# "2019-2021" has the digits of a phone, but it is when a job happened.
+PHONE_PATTERN = re.compile(
+    r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?"
+    r"(?!(?:19|20)\d{2}[-\s]?(?:19|20)\d{2}(?!\d))\d{4,5}[-\s]?\d{4}(?!\d)"
+)
 CITY_PATTERN = re.compile(
     r"\b([A-ZÀ-Ý][A-Za-zÀ-ÿ' -]{2,30})\s*[,/-]\s*([A-Z]{2})\b",
 )
@@ -53,11 +57,13 @@ SECTION_ALIASES = {
         "summary",
         "professional summary",
         "about me",
+        "sobre",
         "sobre mim",
         "profile",
     },
     "education": {
         "academic",
+        "academic background",
         "educacao",
         "education",
         "formacao",
@@ -92,7 +98,7 @@ SECTION_ALIASES = {
         "projetos selecionados",
         "projects",
     },
-    "courses": {"cursos", "cursos complementares", "cursos livres"},
+    "courses": {"cursos", "cursos complementares", "cursos livres", "formacao complementar"},
     "certifications": {
         "certificacoes",
         "certificacoes e registros",
@@ -112,14 +118,93 @@ SECTION_ALIASES = {
         "stack tecnica",
         "tecnologias",
     },
-    "soft_skills": {"competencias comportamentais", "soft skills", "softskills"},
+    "soft_skills": {
+        "competencias comportamentais",
+        "habilidades comportamentais",
+        "habilidades interpessoais",
+        "interpersonal skills",
+        "soft skills",
+        "softskills",
+    },
     "languages": {"idiomas", "languages"},
     "links": {"links", "redes", "redes sociais"},
     "contact": {"contato", "contatos", "dados pessoais", "contact", "contact information"},
     "publications": {"publicacoes", "producao academica", "producao cientifica", "publications"},
     "awards": {"premios", "premiacoes", "awards", "honors and awards"},
     "volunteer": {"voluntariado", "trabalho voluntario", "volunteering", "volunteer experience"},
+    "interests": {"hobbies", "interesses", "interests"},
+    "references": {"referencias", "references"},
 }
+# People name sections in many ways, always with the same few words: "Trajetória Profissional",
+# "Cursos e Certificações", "Core Competencies". A line made only of them is a heading, and its
+# first noun says of which section.
+_HEADING_NOUNS = {
+    word: section
+    for section, words in {
+        "summary": "apresentacao objective objetivo perfil profile qualificacoes qualifications "
+        "resumo summary",
+        "experiences": "background career carreira employment experience experiencia experiencias "
+        "historico history trajetoria",
+        "education": "educacao education escolaridade formacao",
+        "projects": "projects projetos",
+        "courses": "courses cursos",
+        "certifications": "certificacoes certificados certificates certifications licencas licenses",
+        "skills": "competencias competencies conhecimentos expertise habilidades skills",
+        "languages": "idiomas languages linguas",
+        "publications": "publicacoes publications",
+        "awards": "awards honors premiacoes premios",
+        "volunteer": "voluntariado volunteering",
+        "interests": "hobbies interesses interests",
+        "references": "referencias references",
+    }.items()
+    for word in words.split()
+}
+_HEADING_LINKS = frozenset(
+    ["a", "and", "as", "da", "das", "de", "do", "dos", "e", "em", "in", "o", "of", "the"]
+)
+_HEADING_QUALIFIERS = frozenset(
+    [
+        "academic",
+        "academica",
+        "academicas",
+        "academico",
+        "academicos",
+        "additional",
+        "areas",
+        "chave",
+        "complementar",
+        "complementares",
+        "core",
+        "extracurriculares",
+        "ferramentas",
+        "gerais",
+        "informatica",
+        "key",
+        "main",
+        "other",
+        "outras",
+        "outros",
+        "pessoais",
+        "personal",
+        "principais",
+        "professional",
+        "profissionais",
+        "profissional",
+        "registros",
+        "relevant",
+        "relevantes",
+        "selected",
+        "tecnicas",
+        "tecnicos",
+        "technical",
+        "tecnologias",
+        "tools",
+        "training",
+        "treinamentos",
+        "work",
+    ]
+)
+_MAX_HEADING_WORDS = 6
 ROLE_TERMS = {
     "analista",
     "assistant",
@@ -212,18 +297,31 @@ def _unique(items: list[str]) -> list[str]:
 def _section_marker(line: str) -> tuple[str | None, str, str]:
     """Return section name, original heading, and optional inline content."""
     stripped = line.strip(" \t#-*•")
-    normalized = normalize_text(stripped.rstrip(":"))
+    if section := _heading_section(stripped.rstrip(":")):
+        return section, stripped.rstrip(":"), ""
+    if separator := re.search(r"[:|]|\s-|-\s", stripped):
+        title = stripped[: separator.start()].strip()
+        trailing = stripped[separator.end() :].strip()
+        if trailing and (section := _heading_section(title)):
+            return section, title, trailing
+    return None, "", ""
+
+
+def _heading_section(text: str) -> str | None:
+    """The section a heading opens; ``None`` when the text says anything a heading would not."""
+    words = re.sub(r"[&/,]", " e ", text).split()
+    if not 0 < len(words) <= 2 * _MAX_HEADING_WORDS:
+        return None
+    normalized = normalize_text(text)
     for section, aliases in SECTION_ALIASES.items():
         if normalized in aliases:
-            return section, stripped.rstrip(":"), ""
-        for alias in aliases:
-            match = re.match(rf"^{re.escape(alias)}\s*[:|-]\s*(.+)$", normalized)
-            if match:
-                separator = re.search(r"[:|-]", stripped)
-                trailing = stripped[separator.end() :].strip() if separator else ""
-                title = stripped[: separator.start()].strip() if separator else alias
-                return section, title, trailing
-    return None, "", ""
+            return section
+    said = [word for word in normalize_text(" ".join(words)).split() if word not in _HEADING_LINKS]
+    if len(said) > _MAX_HEADING_WORDS or normalize_text(words[-1]) in _HEADING_LINKS:
+        return None
+    if not all(word in _HEADING_NOUNS or word in _HEADING_QUALIFIERS for word in said):
+        return None
+    return next((_HEADING_NOUNS[word] for word in said if word in _HEADING_NOUNS), None)
 
 
 def detected_sections(text: str) -> set[str]:
@@ -244,39 +342,82 @@ def split_entries(section: ResumeSection) -> list[list[int]]:
     entries: list[list[int]] = []
     first = next((line for line in section.lines if line.strip()), "")
     # When the section opens with "Cargo — Empresa | 2021 - 2024", every job is written that way
-    # and the line above the next one is the last thing done in the previous job.
-    title_above = not _names_a_period(first)
+    # and the line above the next one is the last thing done in the previous job. When it opens
+    # with the company and the role on lines of their own, the next jobs do too.
+    titles = _titles_above_the_first_period(section.lines)
     whole_line = _names_role_and_place(first)
     for position, line in enumerate(section.lines):
         if not line.strip():
             continue
         # "• Projeto de 03/2022 a 06/2022" is something done in the job, not the next job.
         duty = bool(_MARKED.match(line.lstrip())) and not _MARKED.match(first.lstrip())
-        dated = section.name == "experiences" and _names_a_period(line) and not duty
+        dated = section.name == "experiences" and names_a_period(line) and not duty
         if not entries or dated or (starts_entry is not None and starts_entry(line)):
             entries.append([])
             # "Analista de Qualidade" on the line above "Aurora, 2021 - 2024" is the same job.
-            above_it = title_above or (whole_line and not _names_role_and_place(line))
-            if above_it and dated and len(entries) > 1:
-                above = section.lines[entries[-2][-1]].strip()
-                if (
-                    len(above) <= 60
-                    and above[0].isalnum()
-                    and above[-1] not in ".;:,"
-                    and not _names_a_period(above)
-                ):
-                    entries[-1].append(entries[-2].pop())
-                    if not entries[-2]:
-                        del entries[-2]
+            above_it = titles or int(whole_line and not _names_role_and_place(line))
+            while dated and above_it and len(entries) > 1:
+                if not _reads_as_a_title(section.lines[entries[-2][-1]]):
+                    break
+                entries[-1].insert(0, entries[-2].pop())
+                above_it -= 1
+                if not entries[-2]:
+                    del entries[-2]
         entries[-1].append(position)
     return entries
 
 
 _MARKED = re.compile(r"[•*·●▪◦➢✓–—-]\s")
+# A dash or an asterisk is a marker only when a space follows: "-30% de perdas" is a result.
+_MARKER = re.compile(r"[•●▪◦➢✓]\s*|[*·–—-]\s+")
 
 
-def _names_a_period(line: str) -> bool:
+def without_marker(line: str) -> str:
+    """The line without the bullet that opens it."""
+    line = line.strip()
+    marker = _MARKER.match(line)
+    return line[marker.end() :] if marker else line
+
+
+def _titles_above_the_first_period(lines: list[str]) -> int:
+    """How many lines (company, role) this person writes above the period of a job: 0 to 2."""
+    written = [line for line in lines if line.strip()]
+    first = next((index for index, line in enumerate(written) if names_a_period(line)), 0)
+    if not first:
+        return 0
+    return 2 if first > 1 and all(map(_reads_as_a_title, written[first - 2 : first])) else 1
+
+
+def _reads_as_a_title(line: str) -> bool:
+    line = line.strip()
+    return (
+        len(line) <= 60
+        and line[0].isalnum()
+        and line[-1] not in ".;:,"
+        and not names_a_period(line)
+    )
+
+
+def names_a_period(line: str) -> bool:
     return len(line) <= 120 and bool(PERIOD_PATTERN.search(normalize_text(line)))
+
+
+_CONTACT_WORDS = 8  # "Enfermeira intensivista, COREN-SP 123456" opens a resume; a sentence does not
+
+
+def split_header(lines: list[str]) -> tuple[list[str], list[str]]:
+    """The name and contact that open a resume, and what was written before the first heading."""
+    contact: list[str] = []
+    rest: list[str] = []
+    for line in lines:
+        reach = _detect_email(line) or _detect_links(line) or PHONE_PATTERN.search(line)
+        place = CITY_PATTERN.search(line) and not line.endswith(".")
+        prose = len(line.split()) > _CONTACT_WORDS and not place
+        if reach or not (rest or prose or names_a_period(line)):
+            contact.append(line)
+        else:
+            rest.append(line)
+    return contact, rest
 
 
 def _names_role_and_place(line: str) -> bool:
@@ -297,18 +438,25 @@ def _names_role_and_place(line: str) -> bool:
 def split_sections(lines: list[str]) -> list[ResumeSection]:
     """Every input line lands in exactly one section, in order; headings become titles."""
     sections = [ResumeSection(name="header", title="", lines=[])]
+    markers = [_section_marker(line) for line in lines]
+    jobs_below = _jobs_below(lines, markers)
+    opened_marked = opened_inline = False
     for index, line in enumerate(lines):
-        detected, title, trailing = _section_marker(line)
-        if (
-            detected
-            and trailing
-            and sections[-1].name in {"experiences", "projects"}
-            and normalize_text(title) in PROJECT_DETAIL_LABELS
-        ):
-            sections[-1].lines.append(line)
-            sections[-1].origins.append(index)
-            continue
+        detected, title, trailing = markers[index]
+        marked = _is_marked(line)
+        if detected and sections[-1].name in {"experiences", "projects"}:
+            # A heading is written like the one that opened the section. "• Idiomas: aulas de
+            # inglês" under a plain "Experiência", or "Projetos: ..." with another job below it,
+            # is something done in the job.
+            shape = _job_shape(sections[-1].lines)
+            if (
+                (marked and not opened_marked)
+                or (trailing and normalize_text(title) in PROJECT_DETAIL_LABELS)
+                or (trailing and not opened_inline and shape in jobs_below[index])
+            ):
+                detected = None
         if detected:
+            opened_marked, opened_inline = marked, bool(trailing)
             sections.append(ResumeSection(name=detected, title=title, lines=[]))
             if trailing:
                 sections[-1].lines.append(trailing)
@@ -317,6 +465,34 @@ def split_sections(lines: list[str]) -> list[ResumeSection]:
         sections[-1].lines.append(line)
         sections[-1].origins.append(index)
     return sections
+
+
+def _is_marked(line: str) -> bool:
+    """Opened by a bullet, and not decorated on both sides ("--- Experiência ---")."""
+    line = line.strip()
+    return bool(_MARKED.match(line)) and line[-1] not in "*-–—•"
+
+
+def _job_shape(lines: list[str]) -> bool | None:
+    """How the first job of the section says its period: with role and place, or without them."""
+    first = next((line for line in lines if not _is_marked(line) and names_a_period(line)), None)
+    return None if first is None else _names_role_and_place(first)
+
+
+def _jobs_below(
+    lines: list[str], markers: list[tuple[str | None, str, str]]
+) -> list[frozenset[bool | None]]:
+    """For each line, the shapes of the jobs written after it and before the next plain heading."""
+    below: list[frozenset[bool | None]] = []
+    shapes: frozenset[bool | None] = frozenset()
+    for line, (detected, _title, trailing) in zip(reversed(lines), reversed(markers), strict=True):
+        below.append(shapes)
+        if detected and not trailing and not _is_marked(line):
+            shapes = frozenset()
+        elif not detected and not _is_marked(line) and names_a_period(line):
+            shapes |= {_names_role_and_place(line)}
+    below.reverse()
+    return below
 
 
 def _section_lines(sections: list[ResumeSection], name: str) -> list[str]:
@@ -411,15 +587,49 @@ def _detect_city(text: str) -> str:
     return f"{match.group(1).strip()}/{match.group(2)}" if match else ""
 
 
-def _meaningful_lines(lines: list[str]) -> list[str]:
-    return [
-        line.strip(" \t-*•")
-        for line in lines
-        if line.strip(" \t-*•")
-        and not _detect_email(line)
-        and not PHONE_PATTERN.search(line)
-        and not _detect_links(line)
+_CONTACT_LABELS = frozenset(
+    [
+        "cel",
+        "celular",
+        "contact",
+        "contato",
+        "email",
+        "fone",
+        "github",
+        "linkedin",
+        "mail",
+        "mobile",
+        "ou",
+        "phone",
+        "portfolio",
+        "site",
+        "tel",
+        "telefone",
+        "website",
+        "whatsapp",
     ]
+)
+
+
+def _only_contact(line: str) -> bool:
+    """A line that says how to reach the person and nothing else."""
+    links = set(_detect_links(line))
+    email = _detect_email(line)
+    if not (links or email or PHONE_PATTERN.search(line)):
+        return False
+    reach = links | {email}
+    said = " ".join(
+        word
+        for word in PHONE_PATTERN.sub(" ", line).split()
+        if word.strip(" \t<>()[]{}|,;:").rstrip(".") not in reach
+    )
+    words = re.findall(r"[a-z]{2,}", normalize_text(said))
+    return all(word in _CONTACT_LABELS for word in words)
+
+
+def _meaningful_lines(lines: list[str]) -> list[str]:
+    cleaned = (without_marker(line).rstrip(" \t-*•") for line in lines)
+    return [line for line in cleaned if line and not _only_contact(line)]
 
 
 def _short_summary(
