@@ -582,6 +582,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "{0} cut the answer short. The result comes from the local rules only.",
   "{0} não respondeu a tempo. O resultado é só das regras locais.":
     "{0} did not answer in time. The result comes from the local rules only.",
+  "{0} não respondeu a tempo e pode ter cobrado o pedido. O resultado é só das regras locais.":
+    "{0} did not answer in time and may have charged for the request. The result comes from the local rules only.",
   "{0} não respondeu. O resultado é só das regras locais.":
     "{0} did not answer. The result comes from the local rules only.",
   "A IA entendeu esta linha como a mesma coisa com outras palavras. Só você sabe: confirme.":

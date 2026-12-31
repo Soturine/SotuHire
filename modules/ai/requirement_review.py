@@ -45,6 +45,10 @@ _REASONS = {
     ProviderErrorCategory.TRUNCATED_RESPONSE: "{0} cortou a resposta no meio. O resultado é só das regras locais.",
     ProviderErrorCategory.TIMEOUT: "{0} não respondeu a tempo. O resultado é só das regras locais.",
 }
+# The provider may have finished after we stopped waiting. A model on this computer costs nothing.
+_LATE_AND_PAID = (
+    "{0} não respondeu a tempo e pode ter cobrado o pedido. O resultado é só das regras locais."
+)
 _NO_ANSWER = "{0} não respondeu. O resultado é só das regras locais."
 PROMPT_ID = "requirement_review_v1"
 REQUIREMENTS_PER_CALL = 40
@@ -197,11 +201,12 @@ def _answers(
 def failure_text(provider: str, error: Exception) -> str:
     """Who did not answer and why, in the words the person sees."""
     name = PROVIDER_NAMES.get(provider, "A IA")
-    if isinstance(error, ProviderCallError):
-        return _REASONS.get(error.error.category, _NO_ANSWER).format(name)
-    if isinstance(error, TimeoutError):
-        return _REASONS[ProviderErrorCategory.TIMEOUT].format(name)
-    return _NO_ANSWER.format(name)
+    category = error.error.category if isinstance(error, ProviderCallError) else None
+    if category is ProviderErrorCategory.TIMEOUT or isinstance(error, TimeoutError):
+        local = provider in _BATCH
+        text = _REASONS[ProviderErrorCategory.TIMEOUT] if local else _LATE_AND_PAID
+        return text.format(name)
+    return (_REASONS.get(category, _NO_ANSWER) if category else _NO_ANSWER).format(name)
 
 
 def forget_readings() -> None:

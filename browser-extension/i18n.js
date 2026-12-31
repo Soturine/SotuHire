@@ -154,6 +154,7 @@ globalThis.SotuHireI18n = (() => {
     "Falta parear a extensão. Use o botão Parear, no topo.":
       "The extension is not paired. Use the Pair button at the top.",
     "O SotuHire demorou demais para responder.": "SotuHire took too long to answer.",
+    "O serviço de IA demorou demais para responder.": "The AI service took too long to answer.",
     "O SotuHire está ocupado agora.": "SotuHire is busy right now.",
     "O SotuHire está fechado.": "SotuHire is closed.",
     "1 captura enviada.": "1 capture sent.",
