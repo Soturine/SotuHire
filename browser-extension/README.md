@@ -140,9 +140,9 @@ diretório de dados descartável. Resultado na 0.12.1
 
 | Modo | Verificações |
 | --- | --- |
-| A: SotuHire fechado | 28 de 28 |
+| A: SotuHire fechado | 29 de 29 |
 | Gemini e OpenAI, com respostas simuladas | 11 de 11 |
-| B: SotuHire aberto, site fechado | 18 de 18 |
+| B: SotuHire aberto, site fechado | 19 de 19 |
 | C: site, API e extensão juntos | 10 de 10 |
 
 As páginas de vaga e as respostas do GitHub, do Gemini e da OpenAI são simuladas. Nenhuma chamada

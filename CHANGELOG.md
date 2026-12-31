@@ -2,7 +2,11 @@
 
 Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
-## [Não lançado]
+## [2.4.0] - 2026-12-31
+
+Currículo e vaga colados são entendidos por inteiro sem IA, frases que só parecem provar contam menos, e há
+uma demonstração e um tour narrado no site. Extensão 0.12.1. Schema SQLite continua 8
+([notas da release](docs/releases/v2.4.0.md), [medições e defeitos](docs/00-audit/2026-12-v2.4.0-ledger.md)).
 
 ### Adicionado
 
