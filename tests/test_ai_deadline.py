@@ -105,16 +105,17 @@ def test_the_route_limit_is_not_what_ends_the_request(
 
     def slow(_self: OpenAIProvider, _body: dict[str, Any]) -> dict[str, Any]:
         calls.append(remaining_ai_seconds())
-        time.sleep(8)
+        time.sleep(12)
         return {"output_text": "{}", "status": "completed"}
 
     monkeypatch.setattr(OpenAIProvider, "_execute_request", slow)
 
-    answer = _client(3).post("/api/v1/resume/tailor", json=TAILOR)
+    # 1.5 s are left to finish without the AI; the real limit of 30 s leaves 5.
+    answer = _client(9).post("/api/v1/resume/tailor", json=TAILOR)
 
     assert answer.status_code == 200, answer.text
     assert answer.json()["data"]["provider_used"] == "local"
-    assert len(calls) == 1 and calls[0] <= 2.5
+    assert len(calls) == 1 and calls[0] <= 7.5
 
 
 def test_a_call_is_given_up_on_time_even_if_the_transport_ignores_it() -> None:
