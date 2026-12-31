@@ -72,7 +72,7 @@ Nos arquivos de dados, só a chave é trocada por `[REDACTED]`, e a cópia diz e
 
 ### Limite importante
 
-O filtro de conteúdo não inspeciona internamente bancos SQLite. O banco entra inteiro no arquivo; por isso o schema e os serviços não devem persistir chaves. `AiRunStore` rejeita metadados com aparência de segredo, mas essa defesa não substitui a regra de nunca gravar credenciais em entidades genéricas.
+O filtro não altera bancos SQLite: o banco entra inteiro, e a cópia avisa quando um texto salvo nele parece ter uma chave. Por isso o schema e os serviços não devem persistir chaves. `AiRunStore` rejeita metadados com aparência de segredo, mas essa defesa não substitui a regra de nunca gravar credenciais em entidades genéricas.
 
 ## Restauração por CLI
 

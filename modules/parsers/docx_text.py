@@ -15,6 +15,9 @@ from modules.parsers.resume_parser import detected_sections, without_marker
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 _PICTURE = "{http://schemas.openxmlformats.org/drawingml/2006/picture}pic"
+_VML = "{urn:schemas-microsoft-com:vml}"
+_DRAWING_TEXT = "{http://schemas.openxmlformats.org/drawingml/2006/main}t"
+_DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram"
 _REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 # Deleted text, and the place a tracked move took the text from.
 _GONE = frozenset({_MC_FALLBACK, f"{_W}del", f"{_W}moveFrom"})
@@ -48,7 +51,8 @@ def read_docx(content: bytes) -> DocxText:
         if relation.reltype == f"{_REL}/{kind}" and not relation.is_external
     ]
     noted = [line for part in notes for line in _part_lines(part, hidden)]
-    result.text = "\n".join([*header, *body, *footer, *noted])
+    drawn = _diagram_lines(document)
+    result.text = "\n".join([*header, *body, *drawn, *footer, *noted])
     result.omitted = [OmittedText(page=1, text=line, reason="hidden_text") for line in hidden]
     result.links = list(
         dict.fromkeys(
@@ -85,7 +89,25 @@ def read_docx(content: bytes) -> DocxText:
                 message="Há caixa de texto. Aqui ela foi lida; muitos leitores a ignoram.",
             )
         )
-    pictures = sum(1 for _ in element.iter(_PICTURE))
+    if drawn:
+        result.findings.append(
+            ReadabilityFinding(
+                code="diagram",
+                severity="attention",
+                message="Há um diagrama. Aqui o texto dele foi lido no fim; muitos leitores o "
+                "ignoram.",
+            )
+        )
+    if element.find(f".//{_W}altChunk") is not None:
+        result.findings.append(
+            ReadabilityFinding(
+                code="embedded_document",
+                severity="problem",
+                message="Há outro documento embutido neste, e ele não foi lido. Abra no Word, "
+                "salve de novo como .docx e envie o novo arquivo.",
+            )
+        )
+    pictures = sum(1 for _ in element.iter(_PICTURE, f"{_VML}imagedata"))
     if pictures:
         result.findings.append(
             ReadabilityFinding(
@@ -95,6 +117,21 @@ def read_docx(content: bytes) -> DocxText:
             )
         )
     return result
+
+
+def _diagram_lines(document: Any) -> list[str]:
+    """What is written in SmartArt, one line per shape text; it lives in a part of its own."""
+    from docx.oxml.parser import parse_xml
+
+    lines: list[str] = []
+    for relation in document.part.rels.values():
+        if relation.reltype != f"{_REL}/diagramData" or relation.is_external:
+            continue
+        for text in parse_xml(relation.target_part.blob).iter(f"{{{_DIAGRAM}}}t"):
+            line = "".join(piece.text or "" for piece in text.iter(_DRAWING_TEXT)).strip()
+            if line:
+                lines.append(line)
+    return lines
 
 
 def _edge_lines(document: Any, kind: str, hidden: list[str]) -> tuple[list[str], list[Any]]:
@@ -205,6 +242,8 @@ def _run_text(element: Any, boxes: list[Any], hidden: list[str]) -> str:
             text += "\n"
         elif child.tag == f"{_W}noBreakHyphen":
             text += "-"
+        elif child.tag == f"{_VML}textpath":  # WordArt of older versions
+            text += f"\n{child.get('string') or ''}\n"
         elif child.tag == f"{_W}txbxContent":
             boxes.append(child)
         elif child.tag == f"{_W}r" and _is_hidden(child):

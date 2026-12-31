@@ -186,3 +186,32 @@ def test_the_draft_is_shown_only_when_the_upload_is_intact(
     else:
         gate.publish(release)
     assert any("--draft=false" in call for call in fake.calls) is not damaged
+
+
+def test_a_job_that_was_skipped_did_not_approve_anything(fake: Fake, folder: Path) -> None:
+    skipped = {**JOB, "conclusion": "skipped"}
+    fake.answers[f"gh api repos/{gate.REPOSITORY}/commits"] = {
+        "total_count": 1,
+        "check_runs": [skipped],
+    }
+    assert not _ready(fake, folder)
+
+
+def test_files_and_sums_replaced_together_are_still_noticed(fake: Fake, folder: Path) -> None:
+    release = gate.Release(VERSION, run=fake, root=folder)
+    published = folder / "published"
+    for place, content in ((folder / "dist", b"mine"), (published, b"theirs")):
+        place.mkdir()
+        for path in release.assets:
+            (place / path.name).write_bytes(content)
+        sums = [f"{gate._sha256(place / path.name)}  {path.name}\n" for path in release.assets]
+        (place / "SHA256SUMS").write_text("".join(sums), encoding="utf-8")
+
+    def answer(*command: str) -> str:
+        if command[:3] == ("gh", "release", "download"):
+            shutil.copytree(published, command[command.index("--dir") + 1], dirs_exist_ok=True)
+        return fake(*command)
+
+    release.run = answer
+    with pytest.raises(gate.NotReady, match="deste computador|neste computador"):
+        gate.verify_published(release)

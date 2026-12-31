@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import os
 import socket
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -150,6 +151,7 @@ def test_the_image_reader_is_installed_only_when_asked_and_then_kept(
     monkeypatch.setattr(start, "ROOT", tmp_path)
     monkeypatch.setattr(start, "VENV", venv)
     monkeypatch.setattr(start, "_run", lambda command, *_: installed.append(command[-1]))
+    monkeypatch.setattr(start, "_has_pip", lambda _: True)
 
     start._prepare_python(install=True)
     start._prepare_python(install=True, ocr=True)
@@ -158,6 +160,24 @@ def test_the_image_reader_is_installed_only_when_asked_and_then_kept(
     start._prepare_python(install=True)
 
     assert installed == [".[ai]", ".[ai,ocr]", ".[ai,ocr]"]
+
+
+def test_an_environment_left_half_made_is_made_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("pyproject.toml", "uv.lock"):
+        (tmp_path / name).write_text("package = []\n", encoding="utf-8")
+    monkeypatch.setattr(start, "ROOT", tmp_path)
+    monkeypatch.setattr(start, "VENV", tmp_path / ".venv")
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(start.VENV)], check=True)
+    ran: list[list[str]] = []
+    monkeypatch.setattr(start, "_run", lambda command, *_: ran.append(command))
+
+    start._prepare_python(install=True)
+
+    # Before: "No module named pip", on every start, until the folder was deleted by hand.
+    assert ran[0][1:4] == ["-m", "venv", "--clear"]
+    assert ran[1][1:4] == ["-m", "pip", "install"]
 
 
 def test_a_service_that_dies_points_to_its_log() -> None:

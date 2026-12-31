@@ -124,7 +124,7 @@ def test_no_line_speaks_to_it_is_an_answer(gemini: _Gemini) -> None:
         (_error(503, "UNAVAILABLE", "Overloaded."), "MODEL_UNAVAILABLE", 2),
         ((200, {"promptFeedback": {"blockReason": "SAFETY"}}), "SAFETY_BLOCK", 1),
         (_text("", finish="SAFETY"), "SAFETY_BLOCK", 1),
-        (_text('{"readings":[', finish="MAX_TOKENS"), "TRUNCATED_RESPONSE", 2),
+        (_text('{"readings":[', finish="MAX_TOKENS"), "TRUNCATED_RESPONSE", 1),
         ((200, {"candidates": [{"finishReason": "STOP"}]}), "EMPTY_RESPONSE", 2),
         ("slow", "TIMEOUT", None),
         ("drop", "NETWORK", 2),

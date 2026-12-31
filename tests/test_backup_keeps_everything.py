@@ -355,3 +355,36 @@ def test_what_was_made_after_the_copy_stays_and_is_said(tmp_path: Path) -> None:
 
     assert (data / "later-store.json").exists()
     assert any("continuam aqui: later-store.json." in text for text in result.warnings)
+
+
+def test_a_key_saved_inside_the_database_is_told_and_the_rows_stay_as_they_are(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "data"
+    _database(source / "sotuhire.db", f"minha chave: {FAKE_KEY}")
+    result = create_backup(data_dir=source)
+    assert result.manifest.files_with_keys == ["sotuhire.db"]
+    assert any("Apague a chave" in text for text in backup_module.archive_warnings(result.manifest))
+
+    _database(source / "sotuhire.db", "sem segredo")
+    clean = create_backup(data_dir=source)
+    assert not clean.manifest.files_with_keys
+    # Version 2.2.3 refuses a manifest with fields it does not know.
+    assert b"files_with_keys" not in _read(clean.archive_path, "manifest.json")
+
+
+def test_a_file_damaged_before_the_backup_does_not_replace_a_good_one(tmp_path: Path) -> None:
+    source, target = tmp_path / "data", tmp_path / "target"
+    _write(source / "good.json", {"v": 1})
+    (source / "bad.json").write_text("not json {{", encoding="utf-8")
+    archive = create_backup(data_dir=source).archive_path
+    _write(target / "bad.json", {"mine": True})
+
+    for dry_run in (True, False):
+        result = restore_backup(archive, destination=target, dry_run=dry_run)
+        assert any(
+            "danificados na cópia" in text and "bad.json" in text for text in result.warnings
+        )
+
+    assert json.loads((target / "bad.json").read_bytes()) == {"mine": True}
+    assert json.loads((target / "good.json").read_bytes()) == {"v": 1}
