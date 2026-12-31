@@ -1397,7 +1397,7 @@ export const en: Readonly<Record<string, string>> = {
   "Provider configurado.": "Provider configured.",
   "Provider indisponível.": "Provider unavailable.",
   "Não foi possível testar o provider.": "Could not test the provider.",
-  "Chave removida do backend local.": "Key removed from the local backend.",
+  "Chave de {0} removida do backend local.": "{0} key removed from the local backend.",
   "Não foi possível remover a chave.": "Could not remove the key.",
   "Catálogo de modelos atualizado ou fallback mantido.": "Model catalog updated, or fallback kept.",
   "Não foi possível atualizar modelos.": "Could not update the models.",

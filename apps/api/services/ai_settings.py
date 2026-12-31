@@ -116,9 +116,9 @@ def test_ai_settings(payload: AiSettingsTestRequest) -> AiSettingsTestResponse:
     return AiSettingsStore.from_env().test(payload)
 
 
-def delete_ai_settings_secret() -> AiSettingsResponse:
-    """Remove the stored AI provider key without exposing it."""
-    return AiSettingsStore.from_env().delete_secret()
+def delete_ai_settings_secret(provider: AiProvider | None = None) -> AiSettingsResponse:
+    """Remove the key of one provider, the one in use by default, without exposing it."""
+    return AiSettingsStore.from_env().delete_secret(provider)
 
 
 def list_ai_providers() -> AiProvidersResponse:
@@ -263,12 +263,22 @@ class AiSettingsStore:
             ),
         )
 
-    def delete_secret(self) -> AiSettingsResponse:
+    def delete_secret(self, provider: AiProvider | None = None) -> AiSettingsResponse:
+        """Remove one provider's key; AI goes off only when it was the provider in use."""
         metadata = self._read_metadata()
-        metadata["updated_at"] = _utc_now()
-        metadata["use_ai"] = False
-        self._delete_secret_file()
-        self._write_json(self.paths.settings, metadata)
+        in_use = _provider(metadata.get("provider"))
+        removed = _provider(provider or in_use)
+        with json_store_lock(self.paths.secrets):
+            keys = self._stored_keys(self._read_json(self.paths.secrets))
+            keys.pop(removed, None)
+            if keys:
+                self._write_keys(keys)
+            else:
+                self._delete_secret_file()
+        if removed == in_use:
+            metadata["updated_at"] = _utc_now()
+            metadata["use_ai"] = False
+            self._write_json(self.paths.settings, metadata)
         return self._to_response(metadata)
 
     def providers(self) -> AiProvidersResponse:
@@ -498,6 +508,13 @@ class AiSettingsStore:
                 detail="O arquivo local de chaves está ilegível e não foi alterado. Restaure-o ou "
                 f"apague {self.paths.secrets.name} e informe as chaves de novo.",
             )
+        keys = self._stored_keys(raw)
+        keys[_provider(provider)] = {"api_key": api_key, "updated_at": _utc_now()}
+        self._write_keys(keys)
+
+    @staticmethod
+    def _stored_keys(raw: dict[str, Any]) -> dict[str, Any]:
+        """Keys by provider, including the single one that older versions kept."""
         providers = raw.get("providers", {})
         if not isinstance(providers, dict):
             providers = {}
@@ -508,7 +525,9 @@ class AiSettingsStore:
                 "api_key": str(legacy_key),
                 "updated_at": str(raw.get("updated_at", "")),
             }
-        providers[_provider(provider)] = {"api_key": api_key, "updated_at": _utc_now()}
+        return providers
+
+    def _write_keys(self, providers: dict[str, Any]) -> None:
         atomic_write_text(
             self.paths.secrets,
             json.dumps({"providers": providers, "updated_at": _utc_now()}, indent=2) + "\n",

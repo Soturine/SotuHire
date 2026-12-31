@@ -539,11 +539,11 @@ export function makeApi(mode: ApiMode, baseUrl: string) {
         normalizeAiSettingsTest,
       ),
 
-    aiSettingsDelete: () =>
+    aiSettingsDelete: (provider: AiSettings["provider"]) =>
       call<AiSettings>(
         mode,
         baseUrl,
-        "/settings/ai",
+        `/settings/ai?provider=${encodeURIComponent(provider)}`,
         { method: "DELETE" },
         {
           ...mockAiSettings,
