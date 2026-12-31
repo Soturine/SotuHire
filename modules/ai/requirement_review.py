@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import time
 from collections import OrderedDict
 from collections.abc import Sequence
@@ -17,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from contextvars import copy_context
 from threading import Lock
 
+from modules.ai.contact_data import without_contact
 from modules.ai.deadline import remaining_ai_seconds
 from modules.ai.provider_errors import ProviderCallError, ProviderErrorCategory
 from modules.ai.providers.base import AIProvider
@@ -47,37 +47,16 @@ _REASONS = {
 }
 _NO_ANSWER = "{0} não respondeu. O resultado é só das regras locais."
 PROMPT_ID = "requirement_review_v1"
-MAX_REQUIREMENTS = 40
+REQUIREMENTS_PER_CALL = 40
 MAX_LINES = 300
 MAX_LINE = 500
 BUDGET_SECONDS = 24.0
 # A small model on the person's own machine reads a few at a time better than all at once.
 _BATCH = {"ollama": 5, "lm_studio": 5, "openai_compatible": 5}
-_CONTACT = re.compile(
-    r"[\w.+-]+@[\w-]+\.\w+|(?:https?://|www\.|linkedin\.com|github\.com)\S*|"
-    r"(?:\+\d{1,3}[ .-]?)?\(?\d{2,3}\)?[ .-]?\d{4,5}[ .-]\d{4}\b|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b",
-    re.IGNORECASE,
-)
-# Two to six capitalised words and nothing else, as a name is written at the top of a resume.
-_NAME_WORD = r"(?:[^\W\d_a-z][^\W\d_]*\.?|d[aeo]s?|e)"
-_NAME = re.compile(rf"{_NAME_WORD}(?: {_NAME_WORD}){{1,5}}")
 _Found = dict[str, tuple[RequirementReading, str]]
 _CACHE: OrderedDict[str, list[RequirementReading]] = OrderedDict()
 _CACHE_SIZE = 64
 _CACHE_LOCK = Lock()
-
-
-def _without_contact(lines: Sequence[str]) -> list[str]:
-    """Drop the lines that say who the person is; none of them answers a requirement."""
-    filled = [line for line in lines if line.strip()]
-    contact = [bool(_CONTACT.search(line)) for line in filled]
-    # The name has no pattern of its own: it is the first line, right above the contact ones.
-    named = any(contact[1:6]) and _NAME.fullmatch(filled[0].strip()) is not None
-    return [
-        line
-        for position, line in enumerate(filled)
-        if not contact[position] and not (named and position == 0)
-    ]
 
 
 class ProviderMeaningReader:
@@ -97,23 +76,31 @@ class ProviderMeaningReader:
     def read(
         self, requirements: Sequence[str], lines: Sequence[str]
     ) -> dict[str, tuple[RequirementReading, str]]:
-        useful = _without_contact(lines)
-        sent = [line for line in useful if len(line) <= MAX_LINE][:MAX_LINES]
+        useful = without_contact(lines)
+        sent = [text for text, _ in useful if len(text) <= MAX_LINE][:MAX_LINES]
         new = [text for text in dict.fromkeys(requirements) if text not in self._seen]
         if new and sent:
             self.lines_left_out = max(self.lines_left_out, len(useful) - len(sent))
             self._ask(new, sent)
-        present = set(lines)
+        # The model saw the line without the contact; the person sees it as they wrote it.
+        written: dict[str, str] = {}
+        for text, line in useful:
+            written.setdefault(text, line)
         return {
-            text: self._known[text]
+            text: (self._known[text][0], written[self._known[text][1]])
             for text in requirements
-            if text in self._known and self._known[text][1] in present
+            if text in self._known and self._known[text][1] in written
         }
 
     @property
     def coverage(self) -> str:
         """What was not read by the model, in the words the person sees."""
-        if self.answered < self.asked and self.error is None:
+        if self.answered < self.asked:
+            if self.error is not None and not isinstance(self.error, TimeoutError):
+                return (
+                    f"A IA leu {self.answered} de {self.asked} requisitos em aberto e falhou "
+                    "nos outros. Analise de novo para ela tentar o resto."
+                )
             return (
                 f"A IA leu {self.answered} de {self.asked} requisitos em aberto a tempo. "
                 "Analise de novo para ela ler o resto."
@@ -130,11 +117,10 @@ class ProviderMeaningReader:
         return failure_text(self.provider.name, self.error or TimeoutError())
 
     def _ask(self, requirements: list[str], lines: list[str]) -> None:
-        chosen = requirements[:MAX_REQUIREMENTS]
         self._seen.update(requirements)
         self.asked += len(requirements)
-        size = _BATCH.get(self.provider.name, MAX_REQUIREMENTS)
-        batches = [chosen[start : start + size] for start in range(0, len(chosen), size)]
+        size = _BATCH.get(self.provider.name, REQUIREMENTS_PER_CALL)
+        batches = [requirements[at : at + size] for at in range(0, len(requirements), size)]
         pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="meaning")
         started = time.monotonic()
         # Each worker needs its own copy of the context: the time left for AI in this request.

@@ -13,7 +13,7 @@ const bootstrap = process.env.REAL_API_BOOTSTRAP || "";
 const RESUME = `Ana Fictícia
 ana@example.com | (11) 90000-0000
 Experiência
-Camareira, Hotel Fictício, 2020 - 2024
+Camareira em hotel durante dois anos
 Nunca trabalhei com vendas`;
 const JOB = "Requisitos\n- Hotelaria\n- Vendas";
 

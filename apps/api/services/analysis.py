@@ -661,11 +661,6 @@ def _analysis_mode(provider_used: str, fallback_used: bool) -> Literal["local", 
     return "local" if provider_used.startswith("local") else "ai"
 
 
-def _safe_provider_warning(context: str, warning: str) -> str:
-    _ = warning
-    return f"{context}: provider opcional indisponível; usei fallback local."
-
-
 def _trace_metadata(
     *,
     feature: str,

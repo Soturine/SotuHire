@@ -21,15 +21,16 @@ O modelo só classifica. Ele não escreve texto, não cita trecho, não dá nota
 ## O que é enviado
 
 - os requisitos da vaga que ficaram em aberto, ou que as regras deram como provados e vale conferir
-  (até 40);
-- as linhas do currículo, numeradas (até 300, de até 500 caracteres), sem as linhas que têm e-mail,
-  telefone, link ou CPF.
+  (até 40 por chamada);
+- as linhas do currículo, numeradas (até 300, de até 500 caracteres), sem e-mail, telefone, link,
+  documento, endereço e data de nascimento. O contato é retirado e o resto da frase fica; uma linha
+  que só tinha contato não vai. A regra está em `modules/ai/contact_data.py`.
 
 Não são enviados: o Perfil, a memória de carreira, fatos sensíveis, nem os requisitos que só um
 documento comprova (registro profissional, código exato).
 
-O nome sai quando está na primeira linha, acima do contato, que é o formato comum. Escrito em outro
-lugar, ele **pode** ir junto.
+O nome sai quando está na primeira linha, acima do contato, ou depois de "Nome:". Escrito em outro
+lugar, ele **pode** ir junto. Na dúvida entre um número qualquer e um telefone, o número é retirado.
 
 ## Contrato de saída
 

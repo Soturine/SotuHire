@@ -355,6 +355,7 @@ def restore_backup(
         if dry_run:
             return result
 
+        safety: BackupResult | None = None
         if target.exists() and any(target.iterdir()):
             safety = create_backup(data_dir=target)
             result.pre_restore_backup = safety.archive_path
@@ -363,6 +364,14 @@ def restore_backup(
                     f"A cópia de segurança feita antes ficou sem: {', '.join(missing)}."
                 )
         result.files_restored = _install(bundle, manifest, safe_paths, target, result)
+        if safety is not None and (
+            later := sorted(
+                {item.path for item in safety.manifest.files}
+                - {item.path for item in manifest.files}
+            )
+        ):
+            # Deleting what the archive does not know would lose work made after it.
+            result.warnings.append(f"Não estavam na cópia e continuam aqui: {', '.join(later)}.")
         return result
 
 

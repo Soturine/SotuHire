@@ -54,7 +54,7 @@ Extensões aceitas:
 Diretórios/categorias excluídos incluem:
 
 ```text
-secrets, secret, credentials, tokens, cookies
+secrets, secret, security, credentials, tokens, cookies
 scraping-cache, backups, __pycache__
 ```
 
@@ -62,8 +62,11 @@ Também são excluídos:
 
 - nomes contendo `api-key`, `apikey`, `credential`, `secret`, `token` ou `cookie`;
 - arquivos ocultos e nomes com `.local.`;
-- arquivos textuais que correspondam a formatos de chave Gemini/OpenAI ou atribuições de credencial/autorização/token;
+- arquivos `.env` e de configuração escritos à mão com uma linha de credencial;
 - arquivos fora da lista de extensões permitidas.
+
+Nos arquivos de dados, só a chave é trocada por `[REDACTED]`, e a cópia diz em quais
+(`redacted_files` no manifesto). Tudo o que fica de fora também é listado.
 
 `chrome.storage`, IndexedDB e storage de terceiros não ficam no diretório de dados e não são coletados.
 
@@ -96,7 +99,9 @@ Antes de aplicar, o restore verifica:
 
 No modo padrão, retorna apenas `files_validated`; `files_restored` permanece zero. Com `--apply`, cria backup preventivo quando o destino já contém dados, extrai em staging temporário e substitui cada arquivo por meio de um arquivo `.restore`.
 
-A substituição é atômica por arquivo, não por diretório inteiro. Se o sistema operacional falhar no meio de vários arquivos, use `pre_restore_backup` para recuperar o estado anterior.
+Ou entram todos os arquivos, ou nenhum: se um falhar, os anteriores voltam. A mensagem de erro diz se tudo voltou e o nome da cópia feita antes (`pre_restore_backup`).
+
+Arquivos criados depois da cópia **não são apagados**. Eles continuam na pasta, e o aviso da restauração diz quais são.
 
 ## API local
 

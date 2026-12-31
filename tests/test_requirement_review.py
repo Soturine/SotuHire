@@ -347,3 +347,32 @@ def test_asking_again_goes_on_from_what_was_already_read() -> None:
     before = len(local.sent)
     again.read(wanted, RESUME)
     assert (again.answered, again.coverage, len(local.sent) - before) == (10, "", 1)
+
+
+def test_a_part_that_failed_is_said_even_when_another_answered() -> None:
+    def one_part_fails(payload: dict[str, object]) -> object:
+        if "Assunto 7" in str(payload["requirements"]):
+            raise RuntimeError("down")
+        return {"readings": []}
+
+    local = Fake(one_part_fails)
+    local.name = "ollama"
+    reader = ProviderMeaningReader(local)
+    reader.read([f"Assunto {number}" for number in range(10)], RESUME)
+    assert (reader.answered, reader.asked) == (5, 10)
+    assert "leu 5 de 10" in reader.coverage and "falhou nos outros" in reader.coverage
+
+
+def test_a_long_vacancy_is_read_in_more_than_one_call() -> None:
+    paid = Fake(lambda _payload: {"readings": []})
+    reader = ProviderMeaningReader(paid)
+    reader.read([f"Assunto {number}" for number in range(45)], RESUME)
+    assert (reader.answered, reader.coverage, len(paid.sent)) == (45, "", 2)
+
+
+def test_the_person_sees_the_line_as_written_and_the_model_without_the_contact() -> None:
+    line = "Camareira em hotel, fotos em instagram.com/ana.ficticia"
+    provider = _says()
+    item, _ = _item("Hotelaria", line, provider)
+    assert item.evidence == line
+    assert "instagram" not in str(provider.sent)
