@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from apps.api.config import ApiSettings
@@ -273,7 +274,8 @@ def test_the_companion_starts_no_paid_call_after_the_extension_gave_up(
 
     monkeypatch.setenv("SOTUHIRE_DATA_DIR", str(tmp_path))
     service = companion.LocalCompanionService(app_bridge=SlowGitHub())  # type: ignore[arg-type]
-    local = companion.LocalCompanionApp(service, token=TEST_API_TOKEN)
+    extension = uuid4().hex
+    local = companion.LocalCompanionApp(service, token=extension)
     body = json.dumps(
         {"project": {"url": "https://github.com/a/b", "page_type": "github_repo"}}
     ).encode()
@@ -283,7 +285,7 @@ def test_the_companion_starts_no_paid_call_after_the_extension_gave_up(
     assert int(waits[1]) / 1000 - 10 >= companion.AI_SECONDS_PER_REQUEST
     monkeypatch.setattr(companion, "AI_SECONDS_PER_REQUEST", 2.0)
 
-    status, answer = local.handle("POST", "/github/repo/analyze", body=body, token=TEST_API_TOKEN)
+    status, answer = local.handle("POST", "/github/repo/analyze", body=body, token=extension)
 
     assert status == 200, answer
     assert left[0] <= 2
