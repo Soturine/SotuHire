@@ -279,7 +279,8 @@ def _match_lines(
             )
         from_lines_only = all(item.evidence_source == source for item in match.candidate_evidence)
         if found.denied and from_lines_only:
-            return _missing(requirement, note=found.reason)
+            denied = _missing(requirement, note=found.reason)
+            return denied.model_copy(update={"basis": "denied"})
         better = _STATUS_RANK[found.status] > _STATUS_RANK[match.match_status]
         # A name found by the extractor says less than the sentence it came from.
         qualified = found.status == "partial" and bool(found.reason) and from_lines_only

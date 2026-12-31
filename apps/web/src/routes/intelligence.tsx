@@ -234,7 +234,7 @@ function IntelPage() {
                 <li key={gap.name} className="border-l-[3px] border-warning pl-4">
                   <h3 className="font-semibold">{gap.name}</h3>
                   <p className="text-sm text-muted-foreground">
-                    {tx`${gap.count} vagas. Importância ${levelLabel(gap.severity).toLowerCase()}.`}
+                    {tx`${gap.count} [vaga|vagas]. Importância ${levelLabel(gap.severity).toLowerCase()}.`}
                   </p>
                   <p className="mt-1.5 text-sm">{gap.safe_action}</p>
                 </li>

@@ -335,7 +335,7 @@ function Project({ item, onEdit }: { item: PortfolioItem; onEdit: () => void }) 
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
         <span>
           {item.evidence_refs.length
-            ? tx`${item.evidence_refs.length} evidência(s)`
+            ? tx`${item.evidence_refs.length} [evidência|evidências]`
             : tx("Sem evidência ligada")}
         </span>
         <span>{visibilityLabel(item.visibility)}</span>

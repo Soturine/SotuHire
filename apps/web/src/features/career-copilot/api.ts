@@ -186,7 +186,7 @@ const demoState = (): CareerState => ({
       type: "PROFILE_REVIEW_REQUIRED",
       priority: 82,
       urgency: "high",
-      reason: tx`${named("candidate").length} evidência(s) aguardam confirmação.`,
+      reason: tx`${named("candidate").length} [evidência aguarda|evidências aguardam] confirmação.`,
       evidence_refs: ["congresso"],
       impact: tx("Melhora a cobertura sem transformar inferência em fato."),
       estimated_effort: "10–20 min",

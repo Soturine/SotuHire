@@ -39,7 +39,7 @@ export function ReadabilityReport({ readability }: { readability: DocumentReadab
   const { findings, omitted, links } = readability;
   return (
     <div className="space-y-3 text-sm" data-testid="readability-report">
-      <p className="text-xs text-muted-foreground">{tx`${readability.words} palavras em ${readability.pages_with_text} de ${readability.pages_total} página(s) · leitor ${readability.parser}`}</p>
+      <p className="text-xs text-muted-foreground">{tx`${readability.words} [palavra|palavras] em ${readability.pages_with_text} de ${readability.pages_total} [página|páginas] · leitor ${readability.parser}`}</p>
       {findings.length === 0 ? (
         <p className="flex items-start gap-2">
           <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success-strong" />
@@ -64,7 +64,7 @@ export function ReadabilityReport({ readability }: { readability: DocumentReadab
       )}
       {omitted.length > 0 && (
         <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-xs font-medium">{tx`${omitted.length} linha(s) deixadas de fora de propósito`}</summary>
+          <summary className="cursor-pointer text-xs font-medium">{tx`${omitted.length} [linha|linhas] deixadas de fora de propósito`}</summary>
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {omitted.map((item, index) => (
               <li key={index}>
@@ -77,7 +77,7 @@ export function ReadabilityReport({ readability }: { readability: DocumentReadab
       )}
       {links.length > 0 && (
         <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-xs font-medium">{tx`${links.length} link(s) no arquivo`}</summary>
+          <summary className="cursor-pointer text-xs font-medium">{tx`${links.length} [link|links] no arquivo`}</summary>
           <ul className="mt-2 space-y-1 break-all font-mono text-xs text-muted-foreground">
             {links.map((link) => (
               <li key={link}>{link}</li>

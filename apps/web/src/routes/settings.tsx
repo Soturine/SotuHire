@@ -511,7 +511,7 @@ function LocalAiInteropCard() {
           <div className="flex flex-wrap items-center gap-2">
             <strong>{tx`Situação: ${stateLabel(health.status).toLowerCase()}`}</strong>
             {health.latency_ms != null && <span>{tx`· ${health.latency_ms} ms`}</span>}
-            <span>{tx`· ${health.models.length} modelo(s)`}</span>
+            <span>{tx`· ${health.models.length} [modelo|modelos]`}</span>
           </div>
           <p className="mt-1 text-muted-foreground">{health.message}</p>
           {health.models.length > 0 && (
@@ -611,7 +611,7 @@ function ApiStatusPanel({
       {capabilities && capabilities.length > 0 && (
         // Technical identifiers: useful when diagnosing, noise otherwise, so collapsed by default.
         <details className="mt-4 rounded-lg border bg-surface px-3 py-2">
-          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">{tx`${capabilities.length} capacidades técnicas da API (diagnóstico)`}</summary>
+          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">{tx`${capabilities.length} [capacidade técnica|capacidades técnicas] da API (diagnóstico)`}</summary>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {capabilities.map((c) => (
               <span key={c} className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">
