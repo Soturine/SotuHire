@@ -96,6 +96,7 @@ _MONEY = re.compile(
     r"(?:R\$|US\$|[$€£])\s*\d|\bvale[- ](?:refeic|aliment|transport)", re.IGNORECASE
 )
 _BULLET = re.compile(r"^\s*(?:[*•·●▪◦➢✓–—-]\s*|\d{1,2}[.)]\s+)\S")
+_LICENCE = re.compile(r"\b(?:cnh|carteira|habilita[çc][ãa]o|categorias?)\b", re.IGNORECASE)
 _LEAD_IN = re.compile(
     r"^(?:(?:s[óo]lid[oa]s?|bom|boa|bons|boas|amplo|strong|solid|proven|good) )?"
     r"(?:(?:experi[êe]ncias?|viv[êe]ncia|conhecimentos?|dom[íi]nio|no[çc][õo]es|familiaridade|"
@@ -270,6 +271,8 @@ def _split_list(text: str) -> list[str]:
     pieces = [piece.strip() for piece in re.split(r", ?(?:e |and )?| (?:e|and) ", body) if piece]
     if len(pieces) < 2 or any(len(piece.split()) > 3 for piece in pieces):
         return [text]
+    if any(re.fullmatch(r"[A-E]{1,2}", piece) for piece in pieces) and _LICENCE.search(text):
+        return [text]  # "CNH B e D" is one requirement with two classes
     # "direito do trabalho e audiências" is one requirement; a list has commas or proper names.
     if "," not in body and not all(piece[:1].isupper() for piece in pieces):
         return [text]

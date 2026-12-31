@@ -64,6 +64,13 @@ _STATED = re.compile(
     r"(?P<unit>anos?|years?|yrs?|mes(?:es)?|months?)\b(?! (?:de idade|old))"
 )
 
+# "Tenho 32 anos e trabalho com jardinagem", "Brasileira, solteira, 32 anos": an age.
+_AN_AGE = re.compile(
+    r"\b(?:tenho|com|i am|im) \d{2} (?:anos|years)(?! (?:d[eoa]|como|em|n[oa]|com|of|as|in|with|working|"
+    r"trabalhando|atuando)\b)"
+    r"|\b(?:brasileir[oa]|solteir[oa]|casad[oa]|divorciad[oa]|idade|nascid[oa])\b.*"
+)
+
 _FROM_TO = re.compile(
     r"\b(\d{1,2}) ?(?:a|-|ou|to|or) ?\d{1,2} ?(anos?|years?|mes(?:es)?|months?)\b"
 )
@@ -86,7 +93,7 @@ def months_asked(statement: str) -> int:
 
 def length_said(line: str, *, today: date | None = None) -> Length | None:
     """The time a line states, in words or between two dates."""
-    text = normalize_text(line)
+    text = _AN_AGE.sub(" ", normalize_text(line))
     now = today or date.today()
     current = now.year * 12 + now.month
     spans: list[tuple[int, int, int]] = []  # start, end, months that may be missing

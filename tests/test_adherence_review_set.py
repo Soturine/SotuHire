@@ -137,7 +137,7 @@ SENTENCES = [
     ("Negociação de contratos vencidos com inadimplentes", "Negociação de contratos", "met"),
     ("Descarte de medicamentos vencidos e controle de validade", "Descarte de medicamentos", "met"),
     ("Controle de estoque e retirada de produtos vencidos", "Controle de estoque", "met"),
-    ("Gestão de turmas em formação de professores", "Formação de professores", "met"),
+    ("Gestão de turmas em formação de professores", "Formação de professores", "partial"),
     (
         "Mais de 10 anos como motorista de ônibus",
         "5 anos de experiência como motorista de ônibus",

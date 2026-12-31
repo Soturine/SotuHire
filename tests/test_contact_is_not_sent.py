@@ -62,3 +62,51 @@ def test_what_the_person_did_is_sent_as_written(line: str) -> None:
 def test_only_the_contact_is_hidden_in_a_line_that_also_says_something() -> None:
     line = "Loja virtual em React, código em github.com/ana/loja"
     assert without_contact([line]) == [("Loja virtual em React, código em", line)]
+
+
+WORK = "Atendimento a clientes no balcão da farmácia"
+
+
+@pytest.mark.parametrize(
+    "top",
+    [
+        ["Currículo", "Marina Teste Souza", "marina@example.com"],
+        ["Marina Teste Souza | marina@example.com | (11) 98765-4321"],
+        ["marina teste souza", "marina@example.com"],
+        ["Marina Teste-Souza", "11 98765-4321"],
+        ["Marina D'Ávila Souza", "11 98765-4321"],
+        ["Marina Teste Souza"],  # no contact line, but a section follows
+        ["Marina Teste Souza", "Brasileira, solteira, 32 anos"],
+        ["Marina Teste Souza", "Moro na Rua das Flores, 123, Jardim Exemplo"],
+        ["Marina Teste Souza", "Nascida em 01/02/1990"],
+        ["Marina Teste Souza", "marina.souza (arroba) example"],
+        ["Marina Teste Souza", "LinkedIn marina-teste-souza"],
+    ],
+)
+def test_nothing_above_the_first_section_says_who_the_person_is(top: list[str]) -> None:
+    sent = without_contact([*top, "", "Experiência", WORK])
+    assert [text for text, _ in sent] == ["Experiência", WORK]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Brasileira, solteira, 32 anos",
+        "Moro na Rua das Flores, 123, Jardim Exemplo",
+        "Nascida em 01/02/1990",
+        "marina.souza (arroba) example",
+        "LinkedIn marina-teste-souza",
+    ],
+)
+def test_personal_lines_are_hidden_without_a_label_and_anywhere(line: str) -> None:
+    assert [text for text, _ in without_contact([WORK, line])] == [WORK]
+
+
+def test_the_name_is_hidden_where_it_comes_back() -> None:
+    lines = ["Marina Teste Souza", "a@example.com", "Resumo", "Marina Souza coordena a loja nova"]
+    assert [text for text, _ in without_contact(lines)] == ["Resumo", "coordena a loja nova"]
+
+
+def test_a_text_without_header_loses_nothing() -> None:
+    lines = ["Cozinheira", "Forno e fogão, 10 anos de casa", "Recrutamento pelo LinkedIn Recruiter"]
+    assert [text for text, _ in without_contact(lines)] == lines

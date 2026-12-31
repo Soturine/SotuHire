@@ -32,10 +32,12 @@ from modules.matching.claims import (
     names_a_course,
     plain,
     read_claims,
+    still_under_way,
     without_a_catch,
 )
 from modules.matching.models import MatchStatus
 from modules.matching.periods import length_said, months_asked
+from modules.matching.plainly import is_the_subject, raises_a_doubt
 
 _FILLER = frozenset(
     [
@@ -328,6 +330,7 @@ class _Need:
     limited_is_enough: bool = False
     practice: bool = False
     about_courses: bool = False
+    kind: str = ""  # a degree asked by its name: teaching one is not the other
 
 
 _RANK: dict[MatchStatus, int] = {
@@ -347,6 +350,9 @@ _ONLY_A_COURSE = "O currículo mostra um curso; a vaga pede experiência."
 _THEIRS = "A linha fala de pessoas com quem você trabalhou. Confira se vale para você."
 A_CATCH = (
     "A linha também fala em falta, plano, limite ou outra pessoa. Confira se vale para este item."
+)
+_ANOTHER_SUBJECT = (
+    "As palavras aparecem, mas a frase não diz claramente que é experiência sua. Confira a linha."
 )
 _NO_DATES = "O tema aparece, mas a linha não diz por quanto tempo. Confira as datas."
 _ABOUT_THE_TIME = "O tempo pode chegar ao pedido, mas faltam os meses para ter certeza. Confira."
@@ -373,24 +379,55 @@ def assess_statement(statement: str, lines: list[str]) -> StatementAssessment:
     words = meaningful_words(statement)
     plainly: dict[str, str] = {}
     for line in lines:
-        if denies_any(line, lambda denied: any(_mentions(denied, word) for word in words)):
+        if raises_a_doubt(line) or denies_any(
+            line, lambda denied: any(_mentions(denied, word) for word in words)
+        ):
             continue  # "a certified arborist does it; I am not certified"
         said = without_a_catch(line, about=statement, a_little_is_enough=enough)
         if said:
             plainly.setdefault(said, line)
-    proven = _assess_lines(statement, list(plainly))
-    if proven.status == "met":
-        return replace(proven, evidence=plainly.get(proven.evidence, proven.evidence))
-    return StatementAssessment("partial", evidence=found.evidence, reason=A_CATCH)
+    if _assess_lines(statement, list(plainly)).status != "met":
+        return StatementAssessment("partial", evidence=found.evidence, reason=A_CATCH)
+    for need in _needs(statement):
+        about = [said for said in plainly if _says(said, need)]
+        proven = _assess_lines(statement, about, [need])
+        if proven.status == "met":
+            return replace(proven, evidence=plainly.get(proven.evidence, proven.evidence))
+    return StatementAssessment("partial", evidence=found.evidence, reason=_ANOTHER_SUBJECT)
 
 
-def _assess_lines(statement: str, lines: list[str]) -> StatementAssessment:
+_KINDS = {
+    "bacharelado": re.compile(r"\bbacharel"),
+    "licenciatura": re.compile(r"\blicenciad[oa]\b|\blicenciatura"),
+    "tecnologo": re.compile(r"\btecnolog[oa] em\b"),
+}
+
+
+def _degree_kinds(text: str) -> set[str]:
+    return {kind for kind, pattern in _KINDS.items() if pattern.search(plain(text))}
+
+
+def _says(said: str, need: _Need) -> bool:
+    parts = said.split(". ")
+    unfinished_counts = need.unfinished_is_enough or need.education in {1, 2}
+    # A code has its own number: "NR-35 vencida, NR-12 concluída" is read item by item.
+    if not unfinished_counts and not any(map(is_strict_code, need.words)):
+        # "Bacharelado em Enfermagem - UNIP, Conclusão: 12/2028"
+        parts = [part for part in parts if not still_under_way(part)]
+    if not need.words:
+        return bool(parts)
+    return any(is_the_subject(part, need.words, _mentions) for part in parts)
+
+
+def _assess_lines(
+    statement: str, lines: list[str], needs: list[_Need] | None = None
+) -> StatementAssessment:
     normalized = normalize_text(statement)
     if _PERSONAL.search(normalized):
         return StatementAssessment(
             "not_applicable", reason="Critério pessoal: não entra na avaliação."
         )
-    needs = _needs(statement)
+    needs = needs or _needs(statement)
     claims = [read_claims(line) for line in lines if line.strip()]
     best = StatementAssessment("missing", missing=tuple(meaningful_words(statement)))
     for need in needs:
@@ -470,7 +507,15 @@ def is_qualified(statement: str) -> bool:
 def only_with_a_catch(term: str, lines: list[str]) -> bool:
     """Tell whether every line that names ``term`` also has something to look at twice."""
     named = [line for line in lines if contains_term(line, term)]
-    return bool(named) and not any(contains_term(without_a_catch(line), term) for line in named)
+    return bool(named) and not any(_names_plainly(line, term) for line in named)
+
+
+def _names_plainly(line: str, term: str) -> bool:
+    said = "" if raises_a_doubt(line) else without_a_catch(line)
+    words = tuple(tokenize(plain(term)))
+    return contains_term(said, term) and any(
+        is_the_subject(part, words, contains_term) for part in said.split(". ")
+    )
 
 
 def only_not_affirmed(term: str, lines: list[str]) -> bool:
@@ -500,6 +545,7 @@ def _needs(statement: str) -> list[_Need]:
             limited_is_enough=limited,
             practice=practice,
             about_courses=names_a_course(statement),
+            kind=min(kinds) if len(kinds := _degree_kinds(statement)) == 1 else "",
         )
         for piece in _alternatives(statement)
     ]
@@ -573,6 +619,8 @@ def _qualified(need: _Need, claim: Claim, *, unfinished: bool = False) -> Statem
             degrees = elsewhere if len(elsewhere) == 1 else []
         # A postgraduate course in an area does not say the first degree was in it too.
         accepted = [d for d in degrees if d == need.education or d > need.education != 4]
+        if accepted and need.kind and _degree_kinds(claim.line) not in (set(), {need.kind}):
+            return StatementAssessment("partial", evidence=claim.line, reason=_OTHER_DEGREE)
         if not accepted:
             if degrees and max(degrees) < need.education:
                 return StatementAssessment("missing", missing=need.words, reason=_OTHER_DEGREE)
@@ -700,6 +748,8 @@ def _did(text: str, work: str) -> bool:
     if noun is None or work in _NOT_THE_VERB:
         return False
     stem = noun["long"] or noun["short"]
+    if work.endswith("aria") and re.search(rf"\b{work[:-4]}eir[oa]s?\b", text):
+        return True  # who does "confeitaria" is a "confeiteira"
     return any(
         verb is not None and verb["stem"] == stem
         for verb in map(_ACTION_VERB.fullmatch, tokenize(text))

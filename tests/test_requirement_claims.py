@@ -175,7 +175,7 @@ def test_an_ad_in_prose_is_not_reduced_to_its_verbs() -> None:
         ("Learning management systems", "Learning management systems", "met"),
         # someone else's course, and work about what is not finished
         ("Orientei estudante de mestrado em estatística aplicada", "Estatística aplicada", "met"),
-        ("Gestão de turmas em formação de professores", "Formação de professores", "met"),
+        ("Gestão de turmas em formação de professores", "Formação de professores", "partial"),
         ("Taught high school student groups in biology", "Biology", "met"),
         ("Experiência em emissão de notas fiscais", "Emissão de notas fiscais", "met"),
         ("Técnica de enfermagem em formação", "Técnico em enfermagem", "partial"),

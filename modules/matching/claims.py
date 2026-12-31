@@ -90,7 +90,7 @@ DURATION = re.compile(
 
 _DEGREES: list[tuple[int, re.Pattern[str]]] = [
     (7, re.compile(r"\b(?:doutorado|doutor[a]? em|ph\.?d|doctorate)\b")),
-    (6, re.compile(r"\b(?:mestrado|mestre em|master(?:s)? (?:degree|in|of)|m\.?sc)\b")),
+    (6, re.compile(r"\b(?:mestrado|mestre em|master(?:s)? (?:degree|in|of)|m\.?sc|m[as] in)\b")),
     (5, re.compile(r"\b(?:posgraduacao|especializacao|mba|postgraduate|lato sensu)\b")),
     (
         4,
@@ -98,7 +98,10 @@ _DEGREES: list[tuple[int, re.Pattern[str]]] = [
             r"\b(?:(?:ensino|nivel|curso|formacao|diploma) superior|graduacao|graduad[oa]|"
             r"superior (?:completo|incompleto|concluido|cursando|em|de)|bachare\w*|licenciatura|"
             r"licenciad[oa] em|tecnolog[oa] em|bachelors?|undergraduate|"
-            r"(?:college|university) degree|(?<!associate )degree in)\b|\bsuperior$"
+            r"(?:college|university) degree|(?<!associate )degree in)\b|\bsuperior$|"
+            r"\bb\.? ?(?:s|a|sc|eng|ed)\.? in\b|"
+            r"\bformad[oa] (?:em [\w ]{3,40} )?(?:pela|pelo|na|no) (?:faculdade|universidade|centro|"
+            r"puc\w*|usp|unesp|unicamp|uni\w+|uf\w+)\b"
         ),
     ),
     (
@@ -166,6 +169,7 @@ _CODE = re.compile(
 )
 _STRICT = re.compile(r"(?:nr|iso|isoiec|iec|nbr|ohsas|cpa|rdc|astm|asme|sae|din)\d+|cnh[a-e]")
 _IS = re.compile(r"(?<!\w)[ÉéÈè](?!\w)")
+_SHORT_DEGREE = re.compile(r"\b([BM])\. ?(S|A|Sc|Ed|Eng)\.(?= )")  # "B.S. in Computer Science"
 _LICENCE = re.compile(
     r"\bcarteira (?:nacional )?de (?:habilita[çc][ãa]o|motorista)\b|"
     r"\bhabilita[çc][ãa]o(?=[\s:]+(?:(?:categorias?|cat\.?)[\s:]+)?(?-i:[A-E]{1,2})\b)|"
@@ -255,7 +259,9 @@ _A_COURSE = re.compile(
 )
 _TAUGHT = re.compile(
     r"\b(?:ministr\w+|lecion\w+|dei|ensin\w+|instrutor\w*|professor\w*|palestrante|monitor\w*|"
-    r"taught|teach\w*|instructor|trainer|delivered|led)\b"
+    r"taught|teach\w*|instructor|trainer|delivered|led)\b|"
+    r"\b(?:training|treinando) (?:of )?(?:(?:os|as|the|new|novos|junior) )*(?:staff|hires|"
+    r"employees|team\w*|colleagues|people|equipes?|funcionari\w+|colegas|pessoas)\b"
 )
 _DENIAL = re.compile(
     r"\b(?:nao (?!(?:so|apenas|somente|obstante)\b)(?!\w+(?:ado|ido|ivo|oso|ico|ario)\b)"
@@ -333,13 +339,17 @@ _ACCEPTS = re.compile(
 # way to say it, so before a line proves anything it must also be free of the small words these
 # sentences are made of. One of them in the sentence does not deny it: it asks for a second look.
 _A_CATCH = re.compile(
-    r"\b(?:nao(?! (?:so|apenas|somente|obstante)\b)|nunca|jamais|nem|nenhuma?|ninguem|sem|exceto|menos a|"
+    r"\b(?:nao(?! (?:so|apenas|somente|obstante)\b)|nunca|jamais|nem|nenhuma?|ninguem|sem|exceto|menos(?! (?:de|que|do que)\b)|"
     r"falt(?:a|am|ou|ava|avam|ando)|negad[oa]|recusad[oa]|reprovad[oa]|reprovei|desisti\w*|parei|"
-    r"larguei|deixei|not(?! only\b)|never|none|nobody|neither|nor|without|except|cannot|"
+    r"larguei|deixei|abandon\w+|withdrew|withdrawn|not(?! only\b)|never|none|nobody|neither|nor|without|except|cannot|"
     # "no" is also Portuguese for "in the".
     r"(?:have|has|had|with|am|is|was|there is|there are|got) no|no (?:longer|one|experience|formal|prior|real)|"
     r"(?:do|does|did|is|are|was|were|has|have|had|ca|could|wo|would)nt|failed|denied|refused|"
     r"rejected|missing|dropped|quit|"
+    # Done, but by somebody else: "cash handling was left to the front-end team".
+    r"(?:left|handled|done|managed|run|performed|carried out) (?:\w+ )?(?:to|by)|"
+    r"(?:feit|realizad|conduzid|executad)[oa]s? pel[oa]s?|fica(?:m|va|vam)? com|a cargo d[eoa]s?|"
+    r"por conta d[eoa]s?|responsabilidade d[eoa]s?|"
     r"alguem|quem|outr[oa]s? (?:pessoa|colega|setor|equipe|time|empresa|area|profissiona)\w*|"
     r"terceir\w+|contratad[oa]s?|familia|dele|dela|deles|delas|"
     r"someone|somebody|everyone|others|else|contracted|outsourced|family|his|her|their|"
@@ -374,6 +384,12 @@ def denies_any(line: str, mentions: Callable[[str], bool]) -> bool:
     return bool(denied.strip()) and mentions(denied)
 
 
+def still_under_way(line: str) -> bool:
+    """Tell whether a sentence with a course in it also says that something has not ended."""
+    text = plain(line)
+    return bool(_NOT_FINISHED.search(text) or _ENDS_LATER.search(text) or _SCHEDULED.search(text))
+
+
 def without_a_catch(line: str, *, about: str = "", a_little_is_enough: bool = False) -> str:
     """The sentences of a line that say something plainly, with nothing to look at twice.
 
@@ -381,7 +397,7 @@ def without_a_catch(line: str, *, about: str = "", a_little_is_enough: bool = Fa
     """
     asked = plain(about)
     kept = []
-    for sentence in _SENTENCE.split(_IS.sub("eh", line)):
+    for sentence in _SENTENCE.split(_IS.sub("eh", _SHORT_DEGREE.sub(r"\1\2", line))):
         words = _NO_CATCH.sub(" ", plain(sentence))
         words = words.replace(asked, " ") if asked else words
         if _A_CATCH.search(words) or (not a_little_is_enough and _NOT_QUITE.search(words)):
@@ -517,7 +533,9 @@ class Claim:
 
 def plain(text: str) -> str:
     """Accent-free text where a code is one word: "NR 10 e 35" also reads "nr10 nr35"."""
-    named = _IS.sub("eh", text)  # without its accent, "é" would read as "e", which starts a clause
+    named = _IS.sub(
+        "eh", _SHORT_DEGREE.sub(r"\1\2", text)
+    )  # without its accent, "é" would read as "e", which starts a clause
     named = _LICENCE.sub("CNH", named)
     named = _CNH.sub(_spell_licence, named)
     named = _CODE.sub(_spell_code, named)
@@ -729,5 +747,6 @@ __all__ = [
     "names_a_course",
     "plain",
     "read_claims",
+    "still_under_way",
     "without_a_catch",
 ]

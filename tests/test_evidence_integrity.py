@@ -105,7 +105,7 @@ def test_years_without_months_that_only_may_reach_the_time_stay_a_doubt() -> Non
 
 
 # Written by independent agents who had not seen the rules, and scored once before being opened.
-# Published 2.2.3 called 24 of these 240 "met" when they were not; what each one taught is general.
+# Published 2.2.3 called 65 of these 440 "met" when they were not. Now opened, they only guard.
 OPENED = json.loads(
     (Path(__file__).parent / "fixtures" / "opened_blind_sets.json").read_text(encoding="utf-8")
 )
@@ -119,6 +119,16 @@ def test_nothing_a_person_does_not_have_is_called_met() -> None:
         and {m.match_status for m in _matches(case["requirement"], case["lines"])} == {"met"}
     ]
     assert wrong == []
+
+
+def test_caution_does_not_silence_what_is_plainly_there() -> None:
+    held = [case for case in OPENED if case["expected"] == "met"]
+    proven = [
+        case
+        for case in held
+        if {m.match_status for m in _matches(case["requirement"], case["lines"])} == {"met"}
+    ]
+    assert len(proven) >= 64, f"{len(proven)} of {len(held)}"
 
 
 @pytest.mark.parametrize(

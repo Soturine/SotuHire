@@ -9,6 +9,9 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from modules.core.text_utils import normalize_text
+from modules.parsers.resume_parser import EDUCATION_TERMS, ROLE_TERMS, SECTION_ALIASES
+
 _ADDRESS = re.compile(
     r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*|"
     r"(?:https?://|www\.)\S+|"
@@ -30,9 +33,31 @@ _PERSONAL = re.compile(
     r"\W*(?:rua|r\.|avenida|av\.?|travessa|alameda|rodovia)\s[^\d]{2,60}\d",
     re.IGNORECASE,
 )
-_NAME_WORD = r"(?:[^\W\d_a-z][^\W\d_]*\.?|d[aeo]s?|e)"
-# Two to six capitalised words and nothing else, as a name is written at the top of a resume.
-_NAME = re.compile(rf"{_NAME_WORD}(?: {_NAME_WORD}){{1,5}}")
+# The same facts told without a label.
+_ABOUT_ME = re.compile(
+    r"\b(?:nascid[oa]|born) (?:em|in|on)\b[^;|]*|"
+    r"\b(?:moro|resido|residente|domiciliad[oa]|living|based) (?:em|na|no|n[oa]s|at|in|on)\b[^;|]*|"
+    r"\b(?:rua|avenida|av\.|travessa|alameda|rodovia)\s[^\d;|]{2,60}\d[^;|]*|"
+    r"\b(?:solteir|casad|divorciad|vi[uú]v|separad)[oa]\b(?! (?:com|a|de)\b)|"
+    r"^\W*(?:brasileir|portugues|angolan|mo[cç]ambican)[oa]\b(?=\W*(?:$|[,;|]))|"
+    r"(?:^|(?<=[,;|]))\s*\d{2} anos(?: de idade)?\s*(?=$|[,;|.])|"
+    r"\S+\s*[(\[]\s*(?:arroba|at)\s*[)\]]\s*\S*|"
+    r"\b(?:linkedin|github|gitlab|instagram|telegram|skype|behance|facebook)\s+"
+    r"(?=\S*[-_.\d])[\w.-]+",
+    re.IGNORECASE,
+)
+_WORD = re.compile(r"[^\W\d_]+")
+_SECTIONS = frozenset(name for names in SECTION_ALIASES.values() for name in names)
+_NOT_A_NAME = (
+    ROLE_TERMS
+    | EDUCATION_TERMS
+    | {
+        *("curriculo", "curriculum", "vitae", "resume", "cv"),
+        *("em", "com", "para", "no", "na", "por", "in", "at", "of", "with", "for"),
+    }
+)
+_TOP = 8  # lines in which a resume says who it is about
+_SHORT = 6  # words: a name, a city or a nationality fits; a sentence about the work does not
 
 
 def without_contact(lines: Sequence[str]) -> list[tuple[str, str]]:
@@ -40,9 +65,16 @@ def without_contact(lines: Sequence[str]) -> list[tuple[str, str]]:
     filled = [line for line in lines if line.strip()]
     hidden = [_hide(line) for line in filled]
     touched = [text != line for text, line in zip(hidden, filled, strict=True)]
-    # The name has no pattern of its own: it is the first line, right above the contact ones.
-    if any(touched[1:6]) and _NAME.fullmatch(filled[0].strip()):
-        hidden[0] = ""
+    top, titled = _top(filled, touched)
+    name = _name([_first_part(line) if titled else line for line in hidden[:top]])
+    for index, text in enumerate(hidden):
+        # The name has no pattern of its own. Above the first section it hides with every short line.
+        short = index < top and len(_WORD.findall(text)) <= _SHORT
+        if short and (titled or _could_be_a_name(text)):
+            hidden[index] = ""
+        elif name is not None:
+            hidden[index] = " ".join(name.sub(" ", text).split()) if name.search(text) else text
+        touched[index] = hidden[index] != filled[index]
     return [
         (text, line)
         for text, line, changed in zip(hidden, filled, touched, strict=True)
@@ -51,10 +83,50 @@ def without_contact(lines: Sequence[str]) -> list[tuple[str, str]]:
     ]
 
 
+def _top(lines: list[str], touched: list[bool]) -> tuple[int, bool]:
+    """How many lines say who the resume is about, and whether a section title ends them."""
+    title = next((i for i, line in enumerate(lines[: _TOP + 1]) if _is_section(line)), None)
+    if title is not None:
+        return title, True
+    contact = [i for i, changed in enumerate(touched[:_TOP]) if changed]
+    return (contact[-1] + 1 if contact else 0), False
+
+
+def _is_section(line: str) -> bool:
+    return normalize_text(line).strip(" :#*-") in _SECTIONS
+
+
+def _name(top: list[str]) -> re.Pattern[str] | None:
+    """The person's name, to hide it wherever it comes back: whole, or first and last."""
+    for line in top:
+        first = re.sub(r"(?i)^\W*(?:nome|name)\b[^:]*:", "", line)
+        if not _could_be_a_name(first):
+            continue
+        words = _WORD.findall(first)
+        whole = r"\W{1,2}".join(map(re.escape, words))
+        ends = rf"{re.escape(words[0])}\W{{1,2}}{re.escape(words[-1])}"
+        return re.compile(rf"\b(?:{whole}|{ends})\b", re.IGNORECASE)
+    return None
+
+
+def _first_part(line: str) -> str:
+    return re.split(r"[|•·;,]|\s[–—-]\s", line)[0]
+
+
+def _could_be_a_name(line: str) -> bool:
+    line = line.strip(" |,;:-–—•·")
+    words = [normalize_text(word) for word in _WORD.findall(line)]
+    return (
+        2 <= len(words) <= _SHORT
+        and not re.search(r"[\d@,;:|]", line)
+        and _NOT_A_NAME.isdisjoint(words)
+    )
+
+
 def _hide(line: str) -> str:
     if _PERSONAL.match(line):
         return ""
-    text = _NUMBER.sub(_hide_number, _ADDRESS.sub(" ", line))
+    text = _NUMBER.sub(_hide_number, _ABOUT_ME.sub(" ", _ADDRESS.sub(" ", line)))
     return line if text == line else " ".join(text.split())
 
 
