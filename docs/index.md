@@ -63,7 +63,7 @@ Gravado no aplicativo real, com uma pessoa fictícia e sem som.
 | --- | --- | --- |
 | Perfil, currículos e candidaturas | Banco local no seu computador | Não |
 | Comparação de vagas e nota ATS | Regras locais | Não |
-| Ajuda de IA | Desligada até você escolher um provedor | Só o trecho necessário, para o provedor escolhido |
+| Ajuda de IA | Desligada até você escolher um provedor | Só o trecho necessário, para o provedor escolhido. Com um modelo no seu computador (Ollama, LM Studio), nada |
 | Vagas do Radar | Fontes públicas que você ativa | Só a consulta à fonte |
 
 [Como o contexto enviado à IA é limitado](04-ai/copilot-context-and-privacy.md)
@@ -117,5 +117,5 @@ alguns minutos.
 - [Evidence Graph](02-architecture/evidence-graph.md): como um fato guarda origem e revisão.
 - [Aprovação humana](02-architecture/human-approved-copilot.md): prévia, execução, registro e desfazer.
 - [Case study](09-portfolio/portfolio-case-study.md): problemas, decisões e limites.
-- [Última auditoria](00-audit/2026-12-evolution-ledger.md): defeitos achados, correções e medições.
+- [Última auditoria](00-audit/2026-12-v2.3.0-ledger.md): defeitos achados, correções e medições.
 - [Código no GitHub](https://github.com/Soturine/SotuHire), sob licença Apache 2.0.

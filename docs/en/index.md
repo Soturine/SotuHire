@@ -65,7 +65,7 @@ also available in English.
 | --- | --- | --- |
 | Profile, resumes and applications | Local database on your computer | No |
 | Job comparison and ATS score | Local rules | No |
-| AI help | Off until you choose a provider | Only the excerpt needed, to the provider you chose |
+| AI help | Off until you choose a provider | Only the excerpt needed, to the provider you chose. With a model on your own computer (Ollama, LM Studio), nothing |
 | Radar jobs | Public sources you turn on | Only the query to the source |
 
 ## Save jobs from the browser
@@ -101,5 +101,5 @@ Technical documentation is in Portuguese.
 - [Architecture overview](../02-architecture/overview.md): React, FastAPI and SQLite on one machine.
 - [Evidence Graph](../02-architecture/evidence-graph.md): how a fact keeps its source and review.
 - [Human approval](../02-architecture/human-approved-copilot.md): preview, run, record and undo.
-- [Latest audit](../00-audit/2026-12-evolution-ledger.md): defects found, fixes and measurements.
+- [Latest audit](../00-audit/2026-12-v2.3.0-ledger.md): defects found, fixes and measurements.
 - [Code on GitHub](https://github.com/Soturine/SotuHire), under the Apache 2.0 licence.

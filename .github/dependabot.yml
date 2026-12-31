@@ -19,7 +19,12 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Apart from the rest: the last Radix lost the click of someone who closes a window and opens
+      # it again right away, and held back every other update with it.
+      radix:
+        patterns: ["@radix-ui/*"]
       web-minor-patch:
+        exclude-patterns: ["@radix-ui/*"]
         update-types: [minor, patch]
     ignore:
       # The types follow the oldest Node.js the README accepts (22): newer ones would let the code

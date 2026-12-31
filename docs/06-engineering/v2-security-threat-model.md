@@ -75,6 +75,21 @@ diferente (incluindo top oportunidades e outcomes exibidos) marca stale e exige 
 Registro profissional ou dado pessoal pode entrar em prompt/export. Nós sensíveis são omitidos de
 contexto externo por padrão e context receipts registram omissões sem gravar o valor secreto.
 
+O currículo passa por mais um filtro antes de ir a um modelo: sai o cabeçalho inteiro, o contato e o nome
+onde ele aparecer (`modules/ai/contact_data.py`). O filtro é de regras e pode deixar passar um dado escrito
+de forma incomum no meio do texto. A tela diz antes para que é e quantos itens vão.
+
+### Modelo local e texto importado
+
+Um provedor local só é aceito em endereço da própria máquina. Uma vaga ou um currículo pode trazer
+instruções para o modelo; por isso ele só aponta uma linha que já existe, as regras conferem essa linha e a
+pessoa decide. A resposta do modelo não escreve no Perfil nem conta como requisito atendido.
+
+### Leitura de imagem
+
+A leitura de PDF digitalizado abre arquivos não confiáveis em bibliotecas nativas. Ela é opcional, roda em
+processo separado, com limite de tempo e de páginas, e o texto lido pede conferência.
+
 ### Vazamento de chave
 
 Chaves ficam no backend, são redigidas em diagnósticos e não devem aparecer em UI, audit, benchmark,
@@ -133,6 +148,7 @@ Em caso de escrita local incorreta, use undo quando disponível. Para corrupçã
 
 - usuário pode confirmar informação incorreta;
 - provider pode produzir draft ruim dentro do schema;
+- desligamento da máquina no meio de uma restauração não foi testado;
 - malware com acesso ao host está fora da proteção de uma aplicação local;
 - links externos podem mudar depois da revisão;
 - undo não torna ações externas reversíveis — por isso elas não estão no registry;

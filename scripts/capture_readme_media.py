@@ -40,6 +40,7 @@ SCREENS = [
     ("radar", "/radar"),
     ("tracker", "/tracker"),
     ("application-lab", "/application-lab"),
+    ("ats", "/ats"),
     ("approvals", "/approvals"),
 ]
 TOUR = [
@@ -47,6 +48,7 @@ TOUR = [
     ("cockpit", "/dashboard"),
     ("profile", "/profile"),
     ("resume-studio", "/resume-studio"),
+    ("ats", "/ats"),
     ("radar", "/radar"),
     ("tracker", "/tracker"),
     ("copilot", "/dashboard"),
@@ -83,10 +85,18 @@ def settle(page: Page) -> None:
 
 def show(page: Page, name: str, path: str) -> None:
     page.goto(BASE + path)
+    if name == "ats":  # opens empty: the sample has to be asked for
+        page.get_by_role("button", name="Rodar demo").click()
+        page.get_by_role("heading", name="Atende a esta vaga?").wait_for()
     settle(page)
     if name == "copilot":
         page.get_by_role("button", name="Copilot").first.click()
         page.wait_for_timeout(1200)
+    if name == "ats":
+        page.get_by_role("heading", name="Atende a esta vaga?").evaluate(
+            "(node) => window.scrollBy(0, node.getBoundingClientRect().top - 110)"
+        )
+        page.wait_for_timeout(900)
 
 
 def capture_mobile(browser: Browser) -> None:
@@ -117,6 +127,8 @@ def capture_mobile(browser: Browser) -> None:
     shoot("tracker")
     show(page, "application-lab", "/application-lab")
     shoot("application-lab", "main h2:has-text('O que dá para mostrar melhor')")
+    show(page, "ats", "/ats")
+    shoot("ats")
     show(page, "resume-studio", "/resume-studio")
     page.get_by_role("tab", name="Visualizar").or_(
         page.get_by_role("button", name="Visualizar")
@@ -142,7 +154,7 @@ def frames_to_gif(frames: list[Path], target: Path, width: int = 960) -> None:
         for step in range(1, fade_steps + 1):
             images.append(Image.blend(image, following, step / (fade_steps + 1)))
             durations.append(fade_ms)
-    palette = images[0].quantize(colors=192, method=Image.Quantize.MEDIANCUT)
+    palette = images[0].quantize(colors=128, method=Image.Quantize.MEDIANCUT)
     quantized = [img.quantize(palette=palette, dither=Image.Dither.NONE) for img in images]
     quantized[0].save(
         target,
