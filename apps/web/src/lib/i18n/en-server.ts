@@ -618,6 +618,8 @@ export const enServer: Readonly<Record<string, string>> = {
     "The line also mentions a lack, a plan, a limit, something the job asks for or someone else. Check whether that applies to this item.",
   "Esta linha descreve trabalho dessa área com outras palavras. Só você sabe se é o mesmo: confirme.":
     "This line describes work in that area in other words. Only you know if it is the same: confirm it.",
+  "O currículo fala de um cargo auxiliar ao pedido. Confira se vale.":
+    "The resume names a role that assists the one asked for. Check whether it counts.",
   "O currículo fala de uma versão anterior à pedida. Confira se vale.":
     "The resume names a version older than the one asked for. Check whether it counts.",
   "O currículo diz duas coisas. A outra linha: “{0}”. Confira qual vale.":
