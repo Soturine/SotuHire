@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the demo answers three separate questions and warns when the text changes", async ({
+test("the demo answers three separate questions and says that its answer is always this one", async ({
   page,
 }) => {
   await page.goto("/ats");
@@ -14,10 +14,9 @@ test("the demo answers three separate questions and warns when the text changes"
   await expect(answers).toContainText("Sem arquivo");
   await expect(page.getByText("Só no Perfil", { exact: true })).toBeVisible();
 
-  const stale = page.getByText(/mudou o texto depois desta análise/);
-  await expect(stale).toHaveCount(0);
+  await expect(page.getByTestId("ats-sample")).toContainText("Ele é sempre este");
   await page.getByLabel("Descrição da vaga").fill("Outra vaga");
-  await expect(stale).toBeVisible();
+  await expect(page.getByText(/Analise de novo para atualizar/)).toHaveCount(0);
 });
 
 test("the demo never presents sample text as a reading of the person's file", async ({ page }) => {
