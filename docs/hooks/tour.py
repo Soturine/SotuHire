@@ -104,7 +104,7 @@ preload="{"metadata" if kind == "tour" else "none"}" poster="{assets}{kind}.{lan
 <track kind="chapters" src="{assets}{kind}.{lang}.chapters.vtt" srclang="{lang}" label="{text["chapters_track"]}">
 </video>
 
-{clock(video["seconds"])} · [{text["download"].format(size=size)}]({video["url"]}) · {text["subtitles"]}: \
+{clock(round(video["seconds"]))} · [{text["download"].format(size=size)}]({video["url"]}) · {text["subtitles"]}: \
 <a href="{assets}{kind}.{lang}.vtt" download>VTT</a>, <a href="{assets}{kind}.{lang}.srt" download>SRT</a>
 {{ .sotu-caption }}
 """
