@@ -203,7 +203,7 @@ _LICENCE = re.compile(
 )
 _CNH = re.compile(
     r"\b[Cc][Nn][Hh]\b(?:\s+(?i:definitiva|v[áa]lida|ativa|profissional))?[\s:(–\"“-]*"
-    r"(?:,?\s*(?i:(?:na |de |da )?(?:categorias?|cat\.?|tipo))[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
+    r"(?:(?:,\s*)?(?i:(?:na |de |da )?(?:categorias?|cat\.?|tipo))[\s:]*[\"“]?(?P<named>[A-Ea-e]{1,2})\b"
     r"|(?P<bare>[B-D]|A[B-E])\b|(?P<last>[AE])(?=\s*(?:$|[,.;)/]|ou\b|or\b|com\b|e\s+[A-E]\b)))"
     r"(?P<more>(?:\s*(?:,|/|\bou\b|\be\b)\s*[A-E]\b)*)"
 )
