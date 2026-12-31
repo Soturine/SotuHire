@@ -22,7 +22,14 @@ export interface DemoPersona {
     sourceRef?: string;
     skills: string[];
   }>;
-  opportunity: { title: string; organization: string; source: string; requirements: string[] };
+  opportunity: {
+    title: string;
+    organization: string;
+    source: string;
+    requirements: string[];
+    /** How many of them the evidence above proves. */
+    met: number;
+  };
   wishlist: { name: string; skills: string[] };
   notification: string;
   context: string;
@@ -55,6 +62,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Indústria Exemplo"),
       source: tx("Radar público"),
       requirements: ["Excel", "qualidade", tx("relatórios")],
+      met: 2,
     },
     wishlist: { name: tx("Estágios de engenharia"), skills: ["Excel", "qualidade", "Python"] },
     notification: tx("Novo estágio alinhado ao projeto integrador."),
@@ -87,6 +95,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Hospital Exemplo"),
       source: tx("Página pública"),
       requirements: ["COREN", "UTI", tx("segurança do paciente")],
+      met: 2,
     },
     wishlist: { name: tx("Enfermagem hospitalar"), skills: ["COREN", "UTI"] },
     notification: tx("Vaga hospitalar com COREN e escala a revisar."),
@@ -121,6 +130,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Instituto Exemplo"),
       source: tx("Chamada pública"),
       requirements: ["Python", "Lattes", tx("produção científica")],
+      met: 3,
     },
     wishlist: { name: tx("Pesquisa aplicada"), skills: ["Python", "Lattes", tx("estatística")] },
     notification: tx("Chamada de pesquisa relacionada à publicação confirmada."),
@@ -153,6 +163,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Escola Exemplo"),
       source: tx("Portal público"),
       requirements: ["licenciatura", tx("docência"), "planejamento"],
+      met: 2,
     },
     wishlist: { name: tx("Docência e extensão"), skills: ["licenciatura", "planejamento"] },
     notification: tx("Oportunidade docente relacionada ao projeto de extensão."),
@@ -188,6 +199,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Serviço Exemplo"),
       source: tx("Importação manual"),
       requirements: [tx("organização"), "Excel", "atendimento"],
+      met: 1,
     },
     wishlist: {
       name: tx("Primeira oportunidade formal"),
@@ -222,6 +234,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Órgão Exemplo"),
       source: tx("Edital público"),
       requirements: [tx("graduação"), tx("português"), tx("administração pública")],
+      met: 2,
     },
     wishlist: {
       name: tx("Concursos administrativos"),
@@ -257,6 +270,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       organization: tx("Estúdio Exemplo"),
       source: tx("Portfólio / página pública"),
       requirements: ["Figma", tx("identidade visual"), tx("portfólio")],
+      met: 3,
     },
     wishlist: { name: tx("Design e ilustração"), skills: ["Figma", tx("identidade visual")] },
     notification: tx("Projeto de design alinhado a uma oportunidade de portfólio."),

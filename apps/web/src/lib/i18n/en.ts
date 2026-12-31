@@ -1816,7 +1816,6 @@ export const en: Readonly<Record<string, string>> = {
   "Atualizada {0}": "Updated {0}",
   "Sem análise": "No analysis",
   Empresa: "Company",
-  Scores: "Scores",
   "Sem notas": "No notes",
   "Status de {0}": "Status of {0}",
   "Será criada no estágio Encontrada.": "It will be created in the Found stage.",

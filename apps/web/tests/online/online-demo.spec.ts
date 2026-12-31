@@ -125,6 +125,12 @@ test("a visitor can use it: move, decide and read, without installing", async ({
   );
 });
 
+test("the application cards count requirements and show no old score", async ({ page }) => {
+  await page.goto("tracker/");
+  await expect(page.getByText(/^\d+ de \d+ obrigatórios$/).first()).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/Comp\.|ATS \d/);
+});
+
 test("on a phone the notice leaves the screen usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("tracker/");
