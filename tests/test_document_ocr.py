@@ -6,6 +6,7 @@ import io
 import socket
 import subprocess
 import sys
+from typing import Any
 
 import pytest
 from modules.parsers import ocr_worker, pdf_text
@@ -106,7 +107,8 @@ def test_a_scan_too_poor_to_read_says_that_text_is_missing(
     import pypdfium2
     from PIL import ImageFilter
 
-    image = pypdfium2.PdfDocument(_pdf(_resume))[0].render(scale=scale).to_pil().convert("RGB")
+    page: Any = pypdfium2.PdfDocument(_pdf(_resume))[0]  # its scale is declared as int
+    image = page.render(scale=scale).to_pil().convert("RGB")
     image = image.rotate(angle, fillcolor="white").filter(ImageFilter.GaussianBlur(blur))
     scan = _pdf(lambda page: page.drawImage(ImageReader(image), 0, 0, WIDTH, HEIGHT))
     result = LocalDocumentIngestionPipeline().ingest("scan.pdf", scan)
